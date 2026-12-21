@@ -2,12 +2,15 @@
 import type { LatLon, Lake } from '../types';
 import { depthClassFor } from './depth';
 import { pickLake, queryOverpass, type OverpassOptions } from './overpass';
+import { nearbyLake, reverseLake } from './nominatim';
+import { isAbort } from './http';
 import type { Place } from './search';
 
 export { depthClassFor, POND_MAX_KM2, SMALL_MAX_KM2 } from './depth';
 export { searchPlaces, type Place } from './search';
 export { LakeError } from './http';
 export { ringAreaKm2, pointInRing } from './geo';
+export { reverseLake, lakeFromReverse, nearbyLake, waterCandidates } from './nominatim';
 
 const cache = new Map<string, Lake | null>();
 const CACHE_MAX = 64;
@@ -21,8 +24,18 @@ function cacheKey(p: LatLon): string {
 export async function lakeAt(p: LatLon, signal?: AbortSignal, opts?: OverpassOptions): Promise<Lake | null> {
   const key = cacheKey(p);
   if (cache.has(key)) return cache.get(key) ?? null;
-  const res = await queryOverpass(p, signal, opts);
-  const lake = pickLake(res, p);
+  // Nominatim and Photon answer in well under a second and include the
+  // outline. Overpass is slower and often overloaded, so it comes last.
+  let lake: Lake | null = null;
+  for (const find of [reverseLake, nearbyLake]) {
+    try {
+      lake = await find(p, signal);
+    } catch (e) {
+      if (isAbort(e)) throw e;
+    }
+    if (lake) break;
+  }
+  if (!lake) lake = pickLake(await queryOverpass(p, signal, opts), p);
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
   cache.set(key, lake);
   return lake;

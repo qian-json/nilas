@@ -4,6 +4,13 @@ import { clearLakeCache, lakeAt, roughLake, searchPlaces } from '../../src/core/
 import { buildQuery, pickLake, type OverpassResponse } from '../../src/core/lake/overpass';
 import { hedge } from '../../src/core/lake/http';
 
+// These tests cover the Overpass path, so the faster Nominatim lookup is switched off.
+vi.mock('../../src/core/lake/nominatim', () => ({
+  reverseLake: async () => { throw new Error('Nominatim off in these tests'); },
+  nearbyLake: async () => { throw new Error('Photon off in these tests'); },
+  lakeFromReverse: () => null,
+}));
+
 const fixture = <T>(name: string): T =>
   JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')) as T;
 
@@ -157,7 +164,8 @@ describe('lakeAt', () => {
     const p = lakeAt(MENDOTA, ctl.signal);
     ctl.abort();
     await expect(p).rejects.toMatchObject({ name: 'AbortError' });
-    expect((fetchMock.mock.calls[0][1] as RequestInit).signal?.aborted).toBe(true);
+    // Any request that did start must be cancelled.
+    for (const call of fetchMock.mock.calls) expect((call[1] as RequestInit).signal?.aborted).toBe(true);
   });
 
   test('an already aborted signal never fetches', async () => {

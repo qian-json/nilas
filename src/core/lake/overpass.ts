@@ -141,7 +141,7 @@ function inBounds(p: LatLon, b: NonNullable<OsmElement['bounds']>): boolean {
 /** Asks Overpass, trying mirrors if the main server is slow or down. */
 export async function queryOverpass(p: LatLon, signal?: AbortSignal, opts: OverpassOptions = {}): Promise<OverpassResponse> {
   const endpoints = opts.endpoints ?? OVERPASS_ENDPOINTS;
-  const timeoutMs = opts.timeoutMs ?? 10_000;
+  const timeoutMs = opts.timeoutMs ?? 6_000;
   const body = new URLSearchParams({ data: buildQuery(p) }).toString();
   const tasks = endpoints.map((url) => async (s: AbortSignal) => {
     const res = await fetchJson<OverpassResponse>(
@@ -157,5 +157,5 @@ export async function queryOverpass(p: LatLon, signal?: AbortSignal, opts: Overp
     }
     return res;
   });
-  return hedge(tasks, opts.hedgeMs ?? 2000, signal);
+  return hedge(tasks, opts.hedgeMs ?? 1500, signal);
 }
