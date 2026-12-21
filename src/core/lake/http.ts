@@ -62,6 +62,72 @@ export async function fetchJson<T>(
 }
 
 /**
+ * Spaces requests to one service: each request starts at least `gapMs` after
+ * the one before it started, in the order `wait` was called. A caller whose
+ * signal aborts leaves the queue without using a turn.
+ */
+export class Gate {
+  private last = Number.NEGATIVE_INFINITY;
+  private chain: Promise<void> = Promise.resolve();
+
+  constructor(public gapMs: number) {}
+
+  wait(signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) return Promise.reject(abortError());
+    const prior = this.chain;
+    let release!: () => void;
+    this.chain = new Promise<void>((r) => (release = r));
+    return new Promise<void>((resolve, reject) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let done = false;
+      const onAbort = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        void prior.then(release);
+        reject(abortError());
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+      void prior.then(() => {
+        if (done) return;
+        timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          signal?.removeEventListener('abort', onAbort);
+          this.last = Date.now();
+          release();
+          resolve();
+        }, Math.max(0, this.last + this.gapMs - Date.now()));
+      });
+    });
+  }
+
+  /** Forgets the last request. For tests. */
+  reset(): void {
+    this.last = Number.NEGATIVE_INFINITY;
+    this.chain = Promise.resolve();
+  }
+}
+
+/**
+ * Nominatim's usage policy allows at most 1 request per second. Every
+ * Nominatim request in this folder waits on this gate first.
+ */
+export const nominatimGate = new Gate(1100);
+
+/** fetchJson, after waiting for a turn at `gate`. */
+export async function gatedFetchJson<T>(
+  gate: Gate,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<T> {
+  await gate.wait(signal);
+  return fetchJson<T>(url, init, timeoutMs, signal);
+}
+
+/**
  * Runs `tasks` in order, starting the next one when the previous fails or
  * after `hedgeMs` with no answer. The first success wins and the rest are
  * aborted.

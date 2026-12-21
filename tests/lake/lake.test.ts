@@ -2,13 +2,15 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { clearLakeCache, lakeAt, roughLake, searchPlaces } from '../../src/core/lake';
 import { buildQuery, pickLake, type OverpassResponse } from '../../src/core/lake/overpass';
-import { hedge } from '../../src/core/lake/http';
+import { hedge, nominatimGate } from '../../src/core/lake/http';
 
 // These tests cover the Overpass path, so the faster Nominatim lookup is switched off.
 vi.mock('../../src/core/lake/nominatim', () => ({
-  reverseLake: async () => { throw new Error('Nominatim off in these tests'); },
-  nearbyLake: async () => { throw new Error('Photon off in these tests'); },
+  reverseWater: async () => { throw new Error('Nominatim off in these tests'); },
+  nearbyWater: async () => { throw new Error('Photon off in these tests'); },
   lakeFromReverse: () => null,
+  waterFromReverse: () => null,
+  waterCandidates: () => [],
 }));
 
 const fixture = <T>(name: string): T =>
@@ -28,7 +30,12 @@ function hangingFetch(_url: string, init?: RequestInit): Promise<Response> {
   });
 }
 
-beforeEach(() => clearLakeCache());
+beforeEach(() => {
+  clearLakeCache();
+  // The 1.1 s Nominatim spacing has its own tests in bay.test.ts.
+  nominatimGate.reset();
+  nominatimGate.gapMs = 0;
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();

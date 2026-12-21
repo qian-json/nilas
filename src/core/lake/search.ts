@@ -2,7 +2,7 @@
 // Water features are listed first, then towns, then everything else.
 import type { LatLon } from '../types';
 import { boxAreaKm2 } from './geo';
-import { fetchJson, isAbort } from './http';
+import { fetchJson, gatedFetchJson, isAbort, nominatimGate } from './http';
 
 export interface Place {
   label: string;
@@ -154,7 +154,8 @@ export async function searchPlaces(q: string, signal?: AbortSignal): Promise<Pla
     first = e;
   }
   try {
-    const res = await fetchJson<NominatimHit[]>(nominatimUrl(query), { headers: { Accept: 'application/json' } }, TIMEOUT_MS, signal);
+    const res = await gatedFetchJson<NominatimHit[]>(
+      nominatimGate, nominatimUrl(query), { headers: { Accept: 'application/json' } }, TIMEOUT_MS, signal);
     return parseNominatim(res);
   } catch (e) {
     if (isAbort(e)) throw e;
