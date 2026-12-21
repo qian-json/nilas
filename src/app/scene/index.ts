@@ -1,18 +1,22 @@
 // A block cut out of the lake, seen from above at three quarters: snow on top,
 // the night layers of ice on the cut faces, dark water below. Every reference
-// line is measured down from the top surface of the ice, to the same scale as
-// the ice. When a story loads, the ice grows from freeze-up to today, night by
-// night. Renders only when something changes, plus a slow camera drift while idle.
+// line, and the snow, is measured from the top surface of the ice, to the same
+// scale as the ice. When a story loads, the ice grows from freeze-up to today,
+// night by night. Forecast nights are drawn at 30% opacity. Renders only when
+// something changes, plus a slow camera drift while idle.
 
 import * as THREE from 'three';
 import type { IceStory } from '../../core/types';
 import { THRESHOLDS_CM } from '../../core/ice';
 import {
+  CLEAR_COLOR,
+  clampDay,
   depthY,
   dodgeLabels,
   driftAngles,
   easeOutCubic,
   extentFor,
+  FORECAST_OPACITY,
   forecastReach,
   growMs,
   growthAt,
@@ -20,24 +24,36 @@ import {
   growthSeconds,
   growthStartIndex,
   iceTotal,
+  LABEL_FONT,
   sampleAt,
   sampleDay,
+  snowSpan,
   spansFor,
   startDayIndex,
   thresholdLabel,
   thresholdNote,
   TOP_LABEL,
   tweenSeconds,
+  wrapLines,
   type Extent,
   type GrowthLayer,
   type IceSample,
-  type LayerKind,
 } from './layout';
 import * as glsl from './shaders';
 
+export interface SetDayOptions {
+  /**
+   * Jump to the day on this frame, with no tween. Use it while the person
+   * drags the scrubber or the slab, so the ice follows the pointer 1:1. The
+   * day may be fractional; the scene then draws the ice between two nights.
+   */
+  immediate?: boolean;
+}
+
 export interface IceScene {
   setStory(s: IceStory): void;
-  setDay(i: number): void;
+  /** Show day `i` of the story. Without options, eases there over at most 0.4 s. */
+  setDay(i: number, opts?: SetDayOptions): void;
   resize(): void;
   dispose(): void;
 }
@@ -68,8 +84,9 @@ const LABEL_PX = 12;
 const NOTE_PX = 11;
 const LEADER_PX = 10;
 const NOTES_MIN_W = 820;
+const NOTE_MAX_PX = 250; // notes wrap onto lines no wider than this
 
-const COLOR = { deep: 0x0a1721, flare: 0xff7a33, rime: 0x93a9b5 };
+const COLOR = { deep: CLEAR_COLOR, flare: 0xff7a33, rime: 0x93a9b5 };
 
 interface Label {
   text: string;
@@ -83,10 +100,15 @@ interface Label {
   hPx: number;
 }
 
+/** One instanced mesh per kind of ice, for observed nights and for forecast nights. */
+type Bucket = 'clear' | 'white' | 'clearGhost' | 'whiteGhost';
+const BUCKETS: Bucket[] = ['clear', 'white', 'clearGhost', 'whiteGhost'];
+const bucketOf = (l: GrowthLayer): Bucket => (l.forecast ? `${l.kind}Ghost` : l.kind);
+
 interface LayerMeshes {
-  clear: THREE.InstancedMesh;
-  white: THREE.InstancedMesh;
-  slot: number[]; // layer index -> instance index within its kind
+  mesh: Record<Bucket, THREE.InstancedMesh>;
+  bucket: Bucket[]; // layer index -> its mesh
+  slot: number[]; // layer index -> instance index within its mesh
 }
 
 type Anim = { kind: 'grow' | 'tween'; from: number; to: number; start: number; ms: number };
@@ -115,7 +137,7 @@ function stripGeometry(out: number, ext: number, wrap: boolean): THREE.BufferGeo
 export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setClearColor(COLOR.deep, 1);
+  renderer.setClearColor(CLEAR_COLOR, 1);
   renderer.autoClear = false;
 
   const scene = new THREE.Scene();
@@ -184,20 +206,28 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   );
   scene.add(snow);
 
-  const layerMaterial = (fragmentShader: string) =>
+  // Forecast nights are see-through. They still write depth, and each mesh draws
+  // its nights in order, so the hidden top face of a forecast night of clear ice
+  // never shows through the forecast night above it.
+  const layerMaterial = (fragmentShader: string, alpha: number) =>
     keep(
       new THREE.ShaderMaterial({
         vertexShader: glsl.layerVertex,
         fragmentShader,
-        uniforms: { uIceBottom: u.iceBottom, uIceThick: u.iceThick, uHalfDepth: u.halfDepth },
+        uniforms: { uIceBottom: u.iceBottom, uIceThick: u.iceThick, uHalfDepth: u.halfDepth, uAlpha: { value: alpha } },
+        transparent: alpha < 1,
       }),
     );
-  const clearMat = layerMaterial(glsl.clearFragment);
-  const whiteMat = layerMaterial(glsl.whiteFragment);
+  const materials: Record<Bucket, THREE.ShaderMaterial> = {
+    clear: layerMaterial(glsl.clearFragment, 1),
+    white: layerMaterial(glsl.whiteFragment, 1),
+    clearGhost: layerMaterial(glsl.clearFragment, FORECAST_OPACITY),
+    whiteGhost: layerMaterial(glsl.whiteFragment, FORECAST_OPACITY),
+  };
 
   // Overlays on the two cut faces: the estimate's spread, and the forecast ghost.
   function overlay(mode: number, out: number) {
-    const uniforms = { uMode: { value: mode }, uLow: { value: 0 }, uMid: { value: 0 }, uHigh: { value: 0 } };
+    const uniforms = { uMode: { value: mode }, uLow: { value: 0 }, uMid: { value: 0 }, uHigh: { value: 0 }, uOpacity: { value: FORECAST_OPACITY } };
     const mat = keep(
       new THREE.ShaderMaterial({
         vertexShader: glsl.plainVertex,
@@ -256,13 +286,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   scene.add(topLine);
 
   // Labels live in a pixel-space overlay, so they stay sharp and never overlap.
-  const labelFont = (() => {
-    try {
-      return getComputedStyle(canvas).fontFamily || 'system-ui, sans-serif';
-    } catch {
-      return 'system-ui, sans-serif';
-    }
-  })();
+  const labelFont = LABEL_FONT;
   const labels: Label[] = [
     ...thresholds.map((cm, i) => ({ text: thresholdLabel(cm), note: thresholdNote(cm), anchor: new THREE.Vector3(-HW - EXT, depthY(cm), HD), primary: i === 0 })),
     { text: TOP_LABEL, note: null, anchor: new THREE.Vector3(-HW - EXT, 0, HD), primary: false },
@@ -323,18 +347,19 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const ctx = c.getContext('2d');
     const mainFont = `${l.primary ? 600 : 500} ${LABEL_PX}px ${labelFont}`;
     const noteFont = `450 ${NOTE_PX}px ${labelFont}`;
-    let w = l.text.length * LABEL_PX * 0.56;
-    let nw = note ? note.length * NOTE_PX * 0.52 : 0;
-    if (ctx) {
-      ctx.font = mainFont;
-      w = ctx.measureText(l.text).width;
-      if (note) {
-        ctx.font = noteFont;
-        nw = ctx.measureText(note).width;
-      }
-    }
+    const measure = (font: string, guess: number) => (t: string) => {
+      if (!ctx) return t.length * guess;
+      ctx.font = font;
+      return ctx.measureText(t).width;
+    };
+    const measureNote = measure(noteFont, NOTE_PX * 0.52);
+    const w = measure(mainFont, LABEL_PX * 0.56)(l.text);
+    const noteLines = note ? wrapLines(note, NOTE_MAX_PX, measureNote) : [];
+    const nw = Math.max(0, ...noteLines.map(measureNote));
+    const lineH = LABEL_PX * 1.35;
+    const noteH = NOTE_PX * 1.35;
     l.wPx = Math.ceil(Math.max(w, nw) + pad * 2);
-    l.hPx = Math.ceil(LABEL_PX * 1.35 + (note ? NOTE_PX * 1.35 : 0) + pad * 2);
+    l.hPx = Math.ceil(lineH + noteLines.length * noteH + pad * 2);
     c.width = Math.ceil(l.wPx * dpr);
     c.height = Math.ceil(l.hPx * dpr);
     if (ctx) {
@@ -344,12 +369,10 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       const isTop = l.text === TOP_LABEL;
       ctx.font = mainFont;
       ctx.fillStyle = isTop ? 'rgba(147, 169, 181, 0.95)' : l.primary ? '#ffb48a' : 'rgba(242, 246, 248, 0.88)';
-      ctx.fillText(l.text, l.wPx - pad, pad + (LABEL_PX * 1.35) / 2);
-      if (note) {
-        ctx.font = noteFont;
-        ctx.fillStyle = 'rgba(147, 169, 181, 0.95)';
-        ctx.fillText(note, l.wPx - pad, pad + LABEL_PX * 1.35 + (NOTE_PX * 1.35) / 2);
-      }
+      ctx.fillText(l.text, l.wPx - pad, pad + lineH / 2);
+      ctx.font = noteFont;
+      ctx.fillStyle = 'rgba(147, 169, 181, 0.95)';
+      noteLines.forEach((line, k) => ctx.fillText(line, l.wPx - pad, pad + lineH + k * noteH + noteH / 2));
     }
     const mat = l.mesh.material as THREE.MeshBasicMaterial;
     mat.map?.dispose();
@@ -480,39 +503,44 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
   // Ice
 
-  function buildLayers(): void {
-    if (meshes) {
-      for (const m of [meshes.clear, meshes.white]) {
-        scene.remove(m);
-        m.geometry.dispose();
-        m.dispose();
-      }
-      meshes = null;
+  function dropLayerMeshes(): void {
+    if (!meshes) return;
+    for (const b of BUCKETS) {
+      const m = meshes.mesh[b];
+      scene.remove(m);
+      m.geometry.dispose();
+      m.dispose();
     }
-    const make = (kind: LayerKind, mat: THREE.ShaderMaterial) => {
-      const own = layers.filter((l) => l.kind === kind);
-      const n = Math.max(1, own.length);
+    meshes = null;
+  }
+
+  function buildLayers(): void {
+    dropLayerMeshes();
+    const bucket = layers.map(bucketOf);
+    const slot: number[] = [];
+    const seen: Record<Bucket, number> = { clear: 0, white: 0, clearGhost: 0, whiteGhost: 0 };
+    for (const b of bucket) slot.push(seen[b]++);
+    const make = (b: Bucket) => {
+      const n = Math.max(1, seen[b]);
       const geo = unitBox.clone();
       const shade = new Float32Array(n);
-      const ghosts = new Float32Array(n);
-      own.forEach((l, i) => {
+      for (let i = 0; i < n; i++) {
         const r = Math.sin((i + 1) * 12.9898) * 43758.5453;
         shade[i] = (i % 2 === 0 ? 0.03 : -0.025) + (r - Math.floor(r)) * 0.015;
-        ghosts[i] = l.forecast ? 1 : 0;
-      });
+      }
       geo.setAttribute('aShade', new THREE.InstancedBufferAttribute(shade, 1));
-      geo.setAttribute('aGhost', new THREE.InstancedBufferAttribute(ghosts, 1));
-      const mesh = new THREE.InstancedMesh(geo, mat, n);
+      const mesh = new THREE.InstancedMesh(geo, materials[b], n);
       mesh.count = 0;
       mesh.frustumCulled = false;
       mesh.renderOrder = 2;
       scene.add(mesh);
       return mesh;
     };
-    const slot: number[] = [];
-    const seen = { clear: 0, white: 0 };
-    for (const l of layers) slot.push(seen[l.kind]++);
-    meshes = { clear: make('clear', clearMat), white: make('white', whiteMat), slot };
+    meshes = {
+      mesh: { clear: make('clear'), white: make('white'), clearGhost: make('clearGhost'), whiteGhost: make('whiteGhost') },
+      bucket,
+      slot,
+    };
   }
 
   function draw(s: IceSample): void {
@@ -529,11 +557,13 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       layoutLabels();
     }
 
-    snow.visible = s.snow > 0.3;
-    if (snow.visible) {
-      snow.scale.set(W, s.snow, D);
-      snow.position.set(0, s.snow / 2, 0);
-      u.snowTop.value = s.snow;
+    // Snow: the same cm as the ice, from the top of the ice up.
+    const sn = snowSpan(s);
+    snow.visible = sn !== null;
+    if (sn) {
+      snow.scale.set(W, sn.top - sn.bottom, D);
+      snow.position.set(0, (sn.top + sn.bottom) / 2, 0);
+      u.snowTop.value = sn.top;
     }
 
     const waterTop = depthY(total);
@@ -559,21 +589,21 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     }
 
     if (!meshes) return;
-    let nClear = 0;
-    let nWhite = 0;
+    // Layers come in night order and spansFor keeps a prefix of each kind,
+    // so the visible nights fill each mesh from instance 0.
+    const count: Record<Bucket, number> = { clear: 0, white: 0, clearGhost: 0, whiteGhost: 0 };
     for (const sp of spansFor(layers, s)) {
       const h = Math.max(sp.top - sp.bottom, 1e-4);
       m4.makeScale(W, h, D);
       m4.setPosition(0, (sp.top + sp.bottom) / 2, 0);
-      const mesh = sp.kind === 'clear' ? meshes.clear : meshes.white;
-      mesh.setMatrixAt(meshes.slot[sp.layer], m4);
-      if (sp.kind === 'clear') nClear++;
-      else nWhite++;
+      const b = meshes.bucket[sp.layer];
+      meshes.mesh[b].setMatrixAt(meshes.slot[sp.layer], m4);
+      count[b] = Math.max(count[b], meshes.slot[sp.layer] + 1);
     }
-    meshes.clear.count = nClear;
-    meshes.white.count = nWhite;
-    meshes.clear.instanceMatrix.needsUpdate = true;
-    meshes.white.instanceMatrix.needsUpdate = true;
+    for (const b of BUCKETS) {
+      meshes.mesh[b].count = count[b];
+      meshes.mesh[b].instanceMatrix.needsUpdate = true;
+    }
   }
 
   // Loop: runs while the ice moves or the camera drifts, then stops.
@@ -645,15 +675,25 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     }, IDLE_DELAY_MS + 20);
   }
 
-  function setDay(i: number): void {
+  function setDay(i: number, opts?: SetDayOptions): void {
     if (disposed) return;
     if (!story) {
       pendingDay = i;
       return;
     }
     const now = performance.now();
-    const last = Math.max(0, story.days.length - 1);
-    const to = Math.min(last, Math.max(0, Math.round(i)));
+    const immediate = opts?.immediate === true;
+    const to = clampDay(story, i, immediate);
+    if (immediate) {
+      // The app syncing its slider to the day the growth is heading for: let it grow.
+      if (anim?.kind === 'grow' && to === anim.to && now - storyAt < RETARGET_MS) return;
+      // Scrubbing: follow the pointer on the next frame, with no tween.
+      anim = null;
+      shown = to;
+      quiet(now);
+      schedule();
+      return;
+    }
     if (anim?.kind === 'grow' && (to === anim.to || now - storyAt < RETARGET_MS)) {
       // The app syncing its slider right after a new story: keep growing, toward this day.
       if (to >= anim.from) {
@@ -721,7 +761,9 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   }
 
   // Labels drawn before the web font loaded used a fallback; draw them again once it is in.
-  document.fonts?.ready
+  // A face the page has not used yet only loads when asked, so ask for it here.
+  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+  (fonts ? Promise.all([fonts.load(`600 ${LABEL_PX}px ${LABEL_FONT}`), fonts.load(`450 ${NOTE_PX}px ${LABEL_FONT}`)]) : Promise.reject(new Error('no FontFaceSet')))
     .then(() => {
       if (disposed) return;
       for (const l of labels) l.key = '';
@@ -744,13 +786,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     if (idleTimer) clearTimeout(idleTimer);
     io?.disconnect();
     canvas.removeEventListener('webglcontextrestored', onRestored);
-    if (meshes) {
-      for (const m of [meshes.clear, meshes.white]) {
-        m.geometry.dispose();
-        m.dispose();
-      }
-      meshes = null;
-    }
+    dropLayerMeshes();
     for (const l of labels) {
       const mat = l.mesh.material as THREE.MeshBasicMaterial;
       mat.map?.dispose();

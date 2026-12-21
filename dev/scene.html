@@ -6,21 +6,21 @@
     <title>Scene (dev)</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; height: 100%; background: #0a1721; color: #d6e6f0; font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      html, body { margin: 0; height: 100%; background: #0a1721; color: #d6e6f0; font: 14px/1.4 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
       #ice { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
       .bar { position: fixed; left: 16px; right: 16px; bottom: 16px; display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 12px; background: rgba(8, 18, 26, 0.72); backdrop-filter: blur(8px); }
       .bar input[type='range'] { flex: 1; accent-color: #9cc9e0; }
       .bar button { background: #16303f; color: inherit; border: 1px solid #2a4a5c; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
-      .readout { min-width: 15em; font-variant-numeric: tabular-nums; }
+      .readout { min-width: 15em; max-width: 34em; font-variant-numeric: tabular-nums; }
       .badge { position: fixed; top: 14px; left: 16px; padding: 4px 10px; border-radius: 999px; background: #3a2a10; color: #f2d49b; font-size: 12px; letter-spacing: 0.02em; }
     </style>
   </head>
   <body>
     <canvas id="ice"></canvas>
-    <div class="badge">Sample story, made up for layout. Not a measurement.</div>
+    <div class="badge">This page shows a made-up sample story for layout. It is not a measurement.</div>
     <div class="bar">
-      <button id="again" type="button">Grow again</button>
-      <button id="play" type="button">Play</button>
+      <button id="again" type="button">Replay the growth</button>
+      <button id="play" type="button">Play the nights</button>
       <input id="day" type="range" min="0" max="0" step="1" value="0" aria-label="Day" />
       <span class="readout" id="readout"></span>
     </div>

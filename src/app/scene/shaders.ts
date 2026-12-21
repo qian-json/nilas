@@ -29,14 +29,11 @@ export const layerVertex = /* glsl */ `
   varying vec3 vWorld;
   varying vec3 vNormal;
   varying float vShade;
-  varying float vGhost;
   varying float vFromBottom;
   attribute float aShade;
-  attribute float aGhost;
   void main() {
     vec4 p = instanceMatrix * vec4(position, 1.0);
     vShade = aShade;
-    vGhost = aGhost;
     vFromBottom = (position.y + 0.5) * instanceMatrix[1][1];
     vec4 w = modelMatrix * p;
     vWorld = w.xyz;
@@ -48,21 +45,22 @@ export const layerVertex = /* glsl */ `
 const layerHead = /* glsl */ `
   ${common}
   varying float vShade;
-  varying float vGhost;
   varying float vFromBottom;
   uniform float uIceBottom;
   uniform float uIceThick;
   uniform float uHalfDepth;
+  // 1 for observed nights; the forecast opacity (0.3) for forecast nights.
+  uniform float uAlpha;
   // Hairline where each night's layer begins, on the cut faces only.
   float seam() {
     float w = max(fwidth(vFromBottom) * 1.2, 1e-4);
     return (1.0 - smoothstep(0.0, w, vFromBottom)) * (1.0 - isTop());
   }
-  // Forecast nights: faded toward the night and hatched.
-  vec3 ghosted(vec3 col) {
-    if (vGhost < 0.5) return col;
-    float hatch = step(0.62, fract((gl_FragCoord.x - gl_FragCoord.y) / 9.0));
-    return mix(col, DEEP, 0.62) + RIME * 0.09 * hatch;
+  // Forecast nights: see-through at uAlpha, each night's seam drawn as a dashed rime line.
+  vec4 finish(vec3 col) {
+    if (uAlpha > 0.99) return vec4(col, 1.0);
+    float s = seam() * step(0.5, fract(along() / 2.2));
+    return vec4(mix(col, RIME, s), mix(uAlpha, 0.85, s));
   }
   float depthIn() { return clamp(-vWorld.y / max(uIceThick, 0.001), 0.0, 1.0); }
 `;
@@ -87,7 +85,7 @@ export const clearFragment = /* glsl */ `
     float underside = (1.0 - smoothstep(0.0, w, vWorld.y - uIceBottom)) * (1.0 - isTop());
     col *= light();
     col = mix(col, vec3(0.70, 0.84, 0.90), underside * 0.75);
-    gl_FragColor = vec4(ghosted(col), 1.0);
+    gl_FragColor = finish(col);
   }
 `;
 
@@ -104,7 +102,7 @@ export const whiteFragment = /* glsl */ `
     col = mix(col, col * 0.84, seam() * 0.6);
     if (isTop() > 0.5) col = vec3(0.80, 0.85, 0.88) - 0.03 * vnoise(vWorld.xz * 0.2);
     col *= light();
-    gl_FragColor = vec4(ghosted(col), 1.0);
+    gl_FragColor = finish(col);
   }
 `;
 
@@ -119,7 +117,12 @@ export const plainVertex = /* glsl */ `
   }
 `;
 
-/** Snow on top of the ice: bright, grainy, a little blue toward the back. */
+/**
+ * Snow on top of the ice: the box is exactly as tall as the snow, in the same
+ * cm as the ice. On the cut faces the snow is brighter than the white ice
+ * below it, with a dark hairline at the top of the ice and a light rim at the
+ * top of the snow, so a few cm of snow reads as a thin layer of its own.
+ */
 export const snowFragment = /* glsl */ `
   ${common}
   uniform float uSnowTop;
@@ -129,15 +132,24 @@ export const snowFragment = /* glsl */ `
     vec3 col;
     if (isTop() > 0.5) {
       float back = clamp((uHalfDepth - vWorld.z) / (2.0 * uHalfDepth), 0.0, 1.0);
-      col = vec3(0.949, 0.965, 0.973);
-      col -= 0.05 * vnoise(vWorld.xz * 0.12) + 0.025 * vnoise(vWorld.xz * 0.9);
-      col = mix(col, vec3(0.80, 0.86, 0.90), back * 0.28);
+      col = vec3(0.900, 0.925, 0.940);
+      col -= 0.045 * vnoise(vWorld.xz * 0.12) + 0.02 * vnoise(vWorld.xz * 0.9);
+      col = mix(col, vec3(0.78, 0.84, 0.88), back * 0.3);
     } else {
       float up = clamp(vWorld.y / max(uSnowTop, 0.001), 0.0, 1.0);
-      col = mix(vec3(0.80, 0.85, 0.89), vec3(0.90, 0.93, 0.95), up);
-      col += 0.035 * (hash(floor(vec2(u * 3.0, vWorld.y * 3.0))) - 0.5);
-      // Contact shadow where the snow meets the ice, so the top of the ice reads.
-      col *= 0.80 + 0.20 * smoothstep(0.0, min(1.4, uSnowTop), vWorld.y);
+      col = mix(vec3(0.90, 0.925, 0.94), vec3(0.949, 0.965, 0.973), up);
+      col += 0.03 * (hash(floor(vec2(u * 3.0, vWorld.y * 3.0))) - 0.5);
+      // Screen-space widths, so the lines stay about 1.5 px at any zoom and never eat thin snow.
+      float px = max(fwidth(vWorld.y), 1e-4);
+      float lineW = min(1.5 * px, 0.3 * uSnowTop);
+      float hair = 1.0 - smoothstep(lineW, lineW + px, vWorld.y);
+      float rim = smoothstep(uSnowTop - lineW - px, uSnowTop - lineW, vWorld.y);
+      col = mix(col, vec3(1.0), rim * 0.6);
+      col *= 0.92 + 0.08 * smoothstep(0.0, min(1.0, uSnowTop), vWorld.y);
+      col *= light();
+      col = mix(col, DEEP, hair * 0.85);
+      gl_FragColor = vec4(col, 1.0);
+      return;
     }
     col *= light();
     gl_FragColor = vec4(col, 1.0);
@@ -190,7 +202,8 @@ export const backgroundFragment = /* glsl */ `
 /**
  * Overlays on the two cut faces. Mode 0: the spread between the cautious and
  * the generous estimate, as a faint mist peaking at the drawn ice. Mode 1:
- * the ice the forecast nights would add, as a hatched ghost with a dashed edge.
+ * the ice the forecast nights would add, as black ice at uOpacity (0.3) with
+ * a dashed lower edge.
  */
 export const overlayFragment = /* glsl */ `
   ${common}
@@ -198,6 +211,7 @@ export const overlayFragment = /* glsl */ `
   uniform float uLow;
   uniform float uMid;
   uniform float uHigh;
+  uniform float uOpacity;
   void main() {
     float d = -vWorld.y; // depth below the top of the ice
     if (uMode < 0.5) {
@@ -205,12 +219,10 @@ export const overlayFragment = /* glsl */ `
       float fine = 0.75 + 0.25 * step(0.5, fract(gl_FragCoord.y / 3.0));
       gl_FragColor = vec4(vec3(0.80, 0.88, 0.93), a * 0.16 * fine);
     } else {
-      float hatch = step(0.6, fract((gl_FragCoord.x - gl_FragCoord.y) / 9.0));
       float w = max(fwidth(d) * 1.5, 1e-4);
-      float edge = 1.0 - smoothstep(0.0, w, uHigh - d);
-      float dash = step(0.5, fract(along() / 2.2));
-      float a = 0.08 + 0.12 * hatch + edge * dash * 0.55;
-      gl_FragColor = vec4(RIME, a);
+      float edge = (1.0 - smoothstep(0.0, w, uHigh - d)) * step(0.5, fract(along() / 2.2));
+      vec3 col = vec3(0.184, 0.353, 0.416) * light(); // black-ice #2F5A6A
+      gl_FragColor = vec4(mix(col, RIME, edge), mix(uOpacity, 0.85, edge));
     }
   }
 `;

@@ -194,8 +194,8 @@ describe('labels', () => {
     for (const cm of Object.values(THRESHOLDS_CM)) expect(thresholdLabel(cm)).not.toMatch(/·/);
   });
 
-  test('notes name a minimum and never say safe', () => {
-    expect(thresholdNote(10)).toMatch(/minimum/);
+  test('notes name the published advice and never say safe', () => {
+    expect(thresholdNote(10)).toMatch(/staying off new clear ice thinner than 4 inches/);
     expect(thresholdNote(20)).toMatch(/white ice/);
     expect(thresholdNote(13)).toBeNull();
     for (const cm of [10, 20]) expect(thresholdNote(cm)).not.toMatch(/safe|solid|good to go|trust/i);

@@ -49,6 +49,28 @@ export interface Extent {
 const ZERO: IceSample = { clear: 0, white: 0, snow: 0, low: 0, high: 0 };
 const EPS = 1e-6;
 
+/** The renderer's clear colour: the `deep` token, #0A1721. */
+export const CLEAR_COLOR = 0x0a1721;
+
+/** Forecast nights, and the ice they would add, are drawn at this opacity. */
+export const FORECAST_OPACITY = 0.3;
+
+/** Canvas labels: the page's typeface (loaded by the CSS), then the platform sans. */
+export const LABEL_FONT = "'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif";
+
+/** Snow thinner than this is not drawn. */
+export const SNOW_MIN_CM = 0.3;
+
+/**
+ * The snow on top of the ice, in world y. It starts at the top surface of the
+ * ice and is exactly as many cm tall as the model's snow, on the same scale as
+ * the ice and the reference lines. Null when there is too little to draw.
+ */
+export function snowSpan(s: IceSample): { bottom: number; top: number } | null {
+  if (s.snow < SNOW_MIN_CM) return null;
+  return { bottom: 0, top: s.snow };
+}
+
 export function sampleDay(d: IceDay | undefined): IceSample {
   if (!d || !d.frozen) return { ...ZERO };
   const mid = Math.max(0, d.ice.mid);
@@ -180,14 +202,49 @@ export function thresholdLabel(cm: number): string {
   return `${inches} ${inches === 1 ? 'inch' : 'inches'} (${Math.round(cm)} cm)`;
 }
 
-/** What a line means, for the lines that carry a published minimum. Never says "safe". */
+/**
+ * What a line means, for the lines that carry a published minimum, as a full
+ * sentence. Never says "safe". The Minnesota DNR doubles its clear-ice
+ * guideline for white ice, which is about half as strong.
+ */
 export function thresholdNote(cm: number): string | null {
-  if (Math.round(cm) === 10) return 'Minnesota DNR minimum for walking on new clear ice';
-  if (Math.round(cm) === 20) return 'The walking minimum, doubled for white ice';
+  if (Math.round(cm) === 10) return 'The Minnesota DNR advises staying off new clear ice thinner than 4 inches.';
+  if (Math.round(cm) === 20) return 'The Minnesota DNR advises staying off white ice thinner than 8 inches.';
   return null;
 }
 
 export const TOP_LABEL = 'Top of the ice';
+
+/**
+ * Break text into lines no wider than `maxWidth`, at spaces. A single word
+ * wider than `maxWidth` gets a line of its own.
+ */
+export function wrapLines(text: string, maxWidth: number, measure: (s: string) => number): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const out: string[] = [];
+  let line = '';
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+    if (line && measure(next) > maxWidth) {
+      out.push(line);
+      line = w;
+    } else {
+      line = next;
+    }
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+/**
+ * The day the scene shows for a setDay call, clamped to the story. Scrubbing
+ * (`immediate`) may land between two nights; everything else lands on a night.
+ */
+export function clampDay(story: IceStory, i: number, immediate = false): number {
+  const last = Math.max(0, story.days.length - 1);
+  const x = Number.isFinite(i) ? i : 0;
+  return Math.min(last, Math.max(0, immediate ? x : Math.round(x)));
+}
 
 /**
  * Spread label centres apart so no two overlap, keeping their order and
@@ -247,7 +304,7 @@ export function growthAt(elapsed: number, from: number, to: number, totalMs = gr
   return Math.min(to, from + i + easeOutCubic(f));
 }
 
-/** Scrubbing follows the slider closely: short tweens, never more than 0.4 s. */
+/** Steps and jumps (keys, play, taps) ease over a short tween, never more than 0.4 s. Drags use setDay's `immediate`. */
 export function tweenSeconds(fromDay: number, toDay: number): number {
   const d = Math.abs(toDay - fromDay);
   if (d < EPS) return 0;
