@@ -1,5 +1,5 @@
-import { NAME } from './brand';
+import './app/style/base.css';
+import { startApp } from './app/ui/index';
 
-document.title = NAME;
-const app = document.getElementById('app');
-if (app) app.textContent = NAME;
+const root = document.getElementById('app');
+if (root) startApp(root);
