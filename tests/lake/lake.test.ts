@@ -11,6 +11,9 @@ vi.mock('../../src/core/lake/nominatim', () => ({
   lakeFromReverse: () => null,
   waterFromReverse: () => null,
   waterCandidates: () => [],
+  waterFromLookup: () => null,
+  waterById: async () => { throw new Error('Nominatim off in these tests'); },
+  parseOsmRef: () => null,
 }));
 
 const fixture = <T>(name: string): T =>

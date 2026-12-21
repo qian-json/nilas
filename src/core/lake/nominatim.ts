@@ -3,7 +3,8 @@
 //
 // Nominatim allows at most 1 request per second, so every Nominatim request
 // here waits on `nominatimGate`, and one point costs at most 2 Nominatim
-// requests: the reverse lookup, then one batched outline lookup.
+// requests: the reverse lookup, then one batched outline lookup. A lake
+// picked by name (waterById) costs 1 more, the lookup of that object.
 import type { LatLon, Lake } from '../types';
 import { depthClassFor } from './depth';
 import { fetchJson, gatedFetchJson, nominatimGate } from './http';
@@ -59,34 +60,79 @@ function isBay(res: NominatimReverse): boolean {
   return res.category === 'natural' && res.type === BAY;
 }
 
+function hitFrom(res: NominatimReverse, bay: boolean, outer: LatLon[], holes: LatLon[][]): WaterHit {
+  const areaKm2 = Math.max(0, ringAreaKm2(outer) - holes.reduce((s, h) => s + ringAreaKm2(h), 0));
+  return {
+    bay,
+    lake: {
+      id: osmId(res.osm_type, res.osm_id),
+      name: res.name || null,
+      center: ringCentroid(outer),
+      ring: thinRing(outer, 2000),
+      areaKm2,
+      depthClass: depthClassFor(areaKm2),
+    },
+  };
+}
+
+/** True if the answer is still water or a bay. */
+function isWater(res: NominatimReverse): boolean {
+  if (res.error || !res.type) return false;
+  if (res.category !== 'water' && res.category !== 'natural') return false;
+  return isBay(res) || STILL_WATER.has(res.type);
+}
+
 /**
  * The water body in a reverse-lookup or lookup answer, if the answer is
  * still water or a bay and the point is inside its outline and not on an
  * island. Otherwise null.
  */
 export function waterFromReverse(res: NominatimReverse, p: LatLon): WaterHit | null {
-  if (res.error || !res.type) return null;
-  const bay = isBay(res);
-  if (!bay && !STILL_WATER.has(res.type)) return null;
-  if (res.category !== 'water' && res.category !== 'natural') return null;
+  if (!isWater(res)) return null;
   for (const poly of polygons(res.geojson)) {
     const [outer, ...holes] = poly.map(toRing);
     if (!outer || !pointInRing(p, outer)) continue;
     if (holes.some((h) => pointInRing(p, h))) return null;
-    const areaKm2 = Math.max(0, ringAreaKm2(outer) - holes.reduce((s, h) => s + ringAreaKm2(h), 0));
-    return {
-      bay,
-      lake: {
-        id: osmId(res.osm_type, res.osm_id),
-        name: res.name || null,
-        center: ringCentroid(outer),
-        ring: thinRing(outer, 2000),
-        areaKm2,
-        depthClass: depthClassFor(areaKm2),
-      },
-    };
+    return hitFrom(res, isBay(res), outer, holes);
   }
   return null;
+}
+
+/** How far (degrees) outside an outline's bounding box a picked point may lie. */
+const BOX_SLACK_DEG = 0.01;
+
+/**
+ * The water body in a lookup of an object the person picked by name, such
+ * as a search result. A point inside the outline gives that part, as in
+ * waterFromReverse. A search result's point can sit on an island or just
+ * off a ragged shore, so a point outside the outline but within its
+ * bounding box (plus about 1 km) gives the largest part of the outline.
+ * A point farther away, or an answer that is not still water or a bay,
+ * gives null.
+ */
+export function waterFromLookup(res: NominatimReverse, p: LatLon): WaterHit | null {
+  if (!isWater(res)) return null;
+  const inside = waterFromReverse(res, p);
+  if (inside) return inside;
+  let best: { outer: LatLon[]; holes: LatLon[][]; km2: number } | null = null;
+  for (const poly of polygons(res.geojson)) {
+    const [outer, ...holes] = poly.map(toRing);
+    if (!outer || outer.length < 3) continue;
+    const km2 = ringAreaKm2(outer);
+    if (!best || km2 > best.km2) best = { outer, holes, km2 };
+  }
+  if (!best || !nearBox(p, best.outer)) return null;
+  return hitFrom(res, isBay(res), best.outer, best.holes);
+}
+
+function nearBox(p: LatLon, ring: LatLon[]): boolean {
+  let s = Infinity, n = -Infinity, w = Infinity, e = -Infinity;
+  for (const q of ring) {
+    s = Math.min(s, q.lat); n = Math.max(n, q.lat);
+    w = Math.min(w, q.lon); e = Math.max(e, q.lon);
+  }
+  const d = BOX_SLACK_DEG;
+  return p.lat >= s - d && p.lat <= n + d && p.lon >= w - d && p.lon <= e + d;
 }
 
 /** As waterFromReverse, without saying whether the water is a bay. */
@@ -147,8 +193,11 @@ export function waterCandidates(res: PhotonReverse, p: LatLon): WaterCandidate[]
   return out.sort((a, b) => Number(a.bay) - Number(b.bay) || a.boxKm2 - b.boxKm2);
 }
 
+/** An OpenStreetMap object, as Nominatim's lookup names it: N, W or R and a number. */
+export type OsmRef = Pick<WaterCandidate, 'osmType' | 'osmId'>;
+
 /** One Nominatim request for the outlines of all `cs`. */
-export function lookupUrl(cs: WaterCandidate | WaterCandidate[]): string {
+export function lookupUrl<T extends OsmRef>(cs: T | T[]): string {
   const list = Array.isArray(cs) ? cs : [cs];
   const q = new URLSearchParams({
     format: 'jsonv2',
@@ -160,6 +209,40 @@ export function lookupUrl(cs: WaterCandidate | WaterCandidate[]): string {
 }
 
 const OSM_LETTER: Record<string, WaterCandidate['osmType']> = { node: 'N', way: 'W', relation: 'R' };
+
+/**
+ * Reads an OpenStreetMap id written as a Lake id ("osm:relation/1997948"),
+ * as "relation/1997948", or as Nominatim writes it ("R1997948").
+ * Only ways and relations count, since only they have outlines.
+ */
+export function parseOsmRef(s: string | null | undefined): OsmRef | null {
+  if (!s) return null;
+  const long = /^(?:osm:)?(way|relation)\/(\d+)$/.exec(s.trim());
+  const short = long ? null : /^([WR])(\d+)$/.exec(s.trim());
+  const m = long ?? short;
+  if (!m) return null;
+  const osmId = Number(m[2]);
+  if (!Number.isSafeInteger(osmId) || osmId <= 0) return null;
+  return { osmType: long ? OSM_LETTER[m[1]] : (m[1] as OsmRef['osmType']), osmId };
+}
+
+/**
+ * The water body with the OpenStreetMap id `ref`, by one Nominatim lookup.
+ * For a lake the person picked by name: see waterFromLookup for how `p`
+ * is used. Null if the object is not still water or a bay, has no
+ * outline, or lies far from `p`.
+ */
+export async function waterById(
+  ref: OsmRef,
+  p: LatLon,
+  signal?: AbortSignal,
+  timeoutMs = 6000,
+): Promise<WaterHit | null> {
+  const hits = await gatedFetchJson<NominatimReverse[]>(nominatimGate, lookupUrl(ref), {}, timeoutMs, signal);
+  if (!Array.isArray(hits)) return null;
+  const hit = hits.find((h) => h.osm_id === ref.osmId && OSM_LETTER[h.osm_type ?? ''] === ref.osmType);
+  return hit ? waterFromLookup(hit, p) : null;
+}
 
 /**
  * The water body around `p` from Photon's candidates, or null if none holds

@@ -10,6 +10,12 @@ export interface Place {
   kind: string;
   /** Rough area from the bounding box, water features only. */
   approxAreaKm2?: number;
+  /**
+   * OpenStreetMap id of a lake, pond, reservoir or bay mapped as an outline,
+   * in the same form as Lake.id ("osm:relation/1997948"). Pass it to lakeAt
+   * as `{ osmId }` with this place's `center`.
+   */
+  osmId?: string;
 }
 
 export const PHOTON_URL = 'https://photon.komoot.io/api/';
@@ -56,6 +62,20 @@ function joinLabel(parts: (string | undefined | null)[]): string {
 
 interface Ranked extends Place { rank: number }
 
+const OSM_WORD: Record<string, string> = { W: 'way', R: 'relation', way: 'way', relation: 'relation' };
+
+/** The Lake-style id for water with an outline (a way or relation), else undefined. */
+function waterOsmId(kind: string, type: string | undefined, id: unknown): string | undefined {
+  if (!WATER_KINDS.has(kind) && kind !== 'reservoir' && kind !== 'bay') return undefined;
+  const word = OSM_WORD[type ?? ''];
+  const n = Number(id);
+  return word && Number.isSafeInteger(n) && n > 0 ? `osm:${word}/${n}` : undefined;
+}
+
+function withOsmId(p: Ranked, osmId: string | undefined): Ranked {
+  return osmId ? { ...p, osmId } : p;
+}
+
 /** A lake fills roughly half its bounding box. */
 function withArea(p: Ranked, box: readonly [number, number, number, number] | null): Ranked {
   if (p.rank !== 0 || !box || !box.every(Number.isFinite)) return p;
@@ -91,7 +111,8 @@ export function parsePhoton(res: { features?: PhotonFeature[] }): Place[] {
     const label = joinLabel([pr.name, pr.city ?? pr.county, pr.state, pr.country === 'United States' ? undefined : pr.country]);
     const e = pr.extent as unknown as number[] | undefined;
     const box = Array.isArray(e) && e.length === 4 ? ([e[3], e[0], e[1], e[2]] as const) : null;
-    out.push(withArea({ label, center: { lat: c[1], lon: c[0] }, kind, rank: rank(t, kind) }, box));
+    const place = withArea({ label, center: { lat: c[1], lon: c[0] }, kind, rank: rank(t, kind) }, box);
+    out.push(withOsmId(place, waterOsmId(kind, pr.osm_type, pr.osm_id)));
   }
   return finish(out);
 }
@@ -106,6 +127,8 @@ interface NominatimHit {
   type?: string;
   address?: Record<string, string>;
   boundingbox?: string[];
+  osm_type?: string;
+  osm_id?: number;
 }
 
 export function parseNominatim(res: NominatimHit[]): Place[] {
@@ -119,7 +142,8 @@ export function parseNominatim(res: NominatimHit[]): Place[] {
     const label = joinLabel([name, town, a.state, a.country_code === 'us' ? undefined : a.country]);
     const b = h.boundingbox?.map(Number);
     const box = b && b.length === 4 ? ([b[0], b[2], b[1], b[3]] as const) : null;
-    out.push(withArea({ label, center: { lat: Number(h.lat), lon: Number(h.lon) }, kind, rank: rank(t, kind) }, box));
+    const place = withArea({ label, center: { lat: Number(h.lat), lon: Number(h.lon) }, kind, rank: rank(t, kind) }, box);
+    out.push(withOsmId(place, waterOsmId(kind, h.osm_type, h.osm_id)));
   }
   return finish(out);
 }
