@@ -1,0 +1,9 @@
+# MADE-UP DATA for tests only. These are not real measurements of any lake.
+lake_id,lake_name,lat,lon,depth_class,area_km2,date,ice_cm,ice_on
+pond-a,"Test Pond, North",45.0,-93.0,pond,0.04,2020-01-10,12,
+pond-a,"Test Pond, North",45.0,-93.0,pond,0.04,2020-01-20,20,
+pond-a,"Test Pond, North",45.0,-93.0,pond,0.04,,,2019-11-20
+lake-b,Test Lake,46.5,-94.2,large,,2020-02-01,35,
+lake-b,Test Lake,46.5,-94.2,LARGE,,2021-02-01,-999,2020-12-15
+lake-c,No Depth,46.0,-94.0,,,2020-02-01,30,
+lake-d,Bad Date,46.0,-94.0,small,,2020-13-01,30,

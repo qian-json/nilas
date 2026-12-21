@@ -1,0 +1,16 @@
+{
+  "sources": [
+    { "path": "../../notes/research/data/nsidc_g01377_liag_freeze_thaw_sample.csv", "name": "NSIDC G01377 lake ice phenology (sample)", "preset": "liag" },
+    { "path": "../../notes/research/data/eccc_ice_thickness_1947-2002_gimli_sample.csv", "name": "ECCC ice thickness, Gimli (sample)", "preset": "eccc" },
+    { "path": "../../notes/research/data/eccc_ice_thickness_1947-2002_lake_scugog_sample.csv", "name": "ECCC ice thickness, Lake Scugog (sample)", "preset": "eccc" },
+    { "path": "../../notes/research/data/eccc_ice_thickness_2002_yellowknife_sample.csv", "name": "ECCC ice thickness, Yellowknife (sample)", "preset": "eccc" }
+  ],
+  "lakes": {
+    "DMR1": { "depthClass": "large", "areaKm2": 39.4 },
+    "MINN12": { "depthClass": "large", "areaKm2": 58 },
+    "USGS1": { "depthClass": "large", "areaKm2": 1269 },
+    "YGM": { "name": "Lake Winnipeg at Gimli", "lat": 50.63, "lon": -96.98, "depthClass": "large", "areaKm2": 24514 },
+    "T08": { "name": "Lake Scugog", "lat": 44.17, "lon": -78.84, "depthClass": "large", "areaKm2": 68 },
+    "YZF": { "name": "Great Slave Lake at Yellowknife", "lat": 62.46, "lon": -114.36, "depthClass": "large", "areaKm2": 27200 }
+  }
+}
