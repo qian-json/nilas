@@ -1,35 +1,95 @@
 // Pure formatting helpers: no DOM, so they can be tested in node.
-import type { Band, IceStory } from '../../core/types';
-import { WORDS } from './words';
+// The words come from words.ts; this file works out the numbers and dates.
+import type { Band, IceDay, IceStory, Verdict } from '../../core/types';
+import { SAY, WORDS, type DayKind } from './words';
 
 const CM_PER_IN = 2.54;
 const DAY_MS = 86_400_000;
 
-function span(lo: number, hi: number): string {
-  return lo === hi ? `${lo}` : `${lo}–${hi}`;
-}
+/** Whole-number ends of a band. The low end rounds down and the high end up, so the range only widens. */
+export interface RangeParts { inLo: number; inHi: number; cmLo: number; cmHi: number }
 
-/** Range as text. The low end rounds down and the high end up, so the range only widens. */
-export function rangeText(b: Band): { inches: string; cm: string } | null {
+export function rangeParts(b: Band): RangeParts | null {
   if (!(b.high >= 0.5)) return null;
   const lo = Math.max(0, b.low);
   return {
-    inches: `${span(Math.floor(lo / CM_PER_IN), Math.max(1, Math.ceil(b.high / CM_PER_IN)))} in`,
-    cm: `${span(Math.floor(lo), Math.ceil(b.high))} cm`,
+    inLo: Math.floor(lo / CM_PER_IN),
+    inHi: Math.max(1, Math.ceil(b.high / CM_PER_IN)),
+    cmLo: Math.floor(lo),
+    cmHi: Math.ceil(b.high),
   };
 }
 
-/** "Dec 14" for a YYYY-MM-DD date, whatever the viewer's time zone. */
+function span(lo: number, hi: number): string {
+  return lo === hi ? `${lo}` : `${lo} to ${hi}`;
+}
+
+/** Range for the big readout: { inches: "3 to 6 in", cm: "8 to 13 cm" }. Null when the band has no ice. */
+export function rangeText(b: Band): { inches: string; cm: string } | null {
+  const p = rangeParts(b);
+  if (!p) return null;
+  return { inches: `${span(p.inLo, p.inHi)} in`, cm: `${span(p.cmLo, p.cmHi)} cm` };
+}
+
+/** Range for a sentence: "3 to 7 inches (9 to 18 cm)". Null when the band has no ice or no number. */
+export function iceAmountText(b: Band): string | null {
+  const p = rangeParts(b);
+  if (p) return SAY.iceAmount(p.inLo, p.inHi, p.cmLo, p.cmHi);
+  return b.high > 0 ? SAY.iceTrace : null;
+}
+
+/**
+ * The verdict as full sentences with the estimate's numbers.
+ * Pass today's band (story.today?.ice ?? null), the band the verdict came from.
+ */
+export function verdictText(verdict: Verdict, band: Band | null): string {
+  if (verdict === 'open-water') return SAY.verdictOpenWater;
+  const amount = band ? iceAmountText(band) : null;
+  if (!amount) return SAY.verdictNoData;
+  return verdict === 'maybe-drill' ? SAY.verdictMaybe(amount) : SAY.verdictNotYet(amount);
+}
+
+/** "14 December" for a YYYY-MM-DD date, whatever the viewer's time zone. */
 export function dayLabel(date: string): string {
   const t = Date.parse(`${date}T00:00:00Z`);
   if (Number.isNaN(t)) return date;
-  return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
+/** "on 14 December", "between 12 and 19 December", "between 28 November and 3 December". */
+export function dateRangeText(a: string, b: string): string {
+  if (a === b) return SAY.onDate(dayLabel(a));
+  const [lo, hi] = a < b ? [a, b] : [b, a];
+  const loText = lo.slice(0, 7) === hi.slice(0, 7) ? String(Number(lo.slice(8, 10))) : dayLabel(lo);
+  return SAY.betweenDates(loText, dayLabel(hi));
+}
+
+/** The freeze-up line, with the date range the model gives. */
 export function freezeText(story: IceStory, today: string): string {
-  const d = story.freezeUp.likely ?? story.freezeUp.early;
-  if (!d) return WORDS.noFreeze;
-  return (d <= today ? WORDS.froze : WORDS.freezes) + dayLabel(d);
+  const { early, likely, late } = story.freezeUp;
+  const first = early ?? likely ?? late;
+  const last = late ?? likely ?? early;
+  if (!first || !last) return WORDS.noFreeze;
+  const when = dateRangeText(first, last);
+  if (last <= today) return SAY.froze(when);
+  if (first > today) return SAY.willFreeze(when);
+  return SAY.frozeOrWill(when);
+}
+
+export function dayKind(day: IceDay, today: string): DayKind {
+  if (day.date === today) return 'today';
+  return day.forecast || day.date > today ? 'forecast' : 'past';
+}
+
+/** The line under the scrubber for the chosen day. */
+export function dayText(day: IceDay, today: string): string {
+  return SAY.day(dayKind(day, today), dayLabel(day.date));
+}
+
+/** The scrubber's aria-valuetext for the chosen day. */
+export function dayAriaText(day: IceDay, today: string): string {
+  const amount = day.frozen ? iceAmountText(day.ice) : null;
+  return SAY.dayAria(dayKind(day, today), dayLabel(day.date), amount);
 }
 
 /** The day the scrubber starts on: today if present, else the last observed day. */

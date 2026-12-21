@@ -1,43 +1,114 @@
-// Every word the app shows, in one place. Keep them few.
-// Never tell anyone the ice is safe: the only verdicts are below.
+// Every word the app shows, in one place. Rules: notes/wording.md.
+// Never tell anyone the ice is safe. The only verdicts are the three below.
+// This file imports nothing from format.ts: format.ts works out the numbers
+// and passes them, already written out, to the sentence builders in SAY.
+import { NAME } from '../../brand';
 import type { Verdict } from '../../core/types';
 
+/** The 4-inch rule, with its source. Shown wherever the 4-inch line appears. */
+export const DNR_RULE = 'Minnesota DNR: stay off ice thinner than 4 inches (10 cm).';
+
+/**
+ * Verdicts without numbers, for places that have no band to hand.
+ * Prefer verdictText(verdict, band) in format.ts, which uses the estimate's numbers.
+ */
 export const VERDICT_WORDS: Record<Verdict, string> = {
-  'open-water': 'Open water',
-  'not-yet': 'Not yet',
-  'maybe-drill': 'Maybe. Drill and measure.',
+  'open-water': `${NAME} estimates that this lake has no ice today.`,
+  'not-yet': `${NAME} estimates less than 4 inches (10 cm) of ice at the low end. ${DNR_RULE} Do not walk on this ice.`,
+  'maybe-drill': `${NAME} estimates 4 inches (10 cm) of ice or more at the low end. ${DNR_RULE} Drill a hole and measure the ice before you walk on it.`,
 };
 
 export const WORDS = {
-  searchLabel: 'Find a lake',
-  searchPlaceholder: 'Lake or town',
-  searchGo: 'Go',
-  searching: 'Searching…',
-  noResults: 'Nothing found.',
+  // Home
+  homeTitle: NAME,
+  homeIntro: `${NAME} estimates the ice thickness on a lake from the daily weather since the lake froze over.`,
+  searchLabel: 'Lake name or nearby town',
+  searchPlaceholder: 'Lake name or town',
+  searchGo: 'Search',
+  searching: `${NAME} is searching for places with that name.`,
+  noResults: `${NAME} found no lake or town with that name. Check the spelling or search for a nearby town.`,
+  searchFailed: `${NAME} could not reach the place search. Check your internet connection and search again.`,
   locate: 'Use my location',
-  locating: 'Finding you…',
-  noLocation: 'Could not get your location.',
-  demos: 'Or try',
-  sample: 'Sample',
-  sampleBadge: 'Sample, not live weather',
-  back: 'Back',
-  share: 'Share',
-  copied: 'Link copied',
-  estimate: 'Estimate, not a measurement',
-  tapLake: 'Tap your lake',
-  steps: { lake: 'Finding the lake…', weather: 'Reading the winter…', ice: 'Growing the ice…' },
-  noLake: 'No lake here. Tap on the water.',
-  offline: 'Could not reach the weather.',
-  busy: 'Weather service busy. Try again soon.',
-  failed: 'Something went wrong.',
-  retry: 'Try again',
-  showSample: 'Show sample',
-  noIce: 'No ice',
-  forecast: 'forecast',
-  today: 'today',
+  locating: `${NAME} is asking your browser for your location.`,
+  noLocation: `Your browser did not give ${NAME} your location. Search for the lake by name instead.`,
+  demos: 'You can also open one of these lakes:',
+  sample: 'Show the sample lake',
+
+  // Lake screen
+  back: 'Back to search',
   unnamed: 'Unnamed lake',
-  froze: 'Froze ~',
-  freezes: 'Freezes ~',
-  noFreeze: 'Not frozen yet',
-  night: 'Night',
+  share: 'Copy a link to this lake',
+  copied: `${NAME} copied the link to your clipboard.`,
+  sharePrompt: 'Copy this link to share this lake:',
+  sampleBadge: `${NAME} made up the weather on this page for a demonstration. The ice numbers do not describe the real lake.`,
+  estimate: `${NAME} estimates the ice from weather data and does not measure it. The ice on your lake can be thinner than this estimate. Drill a hole and measure the ice before you walk on it.`,
+  dnrRule: DNR_RULE,
+  steps: {
+    lake: `${NAME} is looking up the outline of the lake on OpenStreetMap.`,
+    weather: `${NAME} is downloading the daily weather at this lake since the start of the ice season.`,
+    ice: `${NAME} is estimating the ice one day at a time from the date the lake froze over.`,
+  },
+
+  // Errors
+  tapLake: `${NAME} found no lake at that point. Tap your lake on the map.`,
+  noLake: `${NAME} found no lake where you tapped. Tap on the open water of a lake.`,
+  offline: `${NAME} could not reach the weather service. Check your internet connection and try again.`,
+  busy: 'The weather service has too many requests right now. Try again in one minute.',
+  failed: `${NAME} could not finish the estimate because of an error. Try again.`,
+  retry: 'Try again',
+  showSample: 'Show the sample lake',
+
+  // Readout and scrubber
+  noIce: 'No ice',
+  past: 'past',
+  today: 'today',
+  forecast: 'forecast',
+  night: 'Choose the day to show',
+  noFreeze: `${NAME} estimates that this lake has not frozen over yet.`,
+} as const;
+
+export type DayKind = 'past' | 'today' | 'forecast';
+
+const inchWord = (n: number) => (n === 1 ? 'inch' : 'inches');
+
+/** Sentence builders. Arguments arrive as whole numbers or as dates already written out ("14 December"). */
+export const SAY = {
+  /** "3 to 7 inches (9 to 18 cm)". Low ends round down and high ends round up before they get here. */
+  iceAmount(inLo: number, inHi: number, cmLo: number, cmHi: number): string {
+    const inches = inLo === inHi ? `${inHi}` : `${inLo} to ${inHi}`;
+    const cm = cmLo === cmHi ? `${cmHi}` : `${cmLo} to ${cmHi}`;
+    return `${inches} ${inchWord(inHi)} (${cm} cm)`;
+  },
+  /** For a band whose high end is under half a centimetre. */
+  iceTrace: 'less than 1 cm (less than half an inch)',
+
+  verdictOpenWater: VERDICT_WORDS['open-water'],
+  verdictNoData: `${NAME} has no weather data for today, so it cannot estimate the ice on this lake. Do not walk on this ice until you drill a hole and measure it.`,
+  verdictNotYet: (amount: string) =>
+    `${NAME} estimates ${amount} of ice on this lake today. The low end of this estimate is under 4 inches (10 cm). ${DNR_RULE} Do not walk on this ice.`,
+  verdictMaybe: (amount: string) =>
+    `${NAME} estimates ${amount} of ice on this lake today. The low end of this estimate reaches the Minnesota DNR minimum of 4 inches (10 cm) for one person walking on new, clear ice. ` +
+    'The Minnesota DNR doubles that minimum to 8 inches (20 cm) for white ice. ' +
+    `${NAME} cannot see springs, currents or pressure ridges, and the ice near them can be thinner. Drill a hole and measure the ice before you walk on it.`,
+
+  /** when: "on 14 December" or "between 12 and 19 December". */
+  froze: (when: string) => `${NAME} estimates that this lake froze over ${when}.`,
+  frozeOrWill: (when: string) =>
+    `${NAME} estimates that this lake froze over, or will freeze over, ${when}. The later dates come from the weather forecast.`,
+  willFreeze: (when: string) =>
+    `${NAME} estimates that this lake will freeze over ${when}. These dates come from the weather forecast.`,
+  onDate: (date: string) => `on ${date}`,
+  betweenDates: (a: string, b: string) => `between ${a} and ${b}`,
+
+  /** The line under the scrubber. */
+  day(kind: DayKind, date: string): string {
+    if (kind === 'today') return `${NAME} made this estimate for today, ${date}.`;
+    if (kind === 'forecast') return `${NAME} made this estimate for ${date} from the weather forecast. The forecast can change.`;
+    return `${NAME} made this estimate for ${date} from the recorded weather.`;
+  },
+  /** The scrubber's aria-valuetext. amount is null when the day has no ice. */
+  dayAria(kind: DayKind, date: string, amount: string | null): string {
+    const ice = amount ? `an estimated ${amount} of ice` : 'no ice';
+    return `${date}, ${WORDS[kind]}: ${ice}.`;
+  },
 } as const;

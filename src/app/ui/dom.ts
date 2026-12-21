@@ -15,3 +15,13 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 export function setText(el: HTMLElement, text: string): void {
   if (el.textContent !== text) el.textContent = text;
 }
+
+/** Sets CSS custom properties, e.g. setVars(el, { '--at': '40%' }). */
+export function setVars(el: HTMLElement, vars: Record<string, string | number>): void {
+  for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, String(v));
+}
+
+/** True when the viewer asked the system for less motion. */
+export function prefersStill(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}

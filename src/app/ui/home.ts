@@ -13,6 +13,16 @@ export interface HomeOpts {
   onSample(): void;
 }
 
+/** A cut through lake ice, drawn in CSS. Decoration only: no numbers, no claims. */
+function iceCut(): HTMLElement {
+  return h('div', { class: 'cut', 'aria-hidden': 'true' },
+    h('span', { class: 'c-snow' }),
+    h('span', { class: 'c-white' }),
+    h('span', { class: 'c-clear' }),
+    h('span', { class: 'c-line' }),
+  );
+}
+
 /** Renders the home screen into root and returns its cleanup. */
 export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   let ctl: AbortController | null = null;
@@ -21,14 +31,14 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     type: 'search', name: 'q', placeholder: WORDS.searchPlaceholder,
     'aria-label': WORDS.searchLabel, autocomplete: 'off', enterkeyhint: 'search',
   });
-  const form = h('form', { class: 'search', role: 'search' }, input, h('button', { type: 'submit' }, WORDS.searchGo));
+  const form = h('form', { class: 'search', role: 'search' }, input, h('button', { type: 'submit', class: 'go' }, WORDS.searchGo));
   const status = h('p', { class: 'status', 'aria-live': 'polite' });
   const results = h('ul', { class: 'results' });
   const locate = h('button', { type: 'button', class: 'locate' }, WORDS.locate);
 
   const demos = h('ul', { class: 'demos' });
   for (const d of DEMO_LAKES) {
-    const b = h('button', { type: 'button' }, d.name, h('span', { class: 'where' }, d.where));
+    const b = h('button', { type: 'button' }, h('span', { class: 'name' }, d.name), h('span', { class: 'where' }, d.where));
     b.addEventListener('click', () => opts.onOpen(d.at, true));
     demos.append(h('li', null, b));
   }
@@ -72,18 +82,26 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
 
   root.append(
     h('main', { class: 'home' },
-      h('h1', null, NAME),
-      h('p', { class: 'tagline' }, TAGLINE),
-      form,
-      status,
-      results,
-      locate,
-      h('p', { class: 'or' }, WORDS.demos),
-      demos,
-      sample,
+      h('header', { class: 'intro' },
+        h('h1', null, NAME),
+        h('p', { class: 'tagline' }, TAGLINE),
+      ),
+      iceCut(),
+      h('section', { class: 'find' },
+        form,
+        status,
+        results,
+        locate,
+      ),
+      h('section', { class: 'try' },
+        h('h2', { class: 'or' }, WORDS.demos),
+        demos,
+        sample,
+      ),
     ),
   );
-  input.focus({ preventScroll: true });
+  // Focus without scrolling; on phones this does not open the keyboard until the user taps.
+  if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
 
   return () => {
     ctl?.abort();

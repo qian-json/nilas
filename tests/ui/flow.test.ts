@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
-import { classifyError, FORECAST_DAYS, loadLakeStory, NoLakeError, type StoryDeps } from '../../src/app/ui/flow';
+import type { IceDay, IceStory } from '../../src/core/types';
+import { classifyError, FORECAST_DAYS, loadLakeStory, nightWindow, NoLakeError, type StoryDeps } from '../../src/app/ui/flow';
 import { SAMPLE_LAKE, SAMPLE_STORY } from '../../src/app/ui/sample';
 
 function fakes(over: Partial<StoryDeps> = {}): StoryDeps {
@@ -49,4 +50,50 @@ test('classifyError', () => {
   expect(classifyError(Object.assign(new Error('x'), { kind: 'aborted' }))).toBe('aborted');
   expect(classifyError(new Error('x'))).toBe('failed');
   expect(classifyError(null)).toBe('failed');
+});
+
+
+function day(date: string, frozen: boolean, forecast = false): IceDay {
+  const cm = frozen ? 5 : 0;
+  return { date, frozen, ice: { low: cm, mid: cm, high: cm }, whiteIceCm: 0, snowOnTopCm: 0, forecast };
+}
+
+function story(days: IceDay[], today: string | null): IceStory {
+  return {
+    freezeUp: { early: null, likely: null, late: null },
+    days,
+    today: days.find((d) => d.date === today) ?? null,
+    verdict: 'not-yet',
+  };
+}
+
+describe('nightWindow', () => {
+  test('sample: freeze-up through today plus the forecast nights', () => {
+    const w = nightWindow(SAMPLE_STORY)!;
+    const { days } = SAMPLE_STORY;
+    expect(days[w.first].date).toBe(SAMPLE_STORY.freezeUp.likely);
+    expect(days[w.today].date).toBe(SAMPLE_STORY.today!.date);
+    expect(w.last).toBe(days.length - 1);
+    expect(w.last - w.today).toBe(FORECAST_DAYS);
+    expect(days.slice(w.today + 1).every((d) => d.forecast)).toBe(true);
+  });
+
+  test('no ice by today: starts at the season start', () => {
+    const w = nightWindow(story([day('2026-11-01', false), day('2026-11-02', false), day('2026-11-03', true, true)], '2026-11-02'));
+    expect(w).toEqual({ first: 0, today: 1, last: 2 });
+  });
+
+  test('ice that formed early counts as freeze-up', () => {
+    const days = [day('2026-11-01', false), day('2026-11-02', true), day('2026-11-03', false), day('2026-11-04', true), day('2026-11-05', true, true)];
+    expect(nightWindow(story(days, '2026-11-04'))).toEqual({ first: 1, today: 3, last: 4 });
+  });
+
+  test('no today in the story: the last observed night stands in', () => {
+    const days = [day('2026-11-01', true), day('2026-11-02', true), day('2026-11-03', true, true)];
+    expect(nightWindow(story(days, null))).toEqual({ first: 0, today: 1, last: 2 });
+  });
+
+  test('empty story', () => {
+    expect(nightWindow(story([], null))).toBeNull();
+  });
 });

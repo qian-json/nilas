@@ -34,11 +34,41 @@ export async function loadLakeStory(
   if (!lake) throw new NoLakeError();
   onStep?.('weather');
   const from = deps.seasonStart(lake.center, today);
+  // Through today plus the forecast nights: the scrubber runs past today.
   const weather = await deps.fetchWeather(lake.center, from, addDays(today, FORECAST_DAYS), signal);
   signal?.throwIfAborted();
   onStep?.('ice');
   const story = deps.growIce(weather, lake, today);
   return { lake, story };
+}
+
+/** Indexes into story.days that the night scrubber covers. */
+export interface NightWindow {
+  /** First night shown: the first night with ice, or the season start if no ice has formed by today. */
+  first: number;
+  /** Today, or the last observed night if today is missing. */
+  today: number;
+  /** Last night shown: the last forecast night. */
+  last: number;
+}
+
+export function nightWindow(story: IceStory): NightWindow | null {
+  const { days } = story;
+  if (days.length === 0) return null;
+  const last = days.length - 1;
+  let today = story.today ? days.findIndex((d) => d.date === story.today!.date) : -1;
+  if (today < 0) {
+    for (let i = last; i >= 0; i--) {
+      if (!days[i].forecast) {
+        today = i;
+        break;
+      }
+    }
+  }
+  if (today < 0) today = 0;
+  const firstIce = days.findIndex((d) => d.frozen);
+  const first = firstIce >= 0 && firstIce <= today ? firstIce : 0;
+  return { first, today, last };
 }
 
 export type Failure = 'aborted' | 'no-lake' | 'offline' | 'busy' | 'failed';

@@ -1,27 +1,77 @@
 import { describe, expect, test } from 'vitest';
-import { addDays, dayLabel, defaultDayIndex, freezeText, rangeText, todayISO, zoomForArea } from '../../src/app/ui/format';
+import {
+  addDays, dateRangeText, dayAriaText, dayKind, dayLabel, dayText, defaultDayIndex, freezeText, iceAmountText,
+  rangeParts, rangeText, todayISO, verdictText, zoomForArea,
+} from '../../src/app/ui/format';
 import { SAMPLE_STORY, SAMPLE_TODAY } from '../../src/app/ui/sample';
-import type { IceDay, IceStory } from '../../src/core/types';
+import { WORDS } from '../../src/app/ui/words';
+import type { Band, IceDay, IceStory } from '../../src/core/types';
 
 describe('rangeText', () => {
   test('widens outward in both units', () => {
-    expect(rangeText({ low: 8.2, mid: 10, high: 12.9 })).toEqual({ inches: '3–6 in', cm: '8–13 cm' });
+    expect(rangeText({ low: 8.2, mid: 10, high: 12.9 })).toEqual({ inches: '3 to 6 in', cm: '8 to 13 cm' });
   });
   test('no ice below half a centimetre', () => {
     expect(rangeText({ low: 0, mid: 0, high: 0.2 })).toBeNull();
     expect(rangeText({ low: 0, mid: 0, high: Number.NaN })).toBeNull();
   });
   test('thin ice never reads as zero inches at the top', () => {
-    expect(rangeText({ low: 0, mid: 1, high: 1.5 })).toEqual({ inches: '0–1 in', cm: '0–2 cm' });
+    expect(rangeText({ low: 0, mid: 1, high: 1.5 })).toEqual({ inches: '0 to 1 in', cm: '0 to 2 cm' });
   });
   test('equal ends collapse', () => {
     expect(rangeText({ low: 10, mid: 10, high: 10 })?.cm).toBe('10 cm');
   });
+  test('negative low ends clamp to zero', () => {
+    expect(rangeParts({ low: -3, mid: 1, high: 4 })).toEqual({ inLo: 0, inHi: 2, cmLo: 0, cmHi: 4 });
+  });
+});
+
+describe('iceAmountText', () => {
+  test('writes both units in a sentence form', () => {
+    expect(iceAmountText({ low: 8.2, mid: 10, high: 12.9 })).toBe('3 to 6 inches (8 to 13 cm)');
+  });
+  test('a trace of ice and no ice', () => {
+    expect(iceAmountText({ low: 0, mid: 0.1, high: 0.3 })).toBe('less than 1 cm (less than half an inch)');
+    expect(iceAmountText({ low: 0, mid: 0, high: 0 })).toBeNull();
+    expect(iceAmountText({ low: 0, mid: 0, high: Number.NaN })).toBeNull();
+  });
+});
+
+describe('verdictText', () => {
+  const thin: Band = { low: 7.9, mid: 12, high: 17.1 };
+  const thick: Band = { low: 11.5, mid: 15, high: 19.2 };
+
+  test('open water', () => {
+    expect(verdictText('open-water', { low: 0, mid: 0, high: 0 })).toBe('Nilas estimates that this lake has no ice today.');
+  });
+  test('under 4 inches uses the numbers and the DNR rule', () => {
+    expect(verdictText('not-yet', thin)).toBe(
+      'Nilas estimates 3 to 7 inches (7 to 18 cm) of ice on this lake today. The low end of this estimate is under 4 inches (10 cm). Minnesota DNR: stay off ice thinner than 4 inches (10 cm). Do not walk on this ice.',
+    );
+  });
+  test('possibly 4 inches or more says drill and measure, never yes', () => {
+    const s = verdictText('maybe-drill', thick);
+    expect(s).toMatch(/^Nilas estimates 4 to 8 inches \(11 to 20 cm\) of ice on this lake today\./);
+    expect(s).toMatch(/8 inches \(20 cm\) for white ice/);
+    expect(s).toMatch(/Drill a hole and measure the ice before you walk on it\.$/);
+    expect(s.toLowerCase()).not.toMatch(/safe|you can walk|good to go/);
+  });
+  test('no band or no number: no estimate, stay off', () => {
+    expect(verdictText('not-yet', null)).toMatch(/^Nilas has no weather data for today/);
+    expect(verdictText('maybe-drill', { low: Number.NaN, mid: Number.NaN, high: Number.NaN })).toMatch(/Do not walk on this ice/);
+  });
 });
 
 test('dayLabel ignores the viewer time zone', () => {
-  expect(dayLabel('2026-01-03')).toBe('Jan 3');
+  expect(dayLabel('2026-01-03')).toBe('3 January');
   expect(dayLabel('nonsense')).toBe('nonsense');
+});
+
+test('dateRangeText', () => {
+  expect(dateRangeText('2025-12-14', '2025-12-14')).toBe('on 14 December');
+  expect(dateRangeText('2025-12-12', '2025-12-19')).toBe('between 12 and 19 December');
+  expect(dateRangeText('2025-11-28', '2025-12-03')).toBe('between 28 November and 3 December');
+  expect(dateRangeText('2025-12-19', '2025-12-12')).toBe('between 12 and 19 December');
 });
 
 test('dates', () => {
@@ -38,8 +88,8 @@ test('zoom shrinks as lakes grow and stays in bounds', () => {
 });
 
 describe('story helpers', () => {
-  const day = (date: string, forecast: boolean): IceDay => ({
-    date, frozen: false, ice: { low: 0, mid: 0, high: 0 }, whiteIceCm: 0, snowOnTopCm: 0, forecast,
+  const day = (date: string, forecast: boolean, ice: Band = { low: 0, mid: 0, high: 0 }): IceDay => ({
+    date, frozen: ice.high > 0, ice, whiteIceCm: 0, snowOnTopCm: 0, forecast,
   });
   const base: IceStory = {
     freezeUp: { early: null, likely: null, late: null },
@@ -55,10 +105,31 @@ describe('story helpers', () => {
     expect(defaultDayIndex(SAMPLE_STORY)).toBe(SAMPLE_STORY.days.findIndex((d) => d.date === SAMPLE_TODAY));
   });
 
-  test('freezeText', () => {
-    expect(freezeText(base, '2026-01-02')).toBe('Not frozen yet');
-    const s = { ...base, freezeUp: { early: null, likely: '2025-12-08', late: null } };
-    expect(freezeText(s, '2026-01-02')).toBe('Froze ~Dec 8');
-    expect(freezeText(s, '2025-12-01')).toBe('Freezes ~Dec 8');
+  test('freezeText gives the date range in the right tense', () => {
+    expect(freezeText(base, '2026-01-02')).toBe(WORDS.noFreeze);
+    const s = { ...base, freezeUp: { early: '2025-12-05', likely: '2025-12-08', late: '2025-12-12' } };
+    expect(freezeText(s, '2026-01-02')).toBe('Nilas estimates that this lake froze over between 5 and 12 December.');
+    expect(freezeText(s, '2025-12-01')).toBe(
+      'Nilas estimates that this lake will freeze over between 5 and 12 December. These dates come from the weather forecast.',
+    );
+    expect(freezeText(s, '2025-12-08')).toMatch(/^Nilas estimates that this lake froze over, or will freeze over, between 5 and 12 December\./);
+    const one = { ...base, freezeUp: { early: null, likely: '2025-12-08', late: null } };
+    expect(freezeText(one, '2026-01-02')).toBe('Nilas estimates that this lake froze over on 8 December.');
+  });
+
+  test('the scrubber line names past, today and forecast days', () => {
+    const today = '2026-01-02';
+    expect(dayKind(base.days[0], today)).toBe('past');
+    expect(dayKind(base.days[1], today)).toBe('today');
+    expect(dayKind(base.days[2], today)).toBe('forecast');
+    expect(dayText(base.days[0], today)).toBe('Nilas made this estimate for 1 January from the recorded weather.');
+    expect(dayText(base.days[1], today)).toBe('Nilas made this estimate for today, 2 January.');
+    expect(dayText(base.days[2], today)).toMatch(/^Nilas made this estimate for 3 January from the weather forecast\./);
+  });
+
+  test('scrubber aria text carries the numbers', () => {
+    const iced = day('2026-01-03', true, { low: 8.2, mid: 10, high: 12.9 });
+    expect(dayAriaText(iced, '2026-01-02')).toBe('3 January, forecast: an estimated 3 to 6 inches (8 to 13 cm) of ice.');
+    expect(dayAriaText(base.days[0], '2026-01-02')).toBe('1 January, past: no ice.');
   });
 });

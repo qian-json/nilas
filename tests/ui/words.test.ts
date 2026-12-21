@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { DEMO_LAKES } from '../../src/app/ui/demo';
-import { VERDICT_WORDS, WORDS } from '../../src/app/ui/words';
+import { DNR_RULE, SAY, VERDICT_WORDS, WORDS } from '../../src/app/ui/words';
 
 function strings(o: unknown): string[] {
   if (typeof o === 'string') return [o];
@@ -10,12 +9,34 @@ function strings(o: unknown): string[] {
   return [];
 }
 
+/** Every string the app can show, with the sentence builders filled in. */
+function allShown(): string[] {
+  const amount = SAY.iceAmount(3, 7, 9, 18);
+  return [
+    ...strings(WORDS),
+    ...strings(VERDICT_WORDS),
+    ...strings(SAY),
+    DNR_RULE,
+    amount,
+    SAY.verdictNotYet(amount),
+    SAY.verdictMaybe(amount),
+    SAY.froze(SAY.betweenDates('12', '19 December')),
+    SAY.frozeOrWill(SAY.onDate('14 December')),
+    SAY.willFreeze(SAY.onDate('14 December')),
+    SAY.day('past', '14 December'),
+    SAY.day('today', '21 December'),
+    SAY.day('forecast', '25 December'),
+    SAY.dayAria('forecast', '25 December', amount),
+    SAY.dayAria('past', '1 December', null),
+  ];
+}
+
 test('only the three verdicts exist', () => {
   expect(Object.keys(VERDICT_WORDS).sort()).toEqual(['maybe-drill', 'not-yet', 'open-water']);
 });
 
-test('no shown word calls ice safe', () => {
-  for (const s of [...strings(WORDS), ...strings(VERDICT_WORDS)]) expect(s.toLowerCase()).not.toMatch(/safe/);
+test('no shown word calls ice safe, solid or good to go', () => {
+  for (const s of allShown()) expect(s.toLowerCase()).not.toMatch(/safe|solid|good to go|trust|guarantee/);
 });
 
 test('no ui source file says safe in a string', () => {
@@ -26,10 +47,48 @@ test('no ui source file says safe in a string', () => {
   }
 });
 
-test('the estimate notice is there', () => {
-  expect(WORDS.estimate).toBe('Estimate, not a measurement');
+test('wording rules: no em dashes, arrows, ellipses, all-caps labels or filler words', () => {
+  for (const s of allShown()) {
+    expect(s, s).not.toMatch(/[—–→←…]/);
+    expect(s, s).not.toMatch(/\b[A-Z]{4,}\b/);
+    expect(s.toLowerCase(), s).not.toMatch(/\b(just|simply|really|truly|magic|stunning|powerful|seamless|maybe|mystery)\b/);
+    expect(s, s).not.toMatch(/~/);
+  }
 });
 
-test('three demo lakes', () => {
-  expect(DEMO_LAKES.map((d) => d.name)).toEqual(['Lake Mendota', 'Mille Lacs', 'Lake Champlain']);
+test('messages are full sentences that end with a full stop', () => {
+  const sentences = [
+    WORDS.homeIntro, WORDS.searching, WORDS.noResults, WORDS.searchFailed, WORDS.locating, WORDS.noLocation,
+    WORDS.copied, WORDS.sampleBadge, WORDS.estimate, WORDS.tapLake, WORDS.noLake, WORDS.offline, WORDS.busy,
+    WORDS.failed, WORDS.noFreeze, ...Object.values(WORDS.steps), ...Object.values(VERDICT_WORDS), DNR_RULE,
+  ];
+  for (const s of sentences) expect(s, s).toMatch(/^[A-Z].*\.$/);
 });
+
+test('the estimate notice says it is an estimate and not a measurement', () => {
+  expect(WORDS.estimate).toMatch(/estimates/);
+  expect(WORDS.estimate).toMatch(/does not measure/);
+  expect(WORDS.estimate).toMatch(/Drill a hole and measure the ice before you walk on it\./);
+});
+
+test('the 4-inch rule names its source wherever it appears', () => {
+  expect(DNR_RULE).toBe('Minnesota DNR: stay off ice thinner than 4 inches (10 cm).');
+  for (const s of allShown()) if (/4 inches/.test(s)) expect(s, s).toMatch(/Minnesota DNR/);
+});
+
+test('ice amounts read as numbers with both units', () => {
+  expect(SAY.iceAmount(3, 7, 9, 18)).toBe('3 to 7 inches (9 to 18 cm)');
+  expect(SAY.iceAmount(0, 1, 0, 2)).toBe('0 to 1 inch (0 to 2 cm)');
+  expect(SAY.iceAmount(4, 4, 10, 11)).toBe('4 inches (10 to 11 cm)');
+  expect(SAY.iceAmount(4, 4, 10, 10)).toBe('4 inches (10 cm)');
+});
+
+test('verdict sentences carry the numbers and say what to do', () => {
+  const amount = SAY.iceAmount(3, 7, 9, 18);
+  expect(SAY.verdictNotYet(amount)).toBe(
+    'Nilas estimates 3 to 7 inches (9 to 18 cm) of ice on this lake today. The low end of this estimate is under 4 inches (10 cm). Minnesota DNR: stay off ice thinner than 4 inches (10 cm). Do not walk on this ice.',
+  );
+  expect(SAY.verdictMaybe(SAY.iceAmount(4, 8, 11, 20))).toMatch(/^Nilas estimates 4 to 8 inches \(11 to 20 cm\) of ice/);
+  expect(SAY.verdictMaybe(amount)).toMatch(/Drill a hole and measure the ice before you walk on it\.$/);
+});
+

@@ -1,7 +1,9 @@
-import type { IceStory, Lake, LatLon } from '../../core/types';
-import { h, setText } from './dom';
-import { classifyError, loadLakeStory, type Failure, type StoryDeps } from './flow';
-import { dayLabel, defaultDayIndex, freezeText, rangeText, zoomForArea } from './format';
+import { THRESHOLDS_CM } from '../../core/ice/params';
+import type { IceDay, IceStory, Lake, LatLon } from '../../core/types';
+import { thresholdLabel, tweenSeconds } from '../scene/layout';
+import { h, prefersStill, setText, setVars } from './dom';
+import { classifyError, loadLakeStory, nightWindow, type Failure, type NightWindow, type StoryDeps } from './flow';
+import { dayLabel, freezeText, rangeText, zoomForArea } from './format';
 import { shareLink, type Route } from './link';
 import { SAMPLE_LAKE, SAMPLE_STORY, SAMPLE_TODAY } from './sample';
 import { VERDICT_WORDS, WORDS } from './words';
@@ -29,6 +31,15 @@ export interface LakeViewOpts {
 }
 
 const PICK_ZOOM = 12;
+/** Horizontal drag on the ice: pixels per night. */
+const PX_PER_NIGHT = 8;
+/** Page Up / Page Down on the scrubber: nights per step. */
+const WEEK = 7;
+/** Verdict words longer than this get the smaller verdict size. */
+const LONG_VERDICT = 14;
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+const pct = (x: number) => `${(x * 100).toFixed(3)}%`;
 
 /** Renders the lake screen into root and returns its cleanup. */
 export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => void {
@@ -36,40 +47,47 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   let ctl: AbortController | null = null;
   let scene: SceneHandle | null = null;
   let map: MapHandle | null = null;
-  let shown: { lake: Lake; story: IceStory; today: string; route: Route } | null = null;
+  let shown: { lake: Lake; story: IceStory; today: string; route: Route; win: NightWindow } | null = null;
   let lastAt: LatLon | null = null;
 
   // Header
-  const back = h('button', { type: 'button', class: 'back' }, `← ${WORDS.back}`);
-  const title = h('h1', { class: 'title' });
+  const back = h('button', { type: 'button', class: 'back' }, WORDS.back);
   const share = h('button', { type: 'button', class: 'share', hidden: '' }, WORDS.share);
   const badge = h('p', { class: 'badge', hidden: '' }, WORDS.sampleBadge);
 
-  // 3D stage and status on top of it
-  const canvas = h('canvas', { class: 'scene', 'aria-hidden': 'true' });
-  const statusMsg = h('p', { class: 'msg' });
-  const statusActs = h('div', { class: 'acts' });
-  const status = h('div', { class: 'status', 'aria-live': 'polite' }, statusMsg, statusActs);
-  const stage = h('div', { class: 'stage' }, canvas, status);
-
-  // Readout
+  // Readout: lake name, verdict for today, then the shown night.
+  const title = h('h1', { class: 'title' });
   const verdict = h('p', { class: 'verdict' });
   const inches = h('strong', { class: 'in' });
   const cm = h('span', { class: 'cm' });
   const range = h('p', { class: 'range' }, inches, ' ', cm);
   const when = h('p', { class: 'when' });
   const freeze = h('p', { class: 'freeze' });
+  const readout = h('section', { class: 'readout', hidden: '' }, title, verdict, range, when, freeze);
+
+  // Stage: the 3D cut, a flat fallback without WebGL, and the status line on top.
+  const canvas = h('canvas', { class: 'scene', 'aria-hidden': 'true' });
+  const flat = buildFlat();
+  const statusMsg = h('p', { class: 'msg' });
+  const statusActs = h('div', { class: 'acts' });
+  const status = h('div', { class: 'status', 'aria-live': 'polite', hidden: '' }, statusMsg, statusActs);
+  const stage = h('div', { class: 'stage' }, canvas, flat.el, status);
+
+  // Night strip: one bar per night under a real range input.
+  const nights = h('div', { class: 'nights', 'aria-hidden': 'true' });
+  const marks = h('div', { class: 'marks', 'aria-hidden': 'true' });
   const scrub = h('input', { type: 'range', min: '0', max: '0', step: '1', value: '0', 'aria-label': WORDS.night });
-  const readout = h('section', { class: 'readout', hidden: '' }, verdict, range, when, scrub, freeze);
+  const strip = h('div', { class: 'strip', hidden: '' }, nights, scrub, marks);
 
   const mapEl = h('div', { class: 'map' });
 
   root.append(
     h('main', { class: 'lake' },
-      h('header', { class: 'bar' }, back, title, share),
+      h('header', { class: 'bar' }, back, share),
       badge,
-      stage,
       readout,
+      stage,
+      strip,
       mapEl,
     ),
   );
@@ -89,11 +107,47 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   });
 
   scrub.addEventListener('input', () => showDay(Number(scrub.value)));
+  scrub.addEventListener('keydown', (e) => {
+    const step = e.key === 'PageUp' ? WEEK : e.key === 'PageDown' ? -WEEK : 0;
+    if (!step || !shown) return;
+    e.preventDefault();
+    moveTo(Number(scrub.value) + step);
+  });
 
-  function setStatus(msg: string, acts: HTMLButtonElement[] = []): void {
+  // Drag sideways on the ice to move through the nights. Vertical drags still scroll the page.
+  let drag: { id: number; x: number; from: number } | null = null;
+  stage.addEventListener('pointerdown', (e) => {
+    if (!shown || scrub.disabled || !e.isPrimary || e.button !== 0) return;
+    if ((e.target as Element | null)?.closest('.status')) return;
+    drag = { id: e.pointerId, x: e.clientX, from: Number(scrub.value) };
+    stage.setPointerCapture(e.pointerId);
+    stage.classList.add('dragging');
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    moveTo(drag.from + Math.round((e.clientX - drag.x) / PX_PER_NIGHT));
+  });
+  const endDrag = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    stage.classList.remove('dragging');
+  };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  function moveTo(i: number): void {
+    if (!shown) return;
+    const v = clamp(i, shown.win.first, shown.win.last);
+    if (String(v) === scrub.value) return;
+    scrub.value = String(v);
+    showDay(v);
+  }
+
+  function setStatus(msg: string, acts: HTMLButtonElement[] = [], busy = false): void {
     setText(statusMsg, msg);
     statusActs.replaceChildren(...acts);
     status.hidden = !msg && acts.length === 0;
+    status.classList.toggle('busy', busy);
   }
 
   function button(label: string, fn: () => void): HTMLButtonElement {
@@ -104,12 +158,16 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
 
   function showDay(i: number): void {
     if (!shown) return;
-    const { story, today } = shown;
+    const { story, today, win } = shown;
     const day = story.days[i];
+    readout.classList.toggle('away', i !== win.today);
+    for (const el of nights.querySelectorAll('.on')) el.classList.remove('on');
+    nights.children[i - win.first]?.classList.add('on');
     if (!day) {
       setText(inches, WORDS.noIce);
       setText(cm, '');
       setText(when, '');
+      flat.show(undefined);
       return;
     }
     const r = day.frozen ? rangeText(day.ice) : null;
@@ -117,35 +175,85 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     setText(cm, r ? r.cm : '');
     const tag = day.date === today ? ` · ${WORDS.today}` : day.forecast ? ` · ${WORDS.forecast}` : '';
     setText(when, dayLabel(day.date) + tag);
+    when.classList.toggle('fc', day.forecast);
     scrub.setAttribute('aria-valuetext', `${dayLabel(day.date)}${tag}: ${r ? `${r.inches}, ${r.cm}` : WORDS.noIce}`);
     scene?.setDay(i);
+    flat.show(day);
   }
 
   function show(lake: Lake, story: IceStory, today: string, route: Route): void {
-    shown = { lake, story, today, route };
+    const win = nightWindow(story) ?? { first: 0, today: 0, last: 0 };
+    shown = { lake, story, today, route, win };
     setText(title, lake.name ?? WORDS.unnamed);
-    setText(verdict, VERDICT_WORDS[story.verdict]);
+    const word = VERDICT_WORDS[story.verdict];
+    setText(verdict, word);
     verdict.dataset.verdict = story.verdict;
+    verdict.classList.toggle('long', word.length > LONG_VERDICT);
     setText(freeze, freezeText(story, today));
     badge.hidden = route.kind !== 'sample';
     share.hidden = false;
     readout.hidden = false;
-    const i = Math.max(0, defaultDayIndex(story));
-    scrub.max = String(Math.max(0, story.days.length - 1));
-    scrub.value = String(i);
-    scrub.disabled = story.days.length < 2;
+    strip.hidden = false;
+
+    scrub.min = String(win.first);
+    scrub.max = String(win.last);
+    scrub.value = String(win.today);
+    scrub.disabled = win.last <= win.first;
+    buildStrip(story, win);
+    flat.setStory(story, win);
+
+    // The verdict lands after the ice has grown to tonight.
+    const settle = !canvas.hidden && !prefersStill() ? tweenSeconds(0, win.today) : 0;
+    setVars(verdict, { '--settle': `${settle.toFixed(2)}s` });
+    verdict.classList.remove('land');
+    void verdict.offsetWidth;
+    verdict.classList.add('land');
+
     scene?.setStory(story);
-    showDay(i);
+    showDay(win.today);
     map?.showLake(lake);
     map?.setView(lake.center, zoomForArea(lake.areaKm2));
     setStatus('');
     opts.onRoute(route);
   }
 
+  function buildStrip(story: IceStory, win: NightWindow): void {
+    const span = win.last - win.first;
+    const slice = story.days.slice(win.first, win.last + 1);
+    const top = Math.max(THRESHOLDS_CM.walk * 1.5, ...slice.map((d) => (d.frozen ? d.ice.high : 0)));
+    const x = (i: number) => (span > 0 ? (i - win.first) / span : 0.5);
+    setVars(strip, { '--bar': pct(Math.min(0.7 / (span + 1), 0.04)), '--walk': pct(THRESHOLDS_CM.walk / top) });
+
+    const bars = slice.map((d, k) => {
+      const i = win.first + k;
+      const cls = ['n', d.forecast ? 'fc' : '', i === win.today ? 'now' : ''].filter(Boolean).join(' ');
+      const bar = h('span', { class: cls });
+      const hi = d.frozen ? clamp(d.ice.high / top, 0, 1) : 0;
+      const lo = d.frozen ? clamp(d.ice.low / top, 0, 1) : 0;
+      setVars(bar, { '--x': pct(x(i)), '--hi': pct(hi), '--lo': pct(hi > 0 ? lo / hi : 0) });
+      return bar;
+    });
+    const zone = win.last > win.today ? h('span', { class: 'fc-zone' }) : null;
+    if (zone) setVars(zone, { '--from': pct(x(win.today + 0.5)) });
+    nights.replaceChildren(...bars, h('span', { class: 'walk' }), ...(zone ? [zone] : []));
+
+    const todayMark = h('span', { class: 'm-today' }, WORDS.today);
+    setVars(todayMark, { '--x': pct(x(win.today)) });
+    const kids: HTMLElement[] = [todayMark];
+    if (x(win.today) > 0.3) kids.push(h('span', { class: 'm-first' }, dayLabel(story.days[win.first].date)));
+    if (zone) {
+      const fc = h('span', { class: 'm-fc' }, WORDS.forecast);
+      setVars(fc, { '--from': pct(x(win.today + 0.5)) });
+      kids.push(fc);
+    }
+    marks.replaceChildren(...kids);
+  }
+
   function clearShown(): void {
     shown = null;
     setText(title, '');
     readout.hidden = true;
+    strip.hidden = true;
     share.hidden = true;
     badge.hidden = true;
     map?.showLake(null);
@@ -161,12 +269,12 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     const mine = (ctl = new AbortController());
     lastAt = at;
     clearShown();
-    setStatus(WORDS.steps.lake);
+    setStatus(WORDS.steps.lake, [], true);
     const today = opts.today();
     try {
       const { lake, story } = await loadLakeStory(at, today, opts.deps, {
         signal: mine.signal,
-        onStep: (s) => setStatus(WORDS.steps[s]),
+        onStep: (s) => setStatus(WORDS.steps[s], [], true),
       });
       if (mine.signal.aborted || disposed) return;
       // A point that was not picked on the water may be where the user stands: link the lake's center instead.
@@ -223,8 +331,10 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
       ro.observe(stage);
     })
     .catch((e) => {
+      // No WebGL: draw the same layers flat.
       console.warn(e);
       canvas.hidden = true;
+      flat.el.hidden = false;
     });
 
   if (opts.start.kind === 'sample') showSample();
@@ -238,5 +348,39 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     map?.dispose();
     scene = null;
     map = null;
+  };
+}
+
+/** A flat cut through the ice, for browsers without WebGL. Same layers, same reference line. */
+function buildFlat(): { el: HTMLDivElement; setStory(s: IceStory, w: NightWindow): void; show(d: IceDay | undefined): void } {
+  const snow = h('span', { class: 'f-snow' });
+  const white = h('span', { class: 'f-white' });
+  const clear = h('span', { class: 'f-clear' });
+  const haze = h('span', { class: 'f-haze' });
+  const walk = h('span', { class: 'f-walk' }, h('span', null, thresholdLabel(THRESHOLDS_CM.walk)));
+  const el = h('div', { class: 'flat', hidden: '', 'aria-hidden': 'true' }, snow, haze, clear, white, h('span', { class: 'f-surface' }), walk);
+  let depth = THRESHOLDS_CM.walk * 2.5; // cm shown below the surface
+
+  return {
+    el,
+    setStory(s, w) {
+      const hi = Math.max(0, ...s.days.slice(w.first, w.last + 1).map((d) => (d.frozen ? d.ice.high : 0)));
+      depth = Math.max(THRESHOLDS_CM.walk * 2.5, hi * 1.2);
+      setVars(el, { '--walk': pct(THRESHOLDS_CM.walk / depth) });
+    },
+    show(d) {
+      const frozen = !!d?.frozen;
+      const mid = frozen ? Math.max(0, d!.ice.mid) : 0;
+      const w = frozen ? clamp(d!.whiteIceCm, 0, mid) : 0;
+      const f = (c: number) => pct(clamp(c / depth, 0, 1));
+      setVars(el, {
+        '--snow': f(d ? d.snowOnTopCm : 0),
+        '--white': f(w),
+        '--clear': f(mid - w),
+        '--lo': f(frozen ? d!.ice.low : 0),
+        '--hi': f(frozen ? d!.ice.high : 0),
+      });
+      el.classList.toggle('fc', !!d?.forecast);
+    },
   };
 }
