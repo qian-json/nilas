@@ -1,5 +1,6 @@
-// Pure geometry for the ice cross-section. No three.js here, so it can be tested in node.
-// Units are cm. World y = 0 is the top of the ice; ice goes down, snow goes up.
+// Pure geometry and timing for the ice block. No three.js here, so it can be tested in node.
+// Units are cm. World y = 0 is the top surface of the ice. Ice and every
+// reference line go down from there; snow sits above it.
 
 import type { IceDay, IceStory } from '../../core/types';
 
@@ -35,9 +36,14 @@ export interface Span {
   bottom: number;
 }
 
-export interface Frame {
-  top: number;
-  bottom: number;
+/** Vertical extent of the block for a whole season, in world y. */
+export interface Extent {
+  /** Highest snow of the season (0 if none). */
+  snowTop: number;
+  /** Deepest thing that must show: the high estimate or the deepest reference line. */
+  deepest: number;
+  /** Bottom of the water drawn under the ice (negative). */
+  waterBottom: number;
 }
 
 const ZERO: IceSample = { clear: 0, white: 0, snow: 0, low: 0, high: 0 };
@@ -55,6 +61,15 @@ export function sampleDay(d: IceDay | undefined): IceSample {
     high: Math.max(mid, d.ice.high),
   };
 }
+
+/** Total ice in a sample: what the block draws, top surface to underside. */
+export const iceTotal = (s: IceSample) => s.clear + s.white;
+
+/** World y of a depth measured down from the top surface of the ice. */
+export const depthY = (cm: number) => -cm;
+
+/** World y of the underside of the ice. Same scale as the reference lines. */
+export const iceBottomY = (s: IceSample) => depthY(iceTotal(s));
 
 /** Growth rings: a layer is only added when a night pushes past every earlier night. */
 export function growthLayers(story: IceStory): GrowthLayer[] {
@@ -112,17 +127,17 @@ export function spansFor(layers: GrowthLayer[], s: IceSample): Span[] {
   return out;
 }
 
-/** Vertical extent of the view: room for the deepest guess, the reference lines and the snow. */
-export function frameFor(story: IceStory, thresholdsCm: readonly number[], pad = { above: 14, below: 14 }): Frame {
+/** How tall the block is over a season: room for the snow, the deepest guess and every reference line. */
+export function extentFor(story: IceStory, thresholdsCm: readonly number[], waterBelow = 16): Extent {
   let maxIce = 0;
   let maxSnow = 0;
   for (const d of story.days) {
     const s = sampleDay(d);
-    maxIce = Math.max(maxIce, s.high, s.clear + s.white);
+    maxIce = Math.max(maxIce, s.high, iceTotal(s));
     maxSnow = Math.max(maxSnow, s.snow);
   }
   const deepest = Math.max(maxIce, ...thresholdsCm, 0);
-  return { top: maxSnow + pad.above, bottom: -(deepest + pad.below) };
+  return { snowTop: maxSnow, deepest, waterBottom: depthY(deepest + waterBelow) };
 }
 
 /** The day the scene opens on: today if the story has it, else the last observed day. */
@@ -137,21 +152,114 @@ export function startDayIndex(story: IceStory): number {
   return 0;
 }
 
-export const cmToIn = (cm: number) => cm / 2.54;
-
-/** e.g. "walk  4 in · 10 cm" */
-export function thresholdLabel(name: string, cm: number): string {
-  return `${name}  ${Math.round(cmToIn(cm))} in · ${cm} cm`;
+/** Where the growth replay starts: the open-water night before the first frozen night. */
+export function growthStartIndex(story: IceStory): number {
+  const first = story.days.findIndex((d) => iceTotal(sampleDay(d)) > 0);
+  return first <= 0 ? 0 : first - 1;
 }
 
-/** Longer jumps take a little longer, within limits. Seconds. */
+/**
+ * The ice the forecast nights reach past the shown day, for the ghost under
+ * the block. 0 when nothing after `t` is a forecast or the forecast ice is not thicker.
+ */
+export function forecastReach(story: IceStory, t: number): number {
+  const n = story.days.length;
+  if (n === 0 || t >= n - 1) return 0;
+  const last = story.days[n - 1];
+  if (!last.forecast) return 0;
+  const now = iceTotal(sampleAt(story, t));
+  const end = iceTotal(sampleDay(last));
+  return end > now + EPS ? end : 0;
+}
+
+export const cmToIn = (cm: number) => cm / 2.54;
+
+/** e.g. "4 inches (10 cm)". Inches first, then cm, in words. */
+export function thresholdLabel(cm: number): string {
+  const inches = Math.round(cmToIn(cm));
+  return `${inches} ${inches === 1 ? 'inch' : 'inches'} (${Math.round(cm)} cm)`;
+}
+
+/** What a line means, for the lines that carry a published minimum. Never says "safe". */
+export function thresholdNote(cm: number): string | null {
+  if (Math.round(cm) === 10) return 'Minnesota DNR minimum for walking on new clear ice';
+  if (Math.round(cm) === 20) return 'The walking minimum, doubled for white ice';
+  return null;
+}
+
+export const TOP_LABEL = 'Top of the ice';
+
+/**
+ * Spread label centres apart so no two overlap, keeping their order and
+ * moving each as little as possible. y grows downward (screen pixels).
+ */
+export function dodgeLabels(ys: readonly number[], height: number, lo = -Infinity, hi = Infinity): number[] {
+  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
+  const out = order.map((o) => o.y);
+  // Push down from the top, then back up from the bottom.
+  for (let k = 0; k < out.length; k++) {
+    const min = k === 0 ? lo + height / 2 : out[k - 1] + height;
+    if (out[k] < min) out[k] = min;
+  }
+  for (let k = out.length - 1; k >= 0; k--) {
+    const max = k === out.length - 1 ? hi - height / 2 : out[k + 1] - height;
+    if (out[k] > max) out[k] = max;
+  }
+  const res = new Array<number>(ys.length);
+  order.forEach((o, k) => (res[o.i] = out[k]));
+  return res;
+}
+
+// Motion
+
+/** The growth replay lasts about 3 s; a short season grows a little faster. */
+export function growMs(nights: number): number {
+  if (nights <= 0) return 0;
+  return Math.min(3000, Math.max(1200, nights * 220));
+}
+
+/**
+ * How long the scene's growth replay runs when a story loads and grows to day
+ * `to` (default: today). Seconds; 0 when there is nothing to grow. The UI can
+ * use it to land the verdict after the ice. Does not check reduced motion.
+ */
+export function growthSeconds(story: IceStory, to = startDayIndex(story)): number {
+  const from = Math.min(growthStartIndex(story), to);
+  return to - from < 1 ? 0 : growMs(to - from) / 1000;
+}
+
+/** Each night's layer eases in over this long, then holds until the next night. */
+export const SETTLE_MS = 180;
+
+/**
+ * Night-by-night growth: the shown day after `elapsed` ms of a replay from
+ * day `from` to day `to`. Each night gets an equal slot and eases in at the
+ * start of it, so the ice steps down a night at a time and stops on `to`.
+ */
+export function growthAt(elapsed: number, from: number, to: number, totalMs = growMs(to - from)): number {
+  const nights = to - from;
+  if (nights <= 0 || totalMs <= 0 || elapsed >= totalMs) return to;
+  if (elapsed <= 0) return from;
+  const slot = totalMs / nights;
+  const x = elapsed / slot;
+  const i = Math.floor(x);
+  const f = Math.min(1, ((x - i) * slot) / Math.min(SETTLE_MS, slot));
+  return Math.min(to, from + i + easeOutCubic(f));
+}
+
+/** Scrubbing follows the slider closely: short tweens, never more than 0.4 s. */
 export function tweenSeconds(fromDay: number, toDay: number): number {
   const d = Math.abs(toDay - fromDay);
   if (d < EPS) return 0;
-  return Math.min(1.8, 0.45 + 0.025 * d);
+  return Math.min(0.4, 0.12 + 0.01 * d);
 }
 
-export function easeInOutCubic(x: number): number {
+export function easeOutCubic(x: number): number {
   const t = Math.min(1, Math.max(0, x));
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  return 1 - Math.pow(1 - t, 3);
+}
+
+/** Camera drift while idle: small angle offsets in degrees for a phase in radians. */
+export function driftAngles(phase: number): { az: number; el: number } {
+  return { az: 3 * Math.sin(phase), el: 1.2 * Math.sin(phase * 0.71 + 0.6) - 1.2 * Math.sin(0.6) };
 }

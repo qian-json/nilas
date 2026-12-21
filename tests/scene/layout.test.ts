@@ -1,14 +1,25 @@
 import { describe, expect, test } from 'vitest';
 import type { IceDay, IceStory } from '../../src/core/types';
+import { THRESHOLDS_CM } from '../../src/core/ice';
 import {
-  easeInOutCubic,
-  frameFor,
+  depthY,
+  dodgeLabels,
+  driftAngles,
+  easeOutCubic,
+  extentFor,
+  forecastReach,
+  growMs,
+  growthAt,
   growthLayers,
+  growthSeconds,
+  growthStartIndex,
+  iceBottomY,
   sampleAt,
   sampleDay,
   spansFor,
   startDayIndex,
   thresholdLabel,
+  thresholdNote,
   tweenSeconds,
 } from '../../src/app/scene/layout';
 
@@ -40,6 +51,35 @@ const grow = story([
   day('2025-12-05', 9, 2, 5, true),
 ]);
 
+describe('scale: everything is measured down from the top of the ice', () => {
+  test('a line sits at its depth below the top surface', () => {
+    expect(depthY(10)).toBe(-10);
+    expect(depthY(0)).toBe(-0);
+  });
+
+  test('a 3 to 7 inch estimate draws ice past the 4 inch line', () => {
+    // 3 to 7 in is about 7.6 to 17.8 cm; the drawn ice is the middle estimate.
+    const d: IceDay = { date: 'x', frozen: true, ice: { low: 7.6, mid: 12.7, high: 17.8 }, whiteIceCm: 3, snowOnTopCm: 6, forecast: false };
+    const s = sampleDay(d);
+    expect(iceBottomY(s)).toBeCloseTo(-12.7);
+    expect(iceBottomY(s)).toBeLessThan(depthY(THRESHOLDS_CM.walk));
+  });
+
+  test('ice spans run from the top surface down to the underside, at the same scale as the lines', () => {
+    const s = sampleAt(grow, 3);
+    const spans = spansFor(growthLayers(grow), s).sort((a, b) => b.top - a.top);
+    expect(spans[0].top).toBeCloseTo(0);
+    expect(spans[spans.length - 1].bottom).toBeCloseTo(iceBottomY(s));
+    expect(iceBottomY(s)).toBeCloseTo(-7);
+  });
+
+  test('snow is separate and sits above the ice', () => {
+    const s = sampleDay(day('x', 7, 1, 3));
+    expect(s.snow).toBe(3);
+    expect(s.clear + s.white).toBe(7);
+  });
+});
+
 describe('growth layers', () => {
   test('one layer per night that grows, stacked without gaps', () => {
     const clear = growthLayers(grow).filter((l) => l.kind === 'clear');
@@ -58,8 +98,7 @@ describe('growth layers', () => {
 
   test('a thaw adds nothing, and regrowth only adds what is new', () => {
     const s = story([day('a', 5), day('b', 3), day('c', 4), day('d', 6)]);
-    const clear = growthLayers(s);
-    expect(clear.map((l) => [l.day, l.from, l.to])).toEqual([
+    expect(growthLayers(s).map((l) => [l.day, l.from, l.to])).toEqual([
       [0, 0, 5],
       [3, 5, 6],
     ]);
@@ -121,40 +160,135 @@ describe('spans', () => {
   });
 });
 
-describe('frame and labels', () => {
-  test('the view holds the deepest guess, every reference line and the snow', () => {
-    const f = frameFor(grow, [10, 13, 15, 20]);
-    expect(f.bottom).toBeLessThan(-20);
-    expect(f.top).toBeGreaterThan(5);
-    const deep = frameFor(story([day('a', 40)]), [10, 20]);
-    expect(deep.bottom).toBeLessThan(-40 * 1.3);
+describe('extent', () => {
+  test('the block holds the snow, the deepest guess, every reference line and water below', () => {
+    const e = extentFor(grow, [10, 13, 15, 20]);
+    expect(e.snowTop).toBe(5);
+    expect(e.deepest).toBe(20);
+    expect(e.waterBottom).toBeLessThan(-20);
+    const deep = extentFor(story([day('a', 40)]), [10, 20]);
+    expect(deep.deepest).toBeCloseTo(52);
+    expect(deep.waterBottom).toBeLessThan(-52);
+  });
+});
+
+describe('forecast ghost', () => {
+  test('reaches to the last forecast night when that ice is thicker', () => {
+    expect(forecastReach(grow, 3)).toBeCloseTo(9);
+    expect(forecastReach(grow, 4)).toBe(0);
   });
 
-  test('labels give whole inches and cm', () => {
-    expect(thresholdLabel('walk', 10)).toBe('walk  4 in · 10 cm');
-    expect(thresholdLabel('group', 13)).toContain('5 in');
-    expect(thresholdLabel('snowmobile', 15)).toContain('6 in');
-    expect(thresholdLabel('car', 20)).toContain('8 in · 20 cm');
+  test('nothing when the season ends on an observed night or the forecast thins', () => {
+    expect(forecastReach(story([day('a', 2), day('b', 4)]), 0)).toBe(0);
+    expect(forecastReach(story([day('a', 6), day('b', 4, 0, 0, true)]), 0)).toBe(0);
+  });
+});
+
+describe('labels', () => {
+  test('inches first, then cm, in words, with no middle dots', () => {
+    expect(thresholdLabel(10)).toBe('4 inches (10 cm)');
+    expect(thresholdLabel(13)).toBe('5 inches (13 cm)');
+    expect(thresholdLabel(15)).toBe('6 inches (15 cm)');
+    expect(thresholdLabel(20)).toBe('8 inches (20 cm)');
+    expect(thresholdLabel(2.54)).toBe('1 inch (3 cm)');
+    for (const cm of Object.values(THRESHOLDS_CM)) expect(thresholdLabel(cm)).not.toMatch(/·/);
   });
 
-  test('opens on today, else the last observed day', () => {
+  test('notes name a minimum and never say safe', () => {
+    expect(thresholdNote(10)).toMatch(/minimum/);
+    expect(thresholdNote(20)).toMatch(/white ice/);
+    expect(thresholdNote(13)).toBeNull();
+    for (const cm of [10, 20]) expect(thresholdNote(cm)).not.toMatch(/safe|solid|good to go|trust/i);
+  });
+
+  test('dodging keeps order, removes overlaps and moves labels that do not collide', () => {
+    expect(dodgeLabels([10, 50, 90], 16)).toEqual([10, 50, 90]);
+    const ys = dodgeLabels([100, 104, 106, 200], 16);
+    expect(ys[0]).toBeLessThan(ys[1]);
+    expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(16);
+    expect(ys[2] - ys[1]).toBeGreaterThanOrEqual(16);
+    expect(ys[3]).toBe(200);
+  });
+
+  test('dodging keeps labels inside the bounds and works in any input order', () => {
+    const ys = dodgeLabels([295, 290, 5], 20, 0, 300);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(290);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(10);
+    expect(ys[1]).toBeLessThan(ys[0]);
+    expect(ys[0] - ys[1]).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe('the growth replay', () => {
+  test('starts on the open-water night before freeze-up and opens on today', () => {
+    expect(growthStartIndex(grow)).toBe(0);
+    expect(growthStartIndex(story([day('a', 0), day('b', 0), day('c', 1)]))).toBe(1);
+    expect(growthStartIndex(story([day('a', 3)]))).toBe(0);
+    expect(growthStartIndex(story([day('a', 0)]))).toBe(0);
     expect(startDayIndex(story(grow.days, '2025-12-03'))).toBe(2);
     expect(startDayIndex(grow)).toBe(3);
     expect(startDayIndex(story([]))).toBe(0);
+  });
+
+  test('lasts about 3 seconds for a full season, never longer', () => {
+    expect(growMs(0)).toBe(0);
+    expect(growMs(40)).toBe(3000);
+    expect(growMs(400)).toBe(3000);
+    expect(growMs(3)).toBeGreaterThanOrEqual(1200);
+    expect(growthSeconds(grow)).toBeCloseTo(growMs(3) / 1000);
+    expect(growthSeconds(story([day('a', 4)]))).toBe(0);
+  });
+
+  test('steps night by night and stops exactly on the target', () => {
+    const from = 2;
+    const to = 32;
+    const ms = growMs(to - from);
+    expect(growthAt(0, from, to, ms)).toBe(from);
+    expect(growthAt(ms, from, to, ms)).toBe(to);
+    expect(growthAt(ms * 5, from, to, ms)).toBe(to);
+    let prev = from;
+    for (let t = 0; t <= ms; t += 7) {
+      const x = growthAt(t, from, to, ms);
+      expect(x).toBeGreaterThanOrEqual(prev - 1e-9);
+      expect(x).toBeLessThanOrEqual(to);
+      prev = x;
+    }
+    // Halfway through the time, about halfway through the nights.
+    expect(growthAt(ms / 2, from, to, ms)).toBeGreaterThan(from + 13);
+    expect(growthAt(ms / 2, from, to, ms)).toBeLessThan(from + 17);
+  });
+
+  test('each night settles, then holds until the next one', () => {
+    const ms = 3000;
+    const slot = ms / 4; // 4 nights, 750 ms each
+    expect(growthAt(slot * 0.5, 0, 4, ms)).toBeCloseTo(1); // settled after 180 ms, holding
+    expect(growthAt(slot * 1.1, 0, 4, ms)).toBeGreaterThan(1);
+    expect(growthAt(slot * 1.1, 0, 4, ms)).toBeLessThan(2);
   });
 });
 
 describe('motion', () => {
   test('easing starts at 0, ends at 1 and clamps', () => {
-    expect(easeInOutCubic(0)).toBe(0);
-    expect(easeInOutCubic(1)).toBe(1);
-    expect(easeInOutCubic(0.5)).toBeCloseTo(0.5);
-    expect(easeInOutCubic(2)).toBe(1);
+    expect(easeOutCubic(0)).toBe(0);
+    expect(easeOutCubic(1)).toBe(1);
+    expect(easeOutCubic(0.5)).toBeGreaterThan(0.5);
+    expect(easeOutCubic(2)).toBe(1);
+    expect(easeOutCubic(-1)).toBe(0);
   });
 
-  test('longer jumps take longer, within limits', () => {
+  test('scrub tweens are short and longer jumps take a little longer', () => {
     expect(tweenSeconds(3, 3)).toBe(0);
-    expect(tweenSeconds(0, 1)).toBeLessThan(tweenSeconds(0, 30));
-    expect(tweenSeconds(0, 1000)).toBeLessThanOrEqual(1.8);
+    expect(tweenSeconds(0, 1)).toBeLessThan(tweenSeconds(0, 20));
+    expect(tweenSeconds(0, 1000)).toBeLessThanOrEqual(0.4);
+  });
+
+  test('the idle drift is small and starts from the resting view', () => {
+    expect(driftAngles(0).az).toBeCloseTo(0);
+    expect(driftAngles(0).el).toBeCloseTo(0);
+    for (let p = 0; p < 40; p += 0.37) {
+      const d = driftAngles(p);
+      expect(Math.abs(d.az)).toBeLessThanOrEqual(3);
+      expect(Math.abs(d.el)).toBeLessThanOrEqual(2.5);
+    }
   });
 });

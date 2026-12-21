@@ -53,6 +53,7 @@ function sampleStory(): IceStory {
 const canvas = document.getElementById('ice') as HTMLCanvasElement;
 const slider = document.getElementById('day') as HTMLInputElement;
 const play = document.getElementById('play') as HTMLButtonElement;
+const again = document.getElementById('again') as HTMLButtonElement;
 const readout = document.getElementById('readout') as HTMLSpanElement;
 
 const story = sampleStory();
@@ -65,8 +66,10 @@ slider.value = String(TODAY);
 function show(i: number): void {
   const d = story.days[i];
   const inch = (cm: number) => (cm / 2.54).toFixed(1);
-  const range = d.frozen ? `${d.ice.low}–${d.ice.high} cm (${inch(d.ice.low)}–${inch(d.ice.high)} in)` : 'open water';
-  readout.textContent = `${d.date}${d.forecast ? ' · forecast' : ''} · ${range}`;
+  const range = d.frozen
+    ? `${inch(d.ice.low)} to ${inch(d.ice.high)} inches (${d.ice.low} to ${d.ice.high} cm), drawn at ${inch(d.ice.mid)} inches`
+    : 'open water';
+  readout.textContent = `${d.date}${d.forecast ? ', forecast' : ''}: ${range}`;
 }
 show(TODAY);
 
@@ -98,6 +101,13 @@ play.addEventListener('click', () => {
     ice.setDay(i);
     show(i);
   }, 220);
+});
+
+// Replays the growth from freeze-up to today, as when a story loads.
+again.addEventListener('click', () => {
+  ice.setStory(story);
+  slider.value = String(TODAY);
+  show(TODAY);
 });
 
 window.addEventListener('resize', () => ice.resize());

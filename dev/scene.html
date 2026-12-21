@@ -6,7 +6,7 @@
     <title>Scene (dev)</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; height: 100%; background: #0a141c; color: #d6e6f0; font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      html, body { margin: 0; height: 100%; background: #0a1721; color: #d6e6f0; font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
       #ice { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
       .bar { position: fixed; left: 16px; right: 16px; bottom: 16px; display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 12px; background: rgba(8, 18, 26, 0.72); backdrop-filter: blur(8px); }
       .bar input[type='range'] { flex: 1; accent-color: #9cc9e0; }
@@ -19,6 +19,7 @@
     <canvas id="ice"></canvas>
     <div class="badge">Sample story, made up for layout. Not a measurement.</div>
     <div class="bar">
+      <button id="again" type="button">Grow again</button>
       <button id="play" type="button">Play</button>
       <input id="day" type="range" min="0" max="0" step="1" value="0" aria-label="Day" />
       <span class="readout" id="readout"></span>
