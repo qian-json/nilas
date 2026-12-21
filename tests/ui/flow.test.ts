@@ -1,7 +1,13 @@
 import { describe, expect, test, vi } from 'vitest';
-import type { IceDay, IceStory } from '../../src/core/types';
-import { classifyError, FORECAST_DAYS, loadLakeStory, nightWindow, NoLakeError, weatherPoint, type StoryDeps } from '../../src/app/ui/flow';
+import type { DayWeather, IceDay, IceStory } from '../../src/core/types';
+import { DEMO_LAKES } from '../../src/app/ui/demo';
+import {
+  classifyError, FORECAST_DAYS, loadLakeStory, nightWindow, NoLakeError, savedDemoCopy, savedNote, weatherPoint, type StoryDeps,
+} from '../../src/app/ui/flow';
 import { SAMPLE_LAKE, SAMPLE_STORY } from '../../src/app/ui/sample';
+import { WORDS } from '../../src/app/ui/words';
+import { growIce } from '../../src/core/ice';
+import type { Snapshot } from '../../src/data';
 
 function fakes(over: Partial<StoryDeps> = {}): StoryDeps {
   return {
@@ -25,7 +31,8 @@ describe('loadLakeStory', () => {
     expect(deps.fetchWeather).toHaveBeenCalledWith(at, '2025-10-01', '2026-01-10', undefined);
     expect(FORECAST_DAYS).toBe(7);
     expect(deps.growIce).toHaveBeenCalledWith([], SAMPLE_LAKE, '2026-01-03');
-    expect(r).toEqual({ lake: SAMPLE_LAKE, story: SAMPLE_STORY });
+    expect(r).toEqual({ lake: SAMPLE_LAKE, story: SAMPLE_STORY, today: '2026-01-03' });
+    expect(r.saved).toBeUndefined();
   });
 
   test('a large lake: the weather comes from the tap, not the far-off centroid', async () => {
@@ -51,6 +58,114 @@ describe('loadLakeStory', () => {
     const err = await loadLakeStory({ lat: 0, lon: 0 }, '2026-01-03', deps, { signal: ctl.signal }).catch((e) => e);
     expect(classifyError(err)).toBe('aborted');
     expect(deps.fetchWeather).not.toHaveBeenCalled();
+  });
+});
+
+describe('saved copy of a demo lake', () => {
+  const frame = DEMO_LAKES[2];
+  const copyWeather: DayWeather[] = [{ date: '2026-12-21', tMean: -20, tMin: -25, tMax: -15, snowfallCm: 0, snowDepthCm: 10, source: 'forecast' }];
+  const copy: Snapshot = {
+    name: frame.name,
+    savedOn: '2026-12-21',
+    at: frame.at,
+    lake: { ...SAMPLE_LAKE, id: frame.lakeId, name: frame.name },
+    weather: copyWeather,
+  };
+  const offline = () => Object.assign(new Error('offline'), { kind: 'offline' });
+
+  test('the weather fails: the estimate uses the saved weather, for the day it was saved, with a line saying so', async () => {
+    const live = { ...SAMPLE_LAKE, id: frame.lakeId };
+    const savedCopy = vi.fn(async () => copy);
+    const deps = fakes({ lakeAt: vi.fn(async () => live), fetchWeather: vi.fn(async () => { throw offline(); }), savedCopy });
+    const steps: string[] = [];
+    const r = await loadLakeStory(frame.at, '2026-12-25', deps, { onStep: (s) => steps.push(s) });
+    expect(steps).toEqual(['lake', 'weather', 'ice']);
+    expect(savedCopy).toHaveBeenCalledWith(frame.at, frame.lakeId);
+    expect(deps.growIce).toHaveBeenCalledWith(copyWeather, live, '2026-12-21');
+    expect(r.today).toBe('2026-12-21');
+    expect(r.lake).toBe(live);
+    expect(r.saved).toEqual({ on: '2026-12-21', note: savedNote('2026-12-21') });
+    expect(r.saved!.note.length).toBeGreaterThan(0);
+  });
+
+  test('the lookup fails at a demo point: the saved outline stands in and the live weather is still asked for', async () => {
+    const deps = fakes({ lakeAt: vi.fn(async () => { throw offline(); }), savedCopy: vi.fn(async () => copy) });
+    const r = await loadLakeStory(frame.at, '2026-12-25', deps);
+    expect(deps.savedCopy).toHaveBeenCalledWith(frame.at, null);
+    expect(r.lake).toBe(copy.lake);
+    expect(deps.fetchWeather).toHaveBeenCalledWith(frame.at, '2025-10-01', '2027-01-01', undefined);
+    expect(r.today).toBe('2026-12-25');
+    expect(r.saved).toBeUndefined();
+  });
+
+  test('no network at all at a demo point: outline and weather both come from the copy', async () => {
+    const deps = fakes({
+      lakeAt: vi.fn(async () => null),
+      fetchWeather: vi.fn(async () => { throw new TypeError('Failed to fetch'); }),
+      savedCopy: vi.fn(async () => copy),
+    });
+    const r = await loadLakeStory(frame.at, '2026-12-25', deps);
+    expect(r.lake).toBe(copy.lake);
+    expect(r.saved?.on).toBe('2026-12-21');
+    expect(deps.growIce).toHaveBeenCalledWith(copyWeather, copy.lake, '2026-12-21');
+  });
+
+  test('any other lake: the failure stands', async () => {
+    const err = offline();
+    const deps = fakes({ fetchWeather: vi.fn(async () => { throw err; }), savedCopy: vi.fn(async () => null) });
+    await expect(loadLakeStory({ lat: 44, lon: -93 }, '2026-12-25', deps)).rejects.toBe(err);
+    expect(deps.growIce).not.toHaveBeenCalled();
+
+    const lookupErr = offline();
+    const deps2 = fakes({ lakeAt: vi.fn(async () => { throw lookupErr; }), savedCopy: vi.fn(async () => null) });
+    await expect(loadLakeStory({ lat: 44, lon: -93 }, '2026-12-25', deps2)).rejects.toBe(lookupErr);
+    const deps3 = fakes({ lakeAt: vi.fn(async () => null), savedCopy: vi.fn(async () => null) });
+    await expect(loadLakeStory({ lat: 44, lon: -93 }, '2026-12-25', deps3)).rejects.toBeInstanceOf(NoLakeError);
+  });
+
+  test('an abort is never replaced by the copy', async () => {
+    const ctl = new AbortController();
+    const savedCopy = vi.fn(async () => copy);
+    const deps = fakes({
+      fetchWeather: vi.fn(async () => { ctl.abort(); throw new DOMException('Aborted', 'AbortError'); }),
+      savedCopy,
+    });
+    const err = await loadLakeStory(frame.at, '2026-12-25', deps, { signal: ctl.signal }).catch((e) => e);
+    expect(classifyError(err)).toBe('aborted');
+    expect(savedCopy).not.toHaveBeenCalled();
+  });
+
+  test('a copy saved after today (a wrong clock) is used as of today', async () => {
+    const deps = fakes({ fetchWeather: vi.fn(async () => { throw offline(); }), savedCopy: vi.fn(async () => copy) });
+    const r = await loadLakeStory(frame.at, '2026-12-20', deps);
+    expect(r.today).toBe('2026-12-20');
+    expect(deps.growIce).toHaveBeenCalledWith(copyWeather, SAMPLE_LAKE, '2026-12-20');
+  });
+
+  test('the real saved files: each demo lake offline gives a dated estimate', async () => {
+    for (const d of DEMO_LAKES) {
+      const deps = fakes({
+        lakeAt: vi.fn(async () => null),
+        fetchWeather: vi.fn(async () => { throw new TypeError('Failed to fetch'); }),
+        growIce,
+      });
+      const r = await loadLakeStory(d.at, '2026-12-25', deps);
+      expect(r.lake.id).toBe(d.lakeId);
+      expect(r.saved?.on).toMatch(/^2026-12-\d{2}$/);
+      expect(r.today).toBe(r.saved!.on);
+      expect(r.story.today?.date).toBe(r.today);
+    }
+  });
+
+  test('savedDemoCopy: only demo lakes have one', async () => {
+    expect(await savedDemoCopy({ lat: 44, lon: -93 }, 'osm:way/1')).toBeNull();
+    expect((await savedDemoCopy({ lat: 0, lon: 0 }, frame.lakeId))?.name).toBe(frame.name);
+    expect((await savedDemoCopy(DEMO_LAKES[0].at, null))?.name).toBe(DEMO_LAKES[0].name);
+  });
+
+  test('the saved line comes from words.ts', () => {
+    // TODO(words): expect SAY.savedWeather once words.ts has it.
+    expect(savedNote('2026-12-21')).toBe(WORDS.offline);
   });
 });
 

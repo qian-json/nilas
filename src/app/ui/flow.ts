@@ -1,12 +1,20 @@
 // Point -> lake -> weather -> ice story. Modules are passed in so tests can fake them.
 import type { DayWeather, IceStory, Lake, LatLon } from '../../core/types';
+import { loadSnapshot, type Snapshot } from '../../data';
+import { demoLakeFor } from './demo';
 import { addDays } from './format';
+import { WORDS } from './words';
 
 export interface StoryDeps {
   lakeAt(p: LatLon, signal?: AbortSignal): Promise<Lake | null>;
   seasonStart(at: LatLon, today: string): string;
   fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]>;
   growIce(weather: DayWeather[], lake: Pick<Lake, 'depthClass' | 'areaKm2' | 'center'>, today: string): IceStory;
+  /**
+   * The saved copy of a demo lake (src/data/), found by the demo point or by the lake's id.
+   * Used only when the live lookup or weather fails. Defaults to savedDemoCopy.
+   */
+  savedCopy?(at: LatLon, lakeId: string | null): Promise<Snapshot | null>;
 }
 
 export type Step = 'lake' | 'weather' | 'ice';
@@ -33,26 +41,84 @@ export function weatherPoint(at: LatLon | null | undefined, lake: Pick<Lake, 'ce
   return isPoint(at) ? at : lake.center;
 }
 
+/** The saved copy for a demo lake at this point or with this id; null for any other lake. */
+export function savedDemoCopy(at: LatLon, lakeId: string | null): Promise<Snapshot | null> {
+  const demo = demoLakeFor(at, lakeId);
+  return demo ? loadSnapshot(demo.name) : Promise.resolve(null);
+}
+
+/**
+ * The line shown with an estimate made from a saved copy of the weather.
+ * TODO(words): use SAY.savedWeather(dayLabelWithYear(savedOn)) once words.ts has it:
+ * "Nilas could not reach the weather service, so it used a copy of the weather that it saved
+ * on 21 December 2026. This estimate is for 21 December 2026. The ice today can be thinner."
+ * Until then this is the closest existing string.
+ */
+export function savedNote(_savedOn: string): string {
+  return WORDS.offline;
+}
+
+export interface LakeStory {
+  lake: Lake;
+  story: IceStory;
+  /** The date the estimate is for: today, or the day the saved weather was fetched. */
+  today: string;
+  /** Set only when the weather came from a saved copy: the day it was saved and the line to show. */
+  saved?: { on: string; note: string };
+}
+
+const aborted = (e: unknown, signal?: AbortSignal) => !!signal?.aborted || classifyError(e) === 'aborted';
+
 export async function loadLakeStory(
   at: LatLon,
   today: string,
   deps: StoryDeps,
   opts: { signal?: AbortSignal; onStep?: (s: Step) => void } = {},
-): Promise<{ lake: Lake; story: IceStory }> {
+): Promise<LakeStory> {
   const { signal, onStep } = opts;
+  const savedCopy = deps.savedCopy ?? savedDemoCopy;
   onStep?.('lake');
-  const lake = await deps.lakeAt(at, signal);
+  let lake: Lake | null = null;
+  let lookupError: unknown = null;
+  try {
+    lake = await deps.lakeAt(at, signal);
+  } catch (e) {
+    if (aborted(e, signal)) throw e;
+    lookupError = e;
+  }
   signal?.throwIfAborted();
-  if (!lake) throw new NoLakeError();
+  if (!lake) {
+    // A demo point is known to be on its lake: the saved outline stands in when the lookup fails.
+    const copy = await savedCopy(at, null);
+    signal?.throwIfAborted();
+    if (!copy) {
+      if (lookupError) throw lookupError;
+      throw new NoLakeError();
+    }
+    lake = copy.lake;
+  }
   onStep?.('weather');
   const wx = weatherPoint(at, lake);
   const from = deps.seasonStart(wx, today);
-  // Through today plus the forecast nights: the scrubber runs past today.
-  const weather = await deps.fetchWeather(wx, from, addDays(today, FORECAST_DAYS), signal);
+  let weather: DayWeather[];
+  try {
+    // Through today plus the forecast nights: the scrubber runs past today.
+    weather = await deps.fetchWeather(wx, from, addDays(today, FORECAST_DAYS), signal);
+  } catch (e) {
+    if (aborted(e, signal)) throw e;
+    const copy = await savedCopy(at, lake.id);
+    signal?.throwIfAborted();
+    if (!copy) throw e;
+    // The estimate is for the day the copy was saved. Later rows in the copy are that day's forecast.
+    const asOf = copy.savedOn < today ? copy.savedOn : today;
+    onStep?.('ice');
+    const story = deps.growIce(copy.weather, lake, asOf);
+    return { lake, story, today: asOf, saved: { on: copy.savedOn, note: savedNote(copy.savedOn) } };
+  }
   signal?.throwIfAborted();
   onStep?.('ice');
   const story = deps.growIce(weather, lake, today);
-  return { lake, story };
+  return { lake, story, today };
 }
 
 /** Indexes into story.days that the night scrubber covers. */

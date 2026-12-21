@@ -1,7 +1,10 @@
 import { expect, test } from 'vitest';
-import { DEMO_LAKES } from '../../src/app/ui/demo';
+import { DEMO_LAKES, demoLakeFor, LANDING_LAKE } from '../../src/app/ui/demo';
+import { landingNights, LANDING_MS } from '../../src/app/ui/home';
+import { growIce } from '../../src/core/ice';
 import { pointInRing } from '../../src/core/lake';
-import type { LatLon } from '../../src/core/types';
+import type { DayWeather, LatLon } from '../../src/core/types';
+import { decodeSnapshot, encodeSnapshot, loadSnapshot, MAX_RING_POINTS, SNAPSHOT_SLUGS, snapshotSlug, type Snapshot } from '../../src/data';
 
 // Outlines from OpenStreetMap (Nominatim, polygon_threshold 0.0003), cut to
 // 60 points, fetched 2026-12-21 by the same lookup the app uses. [lat, lon].
@@ -78,7 +81,7 @@ function shoreMetres(p: LatLon, ring: LatLon[]): number {
 test('three demo lakes with distinct names, Lake Mendota kept', () => {
   expect(DEMO_LAKES).toHaveLength(3);
   expect(new Set(DEMO_LAKES.map((d) => d.name)).size).toBe(3);
-  expect(DEMO_LAKES[0]).toEqual({ name: 'Lake Mendota', where: 'WI', at: { lat: 43.105, lon: -89.42 } });
+  expect(DEMO_LAKES[0]).toEqual({ name: 'Lake Mendota', where: 'WI', at: { lat: 43.105, lon: -89.42 }, lakeId: 'osm:relation/3361036' });
 });
 
 test('each demo point is on the water, at least 200 m from shore', () => {
@@ -97,4 +100,130 @@ test('labels are short region codes and never say safe', () => {
     expect(`${d.name} ${d.where}`.toLowerCase()).not.toContain('safe');
     expect(d.at.lat).toBeGreaterThan(40);
   }
+});
+
+const DAY_MS = 86_400_000;
+const plusDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+
+test('demoLakeFor: by the demo point or by the lake id, nothing else', () => {
+  const frame = DEMO_LAKES[2];
+  expect(demoLakeFor(frame.at)).toBe(frame);
+  expect(demoLakeFor({ lat: frame.at.lat + 0.00005, lon: frame.at.lon }, null)).toBe(frame);
+  expect(demoLakeFor({ lat: 62.455, lon: -114.385 }, frame.lakeId)).toBe(frame);
+  expect(demoLakeFor({ lat: 62.455, lon: -114.385 }, 'osm:way/1')).toBeNull();
+  expect(demoLakeFor({ lat: 62.455, lon: -114.385 })).toBeNull();
+  expect(demoLakeFor(null, null)).toBeNull();
+});
+
+test('every demo lake has a saved file', () => {
+  expect([...SNAPSHOT_SLUGS].sort()).toEqual(DEMO_LAKES.map((d) => snapshotSlug(d.name)).sort());
+  expect(snapshotSlug('Lake Mendota')).toBe('lake-mendota');
+});
+
+for (const d of DEMO_LAKES) {
+  test(`saved copy of ${d.name}: dated, small outline around the point, one weather row a day`, async () => {
+    const snap = await loadSnapshot(d.name);
+    expect(snap).not.toBeNull();
+    const s = snap!;
+    expect(s.name).toBe(d.name);
+    expect(s.at).toEqual(d.at);
+    expect(s.savedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(s.lake.id).toBe(d.lakeId);
+    expect(s.lake.name).toBe(d.name);
+    expect(s.lake.ring.length).toBeGreaterThan(10);
+    expect(s.lake.ring.length).toBeLessThanOrEqual(MAX_RING_POINTS);
+    expect(pointInRing(d.at, s.lake.ring)).toBe(true);
+    expect(s.lake.areaKm2).toBeGreaterThan(0);
+
+    const w = s.weather;
+    expect(w[0].date.slice(5)).toBe('09-01');
+    for (let i = 0; i < w.length; i++) {
+      expect(w[i].date).toBe(plusDays(w[0].date, i));
+      for (const k of ['tMean', 'tMin', 'tMax', 'snowfallCm'] as const) expect(Number.isFinite(w[i][k])).toBe(true);
+      expect(w[i].tMin).toBeLessThanOrEqual(w[i].tMax);
+      // Archive before the day it was saved; the forecast from that day on.
+      expect(w[i].source).toBe(w[i].date < s.savedOn ? 'archive' : 'forecast');
+    }
+    // Through the saved day plus the forecast week the app asks for.
+    expect(w[w.length - 1].date).toBe(plusDays(s.savedOn, 7));
+
+    // The copy gives a full story as of the day it was saved.
+    const story = growIce(w, s.lake, s.savedOn);
+    expect(story.today?.date).toBe(s.savedOn);
+  });
+}
+
+function fakeSnapshot(ringPoints: number): Snapshot {
+  const ring = Array.from({ length: ringPoints }, (_, i) => {
+    const a = (i / ringPoints) * 2 * Math.PI;
+    return { lat: 45 + 0.01 * Math.sin(a), lon: -90 + 0.01 * Math.cos(a) };
+  });
+  const weather: DayWeather[] = Array.from({ length: 5 }, (_, i) => ({
+    date: plusDays('2026-12-01', i),
+    tMean: -5.04 - i,
+    tMin: -9,
+    tMax: -1,
+    snowfallCm: i === 2 ? 1.234 : 0,
+    snowDepthCm: i === 0 ? null : 3,
+    source: i < 3 ? 'archive' : 'forecast',
+  }));
+  return {
+    name: 'Test Lake',
+    savedOn: '2026-12-04',
+    at: { lat: 45, lon: -90 },
+    lake: { id: 'osm:way/1', name: 'Test Lake', center: { lat: 45, lon: -90 }, ring, areaKm2: 3.14159, depthClass: 'small' },
+    weather,
+  };
+}
+
+test('encode and decode: thins the outline to 300 points, keeps every day and its source', () => {
+  const s = fakeSnapshot(1000);
+  const file = encodeSnapshot(s, '2026-12-04T12:00:00Z');
+  expect(file.lake.ring).toHaveLength(MAX_RING_POINTS);
+  expect(file.savedOn).toBe('2026-12-04');
+  expect(file.weather.forecastFrom).toBe('2026-12-04');
+  const back = decodeSnapshot(JSON.parse(JSON.stringify(file)));
+  expect(back.lake.ring).toHaveLength(MAX_RING_POINTS);
+  expect(back.weather.map((w) => w.source)).toEqual(s.weather.map((w) => w.source));
+  expect(back.weather.map((w) => w.date)).toEqual(s.weather.map((w) => w.date));
+  expect(back.weather[0].snowDepthCm).toBeNull();
+  expect(back.weather[0].tMean).toBe(-5);
+  expect(back.weather[2].snowfallCm).toBe(1.23);
+  expect(encodeSnapshot(fakeSnapshot(40), 'x').lake.ring).toHaveLength(40);
+});
+
+test('encode refuses weather with a missing day; decode refuses another version', () => {
+  const s = fakeSnapshot(40);
+  expect(() => encodeSnapshot({ ...s, weather: [s.weather[0], s.weather[2]] }, 'x')).toThrow();
+  expect(() => encodeSnapshot({ ...s, weather: [] }, 'x')).toThrow();
+  const file = encodeSnapshot(s, 'x');
+  expect(() => decodeSnapshot({ ...file, v: 2 })).toThrow();
+});
+
+test('landing: the decorative ice grows from the Frame Lake copy, night by night, as shares only', async () => {
+  expect(LANDING_LAKE).toBe('Frame Lake');
+  expect(LANDING_MS).toBeLessThanOrEqual(3500);
+  const s = (await loadSnapshot(LANDING_LAKE))!;
+  const nights = landingNights(growIce(s.weather, s.lake, s.savedOn));
+  // Enough nights to see it grow, and few enough that each one shows for a visible moment.
+  expect(nights.length).toBeGreaterThan(5);
+  expect(LANDING_MS / nights.length).toBeGreaterThan(16);
+  for (const f of nights) {
+    expect(f).toBeGreaterThanOrEqual(0);
+    expect(f).toBeLessThanOrEqual(1);
+  }
+  expect(Math.max(...nights)).toBe(1);
+  expect(nights[nights.length - 1]).toBeGreaterThan(nights[0]);
+  // It starts growing on the second frame: no blank run of open-water nights first.
+  expect(nights[0]).toBe(0);
+  expect(nights[1]).toBeGreaterThan(0);
+  // About one night per 60 to 120 ms, as in notes/research/08-design-a.md.
+  expect(LANDING_MS / nights.length).toBeGreaterThan(50);
+  expect(LANDING_MS / nights.length).toBeLessThan(150);
+});
+
+test('landing: no ice by today gives no frames', () => {
+  const s = fakeSnapshot(40);
+  const warm = s.weather.map((w) => ({ ...w, tMean: 10, tMin: 5, tMax: 15 }));
+  expect(landingNights(growIce(warm, s.lake, s.savedOn))).toEqual([]);
 });
