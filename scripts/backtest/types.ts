@@ -8,6 +8,10 @@ export interface LakeRef {
   center: LatLon;
   depthClass: DepthClass;
   areaKm2: number;
+  /** Grouping label for reports, such as "Finland" or "Minnesota". */
+  region?: string;
+  /** Where the coordinates and area came from, and what was guessed. */
+  note?: string;
 }
 
 /** A measured total ice thickness on one day. */
