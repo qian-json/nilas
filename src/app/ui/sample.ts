@@ -2,6 +2,7 @@
 // Anything shown from here must carry the sample badge.
 import type { IceDay, IceStory, Lake } from '../../core/types';
 import { addDays } from './format';
+import { verdictFor } from '../../core/ice';
 
 export const SAMPLE_LABEL = 'Sample';
 export const SAMPLE_TODAY = '2026-01-03';
@@ -54,5 +55,5 @@ export const SAMPLE_STORY: IceStory = {
   freezeUp: { early: '2025-12-05', likely: FREEZE, late: '2025-12-12' },
   days,
   today: days.find((d) => d.date === SAMPLE_TODAY) ?? null,
-  verdict: 'maybe-drill',
+  verdict: verdictFor(days.find((d) => d.date === SAMPLE_TODAY)?.ice ?? null),
 };

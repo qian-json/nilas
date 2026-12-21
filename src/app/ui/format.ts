@@ -2,6 +2,7 @@
 // The words come from words.ts; this file works out the numbers and dates.
 import type { Band, IceDay, IceStory, Verdict } from '../../core/types';
 import { SAY, WORDS, type DayKind } from './words';
+import { THRESHOLDS_CM } from '../../core/ice';
 
 const CM_PER_IN = 2.54;
 const DAY_MS = 86_400_000;
@@ -13,7 +14,8 @@ export function rangeParts(b: Band): RangeParts | null {
   if (!(b.high >= 0.5)) return null;
   const lo = Math.max(0, b.low);
   return {
-    inLo: Math.floor(lo / CM_PER_IN),
+    // The verdict compares cm with the 10 cm line; keep the inches on the same side of 4.
+    inLo: lo >= THRESHOLDS_CM.walk ? Math.max(4, Math.floor(lo / CM_PER_IN)) : Math.min(3, Math.floor(lo / CM_PER_IN)),
     inHi: Math.max(1, Math.ceil(b.high / CM_PER_IN)),
     cmLo: Math.floor(lo),
     cmHi: Math.ceil(b.high),

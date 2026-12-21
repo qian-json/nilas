@@ -43,6 +43,7 @@ export const WORDS = {
   sampleBadge: `${NAME} made up the weather on this page for a demonstration. The ice numbers do not describe the real lake.`,
   estimate: `${NAME} estimates the ice from weather data and does not measure it. The ice on your lake can be thinner than this estimate. Drill a hole and measure the ice before you walk on it.`,
   dnrRule: DNR_RULE,
+  linesNote: 'The orange lines mark depths measured down from the top of the ice. The first line is 4 inches (10 cm), the Minnesota DNR minimum for one person walking on new, clear ice.',
   steps: {
     lake: `${NAME} is looking up the outline of the lake on OpenStreetMap.`,
     weather: `${NAME} is downloading the daily weather at this lake since the start of the ice season.`,

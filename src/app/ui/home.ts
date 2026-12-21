@@ -65,7 +65,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       }
     } catch (e) {
       if (mine.signal.aborted) return;
-      setText(status, WORDS.failed);
+      setText(status, WORDS.searchFailed);
       console.warn(e);
     }
   });

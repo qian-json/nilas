@@ -21,6 +21,18 @@ export class NoLakeError extends Error {
   }
 }
 
+const isPoint = (p: LatLon | null | undefined): p is LatLon =>
+  !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
+
+/**
+ * The weather comes from the point the person chose (a tap, a search result, their location).
+ * A large lake spans more than one climate, and its centroid can be far from that point, or on an island.
+ * The lake's center stands in only when there is no usable point.
+ */
+export function weatherPoint(at: LatLon | null | undefined, lake: Pick<Lake, 'center'>): LatLon {
+  return isPoint(at) ? at : lake.center;
+}
+
 export async function loadLakeStory(
   at: LatLon,
   today: string,
@@ -33,9 +45,10 @@ export async function loadLakeStory(
   signal?.throwIfAborted();
   if (!lake) throw new NoLakeError();
   onStep?.('weather');
-  const from = deps.seasonStart(lake.center, today);
+  const wx = weatherPoint(at, lake);
+  const from = deps.seasonStart(wx, today);
   // Through today plus the forecast nights: the scrubber runs past today.
-  const weather = await deps.fetchWeather(lake.center, from, addDays(today, FORECAST_DAYS), signal);
+  const weather = await deps.fetchWeather(wx, from, addDays(today, FORECAST_DAYS), signal);
   signal?.throwIfAborted();
   onStep?.('ice');
   const story = deps.growIce(weather, lake, today);

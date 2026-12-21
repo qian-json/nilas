@@ -16,10 +16,11 @@
   --ice-25: color-mix(in srgb, var(--black-ice) 25%, transparent);
   --ice-50: color-mix(in srgb, var(--black-ice) 50%, transparent);
 
-  /* Type: five steps. */
+  /* Type: six steps. */
   --font: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --t-verdict: clamp(3.5rem, 14vw, 8rem);
-  --t-range: clamp(1.5rem, 5vw, 2.25rem);
+  --t-verdict: clamp(3.5rem, 14vw, 8rem); /* the name on the home screen */
+  --t-statement: 1.0625rem; /* the verdict sentences on the lake screen */
+  --t-range: clamp(1.375rem, 4.5vw, 1.75rem);
   --t-lake: 1.25rem;
   --t-body: 1rem;
   --t-small: 0.8125rem;
@@ -142,11 +143,21 @@ button.link:hover { color: var(--snow); }
 /* ---------- Lake view ---------- */
 .lake { display: grid; grid-template-columns: minmax(0, 1fr); }
 
+/*
+ * Both buttons stay on one line. Widths at 14px (weight 500, Schibsted Grotesk):
+ * "Back to search" about 100px + 44px of padding, arrow and border = 144px;
+ * "Copy a link to this lake" about 151px + 26px = 177px; with the 8px gap, 329px.
+ * Room: 375 - 2 x 12 = 351px on a 375px phone, 400 - 2 x 16 = 368px in the wide left column.
+ * Under about 353px of screen width they wrap rather than clip.
+ */
 .bar {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
-  padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s4) var(--s2);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2);
+  padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s3) var(--s2);
 }
-.back { display: inline-flex; align-items: center; gap: var(--s2); padding-left: var(--s3); }
+.bar button { padding: 0 var(--s3); font-size: 0.875rem; white-space: nowrap; }
+.bar .copied { flex-basis: 100%; font-size: var(--t-small); color: var(--rime); }
+.bar .copied:empty { display: none; }
+.back { display: inline-flex; align-items: center; gap: var(--s2); }
 .back::before {
   content: ''; width: 8px; height: 8px; margin-left: 2px;
   border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
@@ -156,26 +167,28 @@ button.link:hover { color: var(--snow); }
   border: 1px dashed var(--rime); color: var(--snow); font-size: var(--t-small); font-weight: 600;
 }
 
+/* Lake name, the verdict sentences, the range for the shown night, the night, the freeze-up dates. */
 .readout {
-  container-type: inline-size;
-  padding: var(--s3) var(--s4) var(--s4); display: grid; gap: var(--s1);
+  padding: var(--s3) var(--s4) var(--s4); display: grid; gap: var(--s2); align-content: start;
 }
 .title { font-size: var(--t-lake); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .verdict {
-  margin: var(--s1) 0 var(--s2);
-  font-size: clamp(2.75rem, 19cqi, 7rem); font-weight: 850; line-height: 0.92; letter-spacing: -0.03em;
+  max-width: 60ch;
+  font-size: var(--t-statement); font-weight: 600; line-height: 1.35;
   color: var(--snow); transition: color 160ms var(--ease);
 }
-.verdict.long { font-size: clamp(1.75rem, 9cqi, 3.25rem); line-height: 1; letter-spacing: -0.02em; }
 .verdict[data-verdict='not-yet'] { color: var(--flare); }
+/* Held back while the ice grows; lakeView.ts removes both classes on a timer in case the animation never runs. */
+.verdict.hold { opacity: 0; }
 .verdict.land { animation: land 240ms var(--ease) var(--settle, 0s) both; }
 @keyframes land { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* Scrubbed away from today: the verdict (which is about today) steps back. */
 .readout.away .verdict { color: var(--rime); }
-.range { font-size: var(--t-range); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.range { margin-top: var(--s1); font-size: var(--t-range); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .range .in { font-weight: inherit; }
 .range .cm { font-size: var(--t-body); font-weight: 450; color: var(--rime); }
-.when, .freeze { font-size: var(--t-small); color: var(--rime); font-variant-numeric: tabular-nums; }
+.when, .freeze { font-size: var(--t-small); color: var(--rime); }
+.when { margin-top: calc(-1 * var(--s1)); }
 .when.fc { color: var(--snow); }
 
 .stage {
@@ -183,7 +196,8 @@ button.link:hover { color: var(--snow); }
   background: var(--deep); touch-action: pan-y; cursor: ew-resize; user-select: none;
 }
 .stage.dragging { cursor: grabbing; }
-.stage canvas { display: block; width: 100%; height: 100%; }
+/* Out of flow, so the canvas size never feeds back into the grid. */
+.stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .stage .status {
   position: absolute; left: var(--s4); right: var(--s4); bottom: var(--s4);
   padding: var(--s3) var(--s4); border-radius: var(--radius);
@@ -197,6 +211,13 @@ button.link:hover { color: var(--snow); }
   background: var(--rime); animation: busy 1.4s var(--ease) infinite;
 }
 @keyframes busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+
+/* What the orange lines in the cut mean. */
+.lines-note {
+  margin: var(--s2) var(--s4) 0; padding-left: var(--s3);
+  border-left: 2px solid var(--flare);
+  font-size: var(--t-small); color: var(--snow);
+}
 
 /* Flat cut, shown only without WebGL. Lengths are fractions of the depth drawn below the surface. */
 .flat { --surf: 30%; --k: 0.66; position: absolute; inset: 0; overflow: hidden; }
@@ -273,20 +294,26 @@ button.link:hover { color: var(--snow); }
 /* OpenStreetMap tiles are drawn light; turn them to night without changing their hues much. */
 .map > canvas { filter: invert(0.9) hue-rotate(180deg) saturate(0.55) brightness(0.95); }
 
-/* ---------- Wide screens: readout and map on the left, the ice fills the rest ---------- */
+/*
+ * ---------- Wide screens: readout and map on the left, the ice fills the rest ----------
+ * Left column rows: bar, badge, readout (as tall as its text, scrolls if the screen is short),
+ * then the map takes every pixel left, so the column has no empty band.
+ * Right column rows: the ice, the line note, the night strip.
+ */
 @media (min-width: 960px) {
   .lake {
     height: calc(100dvh - var(--foot) - env(safe-area-inset-bottom));
     grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-    grid-template-areas: 'bar stage' 'badge stage' 'readout stage' 'map stage' 'map strip';
+    grid-template-rows: auto auto minmax(0, auto) minmax(160px, 1fr) auto auto;
+    grid-template-areas: 'bar stage' 'badge stage' 'readout stage' 'map stage' 'map note' 'map strip';
   }
-  .bar { grid-area: bar; }
+  .bar { grid-area: bar; padding-left: var(--s4); padding-right: var(--s4); }
   .badge { grid-area: badge; }
-  .readout { grid-area: readout; padding-top: var(--s2); }
+  .readout { grid-area: readout; min-height: 0; overflow-y: auto; padding-top: var(--s2); }
   .stage { grid-area: stage; height: auto; min-height: 0; border-left: 1px solid var(--rime-20); }
+  .lines-note { grid-area: note; margin: var(--s3) var(--s6) 0; }
   .strip { grid-area: strip; margin: var(--s3) var(--s6) var(--s4); }
-  .map { grid-area: map; height: auto; min-height: 200px; margin: 0; border-top: 1px solid var(--rime-20); }
+  .map { grid-area: map; height: auto; min-height: 0; margin: 0; border-top: 1px solid var(--rime-20); }
   .home { padding-top: var(--s7); }
 }
 
@@ -294,12 +321,13 @@ button.link:hover { color: var(--snow); }
 @media (max-width: 959px) and (orientation: landscape) and (max-height: 500px) {
   .lake {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-areas: 'bar stage' 'badge stage' 'readout stage' 'readout strip' 'map map';
+    grid-template-areas: 'bar stage' 'badge stage' 'readout stage' 'readout note' 'readout strip' 'map map';
   }
   .bar { grid-area: bar; }
   .badge { grid-area: badge; }
   .readout { grid-area: readout; }
   .stage { grid-area: stage; height: 70dvh; }
+  .lines-note { grid-area: note; }
   .strip { grid-area: strip; }
   .map { grid-area: map; }
 }

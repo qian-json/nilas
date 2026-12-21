@@ -1,14 +1,14 @@
 import { THRESHOLDS_CM } from '../../core/ice/params';
 import type { IceDay, IceStory, Lake, LatLon } from '../../core/types';
-import { thresholdLabel, tweenSeconds } from '../scene/layout';
+import { growthSeconds, thresholdLabel } from '../scene/layout';
 import { h, prefersStill, setText, setVars } from './dom';
 import { classifyError, loadLakeStory, nightWindow, type Failure, type NightWindow, type StoryDeps } from './flow';
-import { dayLabel, freezeText, rangeText, zoomForArea } from './format';
+import { dayAriaText, dayKind, dayLabel, dayText, freezeText, rangeText, verdictText, zoomForArea } from './format';
 import { shareLink, type Route } from './link';
 import { SAMPLE_LAKE, SAMPLE_STORY, SAMPLE_TODAY } from './sample';
-import { VERDICT_WORDS, WORDS } from './words';
+import { WORDS } from './words';
 
-interface SceneHandle { setStory(s: IceStory): void; setDay(i: number): void; resize(): void; dispose(): void }
+interface SceneHandle { setStory(s: IceStory): void; setDay(i: number, opts?: { immediate?: boolean }): void; resize(): void; dispose(): void }
 interface MapHandle {
   setView(c: LatLon, z: number): void;
   onPick(cb: (p: LatLon) => void): void;
@@ -35,8 +35,10 @@ const PICK_ZOOM = 12;
 const PX_PER_NIGHT = 8;
 /** Page Up / Page Down on the scrubber: nights per step. */
 const WEEK = 7;
-/** Verdict words longer than this get the smaller verdict size. */
-const LONG_VERDICT = 14;
+/** Extra time after the verdict's reveal before the fallback timer shows it anyway, in ms. */
+const REVEAL_SLACK_MS = 600;
+/** How long the copy confirmation stays, in ms. */
+const COPIED_MS = 4000;
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const pct = (x: number) => `${(x * 100).toFixed(3)}%`;
@@ -53,9 +55,11 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   // Header
   const back = h('button', { type: 'button', class: 'back' }, WORDS.back);
   const share = h('button', { type: 'button', class: 'share', hidden: '' }, WORDS.share);
+  // The copy confirmation is a sentence, so it goes on its own line under the buttons, not into a button.
+  const copied = h('p', { class: 'copied', role: 'status' });
   const badge = h('p', { class: 'badge', hidden: '' }, WORDS.sampleBadge);
 
-  // Readout: lake name, verdict for today, then the shown night.
+  // Readout: lake name, the verdict for today in full sentences, then the range for the shown night.
   const title = h('h1', { class: 'title' });
   const verdict = h('p', { class: 'verdict' });
   const inches = h('strong', { class: 'in' });
@@ -72,6 +76,8 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   const statusActs = h('div', { class: 'acts' });
   const status = h('div', { class: 'status', 'aria-live': 'polite', hidden: '' }, statusMsg, statusActs);
   const stage = h('div', { class: 'stage' }, canvas, flat.el, status);
+  // What the orange lines in the cut mean.
+  const linesNote = h('p', { class: 'lines-note', hidden: '' }, WORDS.linesNote);
 
   // Night strip: one bar per night under a real range input.
   const nights = h('div', { class: 'nights', 'aria-hidden': 'true' });
@@ -83,10 +89,11 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
 
   root.append(
     h('main', { class: 'lake' },
-      h('header', { class: 'bar' }, back, share),
+      h('header', { class: 'bar' }, back, share, copied),
       badge,
       readout,
       stage,
+      linesNote,
       strip,
       mapEl,
     ),
@@ -94,15 +101,21 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
 
   back.addEventListener('click', () => opts.onBack());
 
+  let copiedTimer: ReturnType<typeof setTimeout> | null = null;
+
   share.addEventListener('click', async () => {
     if (!shown) return;
     const url = shareLink(location.href, shown.route);
     try {
       await navigator.clipboard.writeText(url);
-      setText(share, WORDS.copied);
-      setTimeout(() => setText(share, WORDS.share), 2000);
+      setText(copied, WORDS.copied);
+      if (copiedTimer !== null) clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => {
+        copiedTimer = null;
+        setText(copied, '');
+      }, COPIED_MS);
     } catch {
-      window.prompt(WORDS.share, url);
+      window.prompt(WORDS.sharePrompt, url);
     }
   });
 
@@ -173,11 +186,10 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     const r = day.frozen ? rangeText(day.ice) : null;
     setText(inches, r ? r.inches : WORDS.noIce);
     setText(cm, r ? r.cm : '');
-    const tag = day.date === today ? ` · ${WORDS.today}` : day.forecast ? ` · ${WORDS.forecast}` : '';
-    setText(when, dayLabel(day.date) + tag);
-    when.classList.toggle('fc', day.forecast);
-    scrub.setAttribute('aria-valuetext', `${dayLabel(day.date)}${tag}: ${r ? `${r.inches}, ${r.cm}` : WORDS.noIce}`);
-    scene?.setDay(i);
+    setText(when, dayText(day, today));
+    when.classList.toggle('fc', dayKind(day, today) === 'forecast');
+    scrub.setAttribute('aria-valuetext', dayAriaText(day, today));
+    scene?.setDay(i, { immediate: drag !== null });
     flat.show(day);
   }
 
@@ -185,15 +197,15 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     const win = nightWindow(story) ?? { first: 0, today: 0, last: 0 };
     shown = { lake, story, today, route, win };
     setText(title, lake.name ?? WORDS.unnamed);
-    const word = VERDICT_WORDS[story.verdict];
-    setText(verdict, word);
+    // The verdict is about today, so it takes today's band, the band it came from.
+    setText(verdict, verdictText(story.verdict, story.today?.ice ?? null));
     verdict.dataset.verdict = story.verdict;
-    verdict.classList.toggle('long', word.length > LONG_VERDICT);
     setText(freeze, freezeText(story, today));
     badge.hidden = route.kind !== 'sample';
     share.hidden = false;
     readout.hidden = false;
     strip.hidden = false;
+    linesNote.hidden = false;
 
     scrub.min = String(win.first);
     scrub.max = String(win.last);
@@ -202,19 +214,41 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     buildStrip(story, win);
     flat.setStory(story, win);
 
-    // The verdict lands after the ice has grown to tonight.
-    const settle = !canvas.hidden && !prefersStill() ? tweenSeconds(0, win.today) : 0;
-    setVars(verdict, { '--settle': `${settle.toFixed(2)}s` });
-    verdict.classList.remove('land');
-    void verdict.offsetWidth;
-    verdict.classList.add('land');
-
+    // The verdict lands when the scene's ice has finished growing to today. Without a scene yet,
+    // it waits for the scene to load (or fail) and starts the growth.
+    holdVerdict();
     scene?.setStory(story);
+    if (scene || canvas.hidden) revealVerdict();
     showDay(win.today);
     map?.showLake(lake);
     map?.setView(lake.center, zoomForArea(lake.areaKm2));
     setStatus('');
     opts.onRoute(route);
+  }
+
+  let revealTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Hides the verdict until revealVerdict runs. */
+  function holdVerdict(): void {
+    if (revealTimer !== null) clearTimeout(revealTimer);
+    revealTimer = null;
+    verdict.classList.remove('land');
+    verdict.classList.add('hold');
+  }
+
+  /** Lands the verdict when the growth replay to today ends. */
+  function revealVerdict(): void {
+    if (!shown || !verdict.classList.contains('hold')) return;
+    const settle = scene && !canvas.hidden && !prefersStill() ? growthSeconds(shown.story, shown.win.today) : 0;
+    setVars(verdict, { '--settle': `${settle.toFixed(2)}s` });
+    verdict.classList.remove('hold');
+    void verdict.offsetWidth;
+    verdict.classList.add('land');
+    // A page in the background may not run the animation; the sentence must not stay hidden.
+    revealTimer = setTimeout(() => {
+      revealTimer = null;
+      verdict.classList.remove('land');
+    }, settle * 1000 + REVEAL_SLACK_MS);
   }
 
   function buildStrip(story: IceStory, win: NightWindow): void {
@@ -254,6 +288,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     setText(title, '');
     readout.hidden = true;
     strip.hidden = true;
+    linesNote.hidden = true;
     share.hidden = true;
     badge.hidden = true;
     map?.showLake(null);
@@ -326,6 +361,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
       if (shown) {
         scene.setStory(shown.story);
         scene.setDay(Number(scrub.value));
+        revealVerdict();
       }
       ro = new ResizeObserver(() => scene?.resize());
       ro.observe(stage);
@@ -335,6 +371,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
       console.warn(e);
       canvas.hidden = true;
       flat.el.hidden = false;
+      revealVerdict();
     });
 
   if (opts.start.kind === 'sample') showSample();
@@ -343,6 +380,8 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   return () => {
     disposed = true;
     ctl?.abort();
+    if (revealTimer !== null) clearTimeout(revealTimer);
+    if (copiedTimer !== null) clearTimeout(copiedTimer);
     ro?.disconnect();
     scene?.dispose();
     map?.dispose();
