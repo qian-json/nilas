@@ -1,0 +1,179 @@
+// Daily weather for a point: Open-Meteo archive for older days, forecast API for
+// recent days the archive lacks and the week ahead, stitched into one gapless run.
+import type { DayWeather, LatLon } from '../types';
+import { WeatherCache, defaultStorage, type StorageLike } from './cache';
+import { addDays, daysBetween, isIsoDate, isoDay, maxDate, minDate } from './dates';
+import { WeatherError } from './errors';
+import {
+  MAX_FORECAST_DAYS,
+  MAX_PAST_DAYS,
+  archiveUrl,
+  forecastUrl,
+  getJson,
+  parseDaily,
+  roundCoord,
+  type FetchLike,
+} from './openmeteo';
+
+export { WeatherError, isWeatherError, type WeatherErrorKind } from './errors';
+export type { StorageLike } from './cache';
+export type { FetchLike } from './openmeteo';
+
+/** Ranges ending this close to today also ask the forecast API, since the archive can lag a few days. */
+const RECENT_DAYS = 10;
+const HOUR_MS = 3_600_000;
+/** Recent ranges change as forecasts update; old ones never do. */
+const RECENT_TTL_MS = 3 * HOUR_MS;
+const OLD_TTL_MS = 30 * 24 * HOUR_MS;
+
+export interface WeatherDeps {
+  fetch?: FetchLike;
+  /** Clock in ms; sets what "today" is. */
+  now?: () => number;
+  /** null turns off the persistent cache. */
+  storage?: StorageLike | null;
+}
+
+export interface WeatherClient {
+  fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]>;
+  clearCache(): void;
+}
+
+export function createWeather(deps: WeatherDeps = {}): WeatherClient {
+  const fetchFn: FetchLike = deps.fetch ?? ((url, init) => globalThis.fetch(url, init));
+  const now = deps.now ?? Date.now;
+  const cache = new WeatherCache(deps.storage === undefined ? defaultStorage() : deps.storage);
+
+  async function fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]> {
+    validate(at, from, to);
+    if (signal?.aborted) throw new WeatherError('aborted');
+
+    const nowMs = now();
+    const today = isoDay(nowMs);
+    const key = `${roundCoord(at.lat)},${roundCoord(at.lon)}:${from}:${to}`;
+    const recent = to >= addDays(today, -RECENT_DAYS);
+    const ttl = recent ? RECENT_TTL_MS : OLD_TTL_MS;
+    const hit = cache.get(key, nowMs, ttl);
+    if (hit) return hit;
+
+    const archiveEnd = minDate(to, addDays(today, -1));
+    const wantArchive = from <= archiveEnd;
+    const pending: Promise<Map<string, DayWeather>>[] = [];
+
+    if (wantArchive) {
+      pending.push(getJson(fetchFn, archiveUrl(at, from, archiveEnd), signal).then((b) => parseDaily(b, 'archive')));
+    } else {
+      pending.push(Promise.resolve(new Map()));
+    }
+    if (recent) {
+      const start = maxDate(from, addDays(today, -MAX_PAST_DAYS));
+      const pastDays = clamp(daysBetween(start, today), 0, MAX_PAST_DAYS);
+      const forecastDays = clamp(daysBetween(today, to) + 1, 1, MAX_FORECAST_DAYS);
+      pending.push(getJson(fetchFn, forecastUrl(at, pastDays, forecastDays), signal).then((b) => parseDaily(b, 'forecast')));
+    } else {
+      pending.push(Promise.resolve(new Map()));
+    }
+
+    let archive: Map<string, DayWeather>;
+    let forecast: Map<string, DayWeather>;
+    try {
+      [archive, forecast] = await Promise.all(pending);
+    } catch (e) {
+      if (signal?.aborted) throw new WeatherError('aborted', { cause: e });
+      throw e;
+    }
+
+    const days = stitch(archive, forecast, from, to, today);
+    if (days.length === 0) throw new WeatherError('no-data', { detail: `${key} today=${today}` });
+    cache.set(key, days, nowMs);
+    return days;
+  }
+
+  return { fetchWeather, clearCache: () => cache.clear() };
+}
+
+/**
+ * One row per day from the first to the last day either source has, inside [from, to].
+ * Archive wins where both have a day. Gaps inside the run are filled by straight-line
+ * temperatures and no new snow, so callers can step day by day.
+ */
+export function stitch(
+  archive: Map<string, DayWeather>,
+  forecast: Map<string, DayWeather>,
+  from: string,
+  to: string,
+  today: string,
+): DayWeather[] {
+  const pick = (d: string): DayWeather | undefined => archive.get(d) ?? forecast.get(d);
+  const n = daysBetween(from, to);
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i <= n; i++) {
+    if (pick(addDays(from, i))) {
+      if (first < 0) first = i;
+      last = i;
+    }
+  }
+  if (first < 0) return [];
+
+  const out: DayWeather[] = [];
+  let prev: DayWeather | null = null;
+  for (let i = first; i <= last; i++) {
+    const date = addDays(from, i);
+    const row = pick(date);
+    if (row) {
+      out.push({ ...row });
+      prev = row;
+      continue;
+    }
+    // prev is set because the run starts on a known day
+    let j = i + 1;
+    while (!pick(addDays(from, j))) j++;
+    const next = pick(addDays(from, j))!;
+    const p = prev!;
+    const f = daysBetween(p.date, date) / daysBetween(p.date, next.date);
+    const lerp = (a: number, b: number): number => Math.round((a + (b - a) * f) * 10) / 10;
+    out.push({
+      date,
+      tMean: lerp(p.tMean, next.tMean),
+      tMin: lerp(p.tMin, next.tMin),
+      tMax: lerp(p.tMax, next.tMax),
+      snowfallCm: 0,
+      snowDepthCm: p.snowDepthCm,
+      source: date < today ? 'archive' : 'forecast',
+    });
+  }
+  return out;
+}
+
+/**
+ * Start of the ice season holding `today`: 1 September in the north, 1 March in the south.
+ */
+export function seasonStart(at: LatLon, today: string): string {
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  const startMonth = at.lat >= 0 ? 9 : 3;
+  const y = month >= startMonth ? year : year - 1;
+  return `${y}-${String(startMonth).padStart(2, '0')}-01`;
+}
+
+function validate(at: LatLon, from: string, to: string): void {
+  const okCoord =
+    Number.isFinite(at.lat) && Number.isFinite(at.lon) && Math.abs(at.lat) <= 90 && Math.abs(at.lon) <= 180;
+  if (!okCoord) throw new WeatherError('bad-input', { detail: `coords ${at.lat},${at.lon}` });
+  if (!isIsoDate(from) || !isIsoDate(to) || from > to) {
+    throw new WeatherError('bad-input', { detail: `range ${from}..${to}` });
+  }
+}
+
+const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+
+const defaultClient = createWeather();
+
+export function fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]> {
+  return defaultClient.fetchWeather(at, from, to, signal);
+}
+
+export function clearWeatherCache(): void {
+  defaultClient.clearCache();
+}
