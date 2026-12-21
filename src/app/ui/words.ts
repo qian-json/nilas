@@ -18,6 +18,17 @@ export const VERDICT_WORDS: Record<Verdict, string> = {
   'maybe-drill': `${NAME} estimates 4 inches (10 cm) of ice or more at the low end. ${DNR_RULE} Drill a hole and measure the ice before you walk on it.`,
 };
 
+/**
+ * One short sentence per verdict, for the line under the range on phones, above the ice.
+ * Each fits one line at 375 px (17 px, weight 600: 187 to 260 px of the 343 px there).
+ * The full sentences from verdictText still follow under the ice.
+ */
+export const VERDICT_SHORT: Record<Verdict, string> = {
+  'open-water': `${NAME} estimates no ice today.`,
+  'not-yet': 'Do not walk on this ice.',
+  'maybe-drill': 'Drill a hole and measure the ice.',
+};
+
 export const WORDS = {
   // Home
   homeTitle: NAME,
@@ -42,6 +53,8 @@ export const WORDS = {
   sharePrompt: 'Copy this link to share this lake:',
   sampleBadge: `${NAME} made up the weather on this page for a demonstration. The ice numbers do not describe the real lake.`,
   estimate: `${NAME} estimates the ice from weather data and does not measure it. The ice on your lake can be thinner than this estimate. Drill a hole and measure the ice before you walk on it.`,
+  /** The one-line estimate notice on phones; tapping it opens WORDS.estimate. 291 px at 13 px, weight 500. */
+  estimateShort: `${NAME} estimates the ice and does not measure it.`,
   dnrRule: DNR_RULE,
   linesNote: 'The orange lines mark depths measured down from the top of the ice. The first line is 4 inches (10 cm), the Minnesota DNR minimum for one person walking on new, clear ice.',
   steps: {

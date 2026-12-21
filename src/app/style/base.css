@@ -177,13 +177,19 @@ button.link:hover { color: var(--snow); }
   font-size: var(--t-statement); font-weight: 600; line-height: 1.35;
   color: var(--snow); transition: color 160ms var(--ease);
 }
-.verdict[data-verdict='not-yet'] { color: var(--flare); }
+.verdict[data-verdict='not-yet'], .short[data-verdict='not-yet'] { color: var(--flare); }
 /* Held back while the ice grows; lakeView.ts removes both classes on a timer in case the animation never runs. */
-.verdict.hold { opacity: 0; }
-.verdict.land { animation: land 240ms var(--ease) var(--settle, 0s) both; }
+.verdict.hold, .short.hold { opacity: 0; }
+.verdict.land, .short.land { animation: land 240ms var(--ease) var(--settle, 0s) both; }
 @keyframes land { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* Scrubbed away from today: the verdict (which is about today) steps back. */
-.readout.away .verdict { color: var(--rime); }
+.readout.away .verdict, .readout.away .short { color: var(--rime); }
+/* The one-sentence verdict under the range: phones only (see the phone layout below). */
+.short {
+  display: none;
+  font-size: var(--t-statement); font-weight: 600; line-height: 1.35;
+  color: var(--snow); transition: color 160ms var(--ease);
+}
 .range { margin-top: var(--s1); font-size: var(--t-range); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .range .in { font-weight: inherit; }
 .range .cm { font-size: var(--t-body); font-weight: 450; color: var(--rime); }
@@ -293,6 +299,70 @@ button.link:hover { color: var(--snow); }
 .map { position: relative; height: 40dvh; min-height: 240px; margin-top: var(--s4); background: var(--ice-25); }
 /* OpenStreetMap tiles are drawn light; turn them to night without changing their hues much. */
 .map > canvas { filter: invert(0.9) hue-rotate(180deg) saturate(0.55) brightness(0.95); }
+
+/*
+ * ---------- Phones and narrow screens held upright ----------
+ * Order: bar, badge, lake name, range, the short verdict, the ice, the night strip, the night line,
+ * then the full verdict, the freeze-up line, the lines note and the map. The readout box dissolves
+ * (display: contents) so its lines can sit on both sides of the ice; the DOM order, and so the
+ * screen reader order, stays name, full verdict, range, short verdict, night, freeze-up.
+ *
+ * Arithmetic at 375 x 812 (no sample badge, Schibsted Grotesk widths measured from the font file):
+ *   bar 8 + 44 + 8 = 60; name 12 + 24 = 36 (to 96); range 8 + 24 = 32 (to 128);
+ *   short verdict 4 + 23 + 16 = 43 (to 171); ice 44dvh = 357 (to 528); strip 8 + 92 = 100 (to 628);
+ *   night line 4 + 18 = 22 (to 650). The notice bar starts at 812 - 44 = 768, so the ice, the strip and
+ *   the night line are all on the first screen and the full verdict starts at 666.
+ *   With Safari's bars (about 635 px visible), the ice is 279 px and the night line ends at 572,
+ *   above the notice at 591. At 390 x 844 the ice is 371 px and the night line ends at 664.
+ * Widths: 343 px of text at 375 px, 358 px at 390 px. The range is at most about 190 px
+ * ("10 to 16 in 25 to 41 cm"), the short verdicts 187 to 260 px, so the statement is two lines.
+ * Landscape phones (height 500 px or less) keep the side-by-side layout further down.
+ */
+@media (max-width: 959px) and (orientation: portrait), (max-width: 959px) and (min-height: 500.02px) {
+  .readout { display: contents; }
+  .title { order: 1; margin: var(--s3) var(--s4) 0; }
+  .range { order: 2; margin: var(--s2) var(--s4) 0; }
+  .short { order: 3; display: block; margin: var(--s1) var(--s4) var(--s4); }
+  .stage { order: 4; }
+  .strip { order: 5; }
+  .when { order: 6; margin: var(--s1) var(--s4) 0; }
+  .verdict { order: 7; margin: var(--s4) var(--s4) 0; }
+  .freeze { order: 8; margin: var(--s2) var(--s4) 0; }
+  .lines-note { order: 9; margin-top: var(--s3); }
+  .map { order: 10; }
+}
+
+/*
+ * ---------- The estimate notice under 960 px ----------
+ * The app's footer takes four lines (about 75 px plus the safe area) at 375 px. On the lake screen
+ * it gives way to one line, "Nilas estimates the ice and does not measure it." (291 px of the
+ * 375 - 32 - 20 = 323 px beside the arrow), which opens the full notice on a tap and stays fixed
+ * at the bottom. Its bar is 13 + 18 + 13 = 44 px. Browsers without :has keep the footer on top.
+ */
+.notice { display: none; }
+@media (max-width: 959px) {
+  .screen:has(> .notice) { padding-bottom: calc(var(--tap) + env(safe-area-inset-bottom)); }
+  .screen:has(> .notice) + .estimate { display: none; }
+  .notice {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 0 var(--s4) env(safe-area-inset-bottom);
+    background: var(--deep); border-top: 1px solid var(--rime-20);
+    font-size: var(--t-small); font-weight: 500; line-height: 18px; color: var(--snow);
+  }
+  .notice summary {
+    position: relative; display: block; list-style: none; cursor: pointer;
+    min-height: var(--tap); padding: 13px calc(var(--s2) + 12px) 13px 0;
+  }
+  .notice summary::-webkit-details-marker { display: none; }
+  /* An arrow that points up while closed (the notice opens upward) and down while open. */
+  .notice summary::after {
+    content: ''; position: absolute; right: 2px; top: 50%; width: 8px; height: 8px;
+    border-left: 2px solid currentColor; border-top: 2px solid currentColor;
+    transform: translateY(-25%) rotate(45deg); transition: transform 160ms var(--ease);
+  }
+  .notice[open] summary::after { transform: translateY(-75%) rotate(225deg); }
+  .notice > p { max-width: 60ch; padding-bottom: var(--s3); }
+}
 
 /*
  * ---------- Wide screens: readout and map on the left, the ice fills the rest ----------

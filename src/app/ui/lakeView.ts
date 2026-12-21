@@ -3,10 +3,10 @@ import type { IceDay, IceStory, Lake, LatLon } from '../../core/types';
 import { growthSeconds, thresholdLabel } from '../scene/layout';
 import { h, prefersStill, setText, setVars } from './dom';
 import { classifyError, loadLakeStory, nightWindow, type Failure, type NightWindow, type StoryDeps } from './flow';
-import { dayAriaText, dayKind, dayLabel, dayText, freezeText, rangeText, verdictText, zoomForArea } from './format';
+import { dayAriaText, dayKind, dayLabel, dayText, freezeText, iceAmountText, rangeText, verdictText, zoomForArea } from './format';
 import { shareLink, type Route } from './link';
 import { SAMPLE_LAKE, SAMPLE_STORY, SAMPLE_TODAY } from './sample';
-import { WORDS } from './words';
+import { VERDICT_SHORT, WORDS } from './words';
 
 interface SceneHandle { setStory(s: IceStory): void; setDay(i: number, opts?: { immediate?: boolean }): void; resize(): void; dispose(): void }
 interface MapHandle {
@@ -60,14 +60,19 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   const badge = h('p', { class: 'badge', hidden: '' }, WORDS.sampleBadge);
 
   // Readout: lake name, the verdict for today in full sentences, then the range for the shown night.
+  // The short sentence shows only on phones, where base.css moves the range and it above the ice
+  // and the full verdict, the night line and the freeze-up line below the night strip.
   const title = h('h1', { class: 'title' });
   const verdict = h('p', { class: 'verdict' });
   const inches = h('strong', { class: 'in' });
   const cm = h('span', { class: 'cm' });
   const range = h('p', { class: 'range' }, inches, ' ', cm);
+  const short = h('p', { class: 'short' });
   const when = h('p', { class: 'when' });
   const freeze = h('p', { class: 'freeze' });
-  const readout = h('section', { class: 'readout', hidden: '' }, title, verdict, range, when, freeze);
+  const readout = h('section', { class: 'readout', hidden: '' }, title, verdict, range, short, when, freeze);
+  /** Both carry today's verdict and land together when the ice has grown. */
+  const statements = [verdict, short];
 
   // Stage: the 3D cut, a flat fallback without WebGL, and the status line on top.
   const canvas = h('canvas', { class: 'scene', 'aria-hidden': 'true' });
@@ -87,6 +92,13 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
 
   const mapEl = h('div', { class: 'map' });
 
+  // On phones this one-line notice replaces the app's estimate footer (base.css hides that one);
+  // a tap opens the full notice. Wide screens keep the footer and never show this.
+  const notice = h('details', { class: 'notice' },
+    h('summary', null, WORDS.estimateShort),
+    h('p', null, WORDS.estimate),
+  );
+
   root.append(
     h('main', { class: 'lake' },
       h('header', { class: 'bar' }, back, share, copied),
@@ -97,6 +109,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
       strip,
       mapEl,
     ),
+    notice,
   );
 
   back.addEventListener('click', () => opts.onBack());
@@ -198,8 +211,12 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     shown = { lake, story, today, route, win };
     setText(title, lake.name ?? WORDS.unnamed);
     // The verdict is about today, so it takes today's band, the band it came from.
-    setText(verdict, verdictText(story.verdict, story.today?.ice ?? null));
-    verdict.dataset.verdict = story.verdict;
+    const band = story.today?.ice ?? null;
+    setText(verdict, verdictText(story.verdict, band));
+    // Without today's numbers the full verdict tells the reader to stay off; the short one says the same.
+    const noData = story.verdict !== 'open-water' && !(band && iceAmountText(band));
+    setText(short, VERDICT_SHORT[noData ? 'not-yet' : story.verdict]);
+    for (const el of statements) el.dataset.verdict = story.verdict;
     setText(freeze, freezeText(story, today));
     badge.hidden = route.kind !== 'sample';
     share.hidden = false;
@@ -232,22 +249,26 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   function holdVerdict(): void {
     if (revealTimer !== null) clearTimeout(revealTimer);
     revealTimer = null;
-    verdict.classList.remove('land');
-    verdict.classList.add('hold');
+    for (const el of statements) {
+      el.classList.remove('land');
+      el.classList.add('hold');
+    }
   }
 
   /** Lands the verdict when the growth replay to today ends. */
   function revealVerdict(): void {
     if (!shown || !verdict.classList.contains('hold')) return;
     const settle = scene && !canvas.hidden && !prefersStill() ? growthSeconds(shown.story, shown.win.today) : 0;
-    setVars(verdict, { '--settle': `${settle.toFixed(2)}s` });
-    verdict.classList.remove('hold');
+    for (const el of statements) {
+      setVars(el, { '--settle': `${settle.toFixed(2)}s` });
+      el.classList.remove('hold');
+    }
     void verdict.offsetWidth;
-    verdict.classList.add('land');
-    // A page in the background may not run the animation; the sentence must not stay hidden.
+    for (const el of statements) el.classList.add('land');
+    // A page in the background may not run the animation; the sentences must not stay hidden.
     revealTimer = setTimeout(() => {
       revealTimer = null;
-      verdict.classList.remove('land');
+      for (const el of statements) el.classList.remove('land');
     }, settle * 1000 + REVEAL_SLACK_MS);
   }
 

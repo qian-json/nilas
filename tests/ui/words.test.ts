@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { DNR_RULE, SAY, VERDICT_WORDS, WORDS } from '../../src/app/ui/words';
+import { DNR_RULE, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS } from '../../src/app/ui/words';
 
 function strings(o: unknown): string[] {
   if (typeof o === 'string') return [o];
@@ -15,6 +15,7 @@ function allShown(): string[] {
   return [
     ...strings(WORDS),
     ...strings(VERDICT_WORDS),
+    ...strings(VERDICT_SHORT),
     ...strings(SAY),
     DNR_RULE,
     amount,
@@ -33,6 +34,7 @@ function allShown(): string[] {
 
 test('only the three verdicts exist', () => {
   expect(Object.keys(VERDICT_WORDS).sort()).toEqual(['maybe-drill', 'not-yet', 'open-water']);
+  expect(Object.keys(VERDICT_SHORT).sort()).toEqual(['maybe-drill', 'not-yet', 'open-water']);
 });
 
 test('no shown word calls ice safe, solid or good to go', () => {
@@ -61,6 +63,7 @@ test('messages are full sentences that end with a full stop', () => {
     WORDS.homeIntro, WORDS.searching, WORDS.noResults, WORDS.searchFailed, WORDS.locating, WORDS.noLocation,
     WORDS.copied, WORDS.sampleBadge, WORDS.estimate, WORDS.tapLake, WORDS.noLake, WORDS.offline, WORDS.busy,
     WORDS.failed, WORDS.noFreeze, ...Object.values(WORDS.steps), ...Object.values(VERDICT_WORDS), DNR_RULE,
+    WORDS.estimateShort, ...Object.values(VERDICT_SHORT),
   ];
   for (const s of sentences) expect(s, s).toMatch(/^[A-Z].*\.$/);
 });
@@ -92,3 +95,20 @@ test('verdict sentences carry the numbers and say what to do', () => {
   expect(SAY.verdictMaybe(amount)).toMatch(/Drill a hole and measure the ice before you walk on it\.$/);
 });
 
+// Widths measured from Schibsted Grotesk: 17 px weight 600 averages about 7.9 px a character, 13 px weight 500
+// about 6.1 px. 343 px of text fit on a 375 px phone; these budgets keep each line well under that.
+test('the short phone lines stay one line long on a 375 px phone', () => {
+  for (const s of Object.values(VERDICT_SHORT)) expect(s.length, s).toBeLessThanOrEqual(36);
+  expect(WORDS.estimateShort.length).toBeLessThanOrEqual(50);
+});
+
+test('the short verdicts give the same instruction as the full ones', () => {
+  expect(VERDICT_WORDS['not-yet']).toContain(VERDICT_SHORT['not-yet']);
+  expect(VERDICT_SHORT['maybe-drill']).toMatch(/^Drill a hole and measure the ice/);
+  expect(VERDICT_SHORT['open-water']).toMatch(/^Nilas estimates no ice/);
+});
+
+test('the short estimate notice says it is an estimate and not a measurement', () => {
+  expect(WORDS.estimateShort).toMatch(/estimates/);
+  expect(WORDS.estimateShort).toMatch(/does not measure/);
+});
