@@ -41,8 +41,10 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 /**
  * Runs the season day by day. Each day depends only on that day and the ones
  * before it, so forecast days can never change an earlier day.
- * `today` is the latest observed day on or before the given date; a day is a
- * forecast if its source says so or it falls after today.
+ * A day is a forecast only if its date is after `today`. The weather source
+ * does not decide it: Open-Meteo's archive ends yesterday, so today's row comes
+ * from the forecast API. The story's `today` is the row dated `today`, or the
+ * last row before it if that date is missing.
  */
 export function growIce(weather: DayWeather[], lake: LakeInput, today: string): IceStory {
   const fp = FREEZE_UP[lake.depthClass];
@@ -70,13 +72,13 @@ export function growIce(weather: DayWeather[], lake: LakeInput, today: string): 
       ice,
       whiteIceCm: round1(Math.min(mid.whiteCm, ice.mid)),
       snowOnTopCm: round1(mid.snowCm),
-      forecast: w.source === 'forecast' || w.date > today,
+      forecast: w.date > today,
     });
   }
 
   let todayDay: IceDay | null = null;
   for (const d of days) {
-    if (!d.forecast && d.date <= today) todayDay = d;
+    if (d.date <= today) todayDay = d;
   }
 
   return {

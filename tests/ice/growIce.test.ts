@@ -283,12 +283,88 @@ describe('verdict', () => {
     expect(story.days.at(-1)!.frozen).toBe(true);
     expect(story.freezeUp.likely).not.toBeNull();
   });
+});
 
-  test('a forecast-sourced day for today does not count as today', () => {
-    const w = season([{ days: 10, t: 5 }, { days: 1, t: -30, source: 'forecast' }]);
-    const story = growIce(w, lake('pond'), w[10]!.date);
-    expect(story.today?.date).toBe(w[9]!.date);
-    expect(story.verdict).toBe('open-water');
+describe('today', () => {
+  // Open-Meteo's archive ends yesterday, so the row for today, and every row
+  // after it, comes from the forecast API.
+  const live = (archiveDays: number, todayT: number, aheadDays = 7, aheadT = todayT) =>
+    season([
+      { days: archiveDays, t: -10 },
+      { days: 1, t: todayT, source: 'forecast' },
+      { days: aheadDays, t: aheadT, source: 'forecast' },
+    ]);
+
+  test("today's row from the forecast API is today, not a forecast", () => {
+    const w = live(40, -10);
+    const today = w[40]!.date;
+    const story = growIce(w, lake('pond'), today);
+    expect(story.today?.date).toBe(today);
+    expect(story.today).toEqual(story.days[40]);
+    expect(story.days[40]!.forecast).toBe(false);
+    expect(story.verdict).toBe(verdictFor(story.days[40]!.ice));
+  });
+
+  test('only days after today are forecasts, whatever their source', () => {
+    const w = live(40, -10);
+    const today = w[40]!.date;
+    const story = growIce(w, lake('pond'), today);
+    for (const d of story.days) expect(d.forecast).toBe(d.date > today);
+  });
+
+  test("today's band is today's weather, not yesterday's", () => {
+    // Open water up to yesterday, then a cold enough today to freeze a pond.
+    const w = season([
+      { days: 30, t: 3 },
+      { days: 1, t: -20, source: 'forecast' },
+      { days: 5, t: 10, source: 'forecast' },
+    ]);
+    const today = w[30]!.date;
+    const story = growIce(w, lake('pond'), today);
+    expect(story.days[29]!.frozen).toBe(false);
+    expect(story.days[30]!.frozen).toBe(true);
+    expect(story.today?.date).toBe(today);
+    expect(story.today!.frozen).toBe(true);
+    expect(story.verdict).not.toBe('open-water');
+  });
+
+  test('a missing row for today falls back to the last row before it', () => {
+    const w = live(40, -10).filter((_, i) => i !== 40);
+    const today = addDays(START, 40);
+    const story = growIce(w, lake('pond'), today);
+    expect(story.today?.date).toBe(addDays(START, 39));
+    expect(story.days.find((d) => d.date === addDays(START, 39))!.forecast).toBe(false);
+    expect(story.days.find((d) => d.date === addDays(START, 41))!.forecast).toBe(true);
+  });
+
+  test('a forecast-sourced row before today still counts as observed', () => {
+    // The archive can lag a few days, so the forecast API fills the gap.
+    const w = season([
+      { days: 30, t: -10 },
+      { days: 3, t: -10, source: 'forecast' },
+      { days: 4, t: -10, source: 'forecast' },
+    ]);
+    const today = w[32]!.date;
+    const story = growIce(w, lake('pond'), today);
+    expect(story.today?.date).toBe(today);
+    expect(story.days.slice(0, 33).every((d) => !d.forecast)).toBe(true);
+    expect(story.days.slice(33).every((d) => d.forecast)).toBe(true);
+  });
+
+  test('weather that starts after today gives no today and only forecasts', () => {
+    const w = live(0, -10);
+    const story = growIce(w, lake('pond'), addDays(START, -1));
+    expect(story.today).toBeNull();
+    expect(story.verdict).toBe('not-yet');
+    expect(story.days.every((d) => d.forecast)).toBe(true);
+  });
+
+  test("days after today never change today's band", () => {
+    const today = addDays(START, 40);
+    const a = growIce(live(40, -10, 7, -30), lake('small'), today);
+    const b = growIce(live(40, -10, 7, 15), lake('small'), today);
+    expect(b.today).toEqual(a.today);
+    expect(b.verdict).toBe(a.verdict);
   });
 
   test('archive days after today are still treated as forecast', () => {
