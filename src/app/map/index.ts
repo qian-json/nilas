@@ -7,6 +7,7 @@ import {
   visibleTiles, wheelZoomDelta, zoomAround,
 } from './geo';
 import { TileCache, imageLoader } from './tiles';
+import './map.css';
 
 export interface MapOptions {
   center: LatLon;
@@ -21,6 +22,21 @@ export interface MapHandle {
   showLake(l: Lake | null): void;
   dispose(): void;
 }
+
+/** The zoom buttons: the glyph shown, the name a screen reader reads, and the zoom step. */
+export const ZOOM_BUTTONS = [
+  { glyph: '+', label: 'Zoom in', dz: 1 },
+  { glyph: '\u2212', label: 'Zoom out', dz: -1 },
+] as const;
+
+/** Class names styled in map.css. */
+export const MAP_CLASSES = {
+  controls: 'nilas-map-controls',
+  zoom: 'nilas-map-zoom',
+  credit: 'nilas-map-credit',
+  canvas: 'nilas-map-canvas',
+  focusRing: 'nilas-map-focus',
+} as const;
 
 const BG = '#e9eef0';
 const LAKE_FILL = 'rgba(64, 156, 230, 0.20)';
@@ -38,35 +54,34 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
     position: 'absolute', inset: '0', width: '100%', height: '100%',
     touchAction: 'none', cursor: 'grab', outline: 'none', display: 'block',
   });
+  canvas.className = MAP_CLASSES.canvas;
   el.appendChild(canvas);
+  // The page inverts the canvas colours (base.css), which would also turn an outline on the
+  // canvas from orange to blue, so a separate element draws the keyboard focus ring.
+  const focusRing = document.createElement('div');
+  focusRing.className = MAP_CLASSES.focusRing;
+  focusRing.setAttribute('aria-hidden', 'true');
+  el.appendChild(focusRing);
   const ctx = canvas.getContext('2d', { alpha: false })!;
 
   const credit = document.createElement('div');
+  credit.className = MAP_CLASSES.credit;
   credit.innerHTML = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
-  Object.assign(credit.style, {
-    position: 'absolute', right: '0', bottom: '0', padding: '2px 6px',
-    font: '11px/1.4 system-ui, sans-serif', color: '#333', background: 'rgba(255,255,255,0.8)',
-    borderTopLeftRadius: '4px', zIndex: '2', pointerEvents: 'auto',
-  });
   el.appendChild(credit);
 
   let controls: HTMLDivElement | null = null;
   if (opts.controls !== false) {
     controls = document.createElement('div');
-    Object.assign(controls.style, {
-      position: 'absolute', right: '10px', top: '10px', display: 'flex', flexDirection: 'column',
-      gap: '1px', zIndex: '2', borderRadius: '6px', overflow: 'hidden',
-      boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
-    });
-    for (const [label, dz] of [['Zoom in', 1], ['Zoom out', -1]] as const) {
+    controls.className = MAP_CLASSES.controls;
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Map zoom');
+    for (const { glyph, label, dz } of ZOOM_BUTTONS) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = dz > 0 ? '+' : '−';
+      b.className = MAP_CLASSES.zoom;
+      b.textContent = glyph;
       b.setAttribute('aria-label', label);
-      Object.assign(b.style, {
-        width: '34px', height: '34px', border: '0', background: '#fff', color: '#222',
-        font: '20px/1 system-ui, sans-serif', cursor: 'pointer',
-      });
+      b.title = label;
       b.addEventListener('click', () => zoomBy(dz, center()));
       controls.appendChild(b);
     }
@@ -309,6 +324,7 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
       canvas.removeEventListener('keydown', onKey);
       cache.dispose();
       canvas.remove();
+      focusRing.remove();
       credit.remove();
       controls?.remove();
       pickCb = null;
