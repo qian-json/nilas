@@ -2,11 +2,12 @@
 import type { DayWeather, IceStory, Lake, LatLon } from '../../core/types';
 import { loadSnapshot, type Snapshot } from '../../data';
 import { demoLakeFor } from './demo';
-import { addDays } from './format';
-import { WORDS } from './words';
+import { addDays, dayLabelWithYear } from './format';
+import { SAY } from './words';
 
 export interface StoryDeps {
-  lakeAt(p: LatLon, signal?: AbortSignal): Promise<Lake | null>;
+  /** opts.osmId: the OSM id of a lake picked from search results, as in LakeAtOptions (src/core/lake). */
+  lakeAt(p: LatLon, signal?: AbortSignal, opts?: { osmId?: string }): Promise<Lake | null>;
   seasonStart(at: LatLon, today: string): string;
   fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]>;
   growIce(weather: DayWeather[], lake: Pick<Lake, 'depthClass' | 'areaKm2' | 'center'>, today: string): IceStory;
@@ -48,14 +49,11 @@ export function savedDemoCopy(at: LatLon, lakeId: string | null): Promise<Snapsh
 }
 
 /**
- * The line shown with an estimate made from a saved copy of the weather.
- * TODO(words): use SAY.savedWeather(dayLabelWithYear(savedOn)) once words.ts has it:
- * "Nilas could not reach the weather service, so it used a copy of the weather that it saved
- * on 21 December 2026. This estimate is for 21 December 2026. The ice today can be thinner."
- * Until then this is the closest existing string.
+ * The line shown with an estimate made from a saved copy of the weather: the day the copy was
+ * saved and the day the estimate is for (the saved day, or today if the clock is behind it).
  */
-export function savedNote(_savedOn: string): string {
-  return WORDS.offline;
+export function savedNote(savedOn: string, estimateFor: string = savedOn): string {
+  return SAY.savedWeather(dayLabelWithYear(savedOn), dayLabelWithYear(estimateFor));
 }
 
 export interface LakeStory {
@@ -73,15 +71,20 @@ export async function loadLakeStory(
   at: LatLon,
   today: string,
   deps: StoryDeps,
-  opts: { signal?: AbortSignal; onStep?: (s: Step) => void } = {},
+  opts: {
+    signal?: AbortSignal;
+    onStep?: (s: Step) => void;
+    /** OSM id of a lake picked from search results. Pass it only with that result's own centre as `at`. */
+    osmId?: string;
+  } = {},
 ): Promise<LakeStory> {
-  const { signal, onStep } = opts;
+  const { signal, onStep, osmId } = opts;
   const savedCopy = deps.savedCopy ?? savedDemoCopy;
   onStep?.('lake');
   let lake: Lake | null = null;
   let lookupError: unknown = null;
   try {
-    lake = await deps.lakeAt(at, signal);
+    lake = osmId ? await deps.lakeAt(at, signal, { osmId }) : await deps.lakeAt(at, signal);
   } catch (e) {
     if (aborted(e, signal)) throw e;
     lookupError = e;
@@ -113,7 +116,7 @@ export async function loadLakeStory(
     const asOf = copy.savedOn < today ? copy.savedOn : today;
     onStep?.('ice');
     const story = deps.growIce(copy.weather, lake, asOf);
-    return { lake, story, today: asOf, saved: { on: copy.savedOn, note: savedNote(copy.savedOn) } };
+    return { lake, story, today: asOf, saved: { on: copy.savedOn, note: savedNote(copy.savedOn, asOf) } };
   }
   signal?.throwIfAborted();
   onStep?.('ice');

@@ -7,12 +7,21 @@ import { h, prefersStill, setText } from './dom';
 import { nightWindow } from './flow';
 import { WORDS } from './words';
 
-export interface Place { label: string; center: LatLon; kind: string }
+export interface Place {
+  label: string;
+  center: LatLon;
+  kind: string;
+  /** OSM id of a lake from search results (Place.osmId in src/core/lake/search.ts). */
+  osmId?: string;
+}
 
 export interface HomeOpts {
   searchPlaces(q: string, signal?: AbortSignal): Promise<Place[]>;
-  /** Open a point. `exact` means the point is known to be on the water. */
-  onOpen(at: LatLon, exact: boolean): void;
+  /**
+   * Open a point. `exact` means the point is known to be on the water.
+   * `osmId` comes only from a search result, together with that result's own centre.
+   */
+  onOpen(at: LatLon, exact: boolean, osmId?: string): void;
   onSample(): void;
 }
 
@@ -133,10 +142,10 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       const found = await opts.searchPlaces(q, mine.signal);
       if (mine.signal.aborted) return;
       setText(status, found.length ? '' : WORDS.noResults);
-      if (found.length === 1) return opts.onOpen(found[0].center, false);
+      if (found.length === 1) return opts.onOpen(found[0].center, false, found[0].osmId);
       for (const p of found.slice(0, 6)) {
         const b = h('button', { type: 'button' }, p.label);
-        b.addEventListener('click', () => opts.onOpen(p.center, false));
+        b.addEventListener('click', () => opts.onOpen(p.center, false, p.osmId));
         results.append(h('li', null, b));
       }
     } catch (e) {

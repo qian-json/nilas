@@ -29,6 +29,8 @@ function allShown(): string[] {
     SAY.day('forecast', '25 December'),
     SAY.dayAria('forecast', '25 December', amount),
     SAY.dayAria('past', '1 December', null),
+    SAY.savedWeather('21 December 2026'),
+    SAY.savedWeather('21 December 2026', '20 December 2026'),
   ];
 }
 
@@ -63,7 +65,7 @@ test('messages are full sentences that end with a full stop', () => {
     WORDS.homeIntro, WORDS.searching, WORDS.noResults, WORDS.searchFailed, WORDS.locating, WORDS.noLocation,
     WORDS.copied, WORDS.sampleBadge, WORDS.estimate, WORDS.tapLake, WORDS.noLake, WORDS.offline, WORDS.busy,
     WORDS.failed, WORDS.noFreeze, ...Object.values(WORDS.steps), ...Object.values(VERDICT_WORDS), DNR_RULE,
-    WORDS.estimateShort, ...Object.values(VERDICT_SHORT),
+    WORDS.estimateShort, ...Object.values(VERDICT_SHORT), SAY.savedWeather('21 December 2026'),
   ];
   for (const s of sentences) expect(s, s).toMatch(/^[A-Z].*\.$/);
 });
@@ -111,4 +113,14 @@ test('the short verdicts give the same instruction as the full ones', () => {
 test('the short estimate notice says it is an estimate and not a measurement', () => {
   expect(WORDS.estimateShort).toMatch(/estimates/);
   expect(WORDS.estimateShort).toMatch(/does not measure/);
+});
+
+test('the saved-weather note names the saved day, the estimate day and that the ice today can be thinner', () => {
+  expect(SAY.savedWeather('21 December 2026')).toBe(
+    'Nilas could not reach the weather service, so it used a copy of the weather that it saved on 21 December 2026. ' +
+      'This estimate is for 21 December 2026. The ice today can be thinner.',
+  );
+  expect(SAY.savedWeather('21 December 2026', '20 December 2026')).toMatch(
+    /saved on 21 December 2026\. This estimate is for 20 December 2026\. The ice today can be thinner\.$/,
+  );
 });

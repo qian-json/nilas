@@ -120,6 +120,15 @@ export const SAY = {
     if (kind === 'forecast') return `${NAME} made this estimate for ${date} from the weather forecast. The forecast can change.`;
     return `${NAME} made this estimate for ${date} from the recorded weather.`;
   },
+  /**
+   * The note shown with an estimate made from a saved copy of a demo lake's weather.
+   * Dates arrive written out with the year ("21 December 2026"). estimateFor is the day
+   * the estimate is for; it is the saved day unless the device clock is behind that day.
+   */
+  savedWeather(savedOn: string, estimateFor: string = savedOn): string {
+    return `${NAME} could not reach the weather service, so it used a copy of the weather that it saved on ${savedOn}. ` +
+      `This estimate is for ${estimateFor}. The ice today can be thinner.`;
+  },
   /** The scrubber's aria-valuetext. amount is null when the day has no ice. */
   dayAria(kind: DayKind, date: string, amount: string | null): string {
     const ice = amount ? `an estimated ${amount} of ice` : 'no ice';

@@ -17,8 +17,11 @@ interface MapHandle {
 }
 
 export type LakeStart =
-  /** exact: the point is known to be water. If not and no lake is found, ask for a tap instead of erroring. */
-  | { kind: 'load'; at: LatLon; exact: boolean }
+  /**
+   * exact: the point is known to be water. If not and no lake is found, ask for a tap instead of erroring.
+   * osmId: the OSM id of a lake picked from search results, with that result's centre as `at`.
+   */
+  | { kind: 'load'; at: LatLon; exact: boolean; osmId?: string }
   | { kind: 'sample' };
 
 export interface LakeViewOpts {
@@ -26,8 +29,11 @@ export interface LakeViewOpts {
   deps: StoryDeps;
   today(): string;
   onBack(): void;
-  /** Called when the shown place changes, so the address bar can follow. */
-  onRoute(r: Route): void;
+  /**
+   * Called when the shown place changes, so the address bar can follow.
+   * osmId is the search result's OSM id the shown lake was loaded with, if any.
+   */
+  onRoute(r: Route, osmId?: string): void;
 }
 
 const PICK_ZOOM = 12;
@@ -57,7 +63,9 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   const share = h('button', { type: 'button', class: 'share', hidden: '' }, WORDS.share);
   // The copy confirmation is a sentence, so it goes on its own line under the buttons, not into a button.
   const copied = h('p', { class: 'copied', role: 'status' });
-  const badge = h('p', { class: 'badge', hidden: '' }, WORDS.sampleBadge);
+  // One line above the readout for an estimate that does not come from today's live weather:
+  // the sample's made-up weather, or a demo lake's saved weather when the weather service failed.
+  const badge = h('p', { class: 'badge', hidden: '' });
 
   // Readout: lake name, the verdict for today in full sentences, then the range for the shown night.
   // The short sentence shows only on phones, where base.css moves the range and it above the ice
@@ -206,7 +214,11 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     flat.show(day);
   }
 
-  function show(lake: Lake, story: IceStory, today: string, route: Route): void {
+  /**
+   * today: the day the estimate is for. note: the line for the badge, if any.
+   * osmId: the search result's OSM id the lake was loaded with, passed on to onRoute.
+   */
+  function show(lake: Lake, story: IceStory, today: string, route: Route, note: string | null = null, osmId?: string): void {
     const win = nightWindow(story) ?? { first: 0, today: 0, last: 0 };
     shown = { lake, story, today, route, win };
     setText(title, lake.name ?? WORDS.unnamed);
@@ -218,7 +230,9 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     setText(short, VERDICT_SHORT[noData ? 'not-yet' : story.verdict]);
     for (const el of statements) el.dataset.verdict = story.verdict;
     setText(freeze, freezeText(story, today));
-    badge.hidden = route.kind !== 'sample';
+    const badgeText = route.kind === 'sample' ? WORDS.sampleBadge : note;
+    setText(badge, badgeText ?? '');
+    badge.hidden = !badgeText;
     share.hidden = false;
     readout.hidden = false;
     strip.hidden = false;
@@ -240,7 +254,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     map?.showLake(lake);
     map?.setView(lake.center, zoomForArea(lake.areaKm2));
     setStatus('');
-    opts.onRoute(route);
+    opts.onRoute(route, osmId);
   }
 
   let revealTimer: ReturnType<typeof setTimeout> | null = null;
@@ -312,6 +326,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     linesNote.hidden = true;
     share.hidden = true;
     badge.hidden = true;
+    setText(badge, '');
     map?.showLake(null);
   }
 
@@ -320,37 +335,39 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     show(SAMPLE_LAKE, SAMPLE_STORY, SAMPLE_TODAY, { kind: 'sample' });
   }
 
-  async function load(at: LatLon, exact: boolean): Promise<void> {
+  async function load(at: LatLon, exact: boolean, osmId?: string): Promise<void> {
     ctl?.abort();
     const mine = (ctl = new AbortController());
     lastAt = at;
     clearShown();
     setStatus(WORDS.steps.lake, [], true);
-    const today = opts.today();
     try {
-      const { lake, story } = await loadLakeStory(at, today, opts.deps, {
+      const result = await loadLakeStory(at, opts.today(), opts.deps, {
         signal: mine.signal,
         onStep: (s) => setStatus(WORDS.steps[s], [], true),
+        osmId,
       });
       if (mine.signal.aborted || disposed) return;
       // A point that was not picked on the water may be where the user stands: link the lake's center instead.
-      show(lake, story, today, { kind: 'lake', at: exact ? at : lake.center });
+      // With saved weather, result.today is the day the copy was saved, so that day reads as the estimate's day.
+      const route: Route = { kind: 'lake', at: exact ? at : result.lake.center };
+      show(result.lake, result.story, result.today, route, result.saved?.note ?? null, osmId);
     } catch (e) {
       if (mine.signal.aborted || disposed) return;
       const why = classifyError(e);
       if (why === 'aborted') return;
       if (why !== 'no-lake') console.warn(e);
-      fail(why, at, exact);
+      fail(why, at, exact, osmId);
     }
   }
 
-  function fail(why: Failure, at: LatLon, exact: boolean): void {
+  function fail(why: Failure, at: LatLon, exact: boolean, osmId?: string): void {
     if (why === 'no-lake') {
       map?.setView(at, PICK_ZOOM);
       return setStatus(exact ? WORDS.noLake : WORDS.tapLake);
     }
     const msg = why === 'offline' ? WORDS.offline : why === 'busy' ? WORDS.busy : WORDS.failed;
-    setStatus(msg, [button(WORDS.retry, () => void load(at, exact)), button(WORDS.showSample, showSample)]);
+    setStatus(msg, [button(WORDS.retry, () => void load(at, exact, osmId)), button(WORDS.showSample, showSample)]);
   }
 
   // Map and scene load in parallel with the data; either may fail without breaking the readout.
@@ -396,7 +413,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     });
 
   if (opts.start.kind === 'sample') showSample();
-  else void load(opts.start.at, opts.start.exact);
+  else void load(opts.start.at, opts.start.exact, opts.start.osmId);
 
   return () => {
     disposed = true;

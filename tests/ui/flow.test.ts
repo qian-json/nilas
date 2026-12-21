@@ -5,7 +5,7 @@ import {
   classifyError, FORECAST_DAYS, loadLakeStory, nightWindow, NoLakeError, savedDemoCopy, savedNote, weatherPoint, type StoryDeps,
 } from '../../src/app/ui/flow';
 import { SAMPLE_LAKE, SAMPLE_STORY } from '../../src/app/ui/sample';
-import { WORDS } from '../../src/app/ui/words';
+import { SAY } from '../../src/app/ui/words';
 import { growIce } from '../../src/core/ice';
 import type { Snapshot } from '../../src/data';
 
@@ -50,6 +50,23 @@ describe('loadLakeStory', () => {
     const deps = fakes({ lakeAt: async () => null });
     await expect(loadLakeStory({ lat: 0, lon: 0 }, '2026-01-03', deps)).rejects.toBeInstanceOf(NoLakeError);
     expect(deps.fetchWeather).not.toHaveBeenCalled();
+  });
+
+  test('a search result: its OSM id goes to lakeAt with the result\'s centre', async () => {
+    const deps = fakes();
+    const ctl = new AbortController();
+    const at = { lat: 43.1066, lon: -89.4198 };
+    await loadLakeStory(at, '2026-12-21', deps, { signal: ctl.signal, osmId: 'osm:relation/1997948' });
+    expect(deps.lakeAt).toHaveBeenCalledTimes(1);
+    expect(deps.lakeAt).toHaveBeenCalledWith(at, ctl.signal, { osmId: 'osm:relation/1997948' });
+  });
+
+  test('no OSM id: lakeAt gets the point and the signal only', async () => {
+    const deps = fakes();
+    const ctl = new AbortController();
+    await loadLakeStory({ lat: 43.1, lon: -89.4 }, '2026-12-21', deps, { signal: ctl.signal });
+    await loadLakeStory({ lat: 43.1, lon: -89.4 }, '2026-12-21', deps, { signal: ctl.signal, osmId: '' });
+    for (const call of vi.mocked(deps.lakeAt).mock.calls) expect(call).toEqual([{ lat: 43.1, lon: -89.4 }, ctl.signal]);
   });
 
   test('stops when aborted', async () => {
@@ -163,9 +180,20 @@ describe('saved copy of a demo lake', () => {
     expect((await savedDemoCopy(DEMO_LAKES[0].at, null))?.name).toBe(DEMO_LAKES[0].name);
   });
 
-  test('the saved line comes from words.ts', () => {
-    // TODO(words): expect SAY.savedWeather once words.ts has it.
-    expect(savedNote('2026-12-21')).toBe(WORDS.offline);
+  test('the saved line comes from words.ts and names the saved day with its year', () => {
+    expect(savedNote('2026-12-21')).toBe(SAY.savedWeather('21 December 2026'));
+    expect(savedNote('2026-12-21')).toBe(
+      'Nilas could not reach the weather service, so it used a copy of the weather that it saved on 21 December 2026. ' +
+        'This estimate is for 21 December 2026. The ice today can be thinner.',
+    );
+    // A clock behind the saved day: the estimate is for today, and the note says so.
+    expect(savedNote('2026-12-21', '2026-12-20')).toMatch(/saved on 21 December 2026\. This estimate is for 20 December 2026\./);
+  });
+
+  test('a copy saved after today: the note names the day the estimate is for', async () => {
+    const deps = fakes({ fetchWeather: vi.fn(async () => { throw offline(); }), savedCopy: vi.fn(async () => copy) });
+    const r = await loadLakeStory(frame.at, '2026-12-20', deps);
+    expect(r.saved?.note).toBe(savedNote('2026-12-21', '2026-12-20'));
   });
 });
 

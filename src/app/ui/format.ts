@@ -58,6 +58,13 @@ export function dayLabel(date: string): string {
   return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
+/** "21 December 2026" for a YYYY-MM-DD date, whatever the viewer's time zone. */
+export function dayLabelWithYear(date: string): string {
+  const t = Date.parse(`${date}T00:00:00Z`);
+  if (Number.isNaN(t)) return date;
+  return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
 /** "on 14 December", "between 12 and 19 December", "between 28 November and 3 December". */
 export function dateRangeText(a: string, b: string): string {
   if (a === b) return SAY.onDate(dayLabel(a));

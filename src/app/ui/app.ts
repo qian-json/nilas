@@ -8,7 +8,7 @@ import type { StoryDeps } from './flow';
 import { todayISO } from './format';
 import { renderHome, type Place } from './home';
 import { renderLakeView } from './lakeView';
-import { parseRoute, routeQuery, type Route } from './link';
+import { landingFor, parseRoute, routeQuery, stateAfterShow, type NavState, type Route } from './link';
 import { WORDS } from './words';
 
 export interface AppDeps extends StoryDeps {
@@ -16,10 +16,6 @@ export interface AppDeps extends StoryDeps {
 }
 
 const DEFAULT_DEPS: AppDeps = { lakeAt, seasonStart, fetchWeather, growIce, searchPlaces };
-
-// A point not known to be on a lake (a search hit, the user's location) stays out of the
-// address bar; once a lake is found the link names the lake's center, not the point.
-interface NavState { at: LatLon; exact: boolean }
 
 /** Mounts the app into root. Returns a function that tears it down. */
 export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () => void {
@@ -29,25 +25,26 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   root.replaceChildren(screen, foot);
   let cleanup: (() => void) | null = null;
 
-  function render(route: Route, exact = true): void {
+  function render(route: Route, exact = true, osmId?: string): void {
     cleanup?.();
     screen.replaceChildren();
     window.scrollTo(0, 0);
     if (route.kind === 'home') {
       cleanup = renderHome(screen, {
         searchPlaces: deps.searchPlaces,
-        onOpen: (at, isExact) => open(at, isExact),
+        onOpen: (at, isExact, osmId) => open(at, isExact, osmId),
         onSample: () => go({ kind: 'sample' }),
       });
       return;
     }
     cleanup = renderLakeView(screen, {
-      start: route.kind === 'sample' ? { kind: 'sample' } : { kind: 'load', at: route.at, exact },
+      start: route.kind === 'sample' ? { kind: 'sample' } : { kind: 'load', at: route.at, exact, osmId },
       deps,
       today: () => todayISO(),
       // Entries this app pushed carry a state; a landing from a shared link does not.
       onBack: () => (history.state ? history.back() : go({ kind: 'home' })),
-      onRoute: (r) => history.replaceState(history.state, '', routeQuery(r) || location.pathname),
+      onRoute: (r, shownOsmId) =>
+        history.replaceState(stateAfterShow(history.state, shownOsmId), '', routeQuery(r) || location.pathname),
     });
   }
 
@@ -56,18 +53,16 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
     render(route);
   }
 
-  function open(at: LatLon, exact: boolean): void {
-    if (exact) return go({ kind: 'lake', at });
-    const st: NavState = { at, exact };
+  function open(at: LatLon, exact: boolean, osmId?: string): void {
+    if (exact && !osmId) return go({ kind: 'lake', at });
+    const st: NavState = osmId ? { at, exact, osmId } : { at, exact };
     history.pushState(st, '', location.pathname);
-    render({ kind: 'lake', at }, false);
+    render({ kind: 'lake', at }, exact, osmId);
   }
 
   function fromLocation(): void {
-    const st = history.state as Partial<NavState> | null;
-    const route = parseRoute(location.search);
-    if (route.kind === 'home' && st?.at) render({ kind: 'lake', at: st.at }, st.exact ?? false);
-    else render(route);
+    const { route, exact, osmId } = landingFor(parseRoute(location.search), history.state);
+    render(route, exact, osmId);
   }
 
   window.addEventListener('popstate', fromLocation);

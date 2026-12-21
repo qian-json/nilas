@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  addDays, dateRangeText, dayAriaText, dayKind, dayLabel, dayText, defaultDayIndex, freezeText, iceAmountText,
+  addDays, dateRangeText, dayAriaText, dayKind, dayLabel, dayLabelWithYear, dayText, defaultDayIndex, freezeText, iceAmountText,
   rangeParts, rangeText, todayISO, verdictText, zoomForArea,
 } from '../../src/app/ui/format';
 import { SAMPLE_STORY, SAMPLE_TODAY } from '../../src/app/ui/sample';
@@ -132,4 +132,10 @@ describe('story helpers', () => {
     expect(dayAriaText(iced, '2026-01-02')).toBe('3 January, forecast: an estimated 3 to 6 inches (8 to 13 cm) of ice.');
     expect(dayAriaText(base.days[0], '2026-01-02')).toBe('1 January, past: no ice.');
   });
+});
+
+test('dayLabelWithYear includes the year and ignores the viewer time zone', () => {
+  expect(dayLabelWithYear('2026-12-21')).toBe('21 December 2026');
+  expect(dayLabelWithYear('2027-01-03')).toBe('3 January 2027');
+  expect(dayLabelWithYear('nonsense')).toBe('nonsense');
 });
