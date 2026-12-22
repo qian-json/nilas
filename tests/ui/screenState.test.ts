@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { NoLakeError } from '../../src/app/ui/flow';
+import { LakeError, OtherWaterError } from '../../src/core/lake';
+import { WeatherError } from '../../src/core/weather';
 import { SAMPLE_STORY } from '../../src/app/ui/sample';
 import {
   estimateState, LAKE_STATE_NAMES, lakeState, lakeStatus, SEARCH_STATE_NAMES, searchMessage, searchState, shortAnswer,
   type LakeState, type SearchOutcome, type SearchState,
 } from '../../src/app/ui/screenState';
-import { VERDICT_SHORT, WORDS } from '../../src/app/ui/words';
+import { SAY, VERDICT_SHORT, WORDS } from '../../src/app/ui/words';
 import type { Band, IceDay, IceStory, Verdict } from '../../src/core/types';
 
 /** A story of `past` observed nights ending today with `band`, then `forecast` forecast nights. */
@@ -35,6 +37,9 @@ const OFFLINE = new TypeError('Failed to fetch');
 const BUSY = Object.assign(new Error('429'), { kind: 'rate-limited' });
 const BROKEN = new Error('bad data');
 const ABORTED = Object.assign(new Error('stop'), { name: 'AbortError' });
+/** The Rideau Canal answer from reliability's sweep: a line 27 m away, Overpass down, so a lake is not ruled out. */
+const RIDEAU = new OtherWaterError({ id: 'osm:way/1', name: 'Rideau Canal', type: 'canal', evidence: 'line', distanceM: 27, sure: false });
+const RIVER_SURE = new OtherWaterError({ id: 'osm:way/2', name: null, type: 'river', evidence: 'area', distanceM: 0, sure: true });
 
 describe('search states', () => {
   const outcomes: [SearchOutcome, SearchState['name'], string][] = [
@@ -44,6 +49,8 @@ describe('search states', () => {
     [{ kind: 'found', count: 1 }, 'results', ''],
     [{ kind: 'found', count: 0 }, 'no-results', WORDS.noResults],
     [{ kind: 'search-error' }, 'search-failed', WORDS.searchFailed],
+    [{ kind: 'search-error', error: new LakeError('slow', undefined, { kind: 'timeout', service: 'photon' }) }, 'search-failed', WORDS.searchTimeout],
+    [{ kind: 'search-error', error: OFFLINE }, 'search-failed', WORDS.searchFailed],
     [{ kind: 'locating' }, 'locating', WORDS.locating],
     [{ kind: 'no-location' }, 'no-location', WORDS.noLocation],
   ];
@@ -87,13 +94,37 @@ describe('lake states', () => {
     expect(lakeState({ kind: 'error', error: BROKEN, step: 'ice', exact: false })).toEqual({ name: 'estimate-failed', why: 'failed' });
   });
 
-  test('failures offer to try again and to show the sample', () => {
-    const msgs = { offline: WORDS.offline, busy: WORDS.busy, failed: WORDS.failed };
+  test('failures offer to try again and to show the sample, and name the service that failed', () => {
+    const msgs = {
+      'lookup-failed': { offline: WORDS.lookupOffline, busy: WORDS.lookupBusy, timeout: WORDS.lookupTimeout, failed: WORDS.failed },
+      'weather-failed': { offline: WORDS.offline, busy: WORDS.busy, timeout: WORDS.weatherTimeout, failed: WORDS.failed },
+      'estimate-failed': { offline: WORDS.failed, busy: WORDS.failed, timeout: WORDS.failed, failed: WORDS.failed },
+    };
     for (const name of ['lookup-failed', 'weather-failed', 'estimate-failed'] as const) {
-      for (const why of ['offline', 'busy', 'failed'] as const) {
-        expect(lakeStatus({ name, why })).toEqual({ msg: msgs[why], acts: ['retry', 'sample'], busy: false });
+      for (const why of ['offline', 'busy', 'timeout', 'failed'] as const) {
+        expect(lakeStatus({ name, why })).toEqual({ msg: msgs[name][why], acts: ['retry', 'sample'], busy: false });
       }
     }
+  });
+
+  test('a lookup failure names OpenStreetMap, not the weather service', () => {
+    const offline = new LakeError('down', undefined, { kind: 'offline', service: 'overpass' });
+    const timeout = new LakeError('slow', undefined, { kind: 'timeout', service: 'overpass' });
+    expect(lakeStatus(lakeState({ kind: 'error', error: offline, step: 'lake', exact: true })!).msg).toBe(WORDS.lookupOffline);
+    expect(lakeStatus(lakeState({ kind: 'error', error: OFFLINE, step: 'lake', exact: true })!).msg).toBe(WORDS.lookupOffline);
+    expect(lakeStatus(lakeState({ kind: 'error', error: timeout, step: 'lake', exact: true })!).msg).toBe(WORDS.lookupTimeout);
+    expect(lakeStatus(lakeState({ kind: 'error', error: BUSY, step: 'lake', exact: true })!).msg).toBe(WORDS.lookupBusy);
+    expect(lakeStatus(lakeState({ kind: 'error', error: new WeatherError('timeout'), step: 'weather', exact: true })!).msg)
+      .toBe(WORDS.weatherTimeout);
+  });
+
+  test('a tap on a river or canal gives the river answer with no Try again button', () => {
+    const canal = lakeState({ kind: 'error', error: RIDEAU, step: 'lake', exact: true })!;
+    expect(canal).toEqual({ name: 'river', water: { name: 'Rideau Canal', type: 'canal', sure: false } });
+    expect(lakeStatus(canal)).toEqual({ msg: SAY.riverMaybe('Rideau Canal', 'canal'), acts: [], busy: false });
+    expect(lakeStatus(canal).msg).toContain('the Rideau Canal, a canal,');
+    const river = lakeState({ kind: 'error', error: RIVER_SURE, step: 'lake', exact: false })!;
+    expect(lakeStatus(river)).toEqual({ msg: SAY.riverHere(null, 'river'), acts: [], busy: false });
   });
 
   test('an aborted load has no state', () => {
@@ -139,6 +170,7 @@ describe('lake states', () => {
     const reached = new Set<string>([
       lakeState({ kind: 'loading', step: 'lake' })!.name,
       lakeState({ kind: 'error', error: new NoLakeError(), step: 'lake', exact: true })!.name,
+      lakeState({ kind: 'error', error: RIDEAU, step: 'lake', exact: true })!.name,
       lakeState({ kind: 'error', error: OFFLINE, step: 'lake', exact: true })!.name,
       lakeState({ kind: 'error', error: OFFLINE, step: 'weather', exact: true })!.name,
       lakeState({ kind: 'error', error: BROKEN, step: 'ice', exact: true })!.name,

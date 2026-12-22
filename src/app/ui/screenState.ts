@@ -1,9 +1,9 @@
 // Every state a screen can be in, as plain data, and the words each one shows.
 // Pure: no DOM, so tests can reach every state in node. The components render these.
 import type { IceStory } from '../../core/types';
-import { classifyError, nightWindow, type Step } from './flow';
+import { classifyError, nightWindow, riverOf, type RiverHit, type Step } from './flow';
 import { iceAmountText } from './format';
-import { VERDICT_SHORT, WORDS } from './words';
+import { SAY, VERDICT_SHORT, WORDS } from './words';
 
 // ---------- Home: the search box and its status line ----------
 
@@ -14,7 +14,8 @@ export type SearchState =
   /** One or more places found. With exactly one, the home screen opens it at once. */
   | { name: 'results'; count: number }
   | { name: 'no-results' }
-  | { name: 'search-failed' }
+  /** why 'timeout': the place search ran out of time. */
+  | { name: 'search-failed'; why?: FailWhy }
   | { name: 'locating' }
   | { name: 'no-location' };
 
@@ -22,7 +23,8 @@ export type SearchOutcome =
   | { kind: 'idle' }
   | { kind: 'searching' }
   | { kind: 'found'; count: number }
-  | { kind: 'search-error' }
+  /** error: what the search threw, so a timeout gets its own words. */
+  | { kind: 'search-error'; error?: unknown }
   | { kind: 'locating' }
   | { kind: 'no-location' };
 
@@ -31,7 +33,10 @@ export function searchState(o: SearchOutcome): SearchState {
     case 'idle': return { name: 'first-visit' };
     case 'searching': return { name: 'searching' };
     case 'found': return o.count > 0 ? { name: 'results', count: o.count } : { name: 'no-results' };
-    case 'search-error': return { name: 'search-failed' };
+    case 'search-error': {
+      const why = classifyError(o.error);
+      return why === 'timeout' ? { name: 'search-failed', why } : { name: 'search-failed' };
+    }
     case 'locating': return { name: 'locating' };
     case 'no-location': return { name: 'no-location' };
   }
@@ -44,7 +49,7 @@ export function searchMessage(s: SearchState): string {
     case 'results': return '';
     case 'searching': return WORDS.searching;
     case 'no-results': return WORDS.noResults;
-    case 'search-failed': return WORDS.searchFailed;
+    case 'search-failed': return s.why === 'timeout' ? WORDS.searchTimeout : WORDS.searchFailed;
     case 'locating': return WORDS.locating;
     case 'no-location': return WORDS.noLocation;
   }
@@ -56,7 +61,7 @@ export function searchMessage(s: SearchState): string {
 export type WeatherSource = 'live' | 'saved' | 'sample';
 
 /** Why a load failed, without the aborted case (an aborted load shows nothing new). */
-export type FailWhy = 'offline' | 'busy' | 'failed';
+export type FailWhy = 'offline' | 'busy' | 'timeout' | 'failed';
 
 export type EstimateName = 'open-water' | 'not-yet' | 'maybe-drill' | 'no-data';
 
@@ -64,6 +69,8 @@ export type LakeState =
   | { name: 'loading'; step: Step }
   /** No lake at the point. exact: the point was picked on the map, so ask for another tap on water. */
   | { name: 'no-lake'; exact: boolean }
+  /** The point is on moving water (a river, canal or stream). Not a failure: no retry. */
+  | { name: 'river'; water: RiverHit }
   /** The lake outline lookup failed (and no saved copy stood in). */
   | { name: 'lookup-failed'; why: FailWhy }
   /** The weather download failed (and no saved copy stood in). */
@@ -80,7 +87,7 @@ export type LakeState =
 
 /** Every lake screen state name, for tests and the state gallery. */
 export const LAKE_STATE_NAMES = [
-  'loading', 'no-lake', 'lookup-failed', 'weather-failed', 'estimate-failed',
+  'loading', 'no-lake', 'river', 'lookup-failed', 'weather-failed', 'estimate-failed',
   'open-water', 'not-yet', 'maybe-drill', 'no-data',
 ] as const satisfies readonly LakeState['name'][];
 
@@ -102,6 +109,9 @@ export function lakeState(o: LakeOutcome): LakeState | null {
   const why = classifyError(o.error);
   if (why === 'aborted') return null;
   if (why === 'no-lake') return { name: 'no-lake', exact: o.exact };
+  const water = why === 'river' ? riverOf(o.error) : null;
+  if (water) return { name: 'river', water };
+  if (why === 'river') return { name: 'estimate-failed', why: 'failed' };
   if (o.step === 'lake') return { name: 'lookup-failed', why };
   if (o.step === 'weather') return { name: 'weather-failed', why };
   return { name: 'estimate-failed', why };
@@ -133,15 +143,27 @@ export function lakeStatus(s: LakeState): StatusView {
       return { msg: WORDS.steps[s.step], acts: [], busy: true };
     case 'no-lake':
       return { msg: s.exact ? WORDS.noLake : WORDS.tapLake, acts: [], busy: false };
+    case 'river': {
+      const { name, type, sure } = s.water;
+      // The lookup worked: a retry gives the same answer, so there is no Try again button.
+      return { msg: sure ? SAY.riverHere(name, type) : SAY.riverMaybe(name, type), acts: [], busy: false };
+    }
     case 'lookup-failed':
     case 'weather-failed':
     case 'estimate-failed':
-      return { msg: failMessage(s.why), acts: ['retry', 'sample'], busy: false };
+      return { msg: failMessage(s.name, s.why), acts: ['retry', 'sample'], busy: false };
     default:
       return { msg: '', acts: [], busy: false };
   }
 }
 
-function failMessage(why: FailWhy): string {
-  return why === 'offline' ? WORDS.offline : why === 'busy' ? WORDS.busy : WORDS.failed;
+/** The lookup's failures name OpenStreetMap; the weather's name the weather service. */
+const FAIL_WORDS: Record<'lookup-failed' | 'weather-failed' | 'estimate-failed', Record<FailWhy, string>> = {
+  'lookup-failed': { offline: WORDS.lookupOffline, busy: WORDS.lookupBusy, timeout: WORDS.lookupTimeout, failed: WORDS.failed },
+  'weather-failed': { offline: WORDS.offline, busy: WORDS.busy, timeout: WORDS.weatherTimeout, failed: WORDS.failed },
+  'estimate-failed': { offline: WORDS.failed, busy: WORDS.failed, timeout: WORDS.failed, failed: WORDS.failed },
+};
+
+function failMessage(name: keyof typeof FAIL_WORDS, why: FailWhy): string {
+  return FAIL_WORDS[name][why];
 }

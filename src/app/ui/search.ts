@@ -63,7 +63,7 @@ export function createSearch(opts: SearchOpts): Search {
       }
     } catch (e) {
       if (mine.signal.aborted) return;
-      say({ kind: 'search-error' });
+      say({ kind: 'search-error', error: e });
       console.warn(e);
     }
   });

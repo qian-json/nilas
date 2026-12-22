@@ -1,3 +1,4 @@
+import { OtherWaterError } from '../../src/core/lake';
 import { describe, expect, test, vi } from 'vitest';
 import type { DayWeather, IceDay, IceStory } from '../../src/core/types';
 import { DEMO_LAKES } from '../../src/app/ui/demo';
@@ -215,6 +216,10 @@ test('classifyError', () => {
   expect(classifyError(Object.assign(new Error('x'), { kind: 'offline' }))).toBe('offline');
   expect(classifyError(Object.assign(new Error('x'), { kind: 'rate-limited' }))).toBe('busy');
   expect(classifyError(Object.assign(new Error('x'), { kind: 'aborted' }))).toBe('aborted');
+  expect(classifyError(Object.assign(new Error('x'), { kind: 'timeout' }))).toBe('timeout');
+  expect(classifyError(new OtherWaterError({ id: 'osm:way/1', name: 'Rideau Canal', type: 'canal', evidence: 'line', distanceM: 27, sure: false }))).toBe('river');
+  // Salt or tidal water is not moving water: it reads as no lake, not the river sentence.
+  expect(classifyError(new OtherWaterError({ id: null, name: 'Hudson Bay', type: 'bay', evidence: 'salt' }, 'sea'))).toBe('no-lake');
   expect(classifyError(new Error('x'))).toBe('failed');
   expect(classifyError(null)).toBe('failed');
 });

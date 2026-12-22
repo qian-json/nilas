@@ -153,13 +153,38 @@ export function nightWindow(story: IceStory): NightWindow | null {
   return { first, today, last };
 }
 
-export type Failure = 'aborted' | 'no-lake' | 'offline' | 'busy' | 'failed';
+/**
+ * Why a load stopped. 'river': the lookup worked and found moving water, not a lake
+ * (OtherWaterError in src/core/lake/water.ts). 'timeout': a service did not answer in time
+ * (LakeError or WeatherError with kind 'timeout').
+ */
+export type Failure = 'aborted' | 'no-lake' | 'river' | 'offline' | 'busy' | 'timeout' | 'failed';
 
 export function classifyError(e: unknown): Failure {
   if (e instanceof NoLakeError) return 'no-lake';
   const err = e as { name?: unknown; kind?: unknown } | null;
   if (err?.name === 'AbortError' || err?.kind === 'aborted') return 'aborted';
+  // Salt or tidal water (OtherWaterError kind 'sea'): no lake here, and not moving water.
+  if (isOtherWater(e) && err?.kind === 'sea') return 'no-lake';
+  if (isOtherWater(e)) return 'river';
   if (err?.kind === 'offline' || e instanceof TypeError) return 'offline';
   if (err?.kind === 'rate-limited') return 'busy';
+  if (err?.kind === 'timeout') return 'timeout';
   return 'failed';
+}
+
+/** The moving water an OtherWaterError carries: its name (null if unnamed), its OpenStreetMap type, and whether a lake is ruled out. */
+export interface RiverHit { name: string | null; type: string; sure: boolean }
+
+/** An OtherWaterError, checked by shape so this file does not import the lake lookup. */
+export function isOtherWater(e: unknown): e is { water: { name: string | null; type: string; sure?: boolean } } {
+  const err = e as { name?: unknown; water?: { type?: unknown } } | null;
+  return err?.name === 'OtherWaterError' && typeof err.water?.type === 'string';
+}
+
+/** The river behind a 'river' failure; null for any other error. sure is false only when the lookup said so. */
+export function riverOf(e: unknown): RiverHit | null {
+  if (!isOtherWater(e)) return null;
+  const { name, type, sure } = e.water;
+  return { name: typeof name === 'string' ? name : null, type, sure: sure !== false };
 }
