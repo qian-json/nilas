@@ -155,7 +155,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
       if (mine.signal.aborted || disposed) return;
       const s = lakeState({ kind: 'error', error: e, step, exact });
       if (!s) return;
-      if (s.name !== 'no-lake' && s.name !== 'river') console.warn(e);
+      if (s.name !== 'no-lake' && s.name !== 'river' && s.name !== 'sea') console.warn(e);
       else map?.setView(at, PICK_ZOOM);
       status.show(lakeStatus(s));
     }

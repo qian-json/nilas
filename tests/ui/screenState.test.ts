@@ -7,7 +7,7 @@ import {
   estimateState, LAKE_STATE_NAMES, lakeState, lakeStatus, SEARCH_STATE_NAMES, searchMessage, searchState, shortAnswer,
   type LakeState, type SearchOutcome, type SearchState,
 } from '../../src/app/ui/screenState';
-import { SAY, VERDICT_SHORT, WORDS } from '../../src/app/ui/words';
+import { SAY, SEA_SAY, VERDICT_SHORT, WORDS } from '../../src/app/ui/words';
 import type { Band, IceDay, IceStory, Verdict } from '../../src/core/types';
 
 /** A story of `past` observed nights ending today with `band`, then `forecast` forecast nights. */
@@ -40,6 +40,8 @@ const ABORTED = Object.assign(new Error('stop'), { name: 'AbortError' });
 /** The Rideau Canal answer from reliability's sweep: a line 27 m away, Overpass down, so a lake is not ruled out. */
 const RIDEAU = new OtherWaterError({ id: 'osm:way/1', name: 'Rideau Canal', type: 'canal', evidence: 'line', distanceM: 27, sure: false });
 const RIVER_SURE = new OtherWaterError({ id: 'osm:way/2', name: null, type: 'river', evidence: 'area', distanceM: 0, sure: true });
+const BOTHNIA = new OtherWaterError({ id: 'osm:relation/3', name: 'Gulf of Bothnia', type: 'bay', evidence: 'salt' }, 'sea');
+const OPEN_SEA = new OtherWaterError({ id: 'sea', name: null, type: 'sea', evidence: 'sea-level', elevationM: 0 }, 'sea');
 
 describe('search states', () => {
   const outcomes: [SearchOutcome, SearchState['name'], string][] = [
@@ -118,6 +120,21 @@ describe('lake states', () => {
       .toBe(WORDS.weatherTimeout);
   });
 
+  test('a tap on salt or tidal water gives the sea answer, not the river answer, with no Try again button', () => {
+    const gulf = lakeState({ kind: 'error', error: BOTHNIA, step: 'lake', exact: true })!;
+    expect(gulf).toEqual({ name: 'sea', water: { name: 'Gulf of Bothnia' } });
+    expect(lakeStatus(gulf)).toEqual({ msg: SEA_SAY.seaHere('Gulf of Bothnia'), acts: [], busy: false });
+    expect(lakeStatus(gulf).msg).toMatch(/^Nilas found salt or tidal water at this point: the Gulf of Bothnia\. /);
+    const open = lakeStatus(lakeState({ kind: 'error', error: OPEN_SEA, step: 'lake', exact: false })!);
+    expect(open.msg).toMatch(/^Nilas found salt or tidal water at this point\. /);
+    for (const { msg } of [lakeStatus(gulf), open]) {
+      expect(msg).toContain('Nilas does not estimate sea ice.');
+      expect(msg).not.toMatch(/moving water|try again|safe|inches|\bcm\b/i);
+      expect(msg).not.toMatch(/[\u2013\u2014\u2192]/);
+    }
+    expect(SEA_SAY.seaHere('The Solent')).toContain('at this point: The Solent.');
+  });
+
   test('a tap on a river or canal gives the river answer with no Try again button', () => {
     const canal = lakeState({ kind: 'error', error: RIDEAU, step: 'lake', exact: true })!;
     expect(canal).toEqual({ name: 'river', water: { name: 'Rideau Canal', type: 'canal', sure: false } });
@@ -171,6 +188,7 @@ describe('lake states', () => {
       lakeState({ kind: 'loading', step: 'lake' })!.name,
       lakeState({ kind: 'error', error: new NoLakeError(), step: 'lake', exact: true })!.name,
       lakeState({ kind: 'error', error: RIDEAU, step: 'lake', exact: true })!.name,
+      lakeState({ kind: 'error', error: BOTHNIA, step: 'lake', exact: true })!.name,
       lakeState({ kind: 'error', error: OFFLINE, step: 'lake', exact: true })!.name,
       lakeState({ kind: 'error', error: OFFLINE, step: 'weather', exact: true })!.name,
       lakeState({ kind: 'error', error: BROKEN, step: 'ice', exact: true })!.name,

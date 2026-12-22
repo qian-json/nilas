@@ -623,3 +623,15 @@ export function answerSentences(
   return [answer, ...cautions];
 }
 // ---- end of safety track ----
+
+// ---- reliability track ----
+// A tap on salt or tidal water: lakeAt throws OtherWaterError with kind 'sea' (src/core/lake/water.ts).
+// Draft for the copy track to rewrite in place.
+export const SEA_SAY = {
+  /** name: the water's name from OpenStreetMap, or null on open sea. */
+  seaHere: (name: string | null) =>
+    `${NAME} found salt or tidal water at this point${name ? `: ${/^the\s/i.test(name) ? name : `the ${name}`}` : ''}. ` +
+    `${NAME} estimates ice on lakes of fresh water only. It gives no ice estimate here. ` +
+    `${NAME} does not estimate sea ice.`,
+};
+// ---- end of reliability track ----

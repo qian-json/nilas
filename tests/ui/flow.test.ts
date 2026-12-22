@@ -218,8 +218,9 @@ test('classifyError', () => {
   expect(classifyError(Object.assign(new Error('x'), { kind: 'aborted' }))).toBe('aborted');
   expect(classifyError(Object.assign(new Error('x'), { kind: 'timeout' }))).toBe('timeout');
   expect(classifyError(new OtherWaterError({ id: 'osm:way/1', name: 'Rideau Canal', type: 'canal', evidence: 'line', distanceM: 27, sure: false }))).toBe('river');
-  // Salt or tidal water is not moving water: it reads as no lake, not the river sentence.
-  expect(classifyError(new OtherWaterError({ id: null, name: 'Hudson Bay', type: 'bay', evidence: 'salt' }, 'sea'))).toBe('no-lake');
+  // Salt or tidal water is its own answer, not a river (reliability R4).
+  expect(classifyError(new OtherWaterError({ id: 'osm:relation/1', name: 'Gulf of Bothnia', type: 'bay', evidence: 'salt' }, 'sea'))).toBe('sea');
+  expect(classifyError(new OtherWaterError({ id: 'sea', name: null, type: 'sea', evidence: 'sea-level', elevationM: 0 }, 'sea'))).toBe('sea');
   expect(classifyError(new Error('x'))).toBe('failed');
   expect(classifyError(null)).toBe('failed');
 });

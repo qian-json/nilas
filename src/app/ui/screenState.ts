@@ -1,9 +1,9 @@
 // Every state a screen can be in, as plain data, and the words each one shows.
 // Pure: no DOM, so tests can reach every state in node. The components render these.
 import type { IceStory } from '../../core/types';
-import { classifyError, nightWindow, riverOf, type RiverHit, type Step } from './flow';
+import { classifyError, nightWindow, riverOf, seaOf, type RiverHit, type SeaHit, type Step } from './flow';
 import { iceAmountText } from './format';
-import { SAY, VERDICT_SHORT, WORDS } from './words';
+import { SAY, SEA_SAY, VERDICT_SHORT, WORDS } from './words';
 
 // ---------- Home: the search box and its status line ----------
 
@@ -71,6 +71,8 @@ export type LakeState =
   | { name: 'no-lake'; exact: boolean }
   /** The point is on moving water (a river, canal or stream). Not a failure: no retry. */
   | { name: 'river'; water: RiverHit }
+  /** The point is on salt or tidal water (a sea, gulf, tidal bay or salt lake). Not a failure: no retry. */
+  | { name: 'sea'; water: SeaHit }
   /** The lake outline lookup failed (and no saved copy stood in). */
   | { name: 'lookup-failed'; why: FailWhy }
   /** The weather download failed (and no saved copy stood in). */
@@ -87,7 +89,7 @@ export type LakeState =
 
 /** Every lake screen state name, for tests and the state gallery. */
 export const LAKE_STATE_NAMES = [
-  'loading', 'no-lake', 'river', 'lookup-failed', 'weather-failed', 'estimate-failed',
+  'loading', 'no-lake', 'river', 'sea', 'lookup-failed', 'weather-failed', 'estimate-failed',
   'open-water', 'not-yet', 'maybe-drill', 'no-data',
 ] as const satisfies readonly LakeState['name'][];
 
@@ -112,6 +114,7 @@ export function lakeState(o: LakeOutcome): LakeState | null {
   const water = why === 'river' ? riverOf(o.error) : null;
   if (water) return { name: 'river', water };
   if (why === 'river') return { name: 'estimate-failed', why: 'failed' };
+  if (why === 'sea') return { name: 'sea', water: seaOf(o.error) ?? { name: null } };
   if (o.step === 'lake') return { name: 'lookup-failed', why };
   if (o.step === 'weather') return { name: 'weather-failed', why };
   return { name: 'estimate-failed', why };
@@ -148,6 +151,9 @@ export function lakeStatus(s: LakeState): StatusView {
       // The lookup worked: a retry gives the same answer, so there is no Try again button.
       return { msg: sure ? SAY.riverHere(name, type) : SAY.riverMaybe(name, type), acts: [], busy: false };
     }
+    case 'sea':
+      // The lookup worked and the answer is cached: a retry gives the same answer.
+      return { msg: SEA_SAY.seaHere(s.water.name), acts: [], busy: false };
     case 'lookup-failed':
     case 'weather-failed':
     case 'estimate-failed':

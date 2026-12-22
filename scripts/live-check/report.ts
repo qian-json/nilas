@@ -38,6 +38,9 @@ export const HELD_BACK: Record<HeldBackReason, string> = {
   rain: 'rain of 1 mm or more fell on the day or the day before',
   slush: 'the model shows slush on the ice',
   'heavy-snow': 'heavy new snow fell on the day or the day before',
+  'salt-water': 'OpenStreetMap marks this water as salt, sea or tidal water',
+  'sea-bay': 'OpenStreetMap marks this water as a bay, gulf, strait, fjord or sea, not shown to be a fresh lake',
+  'flowing-water': 'OpenStreetMap marks this water as a river, canal or stream',
 };
 
 export function band(b: Band): string {

@@ -156,16 +156,16 @@ export function nightWindow(story: IceStory): NightWindow | null {
 /**
  * Why a load stopped. 'river': the lookup worked and found moving water, not a lake
  * (OtherWaterError in src/core/lake/water.ts). 'timeout': a service did not answer in time
- * (LakeError or WeatherError with kind 'timeout').
+ * (LakeError or WeatherError with kind 'timeout'). 'sea': the lookup worked and found salt or
+ * tidal water (OtherWaterError with kind 'sea'), where Nilas gives no estimate.
  */
-export type Failure = 'aborted' | 'no-lake' | 'river' | 'offline' | 'busy' | 'timeout' | 'failed';
+export type Failure = 'aborted' | 'no-lake' | 'river' | 'sea' | 'offline' | 'busy' | 'timeout' | 'failed';
 
 export function classifyError(e: unknown): Failure {
   if (e instanceof NoLakeError) return 'no-lake';
   const err = e as { name?: unknown; kind?: unknown } | null;
   if (err?.name === 'AbortError' || err?.kind === 'aborted') return 'aborted';
-  // Salt or tidal water (OtherWaterError kind 'sea'): no lake here, and not moving water.
-  if (isOtherWater(e) && err?.kind === 'sea') return 'no-lake';
+  if (isSeaWater(e)) return 'sea';
   if (isOtherWater(e)) return 'river';
   if (err?.kind === 'offline' || e instanceof TypeError) return 'offline';
   if (err?.kind === 'rate-limited') return 'busy';
@@ -176,10 +176,26 @@ export function classifyError(e: unknown): Failure {
 /** The moving water an OtherWaterError carries: its name (null if unnamed), its OpenStreetMap type, and whether a lake is ruled out. */
 export interface RiverHit { name: string | null; type: string; sure: boolean }
 
-/** An OtherWaterError, checked by shape so this file does not import the lake lookup. */
+/** An OtherWaterError on moving water, checked by shape so this file does not import the lake lookup. The sea is not moving water. */
 export function isOtherWater(e: unknown): e is { water: { name: string | null; type: string; sure?: boolean } } {
-  const err = e as { name?: unknown; water?: { type?: unknown } } | null;
-  return err?.name === 'OtherWaterError' && typeof err.water?.type === 'string';
+  const err = e as { name?: unknown; kind?: unknown; water?: { type?: unknown } } | null;
+  return err?.name === 'OtherWaterError' && err.kind !== 'sea' && typeof err.water?.type === 'string';
+}
+
+/** The salt or tidal water behind a 'sea' failure: its name, null if unnamed (open sea). */
+export interface SeaHit { name: string | null }
+
+/** An OtherWaterError with kind 'sea' (salt or tidal water), checked by shape. */
+export function isSeaWater(e: unknown): boolean {
+  const err = e as { name?: unknown; kind?: unknown } | null;
+  return err?.name === 'OtherWaterError' && err.kind === 'sea';
+}
+
+/** The water behind a 'sea' failure; null for any other error. */
+export function seaOf(e: unknown): SeaHit | null {
+  if (!isSeaWater(e)) return null;
+  const name = (e as { water?: { name?: unknown } }).water?.name;
+  return { name: typeof name === 'string' && name.trim() ? name.trim() : null };
 }
 
 /** The river behind a 'river' failure; null for any other error. sure is false only when the lookup said so. */

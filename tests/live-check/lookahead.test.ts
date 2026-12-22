@@ -120,7 +120,7 @@ describe('day D does not depend on weather after D (saved 22 December replies, m
     expect(heldBack).toBeGreaterThan(0);
     expect(cautions).toBeGreaterThan(0);
     expect(withIce).toBeGreaterThan(500);
-  });
+  }, 60_000); // ring: [] runs every lake once per size class (safety reviewForLake), about 3 times the work.
 
   for (const [name, pattern] of Object.entries(PATTERNS)) {
     test(`${AFTER} days of ${name} after D leave day D unchanged`, () => {
@@ -149,6 +149,6 @@ describe('day D does not depend on weather after D (saved 22 December replies, m
       }
       expect(checked).toBeGreaterThan(2000);
       expect(bites, `${name} changes the next day somewhere, so a leak into D would show`).toBeGreaterThan(0);
-    });
+    }, 60_000);
   }
 });
