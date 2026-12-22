@@ -5,6 +5,8 @@
 const LAND = { grey: 0.85, white: 0.35 } as const;
 /** White laid over water, so the lake that is chosen, in full ice blue, stands out from the rest. */
 const WATER_WHITE = 0.2;
+/** Forests and parks go most of the way to the land around them: on a map of a large area they are grey blocks that say nothing. */
+const GREEN = { full: 20, fade: 0.7, land: 247 } as const;
 /** How far blue is over red in OpenStreetMap's water. A pixel with this much counts as water in full. */
 const WATER_BLUE = 53;
 
@@ -15,9 +17,11 @@ export function quietPixels(px: Uint8ClampedArray): void {
     // Edges between land and water are a mix of both, so the change is a mix too.
     const water = b >= g ? Math.min(1, Math.max(0, (b - r) / WATER_BLUE)) : 0;
     const grey = 0.299 * r + 0.587 * g + 0.114 * b;
+    const green = Math.min(1, Math.max(0, (g - Math.max(r, b)) / GREEN.full)) * GREEN.fade;
     for (let k = 0; k < 3; k++) {
       const c = px[i + k];
-      const land = (c + (grey - c) * LAND.grey) * (1 - LAND.white) + 255 * LAND.white;
+      const quiet = (c + (grey - c) * LAND.grey) * (1 - LAND.white) + 255 * LAND.white;
+      const land = quiet + (GREEN.land - quiet) * green;
       const lake = c * (1 - WATER_WHITE) + 255 * WATER_WHITE;
       px[i + k] = land + (lake - land) * water;
     }

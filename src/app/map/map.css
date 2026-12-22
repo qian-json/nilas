@@ -66,11 +66,11 @@
 .nilas-map-canvas { cursor: zoom-in; }
 .nilas-map-canvas[data-picks='true'] { cursor: pointer; }
 
-/* Lakes marked on the map (pins.ts). The button is the mark itself; its sign hangs beside it. */
+/* Lakes marked on the map (pins.ts). The button is the mark itself, a square in the colour of the answer, as in the lists. */
 .nilas-map-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .nilas-map-pins .nilas-map-pin {
   position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; min-height: 0; padding: 0;
-  border: var(--line-strong) solid var(--c-ink); border-radius: 50%; outline: var(--line-strong) solid var(--c-page);
+  border: var(--line-strong) solid var(--c-ink); border-radius: 0; outline: var(--line-strong) solid var(--c-page);
   background: var(--c-page); pointer-events: auto;
 }
 .nilas-map-pin[data-tone='stop'] { background: var(--c-stop); }
@@ -91,8 +91,8 @@
 /* A search result has no estimate yet, so its name leads. */
 [data-tone='none'] .pin-name { font-size: var(--t-body); font-weight: var(--w-strong); }
 [data-tone='none'] .pin-note { font: var(--w-body) var(--t-small) / var(--lh-snug) var(--font); }
-/* A search result has the number of its row. */
-.nilas-map-pins .nilas-map-pin[data-number] { left: -12px; top: -12px; width: 24px; height: 24px; color: var(--c-ink); }
+/* A search result has the number of its row, in a circle, as the row has. */
+.nilas-map-pins .nilas-map-pin[data-number] { left: -12px; top: -12px; width: 24px; height: 24px; border-radius: 50%; color: var(--c-ink); }
 .nilas-map-pin[data-number]::before { content: attr(data-number); position: absolute; inset: 0; display: grid; place-items: center; font: var(--w-strong) var(--t-small) / 1 var(--font); }
 .nilas-map-pins .nilas-map-pin[data-number].lit { background: var(--c-ink); color: var(--c-page); }
 /* Under the pointer, or under the pointer in the list: the sign turns dark and lies on top. */

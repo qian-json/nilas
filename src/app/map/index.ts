@@ -46,6 +46,8 @@ const FIT_PAD = 110;
 const LAKE_PAD = 24;
 /** How many zoom levels out the stand-in tiles are: one covers 64 sharp ones. */
 const UNDER_LEVELS = 3;
+/** How much of a stand-in tile from further out shows over the land. */
+const STAND_IN_ALPHA = 0.4;
 /** How long the zoom after a tap takes, ms. The same as --dur-fast. */
 const GLIDE_MS = 120;
 
@@ -274,7 +276,10 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
       const img = cache.peek(z - up, Math.floor(x / f), Math.floor(y / f));
       if (!img) continue;
       const sub = 256 / f;
+      // Faint: its place names are several times too large.
+      ctx.globalAlpha = STAND_IN_ALPHA;
       ctx.drawImage(img, (x % f) * sub, (y % f) * sub, sub, sub, sx, sy, size, size);
+      ctx.globalAlpha = 1;
       return true;
     }
     return false;
@@ -468,8 +473,10 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
       // The box can have a new size that the observer has not reported yet.
       if (el.clientWidth && el.clientHeight) view = { ...view, width: el.clientWidth, height: el.clientHeight };
       target = c;
-      const whole = lake && lake.ring.length >= 3 ? fitPoints(view, lake.ring, LAKE_PAD, z) : null;
-      setViewState(whole ?? { ...view, center: c, zoom: z });
+      // The outline fits in the part of the map above the credit.
+      const strip = credit.offsetHeight;
+      const whole = lake && lake.ring.length >= 3 ? fitPoints({ ...view, height: view.height - strip }, lake.ring, LAKE_PAD, z) : null;
+      setViewState(whole ? panBy({ ...whole, height: view.height }, 0, -strip / 2) : { ...view, center: c, zoom: z });
     },
     onPick(cb) {
       pickCb = cb;
