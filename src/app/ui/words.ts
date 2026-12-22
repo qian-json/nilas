@@ -179,19 +179,22 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
     'The US Army cold regions lab says heavy new snow can push ice under the water. Water then floods the snow and turns it to slush.',
   // Water-body reasons (case 10, src/core/safety/water.ts). The lake model does not apply, so these
   // replace the whole answer, with no amount and no "on this lake". The action is sentence 2.
+  // "may be": with no tags, a word in the name alone refuses (Channel Lake, Fish Creek Pond), so the
+  // sentence must stay true for a lake that only bears such a name.
   // Source: Environment and Climate Change Canada, Ice strength overview,
   // https://www.canada.ca/en/environment-climate-change/services/ice-forecasts-observations/latest-conditions/educational-resources/sea/strength-overview.html
   'salt-water':
-    'On OpenStreetMap, the name or the tags of this water say that it is salt water, sea or tidal water. Do not walk on this ice. ' +
+    'On OpenStreetMap, the name or the tags of this water say that it may be salt water, sea or tidal water. Do not walk on this ice. ' +
     `${NAME} estimates the ice on fresh lakes, and its numbers are not for this water. ` +
     'The Canadian government says that salt water ice is not as strong as fresh water ice. It compares ice of the same thickness.',
   'sea-bay':
-    `On OpenStreetMap, this water is a bay, gulf, strait, fjord or sea, and ${NAME} could not show that it is a fresh lake. Do not walk on this ice. ` +
-    `It may be salt water or tidal water. ${NAME} estimates the ice on fresh lakes, and its numbers are not for this water.`,
+    'On OpenStreetMap, the name or the tags of this water say that it may be a bay, gulf, strait, fjord or sea. Do not walk on this ice. ' +
+    `${NAME} could not show that it is a fresh lake, so it may be salt water or tidal water. ` +
+    `${NAME} estimates the ice on fresh lakes, and its numbers are not for this water.`,
   // Source: Minnesota DNR, Ice safety, https://www.dnr.state.mn.us/safety/ice/index.html
   // ("Ice formed over flowing water and currents is often dangerous.")
   'flowing-water':
-    'On OpenStreetMap, the name or the tags of this water say that it is a river, canal or stream. Do not walk on this ice. ' +
+    'On OpenStreetMap, the name or the tags of this water say that it may be a river, canal or stream. Do not walk on this ice. ' +
     `${NAME} estimates the ice on lakes, and its numbers are not for this water. ` +
     'The Minnesota DNR says that ice over a current is often dangerous.',
   // Stale weather (case 15, src/core/safety/stale.ts): no row for today, so the last row is an older

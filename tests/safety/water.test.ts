@@ -182,6 +182,22 @@ describe('waterBodyReason', () => {
     for (const name of ['河口湖', 'Jokijärvi', 'IJsselmeer', 'Lake Riverside', 'Seaside Pond', 'Lac Marchand', 'Canalside Pond', 'Lake Pepin'])
       expect(waterBodyReason({ ...base, name }), name).toBeNull();
   });
+  test('a lake refused for a word in its name alone keeps "not yet", and its sentence says the water may be one, not that it is', () => {
+    // With no tags, the name rule refuses lakes such as Channel Lake (Illinois) and Fish Creek Pond (New York).
+    // The refusal stays (when in doubt, the more cautious answer); the sentence must stay true for them.
+    const cases: [string, string][] = [
+      ['Channel Lake', 'flowing-water'],
+      ['Fish Creek Pond', 'flowing-water'],
+      ['Sea Gull Lake', 'sea-bay'],
+      ['Little Salt Lake', 'salt-water'],
+    ];
+    for (const [name, reason] of cases) {
+      expect(waterBodyReason({ ...base, name }), name).toBe(reason);
+      const s = HELD_BACK_WORDS[reason as 'salt-water' | 'sea-bay' | 'flowing-water'];
+      expect(s, name).toMatch(/^On OpenStreetMap, the name or the tags of this water say that it may be /);
+      expect(s, name).not.toMatch(/say that it is|this water is a/);
+    }
+  });
   test('a fresh tag outranks a sea word in the name; a still-water tag outranks a river word', () => {
     expect(waterBodyReason({ ...base, name: 'Kuršių marios - Куршский залив', waterTag: 'natural=bay', salt: 'fresh' })).toBeNull();
     expect(waterBodyReason({ ...base, name: 'Kettle River Reservoir', waterTag: 'water=reservoir', salt: 'fresh' })).toBeNull();
