@@ -56,10 +56,16 @@
     .stage { order: 4; }
     .strip { order: 5; }
     .when { order: 6; margin: var(--s1) var(--s4) 0; }
-    .verdict { order: 7; margin: var(--s4) var(--s4) 0; }
+    /*
+     * The full answer: on the integrated branch it is the answer plus one sentence per caution,
+     * 3 to 6 sentences and up to about 110 words (about 16 lines at 343 px). It has no height
+     * limit and no clamp; the page scrolls, and .screen's padding (--foot) keeps it above the notice.
+     */
+    .verdict { order: 7; margin: var(--s4) var(--s4) 0; max-width: none; overflow-wrap: break-word; }
     .freeze { order: 8; margin: var(--s2) var(--s4) 0; }
     .lines-note { order: 9; margin-top: var(--s3); }
     .map { order: 10; }
+    .credits { order: 11; margin: var(--s5) var(--s4) var(--s4); }
   }
 
   /* ---------- Landscape phones: readout beside the ice ---------- */

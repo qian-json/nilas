@@ -3,6 +3,7 @@ import { growIce } from '../../core/ice/index';
 import { lakeAt, searchPlaces } from '../../core/lake/index';
 import type { LatLon } from '../../core/types';
 import { fetchWeather, seasonStart } from '../../core/weather/index';
+import type { Credits } from './credits';
 import { h } from './dom';
 import { trackFoot } from './foot';
 import type { StoryDeps } from './flow';
@@ -17,6 +18,12 @@ export interface AppDeps extends StoryDeps {
 }
 
 const DEFAULT_DEPS: AppDeps = { lakeAt, seasonStart, fetchWeather, growIce, searchPlaces };
+
+/**
+ * The data credits on the home screen and the lake screen. On the branch that has the copy
+ * track's words this line reads `const CREDITS: Credits | null = WORDS.credits;`.
+ */
+const CREDITS: Credits | null = null;
 
 /** Mounts the app into root. Returns a function that tears it down. */
 export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () => void {
@@ -41,6 +48,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
         searchPlaces: deps.searchPlaces,
         onOpen: (at, isExact, osmId) => open(at, isExact, osmId),
         onSample: () => go({ kind: 'sample' }),
+        credits: CREDITS,
       });
       return;
     }
@@ -52,6 +60,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
       onBack: () => (history.state ? history.back() : go({ kind: 'home' })),
       onRoute: (r, shownOsmId) =>
         history.replaceState(stateAfterShow(history.state, shownOsmId), '', routeQuery(r) || location.pathname),
+      credits: CREDITS,
     });
     // A layout's own bottom bar (on phones, the lake screen's one-line notice) stands in for the footer.
     unwatchBars = [...screen.querySelectorAll(':scope > [data-foot]')].map((el) => feet.watch(el));
