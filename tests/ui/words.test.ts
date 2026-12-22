@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import {
-  CAUTION_WORDS, CREDIT_LINKS, DNR_RULE, HELD_BACK_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
+  BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, DNR_RULE, HELD_BACK_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
   type CreditPart,
 } from '../../src/app/ui/words';
 import type { HeldBackReason } from '../../src/core/types';
@@ -59,6 +59,10 @@ function allShown(): string[] {
     SAY.dayAria('past', '1 December', null),
     SAY.savedWeather('21 December 2026'),
     SAY.savedWeather('21 December 2026', '20 December 2026'),
+    ...strings(BAND_WORDS),
+    BAND_WORDS.label('today', '21 December'),
+    BAND_WORDS.label('forecast', '25 December'),
+    BAND_WORDS.aria({ low: { inches: 1, cm: 3 }, mid: { inches: 3, cm: 8 }, high: { inches: 5, cm: 13 } }),
     ...creditLines().map(creditText),
   ];
 }

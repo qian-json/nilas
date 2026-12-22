@@ -227,6 +227,32 @@ export const SAY = {
   },
 } as const;
 
+// ---------- ui-base: the band readout (copy may rewrite these) ----------
+
+/** One end or the middle of the band, already rounded: whole inches and whole cm. */
+interface BandEnd { inches: number; cm: number }
+
+/** Words for the band readout: the low, middle and high estimate for the shown day. */
+export const BAND_WORDS = {
+  low: 'Low',
+  mid: 'Middle',
+  high: 'High',
+  /**
+   * The label over the three numbers. date arrives written out ("14 December"). It names the date
+   * even for today, because with a saved copy of the weather the estimate's day is the day the copy
+   * was saved.
+   */
+  label(kind: DayKind, date: string): string {
+    if (kind === 'forecast') return `Estimated ice thickness on ${date}, from the forecast`;
+    return `Estimated ice thickness on ${date}`;
+  },
+  /** For screen readers, which hear these sentences in place of the three columns. */
+  aria(p: { low: BandEnd; mid: BandEnd; high: BandEnd }): string {
+    const one = (which: string, e: BandEnd) => `The ${which} estimate is ${e.inches} ${inchWord(e.inches)} (${e.cm} cm).`;
+    return `${one('low', p.low)} ${one('middle', p.mid)} ${one('high', p.high)}`;
+  },
+} as const;
+
 // ---- safety track ----
 // Sentences for answers the safety review (src/core/safety) holds back or qualifies.
 // When story.heldBack is set, the screen shows SAFETY_SAY.verdictHeldBack in place of
@@ -258,6 +284,28 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
     'Some ice melted or the air was above 0 °C (32 °F) on at least 1 of the last 7 days. ' +
     'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. ' +
     'Honeycomb ice forms when ice starts to melt.',
+  // Recent weather, src/core/safety/recent.ts. "The US Army cold regions lab" is CRREL (US Army Corps of Engineers):
+  // https://webarchive.library.unt.edu/eot2008/20080922173326/http://www.crrel.usace.army.mil/ierd/ice_safety/safety.html
+  // The weather for today comes from the forecast, so each of these sentences says so.
+  thaw:
+    'The air stayed above 0 °C (32 °F) for a whole day, today or the day before. ' +
+    'The weather for today comes from the forecast. ' +
+    'The US Army cold regions lab says ice loses strength when the air stays above 0 °C for 24 hours or more.',
+  // Source: Wisconsin DNR, 23 Jan 2024, https://dnr.wisconsin.gov/newsroom/release/87386 . The 1 mm is RAIN_MM.
+  rain:
+    'Rain of 1 mm (0.04 in) or more fell today or the day before. ' +
+    'The weather for today comes from the forecast. ' +
+    'The Wisconsin DNR says that big swings in temperature and a mix of rain and snow can make ice weak.',
+  slush:
+    `${NAME} estimates that snow pushed the ice below the water line. ` +
+    'Water flooded the snow on the ice and turned it to slush. ' +
+    'The US Army cold regions lab says to stay off the ice until this slush has frozen through.',
+  // Source: US National Weather Service, https://forecast.weather.gov/glossary.php?word=HEAVY+SNOW . The 15 cm is HEAVY_SNOW_CM.
+  'heavy-snow':
+    'New snow of 15 cm (6 in) or more fell over today and the day before. ' +
+    'The weather for today comes from the forecast. ' +
+    'The US Army cold regions lab says heavy new snow can push ice under the water. ' +
+    'Water then floods the snow and turns it to slush.',
 };
 
 /** The sentences for each caution the safety review can attach to an answer. */
@@ -265,6 +313,18 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
   'white-ice-counted':
     'The Minnesota DNR says white ice is about half as strong as clear ice. ' +
     `${NAME} counted each inch of white ice in this estimate as half an inch of clear ice.`,
+  // The 10 °C is COLD_DROP_C in src/core/safety/rules.ts. Source: CRREL, link above.
+  'cold-drop':
+    'The average air temperature fell by 10 °C (18 °F) or more in one day. ' +
+    'This drop came today or the day before. ' +
+    'The US Army cold regions lab says ice turns brittle when the air cools a lot in a short time. ' +
+    'The ice can stay brittle for 24 hours or more.',
+  // Source: Minnesota DNR, Ice formations and conditions, https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html
+  'melts-today':
+    `${NAME} estimates that this lake had ice at the start of today and that this ice melts during today. ` +
+    'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. ' +
+    'Honeycomb ice forms when ice starts to melt. ' +
+    'Do not walk on any ice that is left.',
 };
 
 export const SAFETY_SAY = {

@@ -10,6 +10,8 @@ export interface DayWeather {
   tMax: number;
   snowfallCm: number;
   snowDepthCm: number | null;
+  /** Rain in mm (Open-Meteo rain_sum). Optional: the safety review's rain rule applies only when it is present. */
+  rainMm?: number;
   source: 'archive' | 'forecast';
 }
 
@@ -42,6 +44,12 @@ export interface IceDay {
    */
   whiteIceLowCm?: number;
   snowOnTopCm: number;
+  /**
+   * Slush (flooded snow that has not frozen yet) at the end of the day, cm, in
+   * the low run and the middle run (by run, not sorted like ice). Optional: the
+   * safety review's slush rule applies only to days that carry it.
+   */
+  slushCm?: { low: number; mid: number };
   forecast: boolean;
 }
 
@@ -54,8 +62,12 @@ export type Verdict = 'open-water' | 'not-yet' | 'maybe-drill';
  * grows-today: the low end is under 10 cm at the start of today and reaches it only from today's growth.
  * new-ice: the low end froze, or froze again after melting out, 7 days ago or less.
  * decaying-ice: the ice has thinned from its peak and thawed on at least one of the last 7 days.
+ * thaw: the day's lowest air temperature was above 0 °C today or yesterday.
+ * rain: 1 mm or more of rain fell today or yesterday.
+ * slush: the model holds slush (flooded snow not yet frozen) at the start or end of today.
+ * heavy-snow: 15 cm or more of new snow fell over today and yesterday.
  */
-export type HeldBackReason = 'white-ice' | 'grows-today' | 'new-ice' | 'decaying-ice';
+export type HeldBackReason = 'white-ice' | 'grows-today' | 'new-ice' | 'decaying-ice' | 'thaw' | 'rain' | 'slush' | 'heavy-snow';
 
 export interface HeldBack {
   reason: HeldBackReason;
@@ -66,8 +78,10 @@ export interface HeldBack {
 /**
  * Extra sentences the safety review attaches to an answer. Each id has one sentence in words.ts.
  * white-ice-counted: a "maybe" with white ice in its low end; the white ice counted at half.
+ * cold-drop: the daily mean air temperature fell 10 °C or more from one day to the next, into today or yesterday.
+ * melts-today: open water at the end of today, with ice in the band at the end of the row before.
  */
-export type CautionId = 'white-ice-counted';
+export type CautionId = 'white-ice-counted' | 'cold-drop' | 'melts-today';
 
 export interface IceStory {
   freezeUp: { early: string | null; likely: string | null; late: string | null };
