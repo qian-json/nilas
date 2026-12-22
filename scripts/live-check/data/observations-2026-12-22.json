@@ -1,0 +1,1959 @@
+{
+  "season": "2026-27",
+  "retrieved": "2026-12-22",
+  "window": {
+    "from": "2026-11-01",
+    "to": "2026-12-22"
+  },
+  "counts": {
+    "rows": 87,
+    "inWindow": 86,
+    "scorable": 79,
+    "lakes": 45,
+    "sykeSites": 42,
+    "thickness": 44,
+    "iceOn": 41,
+    "open": 2,
+    "byRegion": {
+      "Finland": 84,
+      "Wisconsin": 3
+    }
+  },
+  "sources": [
+    {
+      "name": "SYKE (Finnish Environment Institute), Hydrology API",
+      "url": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/",
+      "licence": "CC BY 4.0"
+    },
+    {
+      "name": "Wisconsin State Climatology Office",
+      "url": "https://climatology.nelson.wisc.edu/first-order-station-climate-data/madison-climate/lake-ice/history-of-ice-freezing-and-thawing-on-lake-wingra/",
+      "licence": "public web page; no licence stated"
+    }
+  ],
+  "observations": [
+    {
+      "id": "syke:253:ice-on-29:2026-12-15",
+      "lake": {
+        "id": "syke:253",
+        "name": "Kallavesi (N60 81.70)",
+        "center": {
+          "lat": 62.89889,
+          "lon": 27.735
+        },
+        "depthClass": "large",
+        "areaKm2": 316.0564,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 316.06 km² from the SYKE lake register; mean depth 9.71 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-15",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20253%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-15T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:253:ice-on-30:2026-12-15",
+      "lake": {
+        "id": "syke:253",
+        "name": "Kallavesi (N60 81.70)",
+        "center": {
+          "lat": 62.89889,
+          "lon": 27.735
+        },
+        "depthClass": "large",
+        "areaKm2": 316.0564,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 316.06 km² from the SYKE lake register; mean depth 9.71 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-15",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20253%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-12-15T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:258:ice-on-29:2026-12-14",
+      "lake": {
+        "id": "syke:258",
+        "name": "Haukivesi (Saimaa N60+75.80)",
+        "center": {
+          "lat": 62.11028,
+          "lon": 28.60944
+        },
+        "depthClass": "large",
+        "areaKm2": 560.42898,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 560.43 km² from the SYKE lake register; mean depth 9.13 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-14",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20258%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-14T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:2585:thickness:2026-12-12",
+      "lake": {
+        "id": "syke:2585",
+        "name": "Oulujärvi (N43 122.20)x3",
+        "center": {
+          "lat": 64.32083,
+          "lon": 27.73306
+        },
+        "depthClass": "large",
+        "areaKm2": 169.665,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 169.66 km² from the SYKE lake register"
+      },
+      "kind": "thickness",
+      "date": "2026-12-12",
+      "iceCm": 17,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%202585%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:2585:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:2585",
+        "name": "Oulujärvi (N43 122.20)x3",
+        "center": {
+          "lat": 64.32083,
+          "lon": 27.73306
+        },
+        "depthClass": "large",
+        "areaKm2": 169.665,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 169.66 km² from the SYKE lake register"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 25,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%202585%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:2587:thickness:2026-11-11",
+      "lake": {
+        "id": "syke:2587",
+        "name": "Oijärvi",
+        "center": {
+          "lat": 65.6175,
+          "lon": 25.92861
+        },
+        "depthClass": "large",
+        "areaKm2": 21.0492,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 21.05 km² from the SYKE lake register; mean depth 1.11149 m"
+      },
+      "kind": "thickness",
+      "date": "2026-11-11",
+      "iceCm": 0,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%202587%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-11T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "reading of 0 cm: open water at the hole"
+    },
+    {
+      "id": "syke:2587:thickness:2026-11-30",
+      "lake": {
+        "id": "syke:2587",
+        "name": "Oijärvi",
+        "center": {
+          "lat": 65.6175,
+          "lon": 25.92861
+        },
+        "depthClass": "large",
+        "areaKm2": 21.0492,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 21.05 km² from the SYKE lake register; mean depth 1.11149 m"
+      },
+      "kind": "thickness",
+      "date": "2026-11-30",
+      "iceCm": 22,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%202587%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-30T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:2587:thickness:2026-12-11",
+      "lake": {
+        "id": "syke:2587",
+        "name": "Oijärvi",
+        "center": {
+          "lat": 65.6175,
+          "lon": 25.92861
+        },
+        "depthClass": "large",
+        "areaKm2": 21.0492,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 21.05 km² from the SYKE lake register; mean depth 1.11149 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-11",
+      "iceCm": 28,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%202587%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-11T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:2587:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:2587",
+        "name": "Oijärvi",
+        "center": {
+          "lat": 65.6175,
+          "lon": 25.92861
+        },
+        "depthClass": "large",
+        "areaKm2": 21.0492,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 21.05 km² from the SYKE lake register; mean depth 1.11149 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 34,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%202587%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:270:ice-on-29:2026-11-28",
+      "lake": {
+        "id": "syke:270",
+        "name": "Pääjärvi",
+        "center": {
+          "lat": 62.84694,
+          "lon": 24.8175
+        },
+        "depthClass": "large",
+        "areaKm2": 29.501199999999997,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.50 km² from the SYKE lake register; mean depth 3.81 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-28",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20270%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-28T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:270:ice-on-29:2026-12-09",
+      "lake": {
+        "id": "syke:270",
+        "name": "Pääjärvi",
+        "center": {
+          "lat": 62.84694,
+          "lon": 24.8175
+        },
+        "depthClass": "large",
+        "areaKm2": 29.501199999999997,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.50 km² from the SYKE lake register; mean depth 3.81 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-09",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20270%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-09T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:275:ice-on-29:2026-11-28",
+      "lake": {
+        "id": "syke:275",
+        "name": "Nilakka",
+        "center": {
+          "lat": 63.19889,
+          "lon": 26.67278
+        },
+        "depthClass": "large",
+        "areaKm2": 168.979,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 168.98 km² from the SYKE lake register; mean depth 4.85582 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-28",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20275%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-28T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:275:ice-on-30:2026-11-28",
+      "lake": {
+        "id": "syke:275",
+        "name": "Nilakka",
+        "center": {
+          "lat": 63.19889,
+          "lon": 26.67278
+        },
+        "depthClass": "large",
+        "areaKm2": 168.979,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 168.98 km² from the SYKE lake register; mean depth 4.85582 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-28",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20275%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-28T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:279:ice-on-29:2026-12-14",
+      "lake": {
+        "id": "syke:279",
+        "name": "Konnevesi",
+        "center": {
+          "lat": 62.61611,
+          "lon": 26.3525
+        },
+        "depthClass": "large",
+        "areaKm2": 189.179,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 189.18 km² from the SYKE lake register; mean depth 10.61 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-14",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20279%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-14T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:286:ice-on-29:2026-12-11",
+      "lake": {
+        "id": "syke:286",
+        "name": "Päijänne (kesk. N60+78.10)",
+        "center": {
+          "lat": 61.47833,
+          "lon": 25.63083
+        },
+        "depthClass": "large",
+        "areaKm2": 864.8660000000001,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 864.87 km² from the SYKE lake register; mean depth 14.1369 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-11",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20286%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-11T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:291:ice-on-29:2026-12-12",
+      "lake": {
+        "id": "syke:291",
+        "name": "Kyyvesi",
+        "center": {
+          "lat": 62.01222,
+          "lon": 27.1925
+        },
+        "depthClass": "large",
+        "areaKm2": 129.94799999999998,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 129.95 km² from the SYKE lake register; mean depth 4.39 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-12",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20291%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:304:ice-on-29:2026-12-14",
+      "lake": {
+        "id": "syke:304",
+        "name": "Pyhäjärvi",
+        "center": {
+          "lat": 61.10139,
+          "lon": 22.18333
+        },
+        "depthClass": "large",
+        "areaKm2": 155.18932,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 155.19 km² from the SYKE lake register; mean depth 5.47 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-14",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20304%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-14T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:321:ice-on-29:2026-12-16",
+      "lake": {
+        "id": "syke:321",
+        "name": "Näsijärvi (N60 95.40)x2",
+        "center": {
+          "lat": 61.85528,
+          "lon": 23.91
+        },
+        "depthClass": "large",
+        "areaKm2": 45.9284,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 45.93 km² from the SYKE lake register; mean depth 8.67 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-16",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20321%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-16T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:327:ice-on-29:2026-11-27",
+      "lake": {
+        "id": "syke:327",
+        "name": "Sääksjärvi",
+        "center": {
+          "lat": 61.39361,
+          "lon": 22.45778
+        },
+        "depthClass": "large",
+        "areaKm2": 33.18166,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 33.18 km² from the SYKE lake register; mean depth 3.72 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-27",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20327%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-27T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:329:ice-on-29:2026-11-27",
+      "lake": {
+        "id": "syke:329",
+        "name": "Lappajärvi",
+        "center": {
+          "lat": 63.25917,
+          "lon": 23.63861
+        },
+        "depthClass": "large",
+        "areaKm2": 145.49,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 145.49 km² from the SYKE lake register; mean depth 6.88 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-27",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20329%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-27T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:329:ice-on-30:2026-11-27",
+      "lake": {
+        "id": "syke:329",
+        "name": "Lappajärvi",
+        "center": {
+          "lat": 63.25917,
+          "lon": 23.63861
+        },
+        "depthClass": "large",
+        "areaKm2": 145.49,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 145.49 km² from the SYKE lake register; mean depth 6.88 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-27",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20329%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-27T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:3290:ice-on-29:2026-12-10",
+      "lake": {
+        "id": "syke:3290",
+        "name": "Kuivajärvi",
+        "center": {
+          "lat": 60.78194,
+          "lon": 23.84139
+        },
+        "depthClass": "small",
+        "areaKm2": 8.23987,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 8.24 km² from the SYKE lake register; mean depth 2.2283 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-10",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%203290%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:3290:ice-on-30:2026-12-10",
+      "lake": {
+        "id": "syke:3290",
+        "name": "Kuivajärvi",
+        "center": {
+          "lat": 60.78194,
+          "lon": 23.84139
+        },
+        "depthClass": "small",
+        "areaKm2": 8.23987,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 8.24 km² from the SYKE lake register; mean depth 2.2283 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-10",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%203290%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:3292:ice-on-29:2026-10-15",
+      "lake": {
+        "id": "syke:3292",
+        "name": "Peerajärvi",
+        "center": {
+          "lat": 68.88278,
+          "lon": 21.08083
+        },
+        "depthClass": "small",
+        "areaKm2": 1.911,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1.91 km² from the SYKE lake register"
+      },
+      "kind": "ice-on",
+      "date": "2026-10-15",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%203292%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-10-15T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": false
+    },
+    {
+      "id": "syke:3292:ice-on-29:2026-11-13",
+      "lake": {
+        "id": "syke:3292",
+        "name": "Peerajärvi",
+        "center": {
+          "lat": 68.88278,
+          "lon": 21.08083
+        },
+        "depthClass": "small",
+        "areaKm2": 1.911,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1.91 km² from the SYKE lake register"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-13",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%203292%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-13T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:3292:ice-on-30:2026-11-13",
+      "lake": {
+        "id": "syke:3292",
+        "name": "Peerajärvi",
+        "center": {
+          "lat": 68.88278,
+          "lon": 21.08083
+        },
+        "depthClass": "small",
+        "areaKm2": 1.911,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1.91 km² from the SYKE lake register"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-13",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%203292%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-13T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:331:ice-on-29:2026-12-11",
+      "lake": {
+        "id": "syke:331",
+        "name": "Pyhäjärvi",
+        "center": {
+          "lat": 63.68139,
+          "lon": 25.99778
+        },
+        "depthClass": "large",
+        "areaKm2": 121.785,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 121.78 km² from the SYKE lake register; mean depth 6.27 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-11",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20331%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-11T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:331:ice-on-30:2026-12-11",
+      "lake": {
+        "id": "syke:331",
+        "name": "Pyhäjärvi",
+        "center": {
+          "lat": 63.68139,
+          "lon": 25.99778
+        },
+        "depthClass": "large",
+        "areaKm2": 121.785,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 121.78 km² from the SYKE lake register; mean depth 6.27 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-11",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20331%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-12-11T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:336:ice-on-29:2026-12-10",
+      "lake": {
+        "id": "syke:336",
+        "name": "Kalliojärvi",
+        "center": {
+          "lat": 64.13056,
+          "lon": 29.55417
+        },
+        "depthClass": "small",
+        "areaKm2": 5.3739300000000005,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 5.37 km² from the SYKE lake register"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-10",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20336%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:336:ice-on-30:2026-12-10",
+      "lake": {
+        "id": "syke:336",
+        "name": "Kalliojärvi",
+        "center": {
+          "lat": 64.13056,
+          "lon": 29.55417
+        },
+        "depthClass": "small",
+        "areaKm2": 5.3739300000000005,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 5.37 km² from the SYKE lake register"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-10",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20336%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:347:ice-on-29:2026-11-12",
+      "lake": {
+        "id": "syke:347",
+        "name": "Ounasjärvi",
+        "center": {
+          "lat": 68.39694,
+          "lon": 23.72139
+        },
+        "depthClass": "small",
+        "areaKm2": 6.928590000000001,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-12",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20347%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:347:ice-on-30:2026-11-12",
+      "lake": {
+        "id": "syke:347",
+        "name": "Ounasjärvi",
+        "center": {
+          "lat": 68.39694,
+          "lon": 23.72139
+        },
+        "depthClass": "small",
+        "areaKm2": 6.928590000000001,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-12",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20347%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:348:ice-on-29:2026-11-12",
+      "lake": {
+        "id": "syke:348",
+        "name": "Unari",
+        "center": {
+          "lat": 67.13583,
+          "lon": 25.74556
+        },
+        "depthClass": "large",
+        "areaKm2": 29.0754,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.08 km² from the SYKE lake register; mean depth 5.01 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-12",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20348%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:348:ice-on-30:2026-11-12",
+      "lake": {
+        "id": "syke:348",
+        "name": "Unari",
+        "center": {
+          "lat": 67.13583,
+          "lon": 25.74556
+        },
+        "depthClass": "large",
+        "areaKm2": 29.0754,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.08 km² from the SYKE lake register; mean depth 5.01 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-12",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20348%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:349:ice-on-29:2026-11-17",
+      "lake": {
+        "id": "syke:349",
+        "name": "Kilpisjärvi - Alajärvi",
+        "center": {
+          "lat": 69.04917,
+          "lon": 20.79278
+        },
+        "depthClass": "large",
+        "areaKm2": 37.3315,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-17",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20349%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-17T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:349:ice-on-30:2026-11-17",
+      "lake": {
+        "id": "syke:349",
+        "name": "Kilpisjärvi - Alajärvi",
+        "center": {
+          "lat": 69.04917,
+          "lon": 20.79278
+        },
+        "depthClass": "large",
+        "areaKm2": 37.3315,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-17",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20349%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-17T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:351:ice-on-29:2026-11-18",
+      "lake": {
+        "id": "syke:351",
+        "name": "Mutusjärvi",
+        "center": {
+          "lat": 68.94278,
+          "lon": 26.81083
+        },
+        "depthClass": "large",
+        "areaKm2": 50.4458,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 50.45 km² from the SYKE lake register; mean depth 8.5 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-18",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20351%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-18T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:351:ice-on-30:2026-11-18",
+      "lake": {
+        "id": "syke:351",
+        "name": "Mutusjärvi",
+        "center": {
+          "lat": 68.94278,
+          "lon": 26.81083
+        },
+        "depthClass": "large",
+        "areaKm2": 50.4458,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 50.45 km² from the SYKE lake register; mean depth 8.5 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-18",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20351%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-18T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:353:ice-on-29:2026-11-12",
+      "lake": {
+        "id": "syke:353",
+        "name": "Inarijärvi l. Anarjävri",
+        "center": {
+          "lat": 68.84917,
+          "lon": 28.30472
+        },
+        "depthClass": "large",
+        "areaKm2": 1039.4401,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-12",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20353%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:353:ice-on-30:2026-11-12",
+      "lake": {
+        "id": "syke:353",
+        "name": "Inarijärvi l. Anarjävri",
+        "center": {
+          "lat": 68.84917,
+          "lon": 28.30472
+        },
+        "depthClass": "large",
+        "areaKm2": 1039.4401,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-12",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%20353%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:3721:thickness:2026-11-30",
+      "lake": {
+        "id": "syke:3721",
+        "name": "Lokan tekojärvi",
+        "center": {
+          "lat": 67.82389,
+          "lon": 27.7225
+        },
+        "depthClass": "large",
+        "areaKm2": 315.401,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 315.40 km² from the SYKE lake register; mean depth 3.8 m"
+      },
+      "kind": "thickness",
+      "date": "2026-11-30",
+      "iceCm": 11,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%203721%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-30T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:3721:thickness:2026-12-10",
+      "lake": {
+        "id": "syke:3721",
+        "name": "Lokan tekojärvi",
+        "center": {
+          "lat": 67.82389,
+          "lon": 27.7225
+        },
+        "depthClass": "large",
+        "areaKm2": 315.401,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 315.40 km² from the SYKE lake register; mean depth 3.8 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-10",
+      "iceCm": 13,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%203721%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:3809:thickness:2026-12-10",
+      "lake": {
+        "id": "syke:3809",
+        "name": "Lestijärvi",
+        "center": {
+          "lat": 63.52667,
+          "lon": 24.67278
+        },
+        "depthClass": "large",
+        "areaKm2": 64.73989999999999,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 64.74 km² from the SYKE lake register; mean depth 3.56785 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-10",
+      "iceCm": 15,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%203809%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:3809:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:3809",
+        "name": "Lestijärvi",
+        "center": {
+          "lat": 63.52667,
+          "lon": 24.67278
+        },
+        "depthClass": "large",
+        "areaKm2": 64.73989999999999,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 64.74 km² from the SYKE lake register; mean depth 3.56785 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 21,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%203809%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:3919:ice-on-29:2026-11-30",
+      "lake": {
+        "id": "syke:3919",
+        "name": "Lestijärvi",
+        "center": {
+          "lat": 63.52667,
+          "lon": 24.67278
+        },
+        "depthClass": "large",
+        "areaKm2": 64.73989999999999,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 64.74 km² from the SYKE lake register; mean depth 3.56785 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-30",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%203919%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-30T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:3978:ice-on-29:2026-12-13",
+      "lake": {
+        "id": "syke:3978",
+        "name": "Lappalanjärvi",
+        "center": {
+          "lat": 60.92972,
+          "lon": 26.74722
+        },
+        "depthClass": "large",
+        "areaKm2": 12.85665,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 12.86 km² from the SYKE lake register; mean depth 4.57 m"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-13",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%203978%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-12-13T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:4031:ice-on-29:2026-11-12",
+      "lake": {
+        "id": "syke:4031",
+        "name": "Pesiöjärvi",
+        "center": {
+          "lat": 64.93194,
+          "lon": 28.74944
+        },
+        "depthClass": "small",
+        "areaKm2": 2,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area unknown, guessed 2 km²"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-12",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%204031%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "lake area unknown in the SYKE lake register, so the size class would be a guess"
+    },
+    {
+      "id": "syke:4031:ice-on-30:2026-11-12",
+      "lake": {
+        "id": "syke:4031",
+        "name": "Pesiöjärvi",
+        "center": {
+          "lat": 64.93194,
+          "lon": 28.74944
+        },
+        "depthClass": "small",
+        "areaKm2": 2,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area unknown, guessed 2 km²"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-12",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%204031%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "lake area unknown in the SYKE lake register, so the size class would be a guess"
+    },
+    {
+      "id": "syke:4033:ice-on-29:2026-11-12",
+      "lake": {
+        "id": "syke:4033",
+        "name": "Lokka, ylä",
+        "center": {
+          "lat": 67.82139,
+          "lon": 27.74806
+        },
+        "depthClass": "small",
+        "areaKm2": 2,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area unknown, guessed 2 km²"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-12",
+      "event": "whole-view-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%204033%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "lake area unknown in the SYKE lake register, so the size class would be a guess"
+    },
+    {
+      "id": "syke:4033:ice-on-30:2026-11-12",
+      "lake": {
+        "id": "syke:4033",
+        "name": "Lokka, ylä",
+        "center": {
+          "lat": 67.82139,
+          "lon": 27.74806
+        },
+        "depthClass": "small",
+        "areaKm2": 2,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area unknown, guessed 2 km²"
+      },
+      "kind": "ice-on",
+      "date": "2026-11-12",
+      "event": "permanently-frozen",
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%204033%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "lake area unknown in the SYKE lake register, so the size class would be a guess"
+    },
+    {
+      "id": "syke:444:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:444",
+        "name": "Pääjärvi",
+        "center": {
+          "lat": 62.81083,
+          "lon": 24.83417
+        },
+        "depthClass": "large",
+        "areaKm2": 29.501199999999997,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.50 km² from the SYKE lake register; mean depth 3.81 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 13,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20444%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:449:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:449",
+        "name": "Nilakka",
+        "center": {
+          "lat": 63.20139,
+          "lon": 26.67361
+        },
+        "depthClass": "large",
+        "areaKm2": 168.979,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 168.98 km² from the SYKE lake register; mean depth 4.85582 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 14,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20449%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:493:thickness:2026-12-19",
+      "lake": {
+        "id": "syke:493",
+        "name": "Lappajärvi",
+        "center": {
+          "lat": 63.25944,
+          "lon": 23.635
+        },
+        "depthClass": "large",
+        "areaKm2": 145.49,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 145.49 km² from the SYKE lake register; mean depth 6.88 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-19",
+      "iceCm": 14,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20493%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-19T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:500:thickness:2026-12-13",
+      "lake": {
+        "id": "syke:500",
+        "name": "Pyhäjärvi",
+        "center": {
+          "lat": 63.68722,
+          "lon": 26.00028
+        },
+        "depthClass": "large",
+        "areaKm2": 121.785,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 121.78 km² from the SYKE lake register; mean depth 6.27 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-13",
+      "iceCm": 16,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20500%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-13T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:500:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:500",
+        "name": "Pyhäjärvi",
+        "center": {
+          "lat": 63.68722,
+          "lon": 26.00028
+        },
+        "depthClass": "large",
+        "areaKm2": 121.785,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 121.78 km² from the SYKE lake register; mean depth 6.27 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 22,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20500%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:503:thickness:2026-12-14",
+      "lake": {
+        "id": "syke:503",
+        "name": "Oulujärvi (N43 122.20)x1",
+        "center": {
+          "lat": 64.40389,
+          "lon": 27.16944
+        },
+        "depthClass": "large",
+        "areaKm2": 328.98102,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 328.98 km² from the SYKE lake register"
+      },
+      "kind": "thickness",
+      "date": "2026-12-14",
+      "iceCm": 10,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20503%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-14T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:503:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:503",
+        "name": "Oulujärvi (N43 122.20)x1",
+        "center": {
+          "lat": 64.40389,
+          "lon": 27.16944
+        },
+        "depthClass": "large",
+        "areaKm2": 328.98102,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 328.98 km² from the SYKE lake register"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 13,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20503%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:506:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:506",
+        "name": "Lammasjärvi",
+        "center": {
+          "lat": 64.13389,
+          "lon": 29.55139
+        },
+        "depthClass": "large",
+        "areaKm2": 46.8157,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 46.82 km² from the SYKE lake register; mean depth 4.32 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 18,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20506%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:514:thickness:2026-11-28",
+      "lake": {
+        "id": "syke:514",
+        "name": "Unari",
+        "center": {
+          "lat": 67.13694,
+          "lon": 25.74722
+        },
+        "depthClass": "large",
+        "areaKm2": 29.0754,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.08 km² from the SYKE lake register; mean depth 5.01 m"
+      },
+      "kind": "thickness",
+      "date": "2026-11-28",
+      "iceCm": 17,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20514%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-28T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:514:thickness:2026-12-08",
+      "lake": {
+        "id": "syke:514",
+        "name": "Unari",
+        "center": {
+          "lat": 67.13694,
+          "lon": 25.74722
+        },
+        "depthClass": "large",
+        "areaKm2": 29.0754,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.08 km² from the SYKE lake register; mean depth 5.01 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-08",
+      "iceCm": 25,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20514%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-08T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:514:thickness:2026-12-19",
+      "lake": {
+        "id": "syke:514",
+        "name": "Unari",
+        "center": {
+          "lat": 67.13694,
+          "lon": 25.74722
+        },
+        "depthClass": "large",
+        "areaKm2": 29.0754,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.08 km² from the SYKE lake register; mean depth 5.01 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-19",
+      "iceCm": 30,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20514%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-19T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:516:thickness:2026-11-17",
+      "lake": {
+        "id": "syke:516",
+        "name": "Ounasjärvi",
+        "center": {
+          "lat": 68.39306,
+          "lon": 23.68611
+        },
+        "depthClass": "small",
+        "areaKm2": 6.928590000000001,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
+      },
+      "kind": "thickness",
+      "date": "2026-11-17",
+      "iceCm": 10,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20516%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-17T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:516:thickness:2026-11-19",
+      "lake": {
+        "id": "syke:516",
+        "name": "Ounasjärvi",
+        "center": {
+          "lat": 68.39306,
+          "lon": 23.68611
+        },
+        "depthClass": "small",
+        "areaKm2": 6.928590000000001,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
+      },
+      "kind": "thickness",
+      "date": "2026-11-19",
+      "iceCm": 12,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20516%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-19T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:516:thickness:2026-11-30",
+      "lake": {
+        "id": "syke:516",
+        "name": "Ounasjärvi",
+        "center": {
+          "lat": 68.39306,
+          "lon": 23.68611
+        },
+        "depthClass": "small",
+        "areaKm2": 6.928590000000001,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
+      },
+      "kind": "thickness",
+      "date": "2026-11-30",
+      "iceCm": 17,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20516%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-30T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:516:thickness:2026-12-10",
+      "lake": {
+        "id": "syke:516",
+        "name": "Ounasjärvi",
+        "center": {
+          "lat": 68.39306,
+          "lon": 23.68611
+        },
+        "depthClass": "small",
+        "areaKm2": 6.928590000000001,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-10",
+      "iceCm": 24,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20516%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:516:thickness:2026-12-18",
+      "lake": {
+        "id": "syke:516",
+        "name": "Ounasjärvi",
+        "center": {
+          "lat": 68.39306,
+          "lon": 23.68611
+        },
+        "depthClass": "small",
+        "areaKm2": 6.928590000000001,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-18",
+      "iceCm": 27,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20516%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-18T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:523:thickness:2026-11-30",
+      "lake": {
+        "id": "syke:523",
+        "name": "Tornionjoki, Pello",
+        "center": {
+          "lat": 66.78167,
+          "lon": 23.96722
+        },
+        "depthClass": "small",
+        "areaKm2": 2,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area unknown, guessed 2 km²"
+      },
+      "kind": "thickness",
+      "date": "2026-11-30",
+      "iceCm": 20,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20523%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-30T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "river site, not a lake"
+    },
+    {
+      "id": "syke:523:thickness:2026-12-10",
+      "lake": {
+        "id": "syke:523",
+        "name": "Tornionjoki, Pello",
+        "center": {
+          "lat": 66.78167,
+          "lon": 23.96722
+        },
+        "depthClass": "small",
+        "areaKm2": 2,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area unknown, guessed 2 km²"
+      },
+      "kind": "thickness",
+      "date": "2026-12-10",
+      "iceCm": 25,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20523%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "river site, not a lake"
+    },
+    {
+      "id": "syke:523:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:523",
+        "name": "Tornionjoki, Pello",
+        "center": {
+          "lat": 66.78167,
+          "lon": 23.96722
+        },
+        "depthClass": "small",
+        "areaKm2": 2,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area unknown, guessed 2 km²"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 31,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20523%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "river site, not a lake"
+    },
+    {
+      "id": "syke:527:thickness:2026-11-23",
+      "lake": {
+        "id": "syke:527",
+        "name": "Kilpisjärvi - Alajärvi",
+        "center": {
+          "lat": 69.05056,
+          "lon": 20.78778
+        },
+        "depthClass": "large",
+        "areaKm2": 37.3315,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
+      },
+      "kind": "thickness",
+      "date": "2026-11-23",
+      "iceCm": 11,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20527%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-23T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:527:thickness:2026-11-30",
+      "lake": {
+        "id": "syke:527",
+        "name": "Kilpisjärvi - Alajärvi",
+        "center": {
+          "lat": 69.05056,
+          "lon": 20.78778
+        },
+        "depthClass": "large",
+        "areaKm2": 37.3315,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
+      },
+      "kind": "thickness",
+      "date": "2026-11-30",
+      "iceCm": 17,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20527%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-30T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:527:thickness:2026-12-10",
+      "lake": {
+        "id": "syke:527",
+        "name": "Kilpisjärvi - Alajärvi",
+        "center": {
+          "lat": 69.05056,
+          "lon": 20.78778
+        },
+        "depthClass": "large",
+        "areaKm2": 37.3315,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-10",
+      "iceCm": 23,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20527%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:527:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:527",
+        "name": "Kilpisjärvi - Alajärvi",
+        "center": {
+          "lat": 69.05056,
+          "lon": 20.78778
+        },
+        "depthClass": "large",
+        "areaKm2": 37.3315,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 30,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20527%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:528:thickness:2026-11-20",
+      "lake": {
+        "id": "syke:528",
+        "name": "Kevojärvi",
+        "center": {
+          "lat": 69.75889,
+          "lon": 27.01556
+        },
+        "depthClass": "small",
+        "areaKm2": 1.01973,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1.02 km² from the SYKE lake register"
+      },
+      "kind": "thickness",
+      "date": "2026-11-20",
+      "iceCm": 14,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20528%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:528:thickness:2026-11-30",
+      "lake": {
+        "id": "syke:528",
+        "name": "Kevojärvi",
+        "center": {
+          "lat": 69.75889,
+          "lon": 27.01556
+        },
+        "depthClass": "small",
+        "areaKm2": 1.01973,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1.02 km² from the SYKE lake register"
+      },
+      "kind": "thickness",
+      "date": "2026-11-30",
+      "iceCm": 24,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20528%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-30T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:528:thickness:2026-12-10",
+      "lake": {
+        "id": "syke:528",
+        "name": "Kevojärvi",
+        "center": {
+          "lat": 69.75889,
+          "lon": 27.01556
+        },
+        "depthClass": "small",
+        "areaKm2": 1.01973,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1.02 km² from the SYKE lake register"
+      },
+      "kind": "thickness",
+      "date": "2026-12-10",
+      "iceCm": 27,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20528%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:528:thickness:2026-12-19",
+      "lake": {
+        "id": "syke:528",
+        "name": "Kevojärvi",
+        "center": {
+          "lat": 69.75889,
+          "lon": 27.01556
+        },
+        "depthClass": "small",
+        "areaKm2": 1.01973,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1.02 km² from the SYKE lake register"
+      },
+      "kind": "thickness",
+      "date": "2026-12-19",
+      "iceCm": 33,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20528%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-19T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:531:thickness:2026-12-12",
+      "lake": {
+        "id": "syke:531",
+        "name": "Inarijärvi l. Anarjävri",
+        "center": {
+          "lat": 68.85083,
+          "lon": 28.30917
+        },
+        "depthClass": "large",
+        "areaKm2": 1039.4401,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-12",
+      "iceCm": 25,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20531%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:531:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:531",
+        "name": "Inarijärvi l. Anarjävri",
+        "center": {
+          "lat": 68.85083,
+          "lon": 28.30917
+        },
+        "depthClass": "large",
+        "areaKm2": 1039.4401,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 32,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20531%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:532:thickness:2026-12-12",
+      "lake": {
+        "id": "syke:532",
+        "name": "Inarijärvi l. Anarjävri",
+        "center": {
+          "lat": 68.86472,
+          "lon": 28.27361
+        },
+        "depthClass": "large",
+        "areaKm2": 1039.4401,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-12",
+      "iceCm": 18,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20532%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-12T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:532:thickness:2026-12-20",
+      "lake": {
+        "id": "syke:532",
+        "name": "Inarijärvi l. Anarjävri",
+        "center": {
+          "lat": 68.86472,
+          "lon": 28.27361
+        },
+        "depthClass": "large",
+        "areaKm2": 1039.4401,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-20",
+      "iceCm": 23,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20532%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-20T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:540:thickness:2026-11-29",
+      "lake": {
+        "id": "syke:540",
+        "name": "Muojärvi-Kirpistö",
+        "center": {
+          "lat": 65.92361,
+          "lon": 29.54972
+        },
+        "depthClass": "large",
+        "areaKm2": 76.1623,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 76.16 km² from the SYKE lake register; mean depth 5.35 m"
+      },
+      "kind": "thickness",
+      "date": "2026-11-29",
+      "iceCm": 18,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20540%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-11-29T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:540:thickness:2026-12-10",
+      "lake": {
+        "id": "syke:540",
+        "name": "Muojärvi-Kirpistö",
+        "center": {
+          "lat": 65.92361,
+          "lon": 29.54972
+        },
+        "depthClass": "large",
+        "areaKm2": 76.1623,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 76.16 km² from the SYKE lake register; mean depth 5.35 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-10",
+      "iceCm": 20,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20540%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-10T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "syke:540:thickness:2026-12-19",
+      "lake": {
+        "id": "syke:540",
+        "name": "Muojärvi-Kirpistö",
+        "center": {
+          "lat": 65.92361,
+          "lon": 29.54972
+        },
+        "depthClass": "large",
+        "areaKm2": 76.1623,
+        "region": "Finland",
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 76.16 km² from the SYKE lake register; mean depth 5.35 m"
+      },
+      "kind": "thickness",
+      "date": "2026-12-19",
+      "iceCm": 24,
+      "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
+      "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Paikka_Id%20eq%20540%20and%20Lippu_Id%20eq%2041%20and%20Aika%20eq%20datetime%272026-12-19T00%3A00%3A00%27",
+      "retrieved": "2026-12-22",
+      "inWindow": true
+    },
+    {
+      "id": "wisc:mendota:open:2026-12-17",
+      "lake": {
+        "id": "wisc:mendota",
+        "name": "Lake Mendota",
+        "center": {
+          "lat": 43.105,
+          "lon": -89.42
+        },
+        "depthClass": "large",
+        "areaKm2": 39.9,
+        "region": "Wisconsin",
+        "note": "demo point and OSM area from notes/rough-run.md"
+      },
+      "kind": "open",
+      "date": "2026-12-17",
+      "sourceName": "Wisconsin State Climatology Office",
+      "sourceUrl": "https://climatology.nelson.wisc.edu/are-madisons-lakes-frozen/",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Status page (2026-2027 edition) reads: Lake Mendota: Open. The page does not say on which day the status was checked; the date here is the page's last-modified date, 2026-12-17. The history table has no 2026-27 row on 2026-12-22."
+    },
+    {
+      "id": "wisc:monona:open:2026-12-17",
+      "lake": {
+        "id": "wisc:monona",
+        "name": "Lake Monona",
+        "center": {
+          "lat": 43.065,
+          "lon": -89.36
+        },
+        "depthClass": "large",
+        "areaKm2": 13.3,
+        "region": "Wisconsin",
+        "note": "point and area written from memory, not looked up"
+      },
+      "kind": "open",
+      "date": "2026-12-17",
+      "sourceName": "Wisconsin State Climatology Office",
+      "sourceUrl": "https://climatology.nelson.wisc.edu/are-madisons-lakes-frozen/",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Status page (2026-2027 edition) reads: Lake Monona: Open. The page does not say on which day the status was checked; the date here is the page's last-modified date, 2026-12-17. The history table has no 2026-27 row on 2026-12-22."
+    },
+    {
+      "id": "wisc:wingra:ice-on:2026-12-16",
+      "lake": {
+        "id": "wisc:wingra",
+        "name": "Lake Wingra",
+        "center": {
+          "lat": 43.053,
+          "lon": -89.418
+        },
+        "depthClass": "small",
+        "areaKm2": 1.3,
+        "region": "Wisconsin",
+        "note": "point written by hand; OSM area from notes/rough-run.md"
+      },
+      "kind": "ice-on",
+      "date": "2026-12-16",
+      "event": "freeze-over",
+      "sourceName": "Wisconsin State Climatology Office",
+      "sourceUrl": "https://climatology.nelson.wisc.edu/first-order-station-climate-data/madison-climate/lake-ice/history-of-ice-freezing-and-thawing-on-lake-wingra/",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table row 2026-27, freeze-over December 16; page last modified 2026-12-17. The status page https://climatology.nelson.wisc.edu/are-madisons-lakes-frozen/ says: Lake Wingra frozen as of December 16."
+    }
+  ]
+}

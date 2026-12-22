@@ -1,0 +1,9 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/$metadata#Paikka","value":[
+    {
+      "Paikka_Id":4031,"Suure_Id":10,"H_Kunta_Id":777,"KuntaNimi":"Suomussalmi","Nro":"5900180","Nimi":"Pesi\u00f6j\u00e4rvi","KoordYkPohj":7205091,"KoordYkIta":3582747,"KoordPkPohj":7204531,"KoordPkIta":4440865,"KoordLat":"645555","KoordLong":"284458","KoordTarkkuus":10,"Karttalehti":"442208A","Omistaja_Id":16,"Tila_Id":1,"Laitteisto_Id":null,"H_Vesal_Id":3282,"VesalNimi":"Pesi\u00f6j\u00e4rven la","H_PaaVesal_Id":59,"PaaVesalNimi":"Oulujoki","KoordErTmPohj":7202076,"KoordErTmIta":582541,"Jarvi_Id":null,"JarviNro":null,"JarviNimi":null
+    },{
+      "Paikka_Id":4033,"Suure_Id":10,"H_Kunta_Id":758,"KuntaNimi":"Sodankyl\u00e4","Nro":"6500610","Nimi":"Lokka, yl\u00e4","KoordYkPohj":7526352,"KoordYkIta":3531531,"KoordPkPohj":7526352,"KoordPkIta":3531531,"KoordLat":"674917","KoordLong":"274453","KoordTarkkuus":0,"Karttalehti":"       ","Omistaja_Id":2,"Tila_Id":1,"Laitteisto_Id":8,"H_Vesal_Id":4599,"VesalNimi":"Lokan tekoj\u00e4rven la (bif.)","H_PaaVesal_Id":65,"PaaVesalNimi":"Kemijoki","KoordErTmPohj":7523208,"KoordErTmIta":531346,"Jarvi_Id":null,"JarviNro":null,"JarviNimi":null
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+https://rajapinnat.ymparisto.fi/api/jarvirajapinta/1.0/odata/Jarvi?$filter=Nro%20eq%20%2735.312.1.001%27%20or%20Nro%20eq%20%2735.931.1.007%27%20or%20Nro%20eq%20%2747.031.1.001%27%20or%20Nro%20eq%20%2751.041.1.001%27%20or%20Nro%20eq%20%2754.051.1.001%27%20or%20Nro%20eq%20%2759.311.1.001%27%20or%20Nro%20eq%20%2759.331.1.001%27%20or%20Nro%20eq%20%2759.912.1.001%27%20or%20Nro%20eq%20%2759.952.1.001%27%20or%20Nro%20eq%20%2763.021.1.001%27&$select=Nro,Nimi,Vesiala,SyvyysKeski,KoordErLat,KoordErLong
+2026-12-22T08:22:13.814Z

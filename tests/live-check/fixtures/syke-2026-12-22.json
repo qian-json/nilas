@@ -1,0 +1,135 @@
+{
+ "about": "Real SYKE Hydrology API and lake register replies retrieved 2026-12-22 for four sites (253 Kallavesi, 444 Paajarvi, 2587 Oijarvi, 3292 Peerajarvi), trimmed to the fields the live check reads.",
+ "retrieved": "2026-12-22",
+ "thickness": [
+  {
+   "Paikka_Id": 444,
+   "Aika": "2026-12-20T00:00:00",
+   "Arvo": 13,
+   "Lippu_Id": 41
+  },
+  {
+   "Paikka_Id": 2587,
+   "Aika": "2026-11-11T00:00:00",
+   "Arvo": 0,
+   "Lippu_Id": 41
+  },
+  {
+   "Paikka_Id": 2587,
+   "Aika": "2026-11-30T00:00:00",
+   "Arvo": 22,
+   "Lippu_Id": 41
+  },
+  {
+   "Paikka_Id": 2587,
+   "Aika": "2026-12-11T00:00:00",
+   "Arvo": 28,
+   "Lippu_Id": 41
+  },
+  {
+   "Paikka_Id": 2587,
+   "Aika": "2026-12-20T00:00:00",
+   "Arvo": 34,
+   "Lippu_Id": 41
+  }
+ ],
+ "freezeUp": [
+  {
+   "Paikka_Id": 253,
+   "Arvo": "2026-12-15T00:00:00",
+   "Lippu_id": 29
+  },
+  {
+   "Paikka_Id": 253,
+   "Arvo": "2026-12-15T00:00:00",
+   "Lippu_id": 30
+  },
+  {
+   "Paikka_Id": 3292,
+   "Arvo": "2026-10-15T00:00:00",
+   "Lippu_id": 29
+  },
+  {
+   "Paikka_Id": 3292,
+   "Arvo": "2026-11-13T00:00:00",
+   "Lippu_id": 29
+  },
+  {
+   "Paikka_Id": 3292,
+   "Arvo": "2026-11-13T00:00:00",
+   "Lippu_id": 30
+  }
+ ],
+ "sites": [
+  {
+   "Paikka_Id": 253,
+   "Nimi": "Kallavesi, Kuopio",
+   "KoordLat": "625356",
+   "KoordLong": "274406",
+   "Jarvi_Id": 4829,
+   "JarviNro": "04.272.1.001",
+   "JarviNimi": "Kallavesi (N60 81.70)"
+  },
+  {
+   "Paikka_Id": 444,
+   "Nimi": "Pääjärvi, Karstula",
+   "KoordLat": "624839",
+   "KoordLong": "245003",
+   "Jarvi_Id": 16171,
+   "JarviNro": "14.631.1.001",
+   "JarviNimi": "Pääjärvi"
+  },
+  {
+   "Paikka_Id": 2587,
+   "Nimi": "Oijärvi",
+   "KoordLat": "653703",
+   "KoordLong": "255543",
+   "Jarvi_Id": 33733,
+   "JarviNro": "63.021.1.001",
+   "JarviNimi": "Oijärvi"
+  },
+  {
+   "Paikka_Id": 3292,
+   "Nimi": "Peerajärvi",
+   "KoordLat": "685258",
+   "KoordLong": "210451",
+   "Jarvi_Id": 41277,
+   "JarviNro": "67.650.1.001",
+   "JarviNimi": "Peerajärvi"
+  }
+ ],
+ "lakes": [
+  {
+   "Nro": "04.272.1.001",
+   "Nimi": "Kallavesi (N60 81.70)",
+   "Vesiala": 31605.64,
+   "SyvyysKeski": 9.71,
+   "KoordErLat": "62.76160  ",
+   "KoordErLong": "27.78259  "
+  },
+  {
+   "Nro": "14.631.1.001",
+   "Nimi": "Pääjärvi",
+   "Vesiala": 2950.12,
+   "SyvyysKeski": 3.81,
+   "KoordErLat": "62.86382  ",
+   "KoordErLong": "24.78940  "
+  },
+  {
+   "Nro": "63.021.1.001",
+   "Nimi": "Oijärvi",
+   "Vesiala": 2104.92,
+   "SyvyysKeski": 1.11149,
+   "KoordErLat": "65.63343  ",
+   "KoordErLong": "25.91432  "
+  },
+  {
+   "Nro": "67.650.1.001",
+   "Nimi": "Peerajärvi",
+   "Vesiala": 191.1,
+   "SyvyysKeski": null,
+   "KoordErLat": "68.88821  ",
+   "KoordErLong": "21.09213  "
+  }
+ ]
+}
