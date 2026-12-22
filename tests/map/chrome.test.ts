@@ -1,5 +1,5 @@
-// The zoom buttons and the OpenStreetMap credit: dark colours, 44 px buttons,
-// an orange focus ring and readable credit text. map.css names tokens from tokens.css,
+// The zoom buttons and the OpenStreetMap credit: white and quiet, 44 px buttons,
+// a clear focus ring and readable credit text. map.css names tokens from tokens.css,
 // so each value is resolved through that file before it is checked.
 import { describe, expect, test } from 'vitest';
 import { MAP_CLASSES, ZOOM_BUTTONS } from '../../src/app/map/index';
@@ -31,12 +31,10 @@ function contrast(a: Rgb, b: Rgb): number {
 
 const BUTTON = `.${MAP_CLASSES.controls} .${MAP_CLASSES.zoom}`;
 const CREDIT = `.${MAP_CLASSES.credit}`;
-const DEEP: Rgba = [10, 23, 33, 1];
-const DEEP_85: Rgba = [10, 23, 33, 0.85];
-const SNOW: Rgba = [242, 246, 248, 1];
-const RIME_40: Rgba = [147, 169, 181, 0.4];
-const FLARE = '#ff7a33';
-const RING = `2px solid ${FLARE}`;
+const PAGE = colour(resolve('var(--c-page)'));
+const INK = colour(resolve('var(--c-ink)'));
+const WATER = resolve('var(--c-water)');
+const RING = `3px solid ${WATER}`;
 
 const close = (a: Rgba, b: Rgba) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 5));
 /** A border shorthand such as "1px solid color-mix(...)": width, style, colour. */
@@ -58,13 +56,15 @@ describe('zoom buttons', () => {
     expect(SOURCE).not.toMatch(/#fff\b|#222\b|#333\b|rgba\(255,\s*255,\s*255,\s*0\.8\)/);
   });
 
-  test('dark background at 85% opacity, snow text, a 1 px rime border at 40%', () => {
+  test('white, with a water blue sign that is easy to see and a 1 px border', () => {
     const r = rule(BUTTON);
-    close(colour(r.background), DEEP_85);
-    close(colour(r.color), SNOW);
+    close(colour(r.background), PAGE);
+    close(colour(r.color), colour(WATER));
+    expect(contrast(rgb(colour(r.color)), rgb(PAGE))).toBeGreaterThan(4.5);
     const [w, style, c] = border(r.border);
     expect([w, style]).toEqual(['1px', 'solid']);
-    close(c, RIME_40);
+    // The edge of a control needs 3 to 1 (WCAG 1.4.11).
+    expect(contrast(over(rgb(c), c[3], rgb(PAGE)), rgb(PAGE))).toBeGreaterThan(3);
   });
 
   test('each button is a 44 by 44 px touch target', () => {
@@ -74,7 +74,7 @@ describe('zoom buttons', () => {
     expect(r['box-sizing']).toBe('border-box');
   });
 
-  test('keyboard focus shows a 2 px orange ring above the other button', () => {
+  test('keyboard focus shows a 3 px ring above the other button', () => {
     const r = rule(`${BUTTON}:focus-visible`);
     expect(r.outline).toBe(RING);
     expect(r['z-index']).toBe('2');
@@ -95,15 +95,15 @@ describe('OpenStreetMap credit', () => {
     expect(SOURCE).toContain('credit.className = MAP_CLASSES.credit');
   });
 
-  test('dark box, snow text, rime border, text at least 12 px', () => {
+  test('white box, ink text, underlined link, text at least 14 px', () => {
     const r = rule(CREDIT);
-    close(colour(r.background), DEEP_85);
-    close(colour(r.color), SNOW);
-    close(border(r.border)[2], RIME_40);
-    // The font shorthand resolves to "450 0.8125rem / 1.4 ..."; 1 rem is 16 px.
+    close(colour(r.background), [PAGE[0], PAGE[1], PAGE[2], 0.9]);
+    close(colour(r.color), INK);
+    // 1 rem is 16 px.
     const size = /([\d.]+)rem/.exec(r.font)!;
-    expect(Number(size[1]) * 16).toBeGreaterThanOrEqual(12);
-    close(colour(rule(`${CREDIT} a`).color), SNOW);
+    expect(Number(size[1]) * 16).toBeGreaterThanOrEqual(14);
+    close(colour(rule(`${CREDIT} a`).color), colour(WATER));
+    expect(rule(`${CREDIT} a`)['text-decoration']).toBe('underline');
     expect(rule(`${CREDIT} a:focus-visible`).outline).toBe(RING);
   });
 
@@ -113,18 +113,19 @@ describe('OpenStreetMap credit', () => {
     expect(rule(CREDIT).display).not.toMatch(/flex|grid/);
   });
 
-  test('snow text on the 85% box passes WCAG AA (4.5 to 1) over a white or black map', () => {
+  test('the credit text and its link on the 90% box pass WCAG AA (4.5 to 1) over a white or black map', () => {
     for (const under of [hex('#ffffff'), hex('#000000'), hex('#e9eef0')]) {
-      const box = over(rgb(DEEP), DEEP_85[3], under);
-      expect(contrast(rgb(SNOW), box)).toBeGreaterThan(4.5);
+      const box = over(rgb(PAGE), 0.9, under);
+      expect(contrast(rgb(INK), box)).toBeGreaterThan(4.5);
+      expect(contrast(hex(WATER), box)).toBeGreaterThan(4.5);
     }
   });
 });
 
 describe('map canvas focus', () => {
-  test('a ring element after the canvas shows keyboard focus in orange', () => {
+  test('a ring element after the canvas shows keyboard focus', () => {
     expect(rule(`.${MAP_CLASSES.canvas}:focus-visible + .${MAP_CLASSES.focusRing}`)['box-shadow'])
-      .toBe(`inset 0 0 0 2px ${FLARE}`);
+      .toBe(`inset 0 0 0 3px ${WATER}`);
     expect(rule(`.${MAP_CLASSES.focusRing}`)['pointer-events']).toBe('none');
     // The ring must come straight after the canvas for the + selector to match.
     expect(SOURCE.indexOf('el.appendChild(canvas)')).toBeLessThan(SOURCE.indexOf('el.appendChild(focusRing)'));

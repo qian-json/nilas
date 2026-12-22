@@ -1,17 +1,15 @@
 // A block cut out of the lake, seen from above at three quarters: snow on top,
 // the night layers of ice on the cut faces, dark water below. The ice is solid
 // down to the low (cautious) estimate; from there to the high estimate it is a
-// see-through range with the middle estimate as a dashed line. Every reference
-// line, and the snow, is measured from the top surface of the ice, to the same
-// scale as the ice. When a story loads, the ice grows from freeze-up to today,
+// see-through range. One red line marks 4 inches; the labels "Low" and "High" follow the two
+// ends of the estimate. The line and the snow are measured from the top surface of the ice, to
+// the same scale as the ice. When a story loads, the ice grows from freeze-up to today,
 // night by night. The block shows what the ice does on the shown night (see
 // stateAt): open water has a calm surface and the lines are measured from it;
 // a night that thinned the ice has a wet, darker top; ice that grew back after
 // a thaw has a melt seam where it starts; forecast nights are one see-through
-// volume with one dashed line where they meet the ice up to today. A depth line
-// stays dim until an edge of the estimate reaches it; when the high edge or the
-// solid ice crosses it, the line pulses once and stays the flare colour (no
-// pulse under reduced motion). Renders only when something changes, plus a slow
+// volume with one dashed line where they meet the ice up to today. When an edge of
+// the estimate crosses the red line, the line pulses once (no pulse under reduced motion). Renders only when something changes, plus a slow
 // camera drift while idle.
 
 import * as THREE from 'three';
@@ -27,10 +25,10 @@ import {
   dodgeLabels,
   driftAngles,
   easeOutCubic,
+  edgeLabels,
   extentFor,
   FORECAST_OPACITY,
   forecastEdges,
-  forecastReach,
   growMs,
   growthAt,
   growthLayers,
@@ -54,11 +52,9 @@ import {
   startDayIndex,
   stateAt,
   thresholdLabel,
-  thresholdNote,
   TOP_LABEL,
   tweenSeconds,
   WATER_LABEL,
-  wrapLines,
   type Extent,
   WATER_BELOW_CM,
   type GrowthLayer,
@@ -122,33 +118,29 @@ const RETARGET_MS = 400; // a setDay this soon after setStory retargets the grow
 
 // Screen
 const PAD_PX = 14;
-const LABEL_PX = 12;
-const NOTE_PX = 11;
+const LABEL_PX = 14;
 const LEADER_PX = 10;
-const NOTES_MIN_W = 820;
-const NOTE_MAX_PX = 250; // notes wrap onto lines no wider than this
 const LABEL_PAD_PX = 3; // clear room round a label's text; labels have no background, so neighbours may share it
 
 const RANGE_EDGE_CM = 3; // the range overlay runs this far past the high estimate, room for its edge line at any zoom
 const NO_EDGE = 1e4; // world y for "no forecast edge": far above the block
 
-const COLOR = { deep: CLEAR_COLOR, flare: 0xff7a33, rime: 0x93a9b5, spark: 0xffe2cc };
+// The page's tokens (tokens.css) as numbers: --c-page, --c-stop, --c-water. A test keeps them equal.
+export const COLOR = { page: 0xffffff, stop: 0xda525d, water: 0x064f6e };
 
-// Depth lines: dim until an edge reaches them (LINE_DIM, materials.ts), then the flare colour; a crossing pulses the line.
-const LINE_LIT = { primary: 1, other: 0.85 };
+// The 4 inch line: LINE_DIM (materials.ts) until an edge reaches it; a crossing pulses the line.
 const PULSE_WIDEN = 2.2; // the stroke is this much wider at the height of a full pulse
-const PULSE_SPARK = 0.75; // and this far toward the spark colour
+const PULSE_SPARK = 0.75; // and this far toward white
 
 interface Label {
   text: string;
-  /** The depth of its line in cm; null for the top line. */
-  cm: number | null;
-  note: string | null;
+  /** What it names: the 4 inch line, the low end, the high end, or the water surface. */
+  kind: 'line' | 'low' | 'high' | 'top';
+  /** Its depth in cm. The low and high labels move with the estimate. */
+  cm: number;
   /** World point the label points at: the left end of its line. */
   anchor: THREE.Vector3;
   primary: boolean;
-  /** The label of the top line: "Top of the ice", or "Water surface" on open water. */
-  top: boolean;
   mesh: THREE.Mesh;
   key: string;
   wPx: number;
@@ -222,30 +214,12 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     floor: { value: -40 },
     snowTop: { value: 0 },
     halfDepth: { value: HD },
-    aspect: { value: 1 },
     wet: { value: 0 },
     surface: { value: 0 },
   };
 
   const unitBox = keep(new THREE.BoxGeometry(1, 1, 1));
   const unitPlane = keep(new THREE.PlaneGeometry(1, 1));
-
-  // Background: a screen-filling quad drawn behind everything.
-  const background = new THREE.Mesh(
-    unitPlane,
-    keep(
-      new THREE.ShaderMaterial({
-        vertexShader: glsl.backgroundVertex,
-        fragmentShader: glsl.backgroundFragment,
-        uniforms: { uAspect: u.aspect },
-        depthTest: false,
-        depthWrite: false,
-      }),
-    ),
-  );
-  background.frustumCulled = false;
-  background.renderOrder = -10;
-  scene.add(background);
 
   const water = new THREE.Mesh(
     unitBox,
@@ -293,9 +267,9 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     whiteGhost: layerMaterial(glsl.whiteFragment, FORECAST_OPACITY),
   };
 
-  // Overlays on the two cut faces: the range of the estimate, and the forecast ghost.
-  function overlay(mode: number, out: number) {
-    const uniforms = { uMode: { value: mode }, uLow: { value: 0 }, uMid: { value: 0 }, uHigh: { value: 0 }, uOpacity: { value: FORECAST_OPACITY } };
+  // The overlay on the two cut faces: the range of the estimate.
+  function overlay(out: number) {
+    const uniforms = { uLow: { value: 0 }, uMid: { value: -1 }, uHigh: { value: 0 } };
     const mat = keep(
       new THREE.ShaderMaterial({
         vertexShader: glsl.plainVertex,
@@ -325,23 +299,23 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     };
     return { group, uniforms, place };
   }
-  const range = overlay(0, 0.1);
-  const ghost = overlay(1, 0.06);
+  const range = overlay(0.1);
 
-  // Reference lines, measured down from the top of the ice. Each is a dark
-  // outline under an orange stroke, along the front cut face and round the corner.
+  // The 4 inch line, measured down from the top of the ice: a white
+  // outline under a red stroke, along the front cut face and round the corner.
   // The strips are rebuilt when the block's footprint changes (setBlock).
   let lineGeo = stripGeometry(block, 0.24, EXT, true);
   let outlineGeo = stripGeometry(block, 0.12, EXT + 0.4, true);
   let topGeo = stripGeometry(block, 0.24, EXT, false);
-  const topMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.rime, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
+  const topMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.water, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
 
-  const thresholds = [...new Set(Object.values(THRESHOLDS_CM))].sort((a, b) => a - b);
+  // One line on the block: the minimum for a person on foot. The 8 inch rule for white ice is in the text.
+  const thresholds = [THRESHOLDS_CM.walk];
   // Each line has its own materials, so it can be dim, lit or pulsing on its own.
   const lines = thresholds.map((cm, i) => {
     const primary = i === 0;
-    const strokeMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.flare, side: THREE.DoubleSide, transparent: true }));
-    const outlineMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.deep, side: THREE.DoubleSide, transparent: true }));
+    const strokeMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.stop, side: THREE.DoubleSide, transparent: true }));
+    const outlineMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.page, side: THREE.DoubleSide, transparent: true }));
     const stroke = new THREE.Mesh(lineGeo, strokeMat);
     const outline = new THREE.Mesh(outlineGeo, outlineMat);
     stroke.position.y = outline.position.y = depthY(cm);
@@ -350,8 +324,8 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     scene.add(outline, stroke);
     return { cm, stroke, outline, strokeMat, outlineMat, primary, reached: null as LineEdge | null, pulseStart: -Infinity, pulseGain: 0 };
   });
-  const sparkColor = new THREE.Color(COLOR.spark);
-  const flareColor = new THREE.Color(COLOR.flare);
+  const pulseColor = new THREE.Color(COLOR.page);
+  const lineColor = new THREE.Color(COLOR.stop);
   const topLine = new THREE.Mesh(topGeo, topMat);
   topLine.renderOrder = 6;
   scene.add(topLine);
@@ -359,19 +333,22 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   // Labels live in a pixel-space overlay, so they stay sharp and never overlap.
   const labelFont = LABEL_FONT;
   const labels: Label[] = [
-    ...thresholds.map((cm, i) => ({ text: thresholdLabel(cm), cm, note: thresholdNote(cm), anchor: new THREE.Vector3(-HW - EXT, depthY(cm), HD), primary: i === 0, top: false })),
-    { text: TOP_LABEL, cm: null, note: null, anchor: new THREE.Vector3(-HW - EXT, 0, HD), primary: false, top: true },
+    ...thresholds.map((cm) => ({ text: thresholdLabel(cm), kind: 'line' as const, cm, primary: true })),
+    { text: edgeLabels(0, 0).low, kind: 'low' as const, cm: 0, primary: false },
+    { text: edgeLabels(0, 0).high, kind: 'high' as const, cm: 0, primary: false },
+    { text: TOP_LABEL, kind: 'top' as const, cm: 0, primary: false },
   ].map((l) => {
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false });
     const mesh = new THREE.Mesh(unitPlane, mat);
     hud.add(mesh);
-    return { ...l, mesh, key: '', wPx: 0, hPx: 0 };
+    return { ...l, anchor: new THREE.Vector3(), mesh, key: '', wPx: 0, hPx: 0 };
   });
-  const topLabel = labels[labels.length - 1];
+  const labelOf = (kind: Label['kind']) => labels.find((l) => l.kind === kind)!;
+  const topLabel = labelOf('top');
   const leaderPos = new Float32Array(labels.length * 6);
   const leaderGeo = keep(new THREE.BufferGeometry());
   leaderGeo.setAttribute('position', new THREE.BufferAttribute(leaderPos, 3));
-  const leaderMat = keep(new THREE.LineBasicMaterial({ color: COLOR.rime, transparent: true, opacity: 0.55 }));
+  const leaderMat = keep(new THREE.LineBasicMaterial({ color: COLOR.water, transparent: true, opacity: 0.7 }));
   const leaders = new THREE.LineSegments(leaderGeo, leaderMat);
   leaders.frustumCulled = false;
   hud.add(leaders);
@@ -380,6 +357,12 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let layers: GrowthLayer[] = [];
   let meshes: LayerMeshes | null = null;
   let extent: Extent = { snowTop: 0, deepest: Math.max(...thresholds), waterBottom: depthY(Math.max(...thresholds) + WATER_BELOW_CM) };
+
+  /** The line's label points at the end of the line; the low and high labels point at the edge of the block. */
+  function placeAnchor(l: Label): void {
+    const out = l.kind === 'line' || l.kind === 'top' ? EXT : 0;
+    l.anchor.set(-HW - out, depthY(l.cm), HD);
+  }
 
   /** Size the block for a season: the footprint, the line strips, the label anchors and the shaders' half depth. */
   function setBlock(b: BlockSize): void {
@@ -391,7 +374,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     HD = D / 2;
     EXT = b.ext;
     u.halfDepth.value = HD;
-    for (const l of labels) l.anchor.set(-HW - EXT, l.cm === null ? 0 : depthY(l.cm), HD);
+    for (const l of labels) placeAnchor(l);
     if (same) return;
     lineGeo.dispose();
     outlineGeo.dispose();
@@ -419,8 +402,8 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let raf = 0;
   let idleTimer = 0;
   let disposed = false;
-  let showNotes = false;
   let linesShown = true;
+  let edgesMeet = false;
   let devList: { nilasScenes?: IceScene[] } | null = null;
   // The sample and day of the last draw, to find the lines an edge crossed since.
   let lastSample: IceSample | null = null;
@@ -429,16 +412,17 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let crossingList: LineCrossing[] = [];
 
   /**
-   * Depth lines and their labels: hidden on open water (see depthLinesShown);
-   * on a phone only the 4 and 8 inch lines keep labels (see depthLabelShown).
+   * With no ice on the shown day only the water surface keeps its line and label (see depthLinesShown).
+   * With ice, the 4 inch line, the low end and the high end have theirs. The low label goes when the two ends meet.
    * Returns true when a label appeared or went away.
    */
   function applyLineVisibility(): boolean {
     const w = size().w;
     for (const l of lines) l.stroke.visible = l.outline.visible = linesShown;
+    topLine.visible = !linesShown;
     let changed = false;
     for (const l of labels) {
-      const on = l.cm === null || (linesShown && depthLabelShown(l.cm, w));
+      const on = l.kind === 'top' ? !linesShown : linesShown && (l.kind !== 'line' || depthLabelShown(l.cm, w)) && !(l.kind === 'low' && edgesMeet);
       if (l.mesh.visible !== on) changed = true;
       l.mesh.visible = on;
     }
@@ -457,47 +441,36 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
   function drawLabel(l: Label): void {
     const dpr = renderer.getPixelRatio();
-    const note = showNotes ? l.note : null;
     const canvasW = size().w;
     const compact = canvasW < COMPACT_LABELS_BELOW_PX;
-    const key = `${dpr}|${compact}|${l.text}|${note ?? ''}`;
+    const key = `${dpr}|${compact}|${l.text}`;
     if (key === l.key) return;
     l.key = key;
     const pad = LABEL_PAD_PX;
     const c = document.createElement('canvas');
     const ctx = c.getContext('2d');
-    const mainFont = `${l.primary ? 600 : 500} ${LABEL_PX}px ${labelFont}`;
-    const noteFont = `450 ${NOTE_PX}px ${labelFont}`;
+    const mainFont = `${l.primary ? 700 : 600} ${LABEL_PX}px ${labelFont}`;
     const measure = (font: string, guess: number) => (t: string) => {
       if (!ctx) return t.length * guess;
       ctx.font = font;
       return ctx.measureText(t).width;
     };
     const measureMain = measure(mainFont, LABEL_PX * 0.56);
-    const measureNote = measure(noteFont, NOTE_PX * 0.52);
     const mainLines = labelLines(l.text, canvasW, measureMain);
     const w = Math.max(0, ...mainLines.map(measureMain));
-    const noteLines = note ? wrapLines(note, NOTE_MAX_PX, measureNote) : [];
-    const nw = Math.max(0, ...noteLines.map(measureNote));
     // A wrapped label (phone) sets its lines tighter, so it fits the 10 cm between the 4 and 8 inch lines.
     const lineH = LABEL_PX * (mainLines.length > 1 ? 1.2 : 1.35);
-    const noteH = NOTE_PX * 1.35;
-    l.wPx = Math.ceil(Math.max(w, nw) + pad * 2);
-    l.hPx = Math.ceil(mainLines.length * lineH + noteLines.length * noteH + pad * 2);
+    l.wPx = Math.ceil(w + pad * 2);
+    l.hPx = Math.ceil(mainLines.length * lineH + pad * 2);
     c.width = Math.ceil(l.wPx * dpr);
     c.height = Math.ceil(l.hPx * dpr);
     if (ctx) {
       ctx.scale(dpr, dpr);
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      const isTop = l.top;
       ctx.font = mainFont;
-      ctx.fillStyle = isTop ? 'rgba(147, 169, 181, 0.95)' : inkCss(l.primary ? LABEL_INK.primary : LABEL_INK.other);
+      ctx.fillStyle = inkCss(l.primary ? LABEL_INK.primary : LABEL_INK.other);
       mainLines.forEach((line, k) => ctx.fillText(line, l.wPx - pad, pad + k * lineH + lineH / 2));
-      const notesTop = pad + mainLines.length * lineH;
-      ctx.font = noteFont;
-      ctx.fillStyle = 'rgba(147, 169, 181, 0.95)';
-      noteLines.forEach((line, k) => ctx.fillText(line, l.wPx - pad, notesTop + k * noteH + noteH / 2));
     }
     const mat = l.mesh.material as THREE.MeshBasicMaterial;
     mat.map?.dispose();
@@ -542,12 +515,10 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   function fit(): void {
     const { w, h } = size();
     camera.aspect = w / h;
-    u.aspect.value = w / h;
     hudCam.right = w;
     hudCam.top = h;
     hudCam.updateProjectionMatrix();
 
-    showNotes = w >= NOTES_MIN_W && h >= 360;
     applyLineVisibility();
     for (const l of labels) drawLabel(l);
     const labelW = Math.max(...labels.map((l) => l.wPx)) + LEADER_PX + PAD_PX;
@@ -584,14 +555,14 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       else l.pulseGain = 0;
       const lit = l.reached !== null;
       const widen = 1 + PULSE_WIDEN * p;
-      l.stroke.scale.y = (l.primary ? 2 : 1.5) * unitsPerPx * widen;
-      l.outline.scale.y = ((l.primary ? 4 : 3.5) + (l.primary ? 2 : 1.5) * PULSE_WIDEN * p) * unitsPerPx;
-      l.strokeMat.color.copy(flareColor).lerp(sparkColor, PULSE_SPARK * p);
-      l.strokeMat.opacity = lit ? (l.primary ? LINE_LIT.primary : LINE_LIT.other) : LINE_DIM.stroke;
+      l.stroke.scale.y = 3 * unitsPerPx * widen;
+      l.outline.scale.y = (5 + 3 * PULSE_WIDEN * p) * unitsPerPx;
+      l.strokeMat.color.copy(lineColor).lerp(pulseColor, PULSE_SPARK * p);
+      l.strokeMat.opacity = lit ? 1 : LINE_DIM.stroke;
       l.outlineMat.opacity = lit ? 1 : LINE_DIM.outline;
     }
     for (const lb of labels) {
-      if (lb.cm === null) continue;
+      if (lb.kind !== 'line') continue;
       const line = lines.find((l) => l.cm === lb.cm);
       (lb.mesh.material as THREE.MeshBasicMaterial).opacity = line?.reached ? 1 : LINE_DIM.label;
     }
@@ -674,7 +645,6 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
   function draw(s: IceSample, now: number): void {
     markCrossings(s, now);
-    const total = iceTotal(s);
     const rs = rangeSpans(s);
     const night = story ? nightAt(story, shown) : 0;
     u.wet.value = story && stateAt(story, shown) === 'melting' ? 1 : 0;
@@ -698,6 +668,25 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       linesShown = hasIce;
       relayout = applyLineVisibility() || relayout;
     }
+    // The low and high labels follow the two ends of the estimate.
+    if (hasIce) {
+      const lowCm = solidCm;
+      const highCm = Math.max(s.high, iceTotal(s));
+      const text = edgeLabels(lowCm, highCm);
+      for (const [kind, cm] of [['low', lowCm], ['high', highCm]] as const) {
+        const l = labelOf(kind);
+        if (l.cm === cm && l.text === text[kind]) continue;
+        l.cm = cm;
+        l.text = text[kind];
+        placeAnchor(l);
+        drawLabel(l);
+        relayout = true;
+      }
+      if (edgesMeet !== highCm - lowCm < 0.3) {
+        edgesMeet = !edgesMeet;
+        relayout = applyLineVisibility() || relayout;
+      }
+    }
     if (relayout) layoutLabels();
     // The top of the water is pale new ice when the estimate reaches down from it.
     u.surface.value = rs.underWater ? 1 : 0;
@@ -720,19 +709,8 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       const low = -rs.range.top;
       const high = -rs.range.bottom;
       range.uniforms.uLow.value = low;
-      range.uniforms.uMid.value = rs.mid === null ? -1 : -rs.mid;
       range.uniforms.uHigh.value = high;
       range.place(low, high, RANGE_EDGE_CM);
-    }
-
-    // The forecast ghost starts under the range, so the two never overlap.
-    const ghostTop = Math.max(total, rs.range ? -rs.range.bottom : 0);
-    const reach = story ? forecastReach(story, shown) : 0;
-    ghost.group.visible = reach > ghostTop + 0.05;
-    if (ghost.group.visible) {
-      ghost.uniforms.uLow.value = ghostTop;
-      ghost.uniforms.uHigh.value = reach;
-      ghost.place(ghostTop, reach);
     }
 
     if (!meshes) return;
@@ -928,7 +906,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   // Labels drawn before the web font loaded used a fallback; draw them again once it is in.
   // A face the page has not used yet only loads when asked, so ask for it here.
   const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
-  (fonts ? Promise.all([fonts.load(`600 ${LABEL_PX}px ${LABEL_FONT}`), fonts.load(`450 ${NOTE_PX}px ${LABEL_FONT}`)]) : Promise.reject(new Error('no FontFaceSet')))
+  (fonts ? Promise.all([fonts.load(`600 ${LABEL_PX}px ${LABEL_FONT}`), fonts.load(`700 ${LABEL_PX}px ${LABEL_FONT}`)]) : Promise.reject(new Error('no FontFaceSet')))
     .then(() => {
       if (disposed) return;
       for (const l of labels) l.key = '';

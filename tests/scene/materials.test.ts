@@ -29,15 +29,16 @@ const index = read('../../src/app/scene/index.ts');
 const section = (from: string, to: string) => shaders.slice(shaders.indexOf(from), shaders.indexOf(to));
 
 describe('black ice and white ice are different materials', () => {
-  test('white ice is at least 25% brighter than the brightest black ice, at every depth', () => {
+  test('white ice is brighter than the brightest clear ice, at every depth, and much greyer', () => {
     const brightestBlack = luma(blackIceAt(0));
-    for (let f = 0; f <= 1; f += 0.1) expect(luma(whiteIceAt(f))).toBeGreaterThanOrEqual(1.25 * brightestBlack);
-    // In fact several times brighter: about 0.24 against 0.74.
-    expect(luma(whiteIceAt(1)) / brightestBlack).toBeGreaterThan(2.5);
+    for (let f = 0; f <= 1; f += 0.1) expect(luma(whiteIceAt(f))).toBeGreaterThan(1.05 * brightestBlack);
+    // By daylight both are pale at the top; the blue of clear ice tells them apart. Spread: blue minus red.
+    const spread = (c: readonly number[]) => c[2] - c[0];
+    expect(spread(blackIceAt(0))).toBeGreaterThan(1.8 * spread(whiteIceAt(1)));
   });
 
   test('white ice is greyer than the snow on top of it', () => {
-    expect(luma(PALETTE.snowBottom) - luma(PALETTE.whiteTop)).toBeGreaterThanOrEqual(0.12);
+    expect(luma(PALETTE.snowBottom) - luma(PALETTE.whiteTop)).toBeGreaterThanOrEqual(0.05);
     expect(luma(PALETTE.snowTop)).toBeGreaterThan(luma(PALETTE.snowBottom));
   });
 
@@ -46,8 +47,10 @@ describe('black ice and white ice are different materials', () => {
     for (let i = 1; i < at.length; i++) expect(at[i]).toBeLessThan(at[i - 1]);
     // 40 cm down it is close to the deep color.
     expect(luma(blackIceAt(40))).toBeLessThan(luma(PALETTE.blackDeep) * 1.15);
-    // The top face of bare black ice is dark too: it is water seen through clear ice.
-    expect(luma(PALETTE.blackSurfaceFront)).toBeLessThan(luma(PALETTE.whiteTop) / 4);
+    // The top face of bare clear ice is darker than white ice: it is water seen through clear ice.
+    expect(luma(PALETTE.blackSurfaceFront)).toBeLessThan(luma(PALETTE.whiteTop) * 0.9);
+    // Water is far darker than any ice, so the bottom of the ice is easy to see.
+    expect(luma(PALETTE.waterTop)).toBeLessThan(luma(PALETTE.blackDeep) / 2);
   });
 
   test('the shaders use the same numbers', () => {

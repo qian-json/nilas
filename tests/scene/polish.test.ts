@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { resolve, tokens } from '../ui/css';
 import { describe, expect, test } from 'vitest';
 import type { IceDay, IceStory } from '../../src/core/types';
 import { snowItCanCarry } from '../../src/core/ice/model';
@@ -32,8 +33,13 @@ function story(days: IceDay[]): IceStory {
 }
 
 describe('design tokens in the scene', () => {
-  test('the renderer clears to #0A1721', () => {
-    expect(CLEAR_COLOR).toBe(0x0a1721);
+  test('the renderer clears to --c-frost, so the block stands on the same panel', () => {
+    expect(`#${CLEAR_COLOR.toString(16)}`).toBe(tokens().get('--c-frost'));
+    // The red line is --c-stop, its outline --c-page, the water hairline --c-water.
+    for (const [name, hex] of [['page', 'c-page'], ['stop', 'c-stop'], ['water', 'c-water']]) {
+      const n = parseInt(resolve(`var(--${hex})`).replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, '#$1$1$2$2$3$3').slice(1), 16);
+      expect(indexSrc).toContain(`${name}: 0x${n.toString(16).padStart(6, '0')}`);
+    }
     expect(indexSrc).toMatch(/renderer\.setClearColor\(CLEAR_COLOR, 1\)/);
   });
 
@@ -43,11 +49,10 @@ describe('design tokens in the scene', () => {
     expect(indexSrc).toMatch(/fonts\.load\(/);
   });
 
-  test('forecast nights and the forecast ghost are drawn at 30% opacity', () => {
+  test('forecast nights are drawn at 30% opacity', () => {
     expect(FORECAST_OPACITY).toBe(0.3);
     expect(indexSrc).toMatch(/clearGhost: layerMaterial\(glsl\.clearFragment, FORECAST_OPACITY\)/);
     expect(indexSrc).toMatch(/whiteGhost: layerMaterial\(glsl\.whiteFragment, FORECAST_OPACITY\)/);
-    expect(indexSrc).toMatch(/uOpacity: \{ value: FORECAST_OPACITY \}/);
     // The old ghost darkened the colour toward the night instead of making it see-through.
     expect(shaderSrc).not.toMatch(/ghosted\(/);
     expect(shaderSrc).toMatch(/vec4\(mix\(col, RIME, edge\), mix\(uAlpha, 0\.85, edge\)\)/);
@@ -80,8 +85,8 @@ describe('snow: same cm scale as the ice, a separate layer on top', () => {
     expect(snowSpan(sampleDay(day('a', 0, 0, 5)))).toBeNull();
   });
 
-  test('the snow shader separates the snow from the ice with a dark hairline', () => {
-    expect(shaderSrc).toMatch(/col = mix\(col, DEEP, hair \* 0\.85\)/);
+  test('the snow shader separates the snow from the ice with a water blue hairline', () => {
+    expect(shaderSrc).toMatch(/col = mix\(col, DEEP, hair \* 0\.45\)/);
   });
 
   test('the dev sample keeps no more snow than its ice can float, as the model does', () => {

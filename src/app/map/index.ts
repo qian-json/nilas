@@ -38,10 +38,11 @@ export const MAP_CLASSES = {
   focusRing: 'nilas-map-focus',
 } as const;
 
-const BG = '#e9eef0';
-const LAKE_FILL = 'rgba(64, 156, 230, 0.20)';
-const LAKE_EDGE = 'rgba(22, 104, 184, 0.95)';
-const LAKE_HALO = 'rgba(255, 255, 255, 0.85)';
+/** A colour token from tokens.css, so the canvas and the page share one palette. */
+const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/** How the OpenStreetMap tiles are quieted: this much of their colour is taken out, then this much white laid over. */
+export const TILE_QUIET = { grey: 0.4, white: 0.3 } as const;
 
 export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
@@ -56,13 +57,13 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   });
   canvas.className = MAP_CLASSES.canvas;
   el.appendChild(canvas);
-  // The page inverts the canvas colours (base.css), which would also turn an outline on the
-  // canvas from orange to blue, so a separate element draws the keyboard focus ring.
+  // A separate element draws the keyboard focus ring, inside the map edge.
   const focusRing = document.createElement('div');
   focusRing.className = MAP_CLASSES.focusRing;
   focusRing.setAttribute('aria-hidden', 'true');
   el.appendChild(focusRing);
   const ctx = canvas.getContext('2d', { alpha: false })!;
+  const color = { land: token('--c-frost'), ice: token('--c-ice'), water: token('--c-water'), page: token('--c-page') };
 
   const credit = document.createElement('div');
   credit.className = MAP_CLASSES.credit;
@@ -150,7 +151,7 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
     if (disposed) return;
     const dpr = canvas.width / Math.max(1, view.width);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = BG;
+    ctx.fillStyle = color.land;
     ctx.fillRect(0, 0, view.width, view.height);
     ctx.imageSmoothingEnabled = true;
 
@@ -161,8 +162,31 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
       else drawFallback(t.z, t.x, t.y, t.sx, t.sy, t.size);
     }
     cache.want(tiles);
+    quiet();
 
     if (lake) drawLake(lake);
+  }
+
+  /** Fills and outlines the current path as the lake: ice blue with a water edge. */
+  function paintLake(): void {
+    ctx.fillStyle = color.ice;
+    ctx.fill();
+    ctx.strokeStyle = color.water;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  /** Takes some colour out of the tiles and lightens them, so the lake is the strongest thing on the map. */
+  function quiet(): void {
+    ctx.save();
+    ctx.fillStyle = color.page;
+    ctx.globalCompositeOperation = 'saturation'; // white has no saturation, so this greys what is under it
+    ctx.globalAlpha = TILE_QUIET.grey;
+    ctx.fillRect(0, 0, view.width, view.height);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = TILE_QUIET.white;
+    ctx.fillRect(0, 0, view.width, view.height);
+    ctx.restore();
   }
 
   function drawLake(l: Lake): void {
@@ -173,26 +197,12 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
       ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
       ctx.closePath();
-      ctx.fillStyle = LAKE_FILL;
-      ctx.fill();
-      ctx.strokeStyle = LAKE_HALO;
-      ctx.lineWidth = 5;
-      ctx.stroke();
-      ctx.strokeStyle = LAKE_EDGE;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      paintLake();
     } else {
       const c = toScreen(view, l.center);
       ctx.beginPath();
       ctx.arc(c.x, c.y, 9, 0, Math.PI * 2);
-      ctx.fillStyle = LAKE_FILL;
-      ctx.fill();
-      ctx.strokeStyle = LAKE_HALO;
-      ctx.lineWidth = 5;
-      ctx.stroke();
-      ctx.strokeStyle = LAKE_EDGE;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      paintLake();
     }
   }
 

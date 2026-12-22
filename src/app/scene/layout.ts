@@ -62,8 +62,8 @@ export interface Extent {
 const ZERO: IceSample = { clear: 0, white: 0, snow: 0, low: 0, high: 0 };
 const EPS = 1e-6;
 
-/** The renderer's clear colour: the `deep` token, #0A1721. */
-export const CLEAR_COLOR = 0x0a1721;
+/** The renderer's clear colour: --c-frost, the same as .stage in base.css, so the block stands on the page's own panel. */
+export const CLEAR_COLOR = 0xeaf5f9;
 
 /** Forecast nights, and the ice they would add, are drawn at this opacity. */
 export const FORECAST_OPACITY = 0.3;
@@ -454,6 +454,14 @@ export function thresholdNote(cm: number): string | null {
   return null;
 }
 
+/** The label at the bottom of the ice that every run agrees on, and at the most ice it can be. Inches round outward, as in the answer. */
+export function edgeLabels(lowCm: number, highCm: number): { low: string; high: string } {
+  // The low end stays on its own side of 4 inches (10 cm), as rangeParts in format.ts does.
+  const lo = Math.floor(cmToIn(Math.max(0, lowCm)));
+  const low = lowCm >= 10 ? Math.max(4, lo) : Math.min(3, lo);
+  return { low: `Low ${low} in`, high: `High ${Math.max(1, Math.ceil(cmToIn(highCm)))} in` };
+}
+
 export const TOP_LABEL = 'Top of the ice';
 /** On open water the lines are measured down from the water surface. */
 export const WATER_LABEL = 'Water surface';
@@ -461,7 +469,7 @@ export const WATER_LABEL = 'Water surface';
 /** Canvases narrower than this (CSS px) get labels wrapped onto short lines, so the block keeps the width. */
 export const COMPACT_LABELS_BELOW_PX = 560;
 /** Widest line of a wrapped label, in CSS px. */
-export const COMPACT_LABEL_MAX_PX = 52;
+export const COMPACT_LABEL_MAX_PX = 68;
 
 /**
  * Whether the depth lines and their labels show. They measure ice, so they

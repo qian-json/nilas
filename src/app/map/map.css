@@ -1,6 +1,5 @@
-/* Map controls and the OpenStreetMap credit, dark to match the page.
-   Every value comes from src/app/style/tokens.css: deep at 85% opacity behind snow text,
-   a rime border, the flare ring for keyboard focus.
+/* Map controls and the OpenStreetMap credit: white, quiet, over daylight tiles.
+   Every value comes from src/app/style/tokens.css.
    Selectors use two classes so they win over the global button rules in base.css. */
 
 .nilas-map-controls {
@@ -10,8 +9,6 @@
   z-index: var(--z-map-chrome);
   display: flex;
   flex-direction: column;
-  border-radius: var(--r-m);
-  box-shadow: var(--shadow-1);
 }
 
 .nilas-map-controls .nilas-map-zoom {
@@ -26,10 +23,10 @@
   min-height: var(--tap);
   margin: 0;
   padding: 0;
-  border: var(--line) solid var(--c-rime-40);
+  border: var(--line) solid var(--c-water-60);
   border-radius: 0;
-  background: var(--c-deep-85);
-  color: var(--c-snow);
+  background: var(--c-page);
+  color: var(--c-water);
   font: var(--w-ui) var(--t-title) / 1 var(--font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -37,20 +34,13 @@
 .nilas-map-controls .nilas-map-zoom:first-child { border-radius: var(--r-m) var(--r-m) 0 0; }
 /* The second button shares the first button's bottom border. */
 .nilas-map-controls .nilas-map-zoom + .nilas-map-zoom { margin-top: -1px; border-radius: 0 0 var(--r-m) var(--r-m); }
-
-.nilas-map-controls .nilas-map-zoom:hover {
-  background: var(--c-ice-90);
-  border-color: var(--c-rime-60);
-  z-index: var(--z-raise);
-}
-.nilas-map-controls .nilas-map-zoom:active { background: var(--c-deep-95); }
+.nilas-map-controls .nilas-map-zoom:hover { background: var(--c-frost); z-index: var(--z-raise); }
 
 .nilas-map-controls .nilas-map-zoom:focus-visible {
-  outline: var(--line-strong) solid var(--c-flare);
+  outline: var(--line-focus) solid var(--c-water);
   outline-offset: var(--s0);
   z-index: var(--z-map-chrome);
 }
-.nilas-map-controls .nilas-map-zoom:focus:not(:focus-visible) { outline: none; }
 
 .nilas-map-credit {
   position: absolute;
@@ -59,37 +49,15 @@
   z-index: var(--z-map-chrome);
   /* Block, not flex: a flex box drops the spaces between "©", the link and "contributors". */
   display: block;
-  box-sizing: border-box;
-  padding: var(--s1) var(--s2);
-  border: var(--line) solid var(--c-rime-40);
-  border-right: 0;
-  border-bottom: 0;
-  border-top-left-radius: var(--r-m);
-  background: var(--c-deep-85);
-  color: var(--c-snow);
+  padding: var(--s0) var(--s2);
+  background: var(--c-page-90);
+  color: var(--c-ink);
   font: var(--w-body) var(--t-small) / var(--lh-body) var(--font);
-  pointer-events: auto;
 }
+.nilas-map-credit a { color: var(--c-water); text-decoration: underline; text-underline-offset: var(--s0); }
+.nilas-map-credit a:focus-visible { outline: var(--line-focus) solid var(--c-water); outline-offset: 1px; }
 
-.nilas-map-credit a {
-  color: var(--c-snow);
-  text-decoration: underline;
-  text-underline-offset: var(--s0);
-  border-radius: var(--s0);
-}
-.nilas-map-credit a:hover { text-decoration-thickness: var(--line-strong); }
-.nilas-map-credit a:focus-visible {
-  outline: var(--line-strong) solid var(--c-flare);
-  outline-offset: 1px;
-}
-
-/* Keyboard focus on the map canvas: an orange ring inside the map edge.
+/* Keyboard focus on the map canvas: a ring inside the map edge.
    The ring element sits right after the canvas and ignores the pointer. */
-.nilas-map-focus {
-  position: absolute;
-  inset: 0;
-  z-index: var(--z-raise);
-  pointer-events: none;
-  border-radius: inherit;
-}
-.nilas-map-canvas:focus-visible + .nilas-map-focus { box-shadow: inset 0 0 0 var(--line-strong) var(--c-flare); }
+.nilas-map-focus { position: absolute; inset: 0; z-index: var(--z-raise); pointer-events: none; }
+.nilas-map-canvas:focus-visible + .nilas-map-focus { box-shadow: inset 0 0 0 var(--line-focus) var(--c-water); }

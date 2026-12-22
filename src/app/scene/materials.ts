@@ -11,19 +11,22 @@
 export type Rgb = readonly [number, number, number];
 
 export const PALETTE = {
-  /** Black ice just under the top of the ice, where the most light gets in. */
-  blackTop: [0.15, 0.255, 0.3] as Rgb,
-  /** Black ice deep down: the dark water shows through. */
-  blackDeep: [0.035, 0.075, 0.1] as Rgb,
-  /** The top face of black ice with no snow: dark water seen through clear ice. */
-  blackSurfaceFront: [0.075, 0.135, 0.165] as Rgb,
-  blackSurfaceBack: [0.16, 0.24, 0.28] as Rgb,
+  /** Clear ice just under the top of the ice, where the most light gets in: a little over Pale King's Blue. */
+  blackTop: [0.7, 0.865, 0.92] as Rgb,
+  /** Clear ice deep down: the water shows through. */
+  blackDeep: [0.4, 0.68, 0.79] as Rgb,
+  /** The top face of clear ice with no snow. */
+  blackSurfaceFront: [0.62, 0.81, 0.88] as Rgb,
+  blackSurfaceBack: [0.74, 0.89, 0.94] as Rgb,
   /** White ice, at its top and at its bottom. */
-  whiteTop: [0.71, 0.765, 0.79] as Rgb,
-  whiteBottom: [0.64, 0.7, 0.735] as Rgb,
+  whiteTop: [0.885, 0.94, 0.96] as Rgb,
+  whiteBottom: [0.83, 0.91, 0.94] as Rgb,
   /** Snow on the cut faces, at its bottom and at its top. */
-  snowBottom: [0.9, 0.925, 0.94] as Rgb,
-  snowTop: [0.949, 0.965, 0.973] as Rgb,
+  snowBottom: [0.97, 0.985, 0.99] as Rgb,
+  snowTop: [1, 1, 1] as Rgb,
+  /** Open water at its surface and at the bottom of the block: Vandar Poel's Blue, and the same darkened. */
+  waterTop: [0.024, 0.31, 0.431] as Rgb,
+  waterDeep: [0.012, 0.2, 0.285] as Rgb,
 } as const;
 
 /** How fast black ice darkens with depth below the top of the ice, per cm. */
@@ -73,7 +76,7 @@ export function hairFade(layerPx: number): number {
  * faces, `periodCm` apart. Below `hidePx` between lines on screen the hatch
  * fades to an even tint, so it cannot alias.
  */
-export const HATCH = { periodCm: 1.4, hidePx: 3, showPx: 6, gain: 0.12 } as const;
+export const HATCH = { periodCm: 1.4, hidePx: 3, showPx: 6, gain: 0.05 } as const;
 
 export function hatchFade(periodPx: number): number {
   return smoothstep(HATCH.hidePx, HATCH.showPx, periodPx);
@@ -96,21 +99,19 @@ export function float(x: number): string {
 }
 
 /**
- * Depth line labels: text colour (0 to 255) and alpha, drawn on the clear
- * colour of the canvas (CLEAR_COLOR, #0A1721). The 4 inch label is the
- * primary one.
+ * Labels: text colour (0 to 255) and alpha, the page's ink on the clear colour of the canvas
+ * (CLEAR_COLOR). The 4 inch label is the primary one.
  */
 export const LABEL_INK = {
-  primary: { rgb: [255, 180, 138] as Rgb, alpha: 1 },
-  other: { rgb: [242, 246, 248] as Rgb, alpha: 0.88 },
+  primary: { rgb: [3, 41, 58] as Rgb, alpha: 1 },
+  other: { rgb: [3, 41, 58] as Rgb, alpha: 1 },
 } as const;
 
 /**
- * A depth line no edge of the estimate has reached is drawn dim: these are
- * the opacities of its stroke, its outline and its label. The label stays at
- * a contrast of 4.5 to 1 or more on the canvas (WCAG AA for 12 px text).
+ * The 4 inch line before any edge of the estimate has reached it: these are the opacities of its
+ * stroke, its outline and its label. It is the one line on the block, so it never fades far.
  */
-export const LINE_DIM = { stroke: 0.32, outline: 0.45, label: 0.7 } as const;
+export const LINE_DIM = { stroke: 0.85, outline: 0.7, label: 0.9 } as const;
 
 /** A label ink as a CSS colour for the 2D canvas. */
 export function inkCss(ink: { rgb: Rgb; alpha: number }): string {
