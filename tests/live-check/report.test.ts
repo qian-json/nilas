@@ -163,7 +163,10 @@ describe('closing lines', () => {
     const sc = cautiousRows.filter((r) => r.status === 'scored');
     const summary = summarize(sc.map((r) => r.score!), sc.flatMap((r) => (r.verdictScore ? [r.verdictScore] : [])));
     const t = renderReport({ ...res, rows: cautiousRows, summary }, { resultPath: 'x.json' });
-    expect(t).toContain('All 2 check misses and all 1 answer misses in this run are cautious or same advice');
+    expect(t).toContain('All 2 check misses and all 1 answer misses in this run are cautious');
+    expect(t).toContain('No miss showed more ice than a lake had.');
+    expect(t).toMatch(/Its answer matched the measurement in \d+ of \d+ scored observations/);
+    expect(t).not.toMatch(/of \d+ days/);
     expect(t).not.toContain('Notes on the sources');
   });
 });

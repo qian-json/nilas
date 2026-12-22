@@ -161,6 +161,31 @@ export function sykeUnscored(lake: LakeRef): string | null {
   return null;
 }
 
+/**
+ * SYKE sites that have no lake number but stand on the same water as another
+ * site that has one. The lake register area of that other site is used.
+ * 4033 "Lokka, ylä": its SYKE record names the sub-basin "Lokan tekojärven la"
+ * (H_Vesal_Id 4599), the same as site 3721 "Lokan tekojärvi", and the two
+ * points are 1.2 km apart on the Lokka reservoir.
+ */
+export const SAME_WATER_AS: ReadonlyMap<number, number> = new Map([[4033, 3721]]);
+
+/** Gives a site with no register area the area of the site named in SAME_WATER_AS, when that site has one. */
+export function borrowArea(refs: Map<number, LakeRef>, pairs: ReadonlyMap<number, number> = SAME_WATER_AS): void {
+  for (const [id, donorId] of pairs) {
+    const ref = refs.get(id);
+    const donor = refs.get(donorId);
+    if (!ref || !donor || !/area unknown/.test(ref.note ?? '') || /area unknown/.test(donor.note ?? '')) continue;
+    const coord = (ref.note ?? '').split(';')[0];
+    refs.set(id, {
+      ...ref,
+      areaKm2: donor.areaKm2,
+      depthClass: donor.depthClass,
+      note: `${coord}; area ${donor.areaKm2.toFixed(2)} km² from the SYKE lake register entry of site ${donorId} (${donor.name}), on the same water`,
+    });
+  }
+}
+
 const num = (v: SykeValue['Arvo']): number | null => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
   return Number.isFinite(n) ? n : null;
@@ -172,6 +197,7 @@ export function sykeObservations(raw: LiveSykeRaw, opts: BuildOptions): Built {
   const inWindow = (d: string) => d >= from && d <= opts.retrieved;
   const ids = [...new Set([...raw.thickness, ...raw.freezeUp].map((v) => v.Paikka_Id))].sort((a, b) => a - b);
   const refs = sykeLakeRefs(raw, ids);
+  borrowArea(refs);
   const out: Built = { observations: [], skipped: [] };
   const unscored = (lake: LakeRef) => {
     const why = sykeUnscored(lake);

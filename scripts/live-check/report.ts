@@ -294,7 +294,7 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
       `It placed ${s.iceOn.hit} of ${s.iceOn.scored} freeze-up dates inside its window and missed ${s.iceOn.miss}: ${s.iceOn.dangerous} dangerous and ${s.iceOn.cautious} cautious. ` +
       `It showed open water on ${s.open.hit} of ${s.open.scored} lakes reported open. ` +
       `It placed ${s.thickness.inBand} of ${s.thickness.scored} measured thicknesses inside its band. ${s.thickness.belowLow} were below the low edge (dangerous) and ${s.thickness.aboveHigh} were above the high edge (cautious), from ${plural(lakesOf(tAbove), 'site')}. ` +
-      `Its answer matched ${s.verdict.match} of ${s.verdict.scored} days, with ${s.verdict.dangerous} dangerous and ${s.verdict.cautious} cautious answers.`,
+      `Its answer matched the measurement in ${s.verdict.match} of ${s.verdict.scored} scored observations, with ${s.verdict.dangerous} dangerous and ${s.verdict.cautious} cautious answers.`,
   );
   const dangerous = s.iceOn.dangerous + s.open.dangerous + s.thickness.dangerous + s.verdict.dangerous;
   const checkMisses = s.iceOn.miss + s.open.miss + s.thickness.miss;
@@ -302,7 +302,7 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
   L.push('');
   L.push(
     dangerous === 0
-      ? `All ${checkMisses} check misses and all ${answerMisses} answer misses in this run are cautious or same advice: Nilas showed less ice, or a later freeze-up, than the lakes had. None showed more ice than a lake had.`
+      ? `All ${checkMisses} check misses and all ${answerMisses} answer misses in this run are cautious${s.verdict['same-advice'] ? ` or same advice; ${s.verdict['same-advice']} of the answer misses are same advice` : ''}. In each cautious miss Nilas showed less ice, or a later freeze-up, than the lake had. No miss showed more ice than a lake had.`
       : `${plural(dangerous, 'miss', 'misses')} in this run showed more ice than a lake had. They are listed under Every miss.`,
   );
   const ran = res.lakes.filter((l) => l.verdictOnRunDate);
