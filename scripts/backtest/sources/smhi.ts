@@ -7,6 +7,11 @@
 //   https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/7/station/70446/period/corrected-archive/data.csv
 // SMHI's station files give no lake area, so the area comes from Wikidata (CC0). The
 // station's lake is the Wikidata lake with the same name nearest the station.
+// Lake ids are smhi:<Wikidata QID>, one per lake, so stations on the same lake (Mälaren
+// has 7) share an id and a split by lake id keeps them on one side. The station stays in
+// the center and the note. Stations on a named part of a lake ("VÄNERN Vänersborgsviken")
+// are left out by default: a bay freezes before the open lake, and the whole lake's area
+// would class it as a large lake.
 import { depthClassFor } from '../../../src/core/lake/depth';
 import { parseCsv } from '../csv';
 import type { LatLon } from '../../../src/core/types';
@@ -229,7 +234,9 @@ export function lakeKey(s: Pick<SmhiStation, 'name' | 'catchment'>): string {
  * "övre gautsträsk", and both names of "LEDFAT (LEDVATTNET)".
  */
 export function lakeKeys(s: Pick<SmhiStation, 'name' | 'catchment'>): string[] {
-  const key = lakeKey(s);
+  let key = lakeKey(s);
+  // "ATJIKEN (SILVERBERGSSJÖN": SMHI drops the closing bracket on some names.
+  if (key.includes('(') && !key.includes(')')) key = `${key})`;
   const out = new Set<string>();
   const paren = /^(.*?)\s*\(([^)]+)\)\s*(.*)$/.exec(key);
   const base = paren ? [`${paren[1]} ${paren[3]}`.trim(), `${paren[2]} ${paren[3]}`.trim()] : [key];
@@ -272,6 +279,21 @@ export interface SmhiLake {
   areaKm2: number;
   /** Station to the lake's Wikidata point, km. */
   gapKm: number;
+  /**
+   * The named part of the lake the station sits on ("vänersborgsviken" for "VÄNERN
+   * Vänersborgsviken"), or null when the station names the whole lake. "vid <place>" and
+   * "(NR n) <place>" pick one of several lakes of that name, so they are not parts.
+   */
+  part: string | null;
+}
+
+/** The part of the lake a station names after the lake's name, or null (see SmhiLake.part). */
+export function lakePart(stationName: string, key: string, lakeName: string): string | null {
+  const n = fold(lakeName);
+  if (key === n) return null;
+  const rest = key.slice(n.length).trim();
+  if (rest === '' || rest.startsWith('vid ') || /\(\s*nr\s*\d+\s*\)/i.test(stationName)) return null;
+  return rest;
 }
 
 /**
@@ -283,10 +305,14 @@ export function matchLake(lakes: WikidataLake[], station: Pick<SmhiStation, 'nam
   const keys = lakeKeys(station);
   let best: SmhiLake | null = null;
   for (const l of lakes) {
-    if (!keys.some((k) => nameMatches(k, l.name))) continue;
+    const hits = keys.filter((k) => nameMatches(k, l.name));
+    if (hits.length === 0) continue;
     const gapKm = distanceKm(station, l);
     if (gapKm > maxStationGapKm(l.areaKm2)) continue;
-    if (!best || gapKm < best.gapKm) best = { qid: l.qid, name: l.name, areaKm2: l.areaKm2, gapKm: Math.round(gapKm * 10) / 10 };
+    // An exact name beats a name plus a part.
+    const parts = hits.map((k) => lakePart(station.name, k, l.name));
+    const part = parts.includes(null) ? null : parts[0];
+    if (!best || gapKm < best.gapKm) best = { qid: l.qid, name: l.name, areaKm2: l.areaKm2, gapKm: Math.round(gapKm * 10) / 10, part };
   }
   return best;
 }
@@ -305,7 +331,10 @@ export interface SmhiRaw {
   /** Station CSV text by station id. */
   thicknessCsv: Map<number, string>;
   freezeUpCsv: Map<number, string>;
-  /** OSM lake per station id; null when no lake with the station's name was found. */
+  /**
+   * Wikidata lake per station id; null when no lake with the station's name was found.
+   * Freeze-up stations with too few seasons in the fetch window are not looked up and are absent.
+   */
   lakes: Map<number, SmhiLake | null>;
 }
 
@@ -321,12 +350,14 @@ export interface SmhiOptions {
   keepThicknessStation?: (id: number) => boolean;
   /** Keep freeze-up stations only if they pass. */
   keepFreezeUpStation?: (id: number) => boolean;
+  /** Keep stations on a named part of a lake (a bay or basin); left out by default. */
+  keepPartStations?: boolean;
   source?: string;
 }
 
 export function smhiLakeRef(s: SmhiStation, lake: SmhiLake): LakeRef {
   return {
-    id: `smhi:${s.id}`,
+    id: `smhi:${lake.qid}`,
     name: lake.name,
     center: { lat: s.lat, lon: s.lon },
     depthClass: depthClassFor(lake.areaKm2),
@@ -334,7 +365,8 @@ export function smhiLakeRef(s: SmhiStation, lake: SmhiLake): LakeRef {
     region: 'Sweden',
     note:
       `SMHI station ${s.id} "${s.name}" coordinates; area ${lake.areaKm2.toFixed(2)} km² from Wikidata ${lake.qid} ` +
-      `(lake point ${lake.gapKm} km from the station)`,
+      `(lake point ${lake.gapKm} km from the station)` +
+      (lake.part ? `; the station is on part of the lake ("${lake.part}"), the area is the whole lake` : ''),
   };
 }
 
@@ -355,9 +387,17 @@ export function smhiRecords(raw: SmhiRaw, opts: SmhiOptions = {}): RecordSet {
       skip(`station ${s.id} ${s.name}: no position (listed at 0°N 0°E)`, null, src);
       return null;
     }
+    if (!raw.lakes.has(s.id)) {
+      skip(`station ${s.id} ${s.name}: too few seasons in the fetch window, lake not looked up`, null, src);
+      return null;
+    }
     const lake = raw.lakes.get(s.id);
     if (!lake) {
       skip(`station ${s.id} ${s.name}: no Wikidata lake with that name near the station`, null, src);
+      return null;
+    }
+    if (lake.part && !opts.keepPartStations) {
+      skip(`station ${s.id} ${s.name}: on part of ${lake.name} ("${lake.part}"), not the open lake`, null, src);
       return null;
     }
     return smhiLakeRef(s, lake);
@@ -424,11 +464,15 @@ export function smhiRecords(raw: SmhiRaw, opts: SmhiOptions = {}): RecordSet {
   return out;
 }
 
-/** Lake-season count of a record set: one weather download each in the harness. */
+/**
+ * Weather runs a record set needs: one per lake, station point and season, as the harness
+ * keys its runs by lake id and point. Two stations on one lake count twice.
+ */
 export function lakeSeasons(r: RecordSet): number {
+  const at = (l: LakeRef) => `${l.id}@${l.center.lat},${l.center.lon}`;
   const keys = new Set<string>();
-  for (const t of r.thickness) keys.add(`${t.lake.id}#${seasonStart(t.date)}`);
-  for (const o of r.iceOn) keys.add(`${o.lake.id}#${seasonStart(o.iceOn)}`);
+  for (const t of r.thickness) keys.add(`${at(t.lake)}#${seasonStart(t.date)}`);
+  for (const o of r.iceOn) keys.add(`${at(o.lake)}#${seasonStart(o.iceOn)}`);
   return keys.size;
 }
 

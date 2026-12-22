@@ -2,6 +2,7 @@
 import { fetchEccc } from './eccc';
 import { ECCC_ITP_LICENCE, ECCC_ITP_WINDOW, ecccItpRecords, fetchEcccItp } from './eccc-itp';
 import type { Downloader } from './http';
+import { fetchGlerl, GLERL_LICENCE, GLERL_WINDOW, glerlRecords } from './glerl';
 import { fetchLiag } from './liag';
 import { fetchDnrYears, type DnrIceIn } from './mndnr';
 import { fetchSyke, type SykeRaw } from './syke';
@@ -56,5 +57,13 @@ export const EXTRA_SOURCES = {
     window: ECCC_ITP_WINDOW,
     fetch: fetchEcccItp,
     records: ecccItpRecords,
+  },
+  glerl: {
+    label: 'GLERL Great Lakes Ice Thickness (NSIDC G00803)',
+    region: 'Great Lakes (US and Ontario)',
+    licence: GLERL_LICENCE,
+    window: GLERL_WINDOW,
+    fetch: fetchGlerl,
+    records: glerlRecords,
   },
 } as const;

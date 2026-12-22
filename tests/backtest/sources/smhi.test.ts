@@ -8,6 +8,7 @@ import {
   fetchSmhi,
   lakeKey,
   lakeKeys,
+  lakePart,
   lakeSeasons,
   matchLake,
   maxStationGapKm,
@@ -137,6 +138,16 @@ describe('lake names and areas', () => {
     expect(lakeKeys({ name: 'GAUTSTRÄSK, ÖVRE', catchment: 'UMEÄLVEN' })).toEqual(['gautsträsk, övre', 'övre gautsträsk']);
     expect(lakeKeys({ name: 'LEDFAT (LEDVATTNET)', catchment: 'SKELLEFTEÄLVEN' })).toEqual(['ledfat', 'ledvattnet']);
     expect(lakeKeys({ name: 'RUNN', catchment: 'DALÄLVEN' })).toEqual(['runn']);
+    // SMHI writes this one without the closing bracket.
+    expect(lakeKeys({ name: 'ATJIKEN (SILVERBERGSSJÖN', catchment: 'ÅNGERMANÄLVEN' })).toEqual(['atjiken', 'silverbergssjön']);
+  });
+
+  test('a station on a named part of a lake is marked; "vid <place>" and "(NR n) <place>" are not parts', () => {
+    expect(lakePart('VÄNERN Vänersborgsviken', 'vänern vänersborgsviken', 'Vänern')).toBe('vänersborgsviken');
+    expect(lakePart('BOLMEN SÖDRA DELEN', 'bolmen södra delen', 'Bolmen')).toBe('södra delen');
+    expect(lakePart('BJÖRKEN VID GRANGÄRDE', 'björken vid grangärde', 'Björken')).toBeNull();
+    expect(lakePart('KYRKSJÖN (NR 1) ARBRÅ', 'kyrksjön arbrå', 'Kyrksjön')).toBeNull();
+    expect(lakePart('ALLGUNNEN LAGAN', 'allgunnen', 'Allgunnen')).toBeNull();
   });
 
   test('Wikidata reply: units to km², bad rows dropped', () => {
@@ -163,6 +174,8 @@ describe('lake names and areas', () => {
     const v = matchLake(lakes, { name: 'VÄNERN Vänersborgsviken', catchment: 'GÖTA ÄLV', lat: 58.4807, lon: 12.4789 });
     expect(v?.qid).toBe('Q173596');
     expect(v?.gapKm).toBeCloseTo(76.4, 0);
+    expect(v?.part).toBe('vänersborgsviken');
+    expect(matchLake(lakes, { name: 'ALLGUNNEN LAGAN', catchment: 'LAGAN', lat: 57.2421, lon: 14.5854 })?.part).toBeNull();
     expect(maxStationGapKm(0.005)).toBeCloseTo(5.18, 2);
     expect(matchLake(lakes, { name: 'Vänern', catchment: '--', lat: 61, lon: 15 })).toBeNull();
     expect(matchLake(lakes, { name: 'Bygdeträsket', catchment: '--', lat: 0, lon: 0 })).toBeNull();
@@ -190,7 +203,7 @@ describe('SMHI end to end on two stations', () => {
     const r = smhiRecords(raw);
     expect(r.thickness).toHaveLength(46);
     expect(r.thickness.every((t) => t.date >= '1979-09-01' && t.iceCm > 0 && t.source === 'SMHI')).toBe(true);
-    const b = r.thickness.filter((t) => t.lake.id === 'smhi:70446');
+    const b = r.thickness.filter((t) => t.lake.id === 'smhi:Q1018507');
     expect(b).toHaveLength(34);
     expect(b[0]).toMatchObject({ date: '1979-12-13', iceCm: 15 });
     expect(b.some((t) => t.date === '1980-03-26')).toBe(false); // 4 days after 22 March
@@ -202,7 +215,7 @@ describe('SMHI end to end on two stations', () => {
 
   test('the lake carries the station position, the Wikidata area and its size class', async () => {
     const { raw } = await load();
-    const lake = smhiRecords(raw).thickness.find((t) => t.lake.id === 'smhi:70031')!.lake;
+    const lake = smhiRecords(raw).thickness.find((t) => t.lake.id === 'smhi:Q16496308')!.lake;
     expect(lake).toMatchObject({ name: 'Allgunnen', center: { lat: 57.2421, lon: 14.5854 }, depthClass: 'large', region: 'Sweden' });
     expect(lake.areaKm2).toBeCloseTo(13.64, 2);
     expect(lake.note).toContain('Wikidata Q16496308');
@@ -212,12 +225,12 @@ describe('SMHI end to end on two stations', () => {
     const { raw } = await load();
     const r = smhiRecords(raw);
     expect(r.iceOn.map((o) => [o.lake.id, o.iceOn]).sort((a, b) => b[0].localeCompare(a[0]) || a[1].localeCompare(b[1]))).toEqual([
-      ['smhi:70446', '1979-12-02'],
-      ['smhi:70446', '1980-11-11'],
-      ['smhi:70446', '2011-12-09'],
-      ['smhi:70031', '1979-12-13'],
-      ['smhi:70031', '1980-12-05'],
-      ['smhi:70031', '2012-01-24'],
+      ['smhi:Q16496308', '1979-12-13'],
+      ['smhi:Q16496308', '1980-12-05'],
+      ['smhi:Q16496308', '2012-01-24'],
+      ['smhi:Q1018507', '1979-12-02'],
+      ['smhi:Q1018507', '1980-11-11'],
+      ['smhi:Q1018507', '2011-12-09'],
     ]);
     expect(r.iceOn.every((o) => o.source === 'SMHI freeze-up')).toBe(true);
     expect(r.skipped.filter((s) => s.reason.startsWith('second freeze-up date'))).toHaveLength(1);
@@ -232,11 +245,33 @@ describe('SMHI end to end on two stations', () => {
     expect(r.iceOn.map((o) => o.iceOn)).toEqual(['1980-12-05']);
   });
 
+  test('stations on the same lake share one lake id; a station on part of a lake is left out by default', async () => {
+    const { raw } = await load();
+    const bay = { qid: 'Q1018507', name: 'Bygdeträsket', areaKm2: 29.23, gapKm: 1, part: 'norra viken' };
+    raw.lakes.set(70031, bay);
+    const r = smhiRecords(raw);
+    expect(r.thickness.every((t) => t.lake.id === 'smhi:Q1018507')).toBe(true);
+    expect(r.thickness).toHaveLength(34);
+    expect(r.skipped.some((s) => s.reason.includes('70031') && s.reason.includes('on part of Bygdeträsket'))).toBe(true);
+    const all = smhiRecords(raw, { keepPartStations: true });
+    expect(all.thickness).toHaveLength(46);
+    expect(new Set(all.thickness.map((t) => t.lake.id))).toEqual(new Set(['smhi:Q1018507']));
+    const at = all.thickness.find((t) => t.lake.center.lat === 57.2421)!.lake;
+    expect(at.note).toContain('on part of the lake ("norra viken")');
+  });
+
+  test('a freeze-up station that was not looked up says so', async () => {
+    const { raw } = await load();
+    raw.lakes.delete(70031);
+    const r = smhiRecords(raw);
+    expect(r.skipped.some((s) => s.reason.includes('70031') && s.reason.includes('lake not looked up'))).toBe(true);
+  });
+
   test('a station whose lake is not found is skipped with the reason', async () => {
     const { raw } = await load();
     raw.lakes.set(70031, null);
     const r = smhiRecords(raw);
-    expect(r.thickness.every((t) => t.lake.id === 'smhi:70446')).toBe(true);
+    expect(r.thickness.every((t) => t.lake.id === 'smhi:Q1018507')).toBe(true);
     expect(r.skipped.some((s) => s.reason.includes('70031') && s.reason.includes('no Wikidata lake'))).toBe(true);
   });
 });

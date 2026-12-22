@@ -6,6 +6,9 @@
 // ECCC ships the readings as XLS. scripts/backtest/data/eccc-itp-convert.py cut them once
 // into scripts/backtest/data/eccc-itp-lakes.csv, lake stations only. Station points come
 // from ECCC's two KML files, downloaded here (and kept in the download cache).
+// Lake ids are eccc-itp:<station>, except where two stations share a lake (Great Slave
+// Lake, Lake Huron): those share one id, so a split by lake id keeps them on one side.
+// The Great Lakes shore stations are left out by default (groups); see ItpGroup.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { depthClassFor } from '../../../src/core/lake/depth';
@@ -39,11 +42,14 @@ export interface ItpWindow {
 /**
  * - inland: weekly readings on a lake away from the Great Lakes.
  * - great-lakes: weekly readings on a Great Lakes shore. The spot may be in a bay or a
- *   port; ECCC does not say. Kept apart so a check can leave them out.
+ *   port; ECCC does not say. A bay or port freezes earlier and thicker than the open lake,
+ *   and the whole lake's area would class it as an open large lake, so this group is left
+ *   out by default; pass it in `groups` to include it.
  * - ontario-survey: one reading a year, about 20 February, 1977 to 1989. ECCC's thickness
  *   page lists Trent University and Queen's University among the data's contributors.
  */
 export type ItpGroup = 'inland' | 'great-lakes' | 'ontario-survey';
+export const ECCC_ITP_DEFAULT_GROUPS: readonly ItpGroup[] = ['inland', 'ontario-survey'];
 
 /** Where a station's point comes from. */
 export type ItpPoint =
@@ -67,6 +73,8 @@ export interface ItpLake {
   point: ItpPoint;
   /** What is uncertain about this station, if anything. */
   doubt?: string;
+  /** Stations on the same lake share this; it becomes the lake id. Defaults to the station id. */
+  lakeKey?: string;
 }
 
 const kml = (name: string, file: ItpKml = '1947-2002'): ItpPoint => ({ kml: file, name });
@@ -83,9 +91,9 @@ export const ECCC_ITP_LAKES: Record<string, ItpLake> = {
   WFN: { station: 'CREE LAKE WFN', lake: 'Cree Lake', water: 'named', areaKm2: 1228, areaSource: 'Wikidata Q945023', region: 'Saskatchewan', group: 'inland', point: kml('Cree Lake') },
   YEI: { station: 'ENNADAI LAKE YEI', lake: 'Ennadai Lake', water: 'named', areaKm2: 669, areaSource: 'Wikidata Q693761', region: 'Nunavut', group: 'inland', point: kml('Ennadai Lake') },
   YPY: { station: 'FORT CHIPEWYAN YPY', lake: 'Lake Athabasca', water: 'inferred', areaKm2: 7850, areaSource: 'Wikidata Q272463', region: 'Alberta', group: 'inland', point: kml('Fort Chipewyan') },
-  YFL: { station: 'FORT RELIANCE YFL', lake: 'Great Slave Lake', water: 'inferred', areaKm2: 27209, areaSource: 'Wikidata Q5539', region: 'Northwest Territories', group: 'inland', point: kml('Fort Reliance') },
+  YFL: { station: 'FORT RELIANCE YFL', lake: 'Great Slave Lake', water: 'inferred', areaKm2: 27209, areaSource: 'Wikidata Q5539', region: 'Northwest Territories', group: 'inland', point: kml('Fort Reliance'), lakeKey: 'great-slave-lake' },
   YZF: {
-    station: 'YELLOWKNIFE YZF', lake: 'Great Slave Lake', water: 'inferred', areaKm2: 27209, areaSource: 'Wikidata Q5539', region: 'Northwest Territories', group: 'inland',
+    station: 'YELLOWKNIFE YZF', lake: 'Great Slave Lake', water: 'inferred', areaKm2: 27209, areaSource: 'Wikidata Q5539', region: 'Northwest Territories', group: 'inland', lakeKey: 'great-slave-lake',
     point: kml('Yellowknife', '2002'),
     doubt: 'The KML point is the airport. The site may be on Great Slave Lake (Yellowknife Bay) or on a small lake near the town; ECCC does not say.',
   },
@@ -103,9 +111,9 @@ export const ECCC_ITP_LAKES: Record<string, ItpLake> = {
     station: 'THUNDER BAY YQT', lake: 'Lake Superior', water: 'inferred', areaKm2: 82350, areaSource: 'Wikidata Q1066', region: 'Ontario', group: 'great-lakes',
     point: { wikidata: 'Q34116', lat: 48.3822, lon: -89.2461, why: 'Thunder Bay is missing from the KML, which stops at "Stony Lake"; the point is the city of Thunder Bay on Wikidata' },
   },
-  YQA: { station: 'MIDLAND YQA', lake: 'Lake Huron', water: 'inferred', areaKm2: 59600, areaSource: 'Wikidata Q1383', region: 'Ontario', group: 'great-lakes', point: kml('Midland') },
+  YQA: { station: 'MIDLAND YQA', lake: 'Lake Huron', water: 'inferred', areaKm2: 59600, areaSource: 'Wikidata Q1383', region: 'Ontario', group: 'great-lakes', point: kml('Midland'), lakeKey: 'lake-huron' },
   YGK: { station: 'KINGSTON YGK', lake: 'Lake Ontario', water: 'inferred', areaKm2: 18529, areaSource: 'Wikidata Q1062', region: 'Ontario', group: 'great-lakes', point: kml('Kingston') },
-  YZE: { station: 'SOUTH BAYMOUTH YZE', lake: 'Lake Huron', water: 'inferred', areaKm2: 59600, areaSource: 'Wikidata Q1383', region: 'Ontario', group: 'great-lakes', point: kml('South Baymouth') },
+  YZE: { station: 'SOUTH BAYMOUTH YZE', lake: 'Lake Huron', water: 'inferred', areaKm2: 59600, areaSource: 'Wikidata Q1383', region: 'Ontario', group: 'great-lakes', point: kml('South Baymouth'), lakeKey: 'lake-huron' },
   T01: { station: 'KENNISIS LAKE T01', lake: 'Kennisis Lake', water: 'named', areaKm2: 14.23, areaSource: 'OpenStreetMap relation 905201', region: 'Ontario', group: 'ontario-survey', point: kml('Kennisis Lake') },
   T02: {
     station: 'HALLS LAKE T02', lake: 'Halls Lake', water: 'named', areaKm2: 5.48, areaSource: 'OpenStreetMap way 58578601', region: 'Ontario', group: 'ontario-survey', point: kml('Halls Beach'),
@@ -239,7 +247,7 @@ export interface EcccItpRaw {
 
 export interface EcccItpOptions {
   window?: ItpWindow;
-  /** Groups to keep; all three by default. */
+  /** Groups to keep. Default: inland and ontario-survey; great-lakes only when named here. */
   groups?: ItpGroup[];
   /** Keep readings of 0 cm. */
   keepZero?: boolean;
@@ -269,7 +277,7 @@ export interface EcccItpRecordSet extends RecordSet {
 
 export function ecccItpLakeRef(id: string, lake: ItpLake, at: { lat: number; lon: number; from: string }): LakeRef {
   return {
-    id: `eccc-itp:${id}`,
+    id: `eccc-itp:${lake.lakeKey ?? id}`,
     name: lake.lake,
     center: { lat: at.lat, lon: at.lon },
     depthClass: depthClassFor(lake.areaKm2),
@@ -289,7 +297,7 @@ const gapDays = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse
 export function ecccItpRecords(raw: EcccItpRaw, opts: EcccItpOptions = {}): EcccItpRecordSet {
   const source = opts.source ?? 'ECCC Ice Thickness Program';
   const w = opts.window ?? ECCC_ITP_WINDOW;
-  const groups = new Set<ItpGroup>(opts.groups ?? ['inland', 'great-lakes', 'ontario-survey']);
+  const groups = new Set<ItpGroup>(opts.groups ?? ECCC_ITP_DEFAULT_GROUPS);
   const minGap = opts.minGapDays ?? 5;
   const maxCm = opts.maxCm ?? 300;
   const out: EcccItpRecordSet = { thickness: [], iceOn: [], skipped: [], readings: [] };
