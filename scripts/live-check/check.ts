@@ -91,12 +91,13 @@ export interface CheckOptions {
   onLake?: (done: number, total: number, lake: LakeRef) => void;
 }
 
-const isIceOnScored = (o: Observation) => o.kind === 'ice-on' && (o.event === 'whole-view-frozen' || o.event === 'freeze-over');
+const isIceOnScored = (o: Observation) =>
+  o.kind === 'ice-on' && (o.event === 'whole-view-frozen' || o.event === 'freeze-over' || o.event === 'freeze-up');
 
 /**
  * Which rows are scored, before any model run.
- * Ice-on: the first whole-view-frozen (SYKE flag 29) or freeze-over date of the
- * season at a site is scored, because the model's window is for the first
+ * Ice-on: the first whole-view-frozen (SYKE flag 29), freeze-over or SMHI
+ * freeze-up date of the season at a site is scored, because the model's window is for the first
  * freeze-up. Later freeze-up dates and permanently-frozen dates (flag 30) are reported.
  */
 export function planRows(file: ObservationFile, runDate: string): Map<string, { status: RowStatus; reason?: string }> {

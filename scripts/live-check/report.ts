@@ -49,6 +49,7 @@ const EVENT: Record<string, string> = {
   'whole-view-frozen': 'whole view frozen (SYKE flag 29)',
   'permanently-frozen': 'lasting ice cover (SYKE flag 30)',
   'freeze-over': 'froze over',
+  'freeze-up': 'freeze-up date (SMHI)',
 };
 
 export function observed(r: RowResult): string {
@@ -163,6 +164,31 @@ function lakesOf(rows: RowResult[]): number {
   return new Set(rows.map((r) => r.lakeId)).size;
 }
 
+/** "A", "A and B", "A, B and C". */
+export function listWords(xs: string[]): string {
+  if (xs.length <= 2) return xs.join(' and ');
+  return `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+}
+
+/** One table row per region: scored rows, lake sites, hits and misses of the three checks together. */
+export function regionTable(rows: RowResult[]): string[] {
+  const regions = [...new Set(rows.map((r) => r.region))].sort();
+  const L = [
+    '| Region | Scored observations | Lake sites scored | Hit | Miss | Dangerous misses | Cautious misses | Listed or not scored |',
+    '|---|---|---|---|---|---|---|---|',
+  ];
+  for (const region of regions) {
+    const all = rows.filter((r) => r.region === region);
+    const scored = all.filter((r) => r.status === 'scored' && r.score);
+    const miss = scored.filter((r) => r.score!.outcome === 'miss');
+    L.push(
+      `| ${region} | ${scored.length} | ${lakesOf(scored)} | ${scored.length - miss.length} | ${miss.length} | ` +
+        `${miss.filter((r) => r.score!.direction === 'dangerous').length} | ${miss.filter((r) => r.score!.direction === 'cautious').length} | ${all.length - scored.length} |`,
+    );
+  }
+  return L;
+}
+
 export function renderReport(res: ResultFile, opts: ReportOptions): string {
   const s = res.summary;
   const c = res.counts;
@@ -198,7 +224,7 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
   L.push('## Counts');
   L.push('');
   L.push(
-    `${plural(c.rows, 'observation')} from ${plural(lakesWithRows, 'lake site')} in ${regions.join(' and ')}. ` +
+    `${plural(c.rows, 'observation')} from ${plural(lakesWithRows, 'lake site')} in ${listWords(regions)}. ` +
       `${c.scored} are scored, ${c.reported} are listed but not scored, ${c.unscored} are not scored, ${c.error} could not be run. Nilas ran for ${c.lakesRun} lakes and failed on ${c.lakesFailed}.`,
   );
   L.push('');
@@ -207,6 +233,10 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
   L.push(`| Ice-on date inside the window | ${s.iceOn.scored} | ${s.iceOn.hit} | ${s.iceOn.miss} | ${s.iceOn.dangerous} | ${s.iceOn.cautious} |`);
   L.push(`| Open lake shown as open | ${s.open.scored} | ${s.open.hit} | ${s.open.miss} | ${s.open.dangerous} | ${s.open.cautious} |`);
   L.push(`| Measured ice inside the band | ${s.thickness.scored} | ${s.thickness.hit} | ${s.thickness.miss} | ${s.thickness.dangerous} | ${s.thickness.cautious} |`);
+  L.push('');
+  L.push('By region (ice-on, open lake and thickness rows together; the answer on the day is not in this table):');
+  L.push('');
+  L.push(...regionTable(res.rows));
   L.push('');
   L.push(
     `Answer on the day (${s.verdict.scored} scored): ${s.verdict.match} match, ${s.verdict['same-advice']} same advice, ${s.verdict.cautious} cautious, ${s.verdict.dangerous} dangerous.`,
@@ -221,7 +251,7 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
   L.push('## Rules');
   L.push('');
   L.push('- A dangerous miss is one where Nilas shows more ice than the lake had: ice on a lake reported open, a measurement below the low edge, or a freeze-up after the late date. A cautious miss is the other way round.');
-  L.push('- Ice-on: a hit if the observed date falls between the early and the late date of the freeze-up window, edges included. The window is the one the app shows on the run date. The first whole-view-frozen (SYKE flag 29) or freeze-over date of the season at a site is scored. Later freeze-up dates and lasting-ice dates (SYKE flag 30) are listed with the band Nilas showed that day, and not scored.');
+  L.push('- Ice-on: a hit if the observed date falls between the early and the late date of the freeze-up window, edges included. The window is the one the app shows on the run date. The first whole-view-frozen (SYKE flag 29), freeze-over or SMHI freeze-up date of the season at a site is scored. Later freeze-up dates and lasting-ice dates (SYKE flag 30) are listed with the band Nilas showed that day, and not scored.');
   L.push('- Open lake: a hit only if all three estimates show 0 cm of ice that day.');
   L.push('- Thickness: a hit if the measured total ice is between the low and the high estimate for that day, edges included.');
   L.push(

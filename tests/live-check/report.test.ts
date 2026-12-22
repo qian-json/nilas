@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { LakeResult, RowResult } from '../../scripts/live-check/check';
-import { answerResult, band, cm, day, lowEdge, renderReport, result } from '../../scripts/live-check/report';
+import { answerResult, band, cm, day, listWords, lowEdge, regionTable, renderReport, result } from '../../scripts/live-check/report';
 import type { ResultFile } from '../../scripts/live-check/run';
 import { scoreIceOn, scoreOpen, scoreThickness, scoreVerdict, summarize } from '../../scripts/live-check/score';
 
@@ -68,6 +68,23 @@ const res: ResultFile = {
 };
 
 const text = renderReport(res, { resultPath: 'notes/x.json', modelNote: 'The rough model.', notes: 'Minnesota: no rows.' });
+
+describe('regions', () => {
+  test('lists words with commas and a final "and"', () => {
+    expect(listWords(['A'])).toBe('A');
+    expect(listWords(['A', 'B'])).toBe('A and B');
+    expect(listWords(['A', 'B', 'C'])).toBe('A, B and C');
+  });
+
+  test('one row per region with scored rows, lake sites, hits, misses by direction, and rows not scored', () => {
+    expect(regionTable(rows).slice(2)).toEqual([
+      '| Finland | 5 | 2 | 2 | 3 | 2 | 1 | 2 |',
+      '| Wisconsin | 2 | 2 | 0 | 2 | 1 | 1 | 0 |',
+    ]);
+    expect(text).toContain('| Region | Scored observations | Lake sites scored |');
+    expect(text).toContain('| Finland | 5 | 2 | 2 | 3 | 2 | 1 | 2 |');
+  });
+});
 
 describe('pieces', () => {
   test('dates, centimetres and bands', () => {

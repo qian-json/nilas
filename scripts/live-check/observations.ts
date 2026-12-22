@@ -31,8 +31,11 @@ import type { LakeRef } from '../backtest/types';
  */
 export type ObservationKind = 'thickness' | 'ice-on' | 'open';
 
-/** Which freeze-up event an ice-on row is. SYKE flag 29 and 30; a freeze-over declaration for the Madison lakes. */
-export type IceOnEvent = 'whole-view-frozen' | 'permanently-frozen' | 'freeze-over';
+/**
+ * Which freeze-up event an ice-on row is. SYKE flag 29 and 30; a freeze-over
+ * declaration for the Madison lakes; an SMHI freeze-up date (Isläggning).
+ */
+export type IceOnEvent = 'whole-view-frozen' | 'permanently-frozen' | 'freeze-over' | 'freeze-up';
 
 export interface Observation {
   /** Stable key: source, site, kind, date. */
@@ -166,7 +169,7 @@ export function sykeUnscored(lake: LakeRef): string | null {
  * site that has one. The lake register area of that other site is used.
  * 4033 "Lokka, ylä": its SYKE record names the sub-basin "Lokan tekojärven la"
  * (H_Vesal_Id 4599), the same as site 3721 "Lokan tekojärvi", and the two
- * points are 1.2 km apart on the Lokka reservoir.
+ * points are 1.1 km apart on the Lokka reservoir.
  */
 export const SAME_WATER_AS: ReadonlyMap<number, number> = new Map([[4033, 3721]]);
 
@@ -299,7 +302,7 @@ export interface HandFile {
 export const KNOWN_LAKES: ReadonlyMap<string, LakeRef> = new Map(MADISON_LAKES.map((m) => [m.ref.id, m.ref]));
 
 const KINDS: ObservationKind[] = ['thickness', 'ice-on', 'open'];
-const EVENTS: IceOnEvent[] = ['whole-view-frozen', 'permanently-frozen', 'freeze-over'];
+const EVENTS: IceOnEvent[] = ['whole-view-frozen', 'permanently-frozen', 'freeze-over', 'freeze-up'];
 
 /** Checks and expands the hand-entered rows. Throws with every problem listed, so a bad row is never scored. */
 export function handObservations(file: HandFile, opts: BuildOptions): Observation[] {
