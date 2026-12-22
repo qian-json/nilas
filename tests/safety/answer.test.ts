@@ -10,7 +10,9 @@ const AMOUNT = SAY.iceAmount(4, 10, 12, 24);
 // The not-yet sentence for total ice. False on a held-back answer, whose low end reaches 4 inches.
 // (The white-ice and grows-today reasons say "the low end ... is under 4 inches" for counted or
 // start-of-today ice, which is true, so the check names the not-yet sentence itself.)
-const UNDER_4 = /The low end of this estimate is (under|below) 4 inches/;
+// The grows-today reason says "The low end of this estimate is below 4 inches (10 cm) at the start
+// of today.", which is true, so the pattern ends at the not-yet sentence's full stop.
+const UNDER_4 = /The low end of this estimate(, [^,]+,)? is (under|below) (4 inches|the 4-inch) \(10 cm\)( minimum)?\./;
 
 function story(verdict: Verdict, heldBack?: HeldBack | null, cautions?: CautionId[]): IceStory {
   const ice: Band = verdict === 'open-water' ? { low: 0, mid: 0, high: 0 } : { low: 12, mid: 18, high: 24 };
