@@ -63,6 +63,17 @@ describe('answers in words', () => {
     expect([a.headline, a.range!.inches, a.reason].join(' ')).not.toMatch(/middle/);
   });
 
+  test('the details start with what the page has not said, and say each caution, the limits and the source in full', () => {
+    const freezeUp = { early: '2026-11-28', likely: '2026-12-01', late: '2026-12-03' };
+    const a = answerFor(story({ freezeUp, cautions: ['cold-drop'] }), DAY, DAY);
+    expect(a.full[0]).toMatch(/froze over between 28 November and 3 December/);
+    expect(a.full[1]).toMatch(/^The middle estimate is/);
+    const all = a.full.join(' ');
+    for (const s of [CAUTION_WORDS['cold-drop'], 'cannot see springs, moving water', 'Do not walk on ice that you have not measured.', 'Department of Natural Resources']) expect(all).toContain(s);
+    for (const s of [a.headline, a.reason, WORDS.estimateShort]) expect(all).not.toContain(s);
+    for (const p of a.full) expect(p.length, p).toBeLessThan(520);
+  });
+
   test('water the estimate does not describe gets no range and no picture', () => {
     for (const reason of ['salt-water', 'sea-bay', 'flowing-water', 'stale-weather'] as HeldBackReason[]) {
       const a = answerFor(story({ verdict: 'not-yet', heldBack: { reason } as IceStory['heldBack'] }), DAY, DAY);
@@ -97,7 +108,12 @@ describe('what to do next', () => {
   });
 
   test('no ice: what to do about ice a person can see', () => {
-    expect(stepsFor({}, { tone: 'water', picture: false }).lines).toEqual([CAUTION_WORDS['ice-on-open-water']]);
+    // The field over it says the first sentence of the caution, so the two together say all of it.
+    const water = answerFor(story({ verdict: 'open-water' }), DAY, DAY);
+    const lines = stepsFor({}, water).lines.join(' ');
+    expect(water.sub).toBe('Do not walk on any ice on this lake.');
+    expect(CAUTION_WORDS['ice-on-open-water']).toBe(`Do not walk on any ice you can see on this lake. ${lines}`);
+    expect(lines).toMatch(/^Nilas estimates the lake as a whole/);
   });
 });
 

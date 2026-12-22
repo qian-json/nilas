@@ -16,6 +16,9 @@ export const DNR_RULE =
   `The Minnesota DNR ${DNR_LONG} says to stay off ice thinner than 4 inches (10 cm). ` +
   `${NAME} uses this number for lakes in every state and country.`;
 
+/** What the estimate leaves out, in two sentences. */
+const UNSEEN = `${NAME} cannot see springs, moving water, or cracks and ridges in the ice. The ice near them can be thinner.`;
+
 /** White ice in one sentence a 12-year-old can follow. */
 const WHITE_ICE = 'White ice is cloudy ice that forms when wet snow on the lake freezes.';
 
@@ -281,8 +284,7 @@ export const SAY = {
   verdictMaybe: (amount: string, low?: string) =>
     `${NAME} estimates ${amount} of ice on this lake today. Drill a hole and measure the ice before you walk on it. ` +
     `${DNR_RULE} ${lowEndLine(low, true)} ` +
-    `The Minnesota DNR doubles the minimum to 8 inches (20 cm) for white ice. ${WHITE_ICE} ` +
-    `${NAME} cannot see springs, moving water, or cracks and ridges in the ice. The ice near them can be thinner.`,
+    `The Minnesota DNR doubles the minimum to 8 inches (20 cm) for white ice. ${WHITE_ICE} ${UNSEEN}`,
 
   /** when: "on 14 December" (SAY.onDate) or "between 12 and 19 December" (SAY.betweenDates). */
   froze: (when: string) => `${NAME} estimates that this lake froze over ${when}.`,
@@ -292,6 +294,8 @@ export const SAY = {
   willFreeze: (when: string) =>
     `${NAME} estimates that this lake will freeze over ${when}. ` +
     `${isOneDay(when) ? 'This date comes' : 'These dates come'} from the weather forecast.`,
+  /** No freeze-over in the estimate, forecast included. date: the last forecast day, "29 December". */
+  noFreezeBy: (date: string) => `The estimate has no freeze-over by ${date}, the last day of the forecast.`,
   onDate: (date: string) => `on ${date}`,
   betweenDates: (a: string, b: string) => `between ${a} and ${b}`,
 
@@ -359,12 +363,14 @@ export const HOME_WORDS = {
   recent: 'Lakes you opened',
   /** Under the example lakes. date arrives written out with the year. */
   examplesDate: (date: string) => `${NAME} made these estimates from weather that it saved on ${date}.`,
-  /** The key to the bars in the rows. */
-  gaugeKey: 'Each bar shows the low to the high estimate. The red mark is 4 inches (10 cm), the Minnesota DNR minimum for walking on new, clear ice.',
+  /** The key to the bars in the rows, over the first one. */
+  gaugeKey: 'Each bar runs from the low to the high estimate. The red mark is 4 inches (10 cm), the Minnesota DNR minimum for new, clear ice.',
   /** What a row says when its saved copy cannot load. */
   noResult: 'Open to estimate',
-  /** Under the name of a lake opened before: the day its result is from. */
+  /** Under the name of a lake opened before, when its place is not known or its day is not the day in the heading. */
   openedOn: (date: string) => `Estimate for ${date}`,
+  /** Beside the heading "Lakes you opened": the day of the results. */
+  recentDate: (date: string) => `Estimates for ${date}`,
   mapHint: 'Click a lake on the map to estimate its ice.',
   aboutHeading: `How ${NAME} works`,
   clearSearch: 'Clear the search box',
@@ -398,6 +404,12 @@ export const ANSWER_WORDS = {
   low: (inches: number, cm: number) => (cm <= 0 ? '0 inches' : inches <= 0 ? `less than 1 inch (${cm} cm)` : `${inches} ${inchWord(inches)} (${cm} cm)`),
   /** The middle estimate, for the collapsed details. */
   middle: (inches: number, cm: number) => `The middle estimate is ${inches} ${inchWord(inches)} (${cm} cm).`,
+  /** The details on a lake with no ice. when: "today" or "on 21 December". */
+  allNone: (when: string) => `The low, the middle and the high estimate all have no ice ${when}.`,
+  /** What the estimate leaves out, for the details. */
+  unseen: UNSEEN,
+  /** The source of the 4 inches, with DNR spelled out, for the details. */
+  rule: `DNR stands for Department of Natural Resources. ${NAME} uses the Minnesota DNR minimum of 4 inches (10 cm) for lakes in every state and country.`,
 } as const;
 
 /**
@@ -441,7 +453,9 @@ export const BLOCK_WORDS = {
   /** The text a screen reader gets for the drawing. amount: SAY.iceAmount output, or null for no ice. */
   alt: (day: string, amount: string | null) =>
     `A block of lake ice cut open, drawn for ${day}: ${amount ? `an estimated ${amount} of ice` : 'no ice'}. A red line marks 4 inches (10 cm), the Minnesota DNR minimum.`,
-  red: 'The red line is 4 inches (10 cm), the Minnesota DNR minimum for walking on new, clear ice.',
+  red: 'The red line is the Minnesota DNR minimum.',
+  /** In place of the key on a day with no ice, when the drawing is water only. */
+  none: `${NAME} estimates no ice on this day.`,
 } as const;
 
 /**

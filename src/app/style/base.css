@@ -75,7 +75,8 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
   color: var(--c-water); font-weight: var(--w-ui);
 }
 .locate:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
-.find .status { padding: var(--s2) 0; }
+.find .status { padding: var(--s4) 0 var(--s2); }
+.find .status strong { font-weight: var(--w-strong); }
 .find .status:empty { display: none; }
 .results li { border-top: var(--line) solid var(--c-reed-60); }
 .results li:last-child { border-bottom: var(--line) solid var(--c-reed-60); }
@@ -84,22 +85,28 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
 .results .where { font-size: var(--t-small); color: var(--c-ink-72); }
 .results button:hover { background: var(--c-frost); }
 
-/* A lake in a list: name and range on one line, place and answer under them, then the bar. */
+/* A lake in a list: name and answer on one line, place and range under them, then the bar. */
+.lists h2 + .key { margin-bottom: var(--s4); }
 .lake-list { border-bottom: var(--line) solid var(--c-reed-60); }
 .lake-list li { border-top: var(--line) solid var(--c-reed-60); }
 .lake-row {
   width: 100%; padding: var(--s3) 0 var(--s4); border-radius: 0; text-align: left;
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline;
 }
-/* The middle column lets a long place run under a short range, and a short name leave room for a long one. */
+/* The middle column lets a long place run under the answer, and a long name over a short range. */
+.lake-row .verdict { grid-column: 2 / 4; padding-left: var(--s4); }
 .lake-row .where { grid-column: 1 / 3; }
-.lake-row .amount { grid-column: 2 / 4; padding-left: var(--s4); }
-.lake-row .verdict { grid-column: 3; padding-left: var(--s4); }
+.lake-row .amount { grid-column: 3; padding-left: var(--s2); }
 .lake-row:hover .name { text-decoration: underline; text-underline-offset: 3px; }
 .lake-row .name { font-weight: var(--w-strong); line-height: var(--lh-snug); overflow-wrap: anywhere; }
-.lake-row .amount { font: var(--w-sign) var(--t-title) / var(--lh-snug) var(--font-sign); text-align: right; }
-.lake-row .where, .lake-row .verdict { font-size: var(--t-small); line-height: var(--lh-snug); color: var(--c-ink-72); }
-.lake-row .verdict { text-align: right; color: var(--c-ink); font-weight: var(--w-ui); }
+.lake-row .verdict { font: var(--w-sign) var(--t-title) / var(--lh-snug) var(--font-sign); text-align: right; }
+/* The colour of the answer, as on the map. The words beside it carry the meaning. */
+.lake-row:not([data-tone='none']) .verdict::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: var(--s2); background: var(--c-water); }
+.lake-row[data-tone='stop'] .verdict::before { background: var(--c-stop); }
+.lake-row[data-tone='drill'] .verdict::before { background: var(--c-drill); }
+.lake-row[data-tone='none'] .verdict { font: var(--w-ui) var(--t-small) / var(--lh-snug) var(--font); }
+.lake-row .where, .lake-row .amount { font-size: var(--t-small); line-height: var(--lh-snug); color: var(--c-ink-72); }
+.lake-row .amount { text-align: right; color: var(--c-ink); font-weight: var(--w-ui); white-space: nowrap; }
 .lake-row .gauge { grid-column: 1 / -1; margin-top: var(--s3); }
 
 /* ---------- The answer field: colour, square edges, large words ---------- */

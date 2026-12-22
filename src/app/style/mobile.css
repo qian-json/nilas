@@ -16,17 +16,18 @@
   .find .locate.choose { display: inline-flex; margin-top: calc(-1 * var(--s1)); }
 
   /* Searching: back, then the box, at the top edge; under it the message, the results or the lakes opened before. */
-  .home.searching :is(.intro, .examples, .about, .row-more, .lists > .key) { display: none; }
+  .home.searching :is(.intro, .examples, .about, .row-more) { display: none; }
   .home.searching .home-col { padding-top: calc(var(--s3) + env(safe-area-inset-top)); gap: var(--s5); }
   .home.searching .find { margin-top: 0; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
   .home.searching .find > * { grid-column: 1 / -1; }
   .home.searching .find > .leave { display: inline-grid; grid-column: 1; margin-left: calc(-1 * var(--s3)); }
   .home.searching .find > .search { grid-column: 2; }
   .home.searching:has(.results li) :is(.locate, .lists) { display: none; }
+  /* The last result has a rule under it. */
+  .home.searching:has(.results li) .credit-line { border-top: 0; padding-top: 0; }
   .home h2 { margin-bottom: var(--s3); }
   .lists { display: grid; gap: var(--s6); }
-  .lists .examples .key { margin-top: var(--s3); }
-  .lists > .key { margin-top: calc(-1 * var(--s5)); }
+  .lists .lake-list + .key { margin-top: var(--s3); }
   .about { display: grid; gap: var(--s3); }
   .about h2 { margin-bottom: 0; }
 
@@ -38,39 +39,45 @@
   .acts { padding-top: var(--s4); }
   .lead { padding: var(--s4) var(--gutter) var(--s5); }
 
-  .stage { height: 300px; }
-  .ice .key { padding: var(--s3) var(--gutter) 0; }
-  .days { padding: var(--s6) var(--gutter) 0; }
-  .days .trend { margin: var(--s1) 0 var(--s3); }
+  /* The block and the chart are one tool: together they fit a screen 667 px tall, so a drag shows both move. */
+  .stage { height: 220px; }
+  .ice .key { padding: var(--s2) var(--gutter) 0; }
+  .days { padding: var(--s4) var(--gutter) 0; }
+  .days .chart-plot { height: 228px; }
+  .days .trend { margin-top: var(--s4); }
 
   .steps { padding: var(--s5) var(--gutter); }
   .picture:not([hidden]) + .steps { margin-top: var(--s6); }
   .steps h2 { margin-bottom: var(--s4); }
   .place { padding: var(--s5) var(--gutter) 0; }
-  .place .map-hint { margin: var(--s1) 0 var(--s3); }
+  /* The heading, or the message above the map, says what the map is for. */
+  .place .map-hint { display: none; }
   /* The map meets the screen edges. */
   .place .map { height: 240px; margin: 0 calc(-1 * var(--gutter)); }
-  .place.picking .map { height: min(56dvh, 480px); }
-  /* A picture of the map under one button, so the thumb scrolls the page and not the map. */
-  .place:not(.picking) .map-hint { display: none; }
   .place h2 { margin-bottom: var(--s3); }
   /* No outline yet, or none: the map stands without the heading "Lake outline". */
   .lake:is([data-view='loading'], [data-view='failed']) > .place { padding-top: 0; }
   .lake:is([data-view='loading'], [data-view='failed']) > .place h2 { display: none; }
-  /* Loading: the field and the map have the size and the place of the answer and the block, so nothing jumps. */
-  .lake[data-view='loading'] > .field { min-height: calc(280px + env(safe-area-inset-top)); }
-  .lake[data-view='loading'] > .place .map { height: 300px; }
-  .lake[data-view='loading'] > .place .map-open { display: none; }
+  /*
+   * The field and the map keep their size and place when loading ends in a failure, so nothing jumps under
+   * the thumb. The map takes the rest of the screen but for the two lines of the notice under it.
+   */
+  .lake:is([data-view='loading'], [data-view='failed']) > .field { min-height: calc(280px + env(safe-area-inset-top)); }
+  .lake:is([data-view='loading'], [data-view='failed']) > .place .map { height: max(280px, 100dvh - 280px - 88px - env(safe-area-inset-top)); }
+  .lake:is([data-view='loading'], [data-view='failed']) > .place .map-open { display: none; }
   .place:not(.picking) .nilas-map-controls { display: none; }
-  .place:not(.picking) .map-open {
-    position: absolute; inset: 0; z-index: var(--z-raise); display: grid; place-items: end start; padding: var(--s3) var(--gutter) var(--s6); border-radius: 0;
-    outline-offset: calc(-1 * var(--s1));
+  /* The map is a picture with one row under it. The row's tap area covers the picture too, so the thumb scrolls the page and not the map. */
+  .map-open {
+    position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 0;
+    border-radius: 0; color: var(--c-water); font-weight: var(--w-strong); text-align: left;
   }
-  .map-open span { padding: 0 var(--s4); border: var(--line-strong) solid var(--c-water); border-radius: var(--r-m); background: var(--c-page); color: var(--c-water); font-weight: var(--w-strong); line-height: var(--tap); }
+  .map-open::before { content: ''; position: absolute; z-index: var(--z-raise); inset: -240px calc(-1 * var(--gutter)) 0; }
 
   /* On the full-screen map the zoom buttons sit near the thumb, over the credit. */
   .map-screen .nilas-map-controls { top: auto; bottom: var(--s6); }
   .lake > .more { padding: var(--s6) var(--gutter) calc(var(--s6) + env(safe-area-inset-bottom)); }
+  /* The row under the map is the first of the rows at the end of the page. */
+  .lake > .place + .more { padding-top: 0; }
 
   /* ---------- The sheet: from the bottom edge ---------- */
   .sheet { width: 100%; max-height: calc(100dvh - var(--s6)); margin: auto 0 0; border-radius: var(--r-m) var(--r-m) 0 0; }

@@ -5,6 +5,8 @@ import type { LatLon, Verdict } from '../../core/types';
 
 export interface RecentLake {
   name: string;
+  /** Where the lake is, "Itasca, Minnesota", when the search or the list of example lakes said so. */
+  place?: string;
   at: LatLon;
   /** The day the estimate was for, YYYY-MM-DD. */
   date: string;
@@ -35,7 +37,7 @@ const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinit
 
 function isRecent(x: unknown): x is RecentLake {
   const e = x as Partial<RecentLake> | null;
-  return !!e && typeof e.name === 'string' && !!e.at && num(e.at.lat) && num(e.at.lon) &&
+  return !!e && typeof e.name === 'string' && (e.place === undefined || typeof e.place === 'string') && !!e.at && num(e.at.lat) && num(e.at.lon) &&
     typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && VERDICTS.includes(e.verdict as string) &&
     (e.low === null || num(e.low)) && (e.high === null || num(e.high));
 }
@@ -50,11 +52,12 @@ export function loadRecent(store: Store | null = browserStore()): RecentLake[] {
   }
 }
 
-/** Puts a lake first and drops its older entry. */
+/** Puts a lake first and drops its older entry. A place that is not known this time is taken from that entry. */
 export function addRecent(list: readonly RecentLake[], lake: RecentLake): RecentLake[] {
   const same = (e: RecentLake) =>
     e.name === lake.name && Math.abs(e.at.lat - lake.at.lat) < SAME_DEG && Math.abs(e.at.lon - lake.at.lon) < SAME_DEG;
-  return [lake, ...list.filter((e) => !same(e))].slice(0, RECENT_MAX);
+  const place = lake.place ?? list.find(same)?.place;
+  return [place ? { ...lake, place } : lake, ...list.filter((e) => !same(e))].slice(0, RECENT_MAX);
 }
 
 export function rememberLake(lake: RecentLake, store: Store | null = browserStore()): void {

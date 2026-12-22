@@ -64,7 +64,15 @@ export function createSearch(opts: SearchOpts): Search {
   const form = h('form', { class: 'search', role: 'search' }, input, clear, go);
   const status = h('p', { class: 'status', 'aria-live': 'polite' });
   const results = h('ul', { class: 'results' });
-  const say = (o: SearchOutcome) => setText(status, searchMessage(searchState(o)));
+  const say = (o: SearchOutcome) => {
+    const s = searchState(o);
+    const text = searchMessage(s);
+    const failed = s.name === 'no-results' || s.name === 'search-failed' || s.name === 'no-location';
+    if (!failed) return setText(status, text);
+    // What happened is bold; what to do next follows in normal weight.
+    const cut = text.indexOf('. ') + 1;
+    status.replaceChildren(h('strong', null, text.slice(0, cut)), text.slice(cut));
+  };
   const showClear = () => { clear.hidden = !input.value; };
 
   function list(found: readonly Place[]): void {

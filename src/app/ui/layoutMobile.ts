@@ -3,6 +3,7 @@
 import { demoLakeFor } from './demo';
 import { h } from './dom';
 import { zoomForArea } from './format';
+import { homePins } from '../map/pins';
 import { icon } from './icons';
 import type { Layout } from './layout';
 import { createMapScreen } from './mapScreen';
@@ -55,7 +56,8 @@ export const mobile: Layout = {
     // The message and the results belong to the box, so they come right under it.
     form.after(status, results);
 
-    const screen = createMapScreen(onPick);
+    // The same marks as on the map of wide screens: the lakes in the lists, or the results of a search.
+    const screen = createMapScreen(onPick, homePins);
     const choose = h('button', { type: 'button', class: 'locate choose' }, mapIcon(), h('span', null, PHONE_WORDS.chooseOnMap));
     choose.addEventListener('click', () => {
       const last = loadRecent().find((l) => !demoLakeFor(l.at));
@@ -96,14 +98,15 @@ export const mobile: Layout = {
     const map = root.querySelector('.place .map');
     const screen = createMapScreen(onPick);
     // A small map that takes drags would stop the page from scrolling under the thumb. On phones it is a
-    // picture with one button over it, which opens the map on the whole screen.
-    const open = h('button', { type: 'button', class: 'map-open' }, h('span', null, PHONE_WORDS.chooseAnother));
+    // picture, and the row under it opens the map on the whole screen. mobile.css spreads the row's tap
+    // area over the picture.
+    const open = h('button', { type: 'button', class: 'map-open' }, h('span', null, PHONE_WORDS.chooseAnother), icon('next'));
     open.addEventListener('click', () => {
       const { lake, at } = view();
       const center = lake?.center ?? at;
       if (center) screen.open({ center, zoom: lake ? zoomForArea(lake.areaKm2) : PICK_ZOOM, lake });
     });
-    map?.append(open);
+    map?.after(open);
     root.append(screen.el);
     const unfollow = followField(root.querySelector('.field'));
     return () => {

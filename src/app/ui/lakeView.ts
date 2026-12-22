@@ -35,6 +35,8 @@ export interface LakeViewOpts {
   start: LakeStart;
   deps: StoryDeps;
   today(): string;
+  /** Where a search result is, "Itasca, Minnesota", by its OSM id. */
+  placeOf?(osmId: string): string | undefined;
   onBack(): void;
   /** Called when the shown place changes, so the address bar can follow. osmId: the search result's OSM id, if any. */
   onRoute(r: Route, osmId?: string): void;
@@ -74,13 +76,16 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   };
   const map = createLakeMap(pick);
   const more = createMore(opts.credits, opts.onHow?.bind(opts));
-  const main = h('main', { class: 'lake', 'data-view': 'loading' }, field.el, lead.el, picture, steps.el, map.el, more.el);
+  const main = h('main', { class: 'lake' }, field.el, lead.el, picture, steps.el, map.el, more.el);
 
   root.append(main);
+  setView('loading');
   const unLayout = layoutLake({ root, view: () => ({ lake: shown?.lake ?? null, at: last?.at ?? null }), onPick: pick });
 
   function setView(v: View): void {
     main.setAttribute('data-view', v);
+    // Without an answer the map is the next step, so it comes right after the message and the notice after it.
+    (v === 'loading' || v === 'failed' ? map.el : field.el).after(lead.el);
     picture.hidden = v !== 'picture';
   }
 
@@ -116,7 +121,8 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     map.showLake(lake);
     if (route.kind === 'lake') {
       rememberLake({
-        name: lake.name ?? WORDS.unnamed, at: route.at, date: today, verdict: story.verdict,
+        name: lake.name ?? WORDS.unnamed, at: route.at,
+        place: demoLakeFor(route.at, lake.id)?.place ?? (osmId ? opts.placeOf?.(osmId) : undefined), date: today, verdict: story.verdict,
         low: a.range && story.today ? story.today.ice.low : null, high: a.range && story.today ? story.today.ice.high : null,
       });
     }

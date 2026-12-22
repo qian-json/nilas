@@ -1,7 +1,8 @@
 // The day chart: the ice hangs from the water line and grows down the page, on a scale in inches. Full
 // colour goes down to the low estimate, the pale part from the low to the high one, and a line follows
 // the middle one. The forecast days are lighter and named. A handle under the plot moves through the
-// days by touch, mouse or arrow keys; the readout over the plot names the day and gives its range.
+// days by touch, mouse or arrow keys; the readout right over the plot names the day and gives its range.
+// The sentence about the forecast comes after the plot, so the plot stays close to the block it moves.
 import { NAME } from '../../brand';
 import { THRESHOLDS_CM } from '../../core/ice/params';
 import type { IceDay, IceStory } from '../../core/types';
@@ -285,7 +286,7 @@ export function createDayChart(onDay: (i: number) => void): DayChart {
     h('span', { class: 'k-range' }, CHART_KEY.range), ' ', h('span', { class: 'k-mid' }, CHART_KEY.middle));
   const el = h('section', { class: 'days', 'aria-labelledby': id },
     h('div', { class: 'days-head' }, h('h2', { id }, CHART_WORDS.heading), today),
-    trend, readout, plot, key,
+    readout, plot, key, trend,
   );
 
   let win: NightWindow | null = null;
@@ -382,8 +383,7 @@ export function createDayChart(onDay: (i: number) => void): DayChart {
       slider.max = String(w.last);
       slider.value = String(w.today);
       const t = trendText(s, w);
-      // A date stays on one line: "29 December".
-      setText(trend, (t ?? '').replace(/(\d) (?=[A-Z])/g, '$1\u00a0'));
+      setText(trend, t ?? '');
       trend.hidden = !t;
       draw();
     },

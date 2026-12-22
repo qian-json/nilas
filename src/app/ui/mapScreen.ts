@@ -2,6 +2,7 @@
 // behind it is inert, and Esc and the Android back gesture close it. The words and the Close button sit
 // at the bottom edge, where the thumb is. The map code loads when it opens.
 import type { Lake, LatLon } from '../../core/types';
+import type { PinBoard } from '../map/pins';
 import { h } from './dom';
 import { PHONE_WORDS } from './words';
 
@@ -19,8 +20,8 @@ export interface MapScreen {
   dispose(): void;
 }
 
-/** onPick runs with the tapped point, after the map has closed. */
-export function createMapScreen(onPick: (at: LatLon) => void): MapScreen {
+/** onPick runs with the tapped point, after the map has closed. pins: the lakes to mark on the map. */
+export function createMapScreen(onPick: (at: LatLon) => void, pins?: PinBoard): MapScreen {
   const close = h('button', { type: 'button', class: 'btn' }, PHONE_WORDS.closeMap);
   const box = h('div', { class: 'map' });
   const el = h('dialog', { class: 'map-screen', 'aria-labelledby': 'map-screen-title' },
@@ -31,12 +32,16 @@ export function createMapScreen(onPick: (at: LatLon) => void): MapScreen {
     ),
   );
   let map: { dispose(): void } | null = null;
+  let leavePins = () => {};
 
   close.addEventListener('click', () => el.close());
-  el.addEventListener('close', () => {
+  function drop(): void {
+    leavePins();
+    leavePins = () => {};
     map?.dispose();
     map = null;
-  });
+  }
+  el.addEventListener('close', drop);
 
   return {
     el,
@@ -53,6 +58,7 @@ export function createMapScreen(onPick: (at: LatLon) => void): MapScreen {
             el.close();
             onPick(at);
           });
+          if (pins) leavePins = pins.join(m);
           map = m;
         })
         .catch((e: unknown) => {
@@ -63,8 +69,7 @@ export function createMapScreen(onPick: (at: LatLon) => void): MapScreen {
     },
     dispose() {
       if (el.open) el.close();
-      map?.dispose();
-      map = null;
+      drop();
       el.remove();
     },
   };

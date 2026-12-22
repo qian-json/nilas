@@ -81,6 +81,7 @@ describe('searching', () => {
     const none = setup([]);
     await none.search('zzz');
     expect(fake(none.s.status).textContent).toBe(WORDS.noResults);
+    expect(fake(none.s.status).children.map((e) => [e.tagName, e.textContent])).toEqual([['STRONG', 'Nilas found no lake or town with that name.']]);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const down = setup(new TypeError('Failed to fetch'));
     await down.search('zzz');

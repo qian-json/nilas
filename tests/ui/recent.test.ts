@@ -24,6 +24,12 @@ describe('recent lakes', () => {
     expect(addRecent([lake('Long Lake', 45)], lake('Long Lake', 47))).toHaveLength(2);
   });
 
+  test('a lake opened again keeps the place it had', () => {
+    const first = addRecent([], { ...lake('Bass Lake'), place: 'Cass, Minnesota' });
+    expect(addRecent(first, lake('Bass Lake'))).toEqual([{ ...lake('Bass Lake'), place: 'Cass, Minnesota' }]);
+    expect(loadRecent(store(JSON.stringify([{ ...lake('A'), place: 3 }])))).toEqual([]);
+  });
+
   test('stored and read back; damaged or missing storage gives an empty list and never throws', () => {
     const s = store();
     rememberLake(lake('A'), s);

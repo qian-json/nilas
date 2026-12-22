@@ -4,7 +4,7 @@ import { creditRuns, creditsLines, type Credits, type CreditPiece } from './cred
 import { h } from './dom';
 import { howButton } from './howSheet';
 import { icon } from './icons';
-import { CREDIT_LINE, MORE_WORDS, WORDS } from './words';
+import { CREDIT_LINE, MORE_WORDS } from './words';
 
 export interface More {
   /** <section class="more">. */
@@ -43,7 +43,7 @@ export function createMore(credits: Credits | null | undefined, onHow?: (opener:
     el,
     setWhy(lines) {
       why.hidden = !lines;
-      body.replaceChildren(...(lines ? [WORDS.estimate, ...lines].map((t) => h('p', null, t)) : []));
+      body.replaceChildren(...(lines ?? []).map((t) => h('p', null, t)));
     },
   };
 }

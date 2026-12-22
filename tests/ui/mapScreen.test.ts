@@ -1,15 +1,16 @@
 // The full-screen map for phones: a named dialog that a tap on a lake closes before the lake opens.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createPinBoard } from '../../src/app/map/pins';
 import { createMapScreen } from '../../src/app/ui/mapScreen';
 import { PHONE_WORDS } from '../../src/app/ui/words';
 import { fake, installFakeDom } from './fakeDom';
 
-const map = { showLake: vi.fn(), pick: null as null | ((p: unknown) => void), dispose: vi.fn(), views: [] as unknown[], fail: false };
+const map = { showLake: vi.fn(), showPins: vi.fn(), pick: null as null | ((p: unknown) => void), dispose: vi.fn(), views: [] as unknown[], fail: false };
 vi.mock('../../src/app/map/index', () => ({
   createMap: (_el: unknown, view: unknown) => {
     if (map.fail) throw new Error('no canvas');
     map.views.push(view);
-    return { showLake: map.showLake, onPick: (cb: (p: unknown) => void) => { map.pick = cb; }, dispose: map.dispose, setView: vi.fn() };
+    return { showLake: map.showLake, showPins: map.showPins, lightPin: vi.fn(), onPick: (cb: (p: unknown) => void) => { map.pick = cb; }, dispose: map.dispose, setView: vi.fn() };
   },
 }));
 
@@ -48,6 +49,20 @@ test('a tapped point closes the map, then opens the lake', async () => {
   await loaded();
   map.pick!({ lat: 47.1, lon: -95.1 });
   expect(order).toEqual(['pick, open: false']);
+});
+
+test('it marks the lakes of the board it is given, until it closes', async () => {
+  const board = createPinBoard();
+  const pin = { at: VIEW.center, name: 'Bass Lake', note: '0 to 6 inches', tone: 'stop' as const, onOpen: vi.fn() };
+  board.set([pin]);
+  const s = createMapScreen(vi.fn(), board);
+  s.open(VIEW);
+  await loaded();
+  expect(map.showPins).toHaveBeenLastCalledWith([pin], false);
+  fake(s.el).find((e) => e.tagName === 'BUTTON')[0].click();
+  map.showPins.mockClear();
+  board.set([]);
+  expect(map.showPins).not.toHaveBeenCalled();
 });
 
 test('without a map it closes, so the page under it can be used', async () => {

@@ -4,6 +4,7 @@ import {
   rangeParts, rangeText, todayISO, verdictText, zoomForArea,
 } from '../../src/app/ui/format';
 import { SAMPLE_STORY, SAMPLE_TODAY } from '../../src/app/ui/sample';
+import { joinUnits } from '../../src/app/ui/units';
 import { WORDS } from '../../src/app/ui/words';
 import type { Band, IceDay, IceStory } from '../../src/core/types';
 
@@ -110,7 +111,8 @@ describe('story helpers', () => {
   });
 
   test('freezeText gives the date range in the right tense', () => {
-    expect(freezeText(base, '2026-01-02')).toBe(WORDS.noFreeze);
+    expect(freezeText(base, '2026-01-02')).toBe('The estimate has no freeze-over by 3 January, the last day of the forecast.');
+    expect(freezeText(base, '2026-01-03')).toBe(WORDS.noFreeze);
     const s = { ...base, freezeUp: { early: '2025-12-05', likely: '2025-12-08', late: '2025-12-12' } };
     expect(freezeText(s, '2026-01-02')).toBe('Nilas estimates that this lake froze over between 5 and 12 December.');
     expect(freezeText(s, '2025-12-01')).toBe(
@@ -137,6 +139,14 @@ describe('story helpers', () => {
     expect(dayAriaText(iced, '2026-01-02')).toBe('3 January, forecast: an estimated 3 to 6 inches (8 to 13 cm) of ice.');
     expect(dayAriaText(base.days[0], '2026-01-02')).toBe('1 January, past: no ice.');
   });
+});
+
+test('a number and its unit stay on one line, and so does a short amount in brackets', () => {
+  const plain = (s: string) => joinUnits(s).replaceAll('\u00a0', '_');
+  expect(plain('The low end is 10 inches (26 cm). By 29 December: 0 to 11 inches (0 to 26 cm).'))
+    .toBe('The low end is 10_inches (26_cm). By 29_December: 0 to 11_inches (0_to_26_cm).');
+  expect(plain('Rain of 1 mm (0.04 in) fell above 0 °C (32 °F).')).toBe('Rain of 1_mm (0.04_in) fell above 0_°C (32_°F).');
+  expect(plain('3 lakes, 2 members, 5 kids')).toBe('3 lakes, 2 members, 5 kids');
 });
 
 test('dayLabelWithYear includes the year and ignores the viewer time zone', () => {

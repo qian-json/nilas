@@ -58,7 +58,7 @@ describe('phone layout', () => {
 
   test('what it adds is hidden on wide screens and shown by mobile.css', () => {
     expect(base).toMatch(/\.locate\.choose, \.leave, \.map-open \{ display: none; \}/);
-    for (const c of ['.choose', '.leave', '.map-open']) expect(css, c).toMatch(new RegExp(`\\${c} \\{[^}]*display: inline-(flex|grid)|\\${c} \\{[^}]*display: grid`));
+    for (const c of ['.choose', '.leave', '.map-open']) expect(css, c).toMatch(new RegExp(`\\${c} \\{[^}]*display: inline-(flex|grid)|\\${c} \\{[^}]*display: (grid|flex)`));
   });
 
   test('searching hides the rest of the home screen but never the credit line', () => {
@@ -70,6 +70,12 @@ describe('phone layout', () => {
   test('with no lake outline the map has no "Lake outline" heading', () => {
     expect(css).toMatch(/\[data-view='loading'\], \[data-view='failed'\]\) > \.place h2 \{ display: none/);
     expect(readRepo('src/app/ui/lakeView.ts')).toContain("setView('failed')");
+  });
+
+  test('the small map has no button on top of it: the row under it opens the map, and its tap area covers the picture', () => {
+    expect(readRepo('src/app/ui/layoutMobile.ts')).toContain('map?.after(open)');
+    const height = /\.place \.map \{ height: (\d+)px/.exec(css)?.[1];
+    expect(css).toMatch(new RegExp(`\\.map-open::before \\{[^}]*inset: -${height}px `));
   });
 
   test('the edges of the screen are kept clear of the notch and the home bar', () => {

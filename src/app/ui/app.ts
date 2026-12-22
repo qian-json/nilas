@@ -31,6 +31,14 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   const onHow = (opener: HTMLElement) => how.open(opener);
   root.replaceChildren(screen, how.el);
   let cleanup: (() => void) | null = null;
+  /** Where each found lake is, "Itasca, Minnesota", by its OSM id: the list of opened lakes shows it. */
+  const places = new Map<string, string>();
+
+  async function searchPlaces(q: string, signal?: AbortSignal): Promise<Place[]> {
+    const found = await deps.searchPlaces(q, signal);
+    for (const p of found) if (p.osmId) places.set(p.osmId, p.label.split(', ').slice(1).join(', '));
+    return found;
+  }
 
   function render(route: Route, exact = true, osmId?: string, name?: string): void {
     cleanup?.();
@@ -39,7 +47,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
     window.scrollTo(0, 0);
     if (route.kind === 'home') {
       cleanup = renderHome(screen, {
-        searchPlaces: deps.searchPlaces,
+        searchPlaces,
         onOpen: open,
         onSample: () => go({ kind: 'sample' }),
         onHow,
@@ -51,6 +59,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
       start: route.kind === 'sample' ? { kind: 'sample' } : { kind: 'load', at: route.at, exact, osmId, name },
       deps,
       today: () => todayISO(),
+      placeOf: (id) => places.get(id),
       // Entries this app pushed carry a state; a landing from a shared link does not.
       onBack: () => (history.state ? history.back() : go({ kind: 'home' })),
       onRoute: (r, shownOsmId) =>

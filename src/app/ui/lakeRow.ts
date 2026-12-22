@@ -1,5 +1,5 @@
-// A lake in a list: its name and place, its range, its answer, and a bar on a scale that every row
-// shares, so the rows compare. The red mark on the bar is 4 inches.
+// A lake in a list: its name and its answer first, then its place and range, and a bar on a scale that
+// every row shares, so the rows compare. The red mark on the bar is 4 inches.
 import type { Band, Verdict } from '../../core/types';
 import { h } from './dom';
 import { rangeParts } from './format';
@@ -37,9 +37,9 @@ export function lakeRow(row: LakeRow, scaleCm: number, onOpen: () => void): HTML
   const tone = !r ? 'none' : r.verdict === 'maybe-drill' ? 'drill' : r.verdict === 'open-water' ? 'water' : 'stop';
   const b = h('button', { type: 'button', class: 'lake-row', 'data-tone': tone },
     h('span', { class: 'name' }, row.name), ' ',
-    h('span', { class: 'amount' }, r ? rowRange(r) : ''), ' ',
+    h('span', { class: 'verdict' }, r ? ROW_ANSWER[r.verdict] : HOME_WORDS.noResult), ' ',
     h('span', { class: 'where' }, row.where), ' ',
-    h('span', { class: 'verdict' }, r ? ROW_ANSWER[r.verdict] : HOME_WORDS.noResult),
+    h('span', { class: 'amount' }, r ? rowRange(r) : ''),
     gauge(r, scaleCm),
   );
   b.addEventListener('click', onOpen);

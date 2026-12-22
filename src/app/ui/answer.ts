@@ -3,7 +3,7 @@
 import type { HeldBackReason, IceStory } from '../../core/types';
 import { bandParts, dayLabel, freezeText, iceAmountText, rangeParts } from './format';
 import { estimateState, type WeatherSource } from './screenState';
-import { ANSWER_WORDS, CAUTION_SHORT, SAY, VERDICT_SHORT, answerSentences, heldBackShort } from './words';
+import { ANSWER_WORDS, CAUTION_SHORT, CAUTION_WORDS, HELD_BACK_WORDS, VERDICT_SHORT, WORDS, answerSentences, heldBackShort } from './words';
 
 /** The colour of the field. stop: red. drill: yellow orange. water: blue, no ice. frost: no answer (loading, errors). */
 export type Tone = 'stop' | 'drill' | 'water' | 'frost';
@@ -22,7 +22,10 @@ export interface Answer {
   notes: string[];
   /** True when the block and the day chart describe this water, so the screen draws them. */
   picture: boolean;
-  /** The full text of the answer, for the details: the answer, each caution, the middle estimate, the freeze-up dates. */
+  /**
+   * The details, one short paragraph each, new facts first: the freeze-up dates, the middle estimate, the full
+   * reason when the safety review held the answer back, each caution in full, and what the estimate leaves out.
+   */
   full: string[];
 }
 
@@ -30,7 +33,7 @@ export interface Answer {
 const NO_ESTIMATE: ReadonlySet<HeldBackReason> = new Set<HeldBackReason>(['salt-water', 'sea-bay', 'flowing-water', 'stale-weather']);
 
 /** The sentences after the first one. */
-const afterFirst = (s: string) => s.slice(s.indexOf('. ') + 2);
+export const afterFirst = (s: string) => s.slice(s.indexOf('. ') + 2);
 
 /**
  * day: the day the answer is for. realToday: the viewer's date. They differ for saved and sample
@@ -43,13 +46,16 @@ export function answerFor(story: IceStory, day: string, realToday: string, weath
   const p = band ? rangeParts(band) : null;
   const mid = band ? bandParts(band)?.mid : null;
   const notes = (story.cautions ?? []).map((id) => CAUTION_SHORT[id]).filter((s): s is string => !!s);
-  const full = answerSentences(story, band ? iceAmountText(band) : null, p ? SAY.iceLow(p.inLo, p.cmLo) : undefined);
   const freeze = freezeText(story, day);
+  // steps.ts shows the caution about ice on open water in full.
+  const cautions = (story.cautions ?? []).filter((id) => id !== 'ice-on-open-water').map((id) => CAUTION_WORDS[id]).filter(Boolean);
+  // The notice at the top of the page has the first sentence of WORDS.estimate.
+  const limits = afterFirst(WORDS.estimate);
 
   if (state === 'open-water') {
     return {
       tone: 'water', headline: ANSWER_WORDS.noIce(when), range: null, sub: VERDICT_SHORT['open-water'],
-      reason: freeze, notes, picture: false, full,
+      reason: freeze, notes, picture: false, full: [ANSWER_WORDS.allNone(when), ...cautions, ANSWER_WORDS.rule],
     };
   }
   const reason = story.heldBack?.reason;
@@ -57,22 +63,26 @@ export function answerFor(story: IceStory, day: string, realToday: string, weath
   if (state === 'no-data' || (reason && NO_ESTIMATE.has(reason))) {
     return {
       tone: 'stop', headline: VERDICT_SHORT['not-yet'], range: null, sub: null,
-      reason: held ? afterFirst(held) : ANSWER_WORDS.reasonNoData, notes, picture: false, full,
+      reason: held ? afterFirst(held) : ANSWER_WORDS.reasonNoData, notes, picture: false,
+      full: [...answerSentences(story, band ? iceAmountText(band) : null), limits],
     };
   }
   const range = p
     ? { inches: `${ANSWER_WORDS.inches(p.inLo, p.inHi)} ${when}`, cm: ANSWER_WORDS.cm(p.cmLo, p.cmHi) }
     : { inches: `${ANSWER_WORDS.traceInches} ${when}`, cm: ANSWER_WORDS.traceCm };
   const low = p ? ANSWER_WORDS.low(p.inLo, p.cmLo) : ANSWER_WORDS.low(0, 0);
-  const more = [...full, ...(mid ? [ANSWER_WORDS.middle(mid.inches, mid.cm)] : []), freeze];
+  const full = [
+    freeze, ...(mid ? [ANSWER_WORDS.middle(mid.inches, mid.cm)] : []), ...(reason ? [HELD_BACK_WORDS[reason]] : []), ...cautions,
+    `${ANSWER_WORDS.unseen} ${limits}`, ANSWER_WORDS.rule,
+  ];
   if (state === 'maybe-drill') {
     return {
       tone: 'drill', headline: VERDICT_SHORT['maybe-drill'], range, sub: null,
-      reason: ANSWER_WORDS.reasonDrill(low), notes, picture: true, full: more,
+      reason: ANSWER_WORDS.reasonDrill(low), notes, picture: true, full,
     };
   }
   return {
     tone: 'stop', headline: VERDICT_SHORT['not-yet'], range, sub: null,
-    reason: held ? afterFirst(held) : ANSWER_WORDS.reasonStop(low), notes, picture: true, full: more,
+    reason: held ? afterFirst(held) : ANSWER_WORDS.reasonStop(low), notes, picture: true, full,
   };
 }

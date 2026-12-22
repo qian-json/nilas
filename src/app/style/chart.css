@@ -1,14 +1,15 @@
 /*
- * The day chart (dayChart.ts) and the small bars in the lake lists (gauge.ts). Both draw ice one way:
- * full ice blue from the water line to the low estimate, the pale part to the high estimate with a
- * dark edge at its end, and a red mark at 4 inches.
+ * The day chart (dayChart.ts) and the small bars in the lake lists (gauge.ts). The chart draws full ice
+ * blue from the water line to the low estimate and a paler part to the high estimate; a bar draws only
+ * the part from the low to the high estimate. Both mark 4 inches in red.
  */
 
-/* ---------- Over the plot: heading, one sentence, the chosen day ---------- */
-.days-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: var(--tap); }
-.to-today { flex: none; padding: 0; color: var(--c-water); font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
+/* ---------- Over the plot: heading and the chosen day. Under it: the key and one sentence ---------- */
+/* The button is 44 px tall and hangs over the row's edges, so the row takes the height of its text. */
+.days-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 28px; }
+.to-today { flex: none; margin: -8px 0; padding: 0; color: var(--c-water); font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
 /* Two lines of fixed height, so the plot stays in place while the day changes. */
-.readout { display: grid; line-height: var(--lh-snug); }
+.readout { display: grid; margin-top: var(--s1); line-height: var(--lh-snug); }
 .readout .when { white-space: nowrap; }
 .readout .ice-now { font-size: var(--t-title); font-weight: var(--w-strong); white-space: nowrap; }
 .readout .cm { font-size: var(--t-small); font-weight: var(--w-body); }
@@ -52,8 +53,6 @@
 .chart-key .k-mid::before { height: 3px; background: var(--c-water); }
 
 @media (min-width: 1024px) {
-  .days-head { min-height: 28px; }
-  .to-today { margin: -8px 0; }
   .readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); margin-top: var(--s2); }
   .chart-plot { height: 236px; }
 }
@@ -62,11 +61,14 @@
   .chart-key { margin-top: var(--s2); }
 }
 
-/* ---------- The bars in the lake lists ---------- */
-.gauge { position: relative; height: 12px; background: var(--c-frost); }
-.gauge::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--c-water); z-index: var(--z-raise); }
+/*
+ * ---------- The bars in the lake lists ----------
+ * People read these outdoors, so water blue draws the shape: a box from the low to the high estimate on a
+ * thin scale. White edges keep the red mark clear of the ice under it.
+ */
+.gauge { position: relative; height: 16px; }
+.gauge::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--c-ink-15); }
 .gauge span { position: absolute; top: 0; bottom: 0; }
-.g-low { left: 0; width: var(--g-low); background: var(--c-ice); }
-.g-range { left: var(--g-low); width: calc(var(--g-high) - var(--g-low)); background: color-mix(in srgb, var(--c-ice) 60%, transparent); }
-.gauge[data-ice] .g-range { border-right: var(--line-strong) solid var(--c-water); }
-.gauge .g-min { left: var(--g-min); top: -3px; bottom: -3px; width: 3px; background: var(--c-stop); }
+.gauge .g-range { left: var(--g-low); width: calc(var(--g-high) - var(--g-low)); }
+.gauge[data-ice] .g-range { min-width: 6px; border: var(--line-strong) solid var(--c-water); background: var(--c-ice); }
+.gauge .g-min { left: calc(var(--g-min) - 2px); top: -2px; bottom: -2px; width: 4px; background: var(--c-stop); box-shadow: 0 0 0 1.5px var(--c-page); }

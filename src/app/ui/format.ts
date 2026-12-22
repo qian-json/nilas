@@ -135,7 +135,10 @@ export function freezeText(story: IceStory, today: string): string {
   const { early, likely, late } = story.freezeUp;
   const first = early ?? likely ?? late;
   const last = late ?? likely ?? early;
-  if (!first || !last) return WORDS.noFreeze;
+  if (!first || !last) {
+    const end = story.days.at(-1);
+    return end && end.date > today ? SAY.noFreezeBy(dayLabel(end.date)) : WORDS.noFreeze;
+  }
   const when = dateRangeText(first, last);
   if (last <= today) return SAY.froze(when);
   if (first > today) return SAY.willFreeze(when);
