@@ -284,7 +284,8 @@ describe('mergeObservations', () => {
       'Wisconsin State Climatology Office',
     ]);
     const all = mergeObservations(syke, hand, opts);
-    expect(all.counts.byRegion).toEqual({ Finland: 10, Minnesota: 1, 'Northwest Territories': 11, Wisconsin: 3 });
+    // 11 city rows (now unscored) and 29 rows from the association's tables.
+    expect(all.counts.byRegion).toEqual({ Finland: 10, Minnesota: 1, 'Northwest Territories': 40, Wisconsin: 3 });
     expect(all.sources.map((s) => s.name)).toContain('City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)');
   });
 
