@@ -1,5 +1,4 @@
-// The link-preview image, the icons and the <head> lines in scripts/deploy/site/,
-// drawn by scripts/deploy/art/draw.py from scripts/deploy/art/words.json.
+// The link-preview image and the icons in public/, and the <head> lines of index.html that name them.
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -8,17 +7,19 @@ import { checkDist, headTags } from '../../scripts/deploy/dist';
 import { runFinalize } from '../../scripts/deploy/finish';
 
 const root = resolve(__dirname, '../..');
-const site = join(root, 'scripts/deploy/site');
-const words = JSON.parse(readFileSync(join(root, 'scripts/deploy/art/words.json'), 'utf8')) as {
-  title: string;
-  sentence: string;
-  description: string;
-  alt: string;
+const site = join(root, 'public');
+const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
+/** The lines of the head from the title to the last preview tag. */
+const tagsHtml = indexHtml.slice(indexHtml.indexOf('<title>'), indexHtml.indexOf('<style>'));
+const content = (key: string) => new RegExp(`(?:name|property)="${key}" content="([^"]*)"`).exec(tagsHtml)?.[1] ?? '';
+const words = {
+  title: /<title>([^<]*)</.exec(tagsHtml)?.[1] ?? '',
+  description: content('description'),
+  alt: content('og:image:alt'),
 };
-const tagsHtml = readFileSync(join(site, 'tags.html'), 'utf8');
 
-/** The files ui-base copies into public/. 404.html is written by scripts/deploy/finalize.ts. */
-const PUBLIC_FILES = ['social.png', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png'];
+/** What the head names. 404.html is written by scripts/deploy/finalize.ts. */
+const PUBLIC_FILES = ['social.png', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 const made: string[] = [];
 afterEach(() => {
@@ -99,16 +100,14 @@ describe('words on the image and in the <head> lines', () => {
     for (const s of sentences(text)) expect(gradeLevel(s), s).toBeLessThanOrEqual(7);
   });
 
-  test('the title is the product name and the image has one sentence and no numbers', () => {
+  test('the title is the product name, and the text for the image names it and the red line', () => {
     expect(words.title).toBe('Nilas');
-    expect(sentences(words.sentence)).toHaveLength(1);
-    expect(words.sentence).toMatch(/^Nilas estimates /);
-    expect(words.sentence).not.toMatch(/\d/);
-    expect(words.alt).not.toMatch(/\d/);
+    expect(words.alt).toContain('Nilas');
+    expect(words.alt).toContain('A red line marks 4 inches.');
   });
 
   test('the description says the answer is an estimate and tells the reader to measure', () => {
-    expect(words.description.startsWith(words.sentence)).toBe(true);
+    expect(words.description).toMatch(/^Nilas estimates how thick the ice on a lake is/);
     expect(words.description).toContain('estimate');
     expect(words.description).toContain('measure the ice before you walk on it');
   });
@@ -119,13 +118,6 @@ describe('the image files', () => {
     const buf = readFileSync(join(site, 'social.png'));
     expect(pngInfo(buf)).toEqual({ width: 1200, height: 630, colourType: 2 });
     expect(buf.length).toBeLessThan(300_000);
-  });
-
-  test('social.svg is the same size, has the alt text, and draws its words as outlines', () => {
-    const svg = readFileSync(join(site, 'social.svg'), 'utf8');
-    expect(svg).toMatch(/<svg[^>]*width="1200" height="630" viewBox="0 0 1200 630"/);
-    expect(svg).toContain(`<desc>${words.alt}</desc>`);
-    expect(svg).not.toMatch(/<text\b|font-family|href=/);
   });
 
   test('apple-touch-icon.png is a 180 x 180 square with no transparency', () => {
@@ -144,7 +136,7 @@ describe('the image files', () => {
   });
 });
 
-describe('tags.html', () => {
+describe('the <head> lines', () => {
   const tags = headTags(`<head>${tagsHtml}</head>`);
   const meta = (key: string) =>
     tags.find((t) => t.tag === 'meta' && (t.attrs.property === key || t.attrs.name === key))?.attrs.content;
@@ -166,10 +158,10 @@ describe('tags.html', () => {
     expect(meta('twitter:image:alt')).toBe(words.alt);
   });
 
-  test('every file it names starts with "./" and is in scripts/deploy/site/', () => {
+  test('every file it names starts with "./" and is in public/', () => {
     const paths = tags.flatMap((t) => [t.attrs.href, t.tag === 'meta' && /image$/.test(t.attrs.property ?? t.attrs.name ?? '') ? t.attrs.content : undefined])
       .filter((p): p is string => !!p);
-    expect(paths.sort()).toEqual(['./apple-touch-icon.png', './favicon.ico', './favicon.svg', './social.png', './social.png']);
+    expect(paths.sort()).toEqual(['./apple-touch-icon.png', './favicon.ico', './favicon.svg', './manifest.webmanifest', './social.png', './social.png']);
     for (const p of paths) expect(existsSync(join(site, p)), p).toBe(true);
   });
 

@@ -11,8 +11,10 @@ import { BASE_PATH_TOKEN, NOT_FOUND_TEMPLATE, isCi, renderNotFoundPage, rewriteP
 import { parseSiteUrl, type SiteAddress } from '../../scripts/deploy/site-url';
 
 const root = resolve(__dirname, '../..');
-const siteFiles = join(root, 'scripts/deploy/site');
-const tagsHtml = readFileSync(join(siteFiles, 'tags.html'), 'utf8');
+const siteFiles = join(root, 'public');
+const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
+/** The lines of the head from the title to the last preview tag. */
+const tagsHtml = indexHtml.slice(indexHtml.indexOf('<title>'), indexHtml.indexOf('<style>'));
 const SITE_URL = 'https://example.github.io/nilas/';
 const nilas: SiteAddress = { url: SITE_URL, basePath: '/nilas/' };
 
@@ -21,11 +23,11 @@ afterEach(() => {
   for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** A built site shaped like Vite's output, with ship's head lines and files in it, and no 404.html. */
+/** A built site shaped like Vite's output, with the head lines of index.html and the files they name, and no 404.html. */
 function fixtureDist(): string {
   const dir = mkdtempSync(join(tmpdir(), 'nilas-finalize-'));
   made.push(dir);
-  for (const f of ['social.png', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) copyFileSync(join(siteFiles, f), join(dir, f));
+  for (const f of ['social.png', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) copyFileSync(join(siteFiles, f), join(dir, f));
   mkdirSync(join(dir, 'assets'));
   writeFileSync(join(dir, 'assets/index.js'), 'export {};\n');
   writeFileSync(
