@@ -11,12 +11,15 @@ import {
   coolingFacts,
   modelMean,
   renderNeverFroze,
+  renderOtherModel,
   reportedText,
   withStationAir,
   type NeverFrozeFacts,
 } from '../../scripts/live-check/never-froze';
 import type { ObservationFile } from '../../scripts/live-check/observations';
 import { liveWeather } from '../../scripts/live-check/weather';
+import type { LakeResult, RowResult } from '../../scripts/live-check/check';
+import { scoreIceOn } from '../../scripts/live-check/score';
 
 const fp: FreezeUpParams = { baseC: 0, coolingDegreeDays: { early: 5, likely: 10, late: 15 }, warmBack: 1, snowRetention: 0.6 };
 const wx = (date: string, tMean: number): DayWeather => ({ date, tMean, tMin: tMean - 2, tMax: tMean + 2, snowfallCm: 0, snowDepthCm: 0, source: 'archive' });
@@ -194,4 +197,31 @@ describe('on the saved weather of 22 Dec 2026', () => {
       expect(growIce(w, { ...lake, depthClass: smaller }, '2026-12-22').freezeUp.early, id).toBe(firstFreeze(w, q, q.coolingDegreeDays.early));
     }
   }, 60_000);
+});
+
+describe('another model on the same lakes', () => {
+  const fz = (early: string | null, likely: string | null = null, late: string | null = null) => ({ early, likely, late });
+  const lake = (id: string, name: string, freezeUp: LakeResult['freezeUp'], verdict: LakeResult['verdictOnRunDate']): LakeResult => ({
+    lakeId: id, name, region: 'Finland', point: { lat: 61, lon: 25 }, depthClass: 'large', areaKm2: 20, freezeUp, verdictOnRunDate: verdict,
+  });
+  const row = (id: string, date: string, f: LakeResult['freezeUp']): RowResult => ({
+    id: `${id}:on`, lakeId: id, lakeName: id, region: 'Finland', kind: 'ice-on', date, sourceName: 'SYKE', sourceUrl: 'https://example.org', status: 'scored', score: scoreIceOn(date, f!),
+  });
+  const a = fz('2026-11-26', '2026-12-12');
+  const b = fz('2026-11-25');
+  const other = {
+    runDate: '2026-12-22',
+    lakes: [lake('a', 'Alpha', a, 'not-yet'), lake('b', 'Beta', b, 'not-yet'), lake('c', 'Gamma', fz(null), 'open-water')],
+    rows: [row('a', '2026-12-13', a), row('b', '2026-11-23', b), row('c', '2026-12-16', fz(null))],
+  };
+  const text = renderOtherModel(other, ['a', 'b', 'c'], 'model Y', { rowsWithIce: 10, shownOpen: 2 });
+
+  test('counts freezes, hits and open-water answers from the other result', () => {
+    expect(text).toContain('On model Y, run on the same saved weather, the early track freezes 2 of these 3 lakes; the reported day is inside the window at 1; and Nilas still answers open water on 22 Dec 2026 at 1 (Gamma).');
+    expect(text).toContain('shows open water on the day of the report on 2 of 10 scored observations that report ice.');
+    expect(text).toContain('| Alpha | 13 Dec 2026 | 26 Nov 2026 | 12 Dec 2026 | none | hit, no late date yet | not yet |');
+    expect(text).toContain('| Beta | 23 Nov 2026 | 25 Nov 2026 | none | none | miss: 2 days before the early date | not yet |');
+    expect(text).toContain('| Gamma | 16 Dec 2026 | none | none | none | miss: never froze | open water |');
+    wording(text);
+  });
 });

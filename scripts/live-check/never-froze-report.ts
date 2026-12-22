@@ -1,6 +1,7 @@
 // Writes the section on lakes Nilas never froze although an agency reported them frozen.
 //   npx vite-node scripts/live-check/never-froze-report.ts -- --result RESULT.json [--offline] [--out FILE]
-//       [--facts FILE] [--heading TEXT] [--model-note TEXT]
+//       [--facts FILE] [--heading TEXT] [--model-note TEXT] [--other RESULT2.json --other-label TEXT]
+// --other adds a paragraph and table on the same lakes from a second result (another model, same weather).
 // RESULT.json: a live-check result. The lakes are its scored ice-on rows with no early date.
 // Weather comes from the run's saved Open-Meteo replies (always offline). Station
 // lists and daily means are downloaded once, 1 request per second as nilas-backtest,
@@ -17,7 +18,7 @@ import type { DayWeather } from '../../src/core/types';
 import { downloader, type Downloader } from '../backtest/sources/http';
 import type { LakeRef } from '../backtest/types';
 import { appStory } from './check';
-import { SMALLER, compareAir, coolingFacts, modelMean, renderNeverFroze, reportedText, withStationAir, type NeverFrozeFacts } from './never-froze';
+import { SMALLER, compareAir, coolingFacts, modelMean, renderNeverFroze, renderOtherModel, reportedText, withStationAir, type NeverFrozeFacts } from './never-froze';
 import { WINDOW_FROM, addDays, type ObservationFile } from './observations';
 import { openOnFrozen } from './report';
 import type { ResultFile } from './run';
@@ -126,6 +127,8 @@ async function main(): Promise<void> {
       facts: { type: 'string' },
       heading: { type: 'string' },
       'model-note': { type: 'string' },
+      other: { type: 'string' },
+      'other-label': { type: 'string' },
     },
   });
   if (!values.result) throw new Error('usage: never-froze-report.ts --result RESULT.json [--offline] [--out FILE] [--facts FILE]');
@@ -198,8 +201,15 @@ async function main(): Promise<void> {
     openOnFrozen: openOnFrozen(res),
     ...(values.heading ? { heading: values.heading } : {}),
   });
+  let other = '';
+  if (values.other) {
+    if (!values['other-label']) throw new Error('--other needs --other-label');
+    const o = JSON.parse(await readFile(values.other, 'utf-8')) as ResultFile;
+    if (o.runDate !== runDate || o.run.observationsFile !== res.run.observationsFile) throw new Error('--other must be run on the same date and observations');
+    other = `\n${renderOtherModel(o, lakes.map((l) => l.lakeId), values['other-label'], openOnFrozen(o))}`;
+  }
   const out = values.out ?? join(DATA, `never-froze-${runDate}.md`);
-  await writeFile(out, text);
+  await writeFile(out, text + other);
   const factsOut = values.facts ?? join(ROOT, 'notes', 'live-check', runDate, `never-froze-${res.stamp.commit.slice(0, 7)}.json`);
   await mkdir(dirname(factsOut), { recursive: true });
   await writeFile(factsOut, `${JSON.stringify({ result: values.result, runDate, until, lakes }, null, 2)}\n`);

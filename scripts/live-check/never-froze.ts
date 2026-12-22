@@ -11,8 +11,11 @@
 import { coolingStep } from '../../src/core/ice/model';
 import type { FreezeUpParams } from '../../src/core/ice/params';
 import type { DayWeather, DepthClass, IceStory } from '../../src/core/types';
-import { day, listWords } from './report';
+import { ANSWER, day, listWords } from './report';
 import { daysBetween } from './score';
+import type { RowResult } from './check';
+import type { ResultFile } from './run';
+import type { IceOnScore } from './score';
 import type { StationRef, StationTemp } from './stations';
 
 /** What the agency reported, as the start of a sentence. */
@@ -352,3 +355,35 @@ export function renderNeverFroze(s: NeverFrozeSection): string {
   return `${L.join('\n')}\n`;
 }
 
+
+/**
+ * The same lakes on another model's result (for example a trial merge), every
+ * line computed from that result: the window each lake gets, whether the
+ * reported day is inside it, the answer on the run date, and the class count.
+ */
+export function renderOtherModel(other: Pick<ResultFile, 'rows' | 'lakes' | 'runDate'>, lakeIds: string[], label: string, oof: { rowsWithIce: number; shownOpen: number }): string {
+  const L: string[] = [];
+  const rowOf = (id: string): RowResult | undefined =>
+    other.rows.find((r) => r.lakeId === id && r.status === 'scored' && r.score?.check === 'ice-on');
+  const froze = lakeIds.filter((id) => (rowOf(id)?.score as IceOnScore | undefined)?.early);
+  const hits = lakeIds.filter((id) => rowOf(id)?.score?.outcome === 'hit');
+  const stillOpen = lakeIds.filter((id) => other.lakes.find((l) => l.lakeId === id)?.verdictOnRunDate === 'open-water');
+  const name = (id: string) => other.lakes.find((l) => l.lakeId === id)?.name ?? id;
+  L.push(
+    `On ${label}, run on the same saved weather, the early track freezes ${froze.length} of these ${plural(lakeIds.length, 'lake')}; ` +
+      `the reported day is inside the window at ${hits.length}; and Nilas still answers open water on ${day(other.runDate)} at ${stillOpen.length}${stillOpen.length ? ` (${listWords(stillOpen.map(name))})` : ''}. ` +
+      `Over the whole check, that model shows open water on the day of the report on ${oof.shownOpen} of ${plural(oof.rowsWithIce, 'scored observation')} that report ice.`,
+  );
+  L.push('');
+  L.push('| Lake | Reported frozen | Early | Middle | Late | Result | Answer on the run date |');
+  L.push('|---|---|---|---|---|---|---|');
+  for (const id of lakeIds) {
+    const r = rowOf(id);
+    const s = r?.score as IceOnScore | undefined;
+    const l = other.lakes.find((x) => x.lakeId === id);
+    const d = (x: string | null | undefined) => (x ? day(x) : 'none');
+    const res = !s ? 'not scored' : s.outcome === 'hit' ? (s.lateEdgeOpen ? 'hit, no late date yet' : 'hit') : s.early === null ? 'miss: never froze' : `miss: ${plural(s.daysOutside ?? 0, 'day')} ${s.direction === 'cautious' ? 'before the early date' : 'after the late date'}`;
+    L.push(`| ${name(id)} | ${r ? day(r.date) : ''} | ${d(s?.early)} | ${d(s?.likely)} | ${d(s?.late)} | ${res} | ${l?.verdictOnRunDate ? ANSWER[l.verdictOnRunDate] : ''} |`);
+  }
+  return `${L.join('\n')}\n`;
+}

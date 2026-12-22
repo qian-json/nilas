@@ -27,3 +27,16 @@ The season run freezes a lake when its cooling sum reaches the threshold of the 
 - Lake Wingra (1.3 km², size class small): the Wisconsin State Climatology Office reported the lake frozen on 16 Dec 2026. On the cell's air the cooling sum was 7 °C·days that day and peaked at 12 °C·days on 19 Dec 2026, 3 °C·days short of the 15 °C·days the early track needs. From 1 Nov 2026 to the reported day the cell had 4 days below 0 °C out of 46 and a mean of 5.6 °C. The Open-Meteo cell that answered is at 43.058, -89.464, 3.8 km from the point, at 256 m. NWS station MADISON WI (CF6) (MSN, 9.9 km away) had a mean of 5.3 °C over 46 days; the cell was +0.3 °C against it, and +0.9 °C over the 7 days to the reported day. On the station's air the cooling sum was 12.3 °C·days on the reported day and peaked at 22.4 °C·days; the early track freezes on 18 Dec 2026, 2 days after the reported day. With the pond class thresholds (3, 6, 12 °C·days) on the cell's air, the early track freezes on 15 Dec 2026, 1 day before the reported day. Probable cause: the station air and the next smaller class each freeze it.
 
 Of the 8 lakes, only the next smaller size class freezes 7 (Lappalanjärvi, Pyhäjärvi, Päijänne (kesk. N60+78.10), Sääksjärvi, Allgunnen Lagan, Hjälmaren Hemfjärden-Delen and Nömmen); only the station's air freezes 0; either change freezes 1 (Lake Wingra); and 0 lakes stay open with either change. The cell was warmer than the station at 6 of 8 lakes; the mean difference from 1 Nov 2026 to the reported day ranges from -0.6 °C to +0.4 °C. On the reported day the cooling sum on the cell's air was 7 °C·days at the 1 small lake, under the early threshold of 15 °C·days at 1 of 1. On the reported day the cooling sum on the cell's air was between 1.3 °C·days and 22.1 °C·days at the 7 large lakes, under the early threshold of 45 °C·days at 7 of 7. By 29 Dec 2026 the peak cooling sum on the cell's air was 3 °C·days to 25.9 °C·days short of the early threshold.
+
+On accuracy 23ff416 (freeze-up from a slab of water; a trial merge into this branch, not committed), run on the same saved weather, the early track freezes 7 of these 8 lakes; the reported day is inside the window at 6; and Nilas still answers open water on 22 Dec 2026 at 1 (Lake Wingra). Over the whole check, that model shows open water on the day of the report on 6 of 104 scored observations that report ice.
+
+| Lake | Reported frozen | Early | Middle | Late | Result | Answer on the run date |
+|---|---|---|---|---|---|---|
+| Lappalanjärvi | 13 Dec 2026 | 26 Nov 2026 | 12 Dec 2026 | none | hit, no late date yet | not yet |
+| Pyhäjärvi | 14 Dec 2026 | 26 Nov 2026 | 14 Dec 2026 | none | hit, no late date yet | not yet |
+| Päijänne (kesk. N60+78.10) | 11 Dec 2026 | 28 Nov 2026 | 14 Dec 2026 | none | hit, no late date yet | not yet |
+| Sääksjärvi | 27 Nov 2026 | 25 Nov 2026 | 13 Dec 2026 | none | hit, no late date yet | not yet |
+| Allgunnen Lagan | 11 Dec 2026 | 23 Nov 2026 | 12 Dec 2026 | none | hit, no late date yet | not yet |
+| Hjälmaren Hemfjärden-Delen | 23 Nov 2026 | 25 Nov 2026 | 14 Dec 2026 | none | miss: 2 days before the early date | not yet |
+| Nömmen | 9 Dec 2026 | 23 Nov 2026 | 12 Dec 2026 | none | hit, no late date yet | not yet |
+| Lake Wingra | 16 Dec 2026 | none | none | none | miss: never froze | open water |
