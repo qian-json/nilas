@@ -8,34 +8,30 @@ import { h } from './dom';
 import { HOW_WORDS, type Figure, type HeldOutText } from './words';
 
 /**
- * The held-out test the sheet reports: look 3 of notes/accuracy-heldout-looks.md (22 Dec 2026,
- * commit 23ff416, the model the app runs), section "After: held-out lakes (look 3, commit 23ff416)"
- * of notes/accuracy.md. The rough* fields are the untuned first model, scored in the same run on the
- * same readings and dates. README.md "Accuracy" cites the same run. tests/ui/howSheet.test.ts finds
- * every number on its line of the notes when the notes are present. When the model changes, run the
- * held-out test again and replace these numbers, the README table and that test together.
+ * The held-out test the sheet reports: look 2 of notes/accuracy-heldout-looks.md (22 Dec 2026), the
+ * model this build runs, with no fitted numbers. The table is "Before (rough model, area class only,
+ * held-out look 2" in notes/accuracy.md. Commit 8a05d89 holds both the model and the 1,681 readings
+ * (see the correction under look 2). README.md "Accuracy" cites the same run. tests/ui/howSheet.test.ts
+ * finds every number in the notes when they are present. When the model changes, run the held-out test
+ * again and replace these numbers, the README table and that test together.
  */
 export const HELD_OUT = {
-  /** "- look 3, 2026-12-22T14:10:52.106Z, commit 23ff416" in notes/accuracy-heldout-looks.md. */
-  look: 3,
+  look: 2,
   runDate: '2026-12-22',
-  commit: '23ff416',
-  /** Look 3 section: "on the same 57 lakes, 1,681 readings and 184 dates". */
+  commit: '8a05d89',
+  /** "on the same 57 lakes, 1,681 readings and 184 dates". */
   lakes: 57,
   readings: 1681,
   freezeDates: 184,
-  /** Look 3 thickness table, "All" row: at or below rough / new, bias rough / new (mid minus measured). */
-  lowAtOrBelowPct: 98.1,
-  roughLowAtOrBelowPct: 97.4,
-  midBiasCm: -8.8,
-  /** Look 3 ice-on table, "All" row: mean abs rough and new, never froze rough / new. */
-  freezeMissDays: 9.7,
-  roughFreezeMissDays: 11.8,
-  neverFroze: 0,
-  roughNeverFroze: 3,
+  /** Look 2 table, "All held-out thickness": low edge at or below, and bias (mid minus measured). */
+  lowAtOrBelowPct: 97.4,
+  midBiasCm: -10.0,
+  /** "Held-out ice-on is unchanged (184 dates, mean abs error 11.8 d"; "never froze" of the same model. */
+  freezeMissDays: 11.8,
+  neverFroze: 3,
   /** "Ice-on, 184 first-freeze dates on 32 lakes": the same 184 dates. */
   freezeLakes: 32,
-  /** Look 3 thickness table, "Finland" row; the held-out side of the "syke" row of the split table. */
+  /** Look 2 table, "Finland" row; the held-out side of the "syke" row of the split table. */
   finlandReadings: 1434,
   finlandLakes: 14,
   /** "Held-out North American thickness is now 247 readings on 21 lakes". */
@@ -77,9 +73,6 @@ export function heldOutText(r: HeldOut = HELD_OUT): HeldOutText {
     freezeDates: count(r.freezeDates),
     freezeMissDays: r.freezeMissDays.toFixed(1),
     neverFroze: count(r.neverFroze),
-    roughLowAtOrBelowPct: r.roughLowAtOrBelowPct.toFixed(1),
-    roughFreezeMissDays: r.roughFreezeMissDays.toFixed(1),
-    roughNeverFroze: count(r.roughNeverFroze),
     finlandReadings: count(r.finlandReadings),
     finlandLakes: count(r.finlandLakes),
     naReadings: count(r.naReadings),

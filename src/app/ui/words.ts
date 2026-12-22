@@ -471,9 +471,8 @@ export const HOW_LINKS = {
 
 /**
  * The numbers of one held-out test run, already written out ("1,681", "98.1", "22 December 2026").
- * The plain fields are the current model's; the rough* fields are the untuned model (the first
- * version, no fitted numbers) scored on the same readings and dates in the same run. The naOld*
- * fields describe the North American readings that come from a few old Canadian records.
+ * They are the scores of the model this build runs. The naOld* fields describe the North American
+ * readings that come from a few old Canadian records.
  */
 export interface HeldOutText {
   /** The look number in notes/accuracy-heldout-looks.md: "3". */
@@ -488,9 +487,6 @@ export interface HeldOutText {
   freezeDates: string;
   freezeMissDays: string;
   neverFroze: string;
-  roughLowAtOrBelowPct: string;
-  roughFreezeMissDays: string;
-  roughNeverFroze: string;
   finlandReadings: string;
   finlandLakes: string;
   naReadings: string;
@@ -549,7 +545,7 @@ export const HOW_WORDS = {
     heading: 'How the estimate compared with measured ice',
     /** Three figures. Each reads as one sentence with its large number. */
     figures: (n: HeldOutText): Figure[] => [
-      { value: `${n.lakes} lakes`, rest: `have ${n.readings} readings of measured ice in this test. The model was tuned on other lakes.` },
+      { value: `${n.lakes} lakes`, rest: `have ${n.readings} readings of measured ice in this test. No number in the model was fitted to them.` },
       { value: `${n.lowAtOrBelowPct}%`, rest: 'of the readings were at or above the low end of the estimate. In the rest, the ice was thinner than the low end.' },
       { value: `${n.freezeMissDays} days`, rest: `is the average error of the freeze-over date, for ${n.freezeDates} dates on ${n.freezeLakes} lakes.` },
     ],
@@ -562,12 +558,10 @@ export const HOW_WORDS = {
       'So the test says little about lakes in Canada and the US today.',
       `The middle estimate was ${n.midThinIn} inches (${n.midThinCm} cm) too thin on average.`,
     ],
-    /** The run, named as README.md "Accuracy" names it, then the first version of the model on the same lakes. */
+    /** The run, named as README.md "Accuracy" names it. */
     run: (n: HeldOutText): string[] => [
       `This is held-out test ${n.look}, run on ${n.runDate}.`,
-      `The first version of ${NAME} had no tuned numbers.`,
-      `On the same lakes, ${n.roughLowAtOrBelowPct}% of the readings were at or above its low end.`,
-      `Its dates were ${n.roughFreezeMissDays} days off on average.`,
+      `In ${n.neverFroze} winters the lake froze and ${NAME} gave no freeze-over.`,
     ],
   },
 } as const;
@@ -818,7 +812,7 @@ export const PHONE_WORDS = {
   /** On the small map of the lake screen: opens the same map around this lake. */
   chooseAnother: 'Choose another lake',
   mapTitle: 'Choose a lake',
-  mapHint: 'Zoom in and choose your lake.',
+  mapHint: 'Zoom in to your lake.',
   closeMap: 'Close',
   leaveSearch: 'Leave the search',
 } as const;
