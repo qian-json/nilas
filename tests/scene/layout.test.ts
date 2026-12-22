@@ -96,11 +96,13 @@ describe('growth layers', () => {
     ]);
   });
 
-  test('a thaw adds nothing, and regrowth only adds what is new', () => {
+  test('a thaw trims the rings, and the ice that grows back belongs to the nights it grew on', () => {
     const s = story([day('a', 5), day('b', 3), day('c', 4), day('d', 6)]);
-    expect(growthLayers(s).map((l) => [l.day, l.from, l.to])).toEqual([
-      [0, 0, 5],
-      [3, 5, 6],
+    expect(growthLayers(s).map((l) => [l.day, l.from, l.to, l.showFrom, l.showUntil, l.seam])).toEqual([
+      [0, 0, 5, 0, 2, false],
+      [0, 0, 3, 2, Infinity, false],
+      [2, 3, 4, 2, Infinity, true],
+      [3, 4, 6, 3, Infinity, false],
     ]);
   });
 });

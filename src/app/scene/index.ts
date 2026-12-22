@@ -4,8 +4,12 @@
 // see-through range with the middle estimate as a dashed line. Every reference
 // line, and the snow, is measured from the top surface of the ice, to the same
 // scale as the ice. When a story loads, the ice grows from freeze-up to today,
-// night by night. Forecast nights are drawn at 30% opacity. Renders only when
-// something changes, plus a slow camera drift while idle.
+// night by night. The block shows what the ice does on the shown night (see
+// stateAt): open water has a calm surface and the lines are measured from it;
+// a night that thinned the ice has a wet, darker top; ice that grew back after
+// a thaw has a melt seam where it starts; forecast nights are one see-through
+// volume with one dashed line where they meet the ice up to today. Renders only
+// when something changes, plus a slow camera drift while idle.
 
 import * as THREE from 'three';
 import type { IceStory } from '../../core/types';
@@ -14,12 +18,15 @@ import {
   CLEAR_COLOR,
   clampDay,
   COMPACT_LABELS_BELOW_PX,
+  depthLabelShown,
+  depthLinesShown,
   depthY,
   dodgeLabels,
   driftAngles,
   easeOutCubic,
   extentFor,
   FORECAST_OPACITY,
+  forecastEdges,
   forecastReach,
   growMs,
   growthAt,
@@ -29,21 +36,25 @@ import {
   iceTotal,
   LABEL_FONT,
   labelLines,
+  nightAt,
   rangeSpans,
   sampleAt,
   sampleDay,
   snowSpan,
   solidSpans,
   startDayIndex,
+  stateAt,
   thresholdLabel,
   thresholdNote,
   TOP_LABEL,
   tweenSeconds,
+  WATER_LABEL,
   wrapLines,
   type Extent,
   WATER_BELOW_CM,
   type GrowthLayer,
   type IceSample,
+  type IceState,
 } from './layout';
 import * as glsl from './shaders';
 import { BLOCK_SIZE, FIT_SPARE, fitCamera, measureFrame, placeCamera, VIEW, type FrameMetrics, type Framing } from './frame';
@@ -68,6 +79,8 @@ export interface IceScene {
    * (no drift), in CSS px. For layout checks and the film stills.
    */
   metrics(): FrameMetrics;
+  /** What the ice is doing on the shown night: open, growing, melting, refrozen or forecast. */
+  state(): IceState;
 }
 
 // Block size in cm (y = 0 is the top surface of the ice) and the camera: see frame.ts.
@@ -93,17 +106,23 @@ const NOTE_PX = 11;
 const LEADER_PX = 10;
 const NOTES_MIN_W = 820;
 const NOTE_MAX_PX = 250; // notes wrap onto lines no wider than this
+const LABEL_PAD_PX = 3; // clear room round a label's text; labels have no background, so neighbours may share it
 
 const RANGE_EDGE_CM = 3; // the range overlay runs this far past the high estimate, room for its edge line at any zoom
+const NO_EDGE = 1e4; // world y for "no forecast edge": far above the block
 
 const COLOR = { deep: CLEAR_COLOR, flare: 0xff7a33, rime: 0x93a9b5 };
 
 interface Label {
   text: string;
+  /** The depth of its line in cm; null for the top line. */
+  cm: number | null;
   note: string | null;
   /** World point the label points at: the left end of its line. */
   anchor: THREE.Vector3;
   primary: boolean;
+  /** The label of the top line: "Top of the ice", or "Water surface" on open water. */
+  top: boolean;
   mesh: THREE.Mesh;
   key: string;
   wPx: number;
@@ -168,6 +187,8 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     snowTop: { value: 0 },
     halfDepth: { value: HD },
     aspect: { value: 1 },
+    wet: { value: 0 },
+    surface: { value: 0 },
   };
 
   const unitBox = keep(new THREE.BoxGeometry(1, 1, 1));
@@ -196,7 +217,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       new THREE.ShaderMaterial({
         vertexShader: glsl.plainVertex,
         fragmentShader: glsl.waterFragment,
-        uniforms: { uIceBottom: u.iceBottom, uFloor: u.floor, uIceThick: u.iceThick },
+        uniforms: { uIceBottom: u.iceBottom, uFloor: u.floor, uIceThick: u.iceThick, uSurface: u.surface, uHalfDepth: u.halfDepth },
         transparent: true,
       }),
     ),
@@ -210,7 +231,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       new THREE.ShaderMaterial({
         vertexShader: glsl.plainVertex,
         fragmentShader: glsl.snowFragment,
-        uniforms: { uSnowTop: u.snowTop, uHalfDepth: u.halfDepth },
+        uniforms: { uSnowTop: u.snowTop, uHalfDepth: u.halfDepth, uWet: u.wet },
       }),
     ),
   );
@@ -218,13 +239,14 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
   // Forecast nights are see-through. They still write depth, and each mesh draws
   // its nights in order, so the hidden top face of a forecast night of clear ice
-  // never shows through the forecast night above it.
+  // never shows through the forecast night above it. uEdge is where the forecast
+  // ice meets the ice up to today; far above the block when there is none.
   const layerMaterial = (fragmentShader: string, alpha: number) =>
     keep(
       new THREE.ShaderMaterial({
         vertexShader: glsl.layerVertex,
         fragmentShader,
-        uniforms: { uIceBottom: u.iceBottom, uIceThick: u.iceThick, uHalfDepth: u.halfDepth, uAlpha: { value: alpha } },
+        uniforms: { uIceBottom: u.iceBottom, uIceThick: u.iceThick, uHalfDepth: u.halfDepth, uAlpha: { value: alpha }, uWet: u.wet, uEdge: { value: NO_EDGE } },
         transparent: alpha < 1,
       }),
     );
@@ -298,8 +320,8 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   // Labels live in a pixel-space overlay, so they stay sharp and never overlap.
   const labelFont = LABEL_FONT;
   const labels: Label[] = [
-    ...thresholds.map((cm, i) => ({ text: thresholdLabel(cm), note: thresholdNote(cm), anchor: new THREE.Vector3(-HW - EXT, depthY(cm), HD), primary: i === 0 })),
-    { text: TOP_LABEL, note: null, anchor: new THREE.Vector3(-HW - EXT, 0, HD), primary: false },
+    ...thresholds.map((cm, i) => ({ text: thresholdLabel(cm), cm, note: thresholdNote(cm), anchor: new THREE.Vector3(-HW - EXT, depthY(cm), HD), primary: i === 0, top: false })),
+    { text: TOP_LABEL, cm: null, note: null, anchor: new THREE.Vector3(-HW - EXT, 0, HD), primary: false, top: true },
   ].map((l) => {
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false });
     const mesh = new THREE.Mesh(unitPlane, mat);
@@ -333,6 +355,24 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let idleTimer = 0;
   let disposed = false;
   let showNotes = false;
+  let linesShown = true;
+
+  /**
+   * Depth lines and their labels: hidden on open water (see depthLinesShown);
+   * on a phone only the 4 and 8 inch lines keep labels (see depthLabelShown).
+   * Returns true when a label appeared or went away.
+   */
+  function applyLineVisibility(): boolean {
+    const w = size().w;
+    for (const l of lines) l.stroke.visible = l.outline.visible = linesShown;
+    let changed = false;
+    for (const l of labels) {
+      const on = l.cm === null || (linesShown && depthLabelShown(l.cm, w));
+      if (l.mesh.visible !== on) changed = true;
+      l.mesh.visible = on;
+    }
+    return changed;
+  }
 
   let framing: Framing = { center: new THREE.Vector3(), dist: 400, sx: 0, sy: 0 };
   const m4 = new THREE.Matrix4();
@@ -349,10 +389,10 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const note = showNotes ? l.note : null;
     const canvasW = size().w;
     const compact = canvasW < COMPACT_LABELS_BELOW_PX;
-    const key = `${dpr}|${compact}|${note ?? ''}`;
+    const key = `${dpr}|${compact}|${l.text}|${note ?? ''}`;
     if (key === l.key) return;
     l.key = key;
-    const pad = 3;
+    const pad = LABEL_PAD_PX;
     const c = document.createElement('canvas');
     const ctx = c.getContext('2d');
     const mainFont = `${l.primary ? 600 : 500} ${LABEL_PX}px ${labelFont}`;
@@ -368,7 +408,8 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const w = Math.max(0, ...mainLines.map(measureMain));
     const noteLines = note ? wrapLines(note, NOTE_MAX_PX, measureNote) : [];
     const nw = Math.max(0, ...noteLines.map(measureNote));
-    const lineH = LABEL_PX * 1.35;
+    // A wrapped label (phone) sets its lines tighter, so it fits the 10 cm between the 4 and 8 inch lines.
+    const lineH = LABEL_PX * (mainLines.length > 1 ? 1.2 : 1.35);
     const noteH = NOTE_PX * 1.35;
     l.wPx = Math.ceil(Math.max(w, nw) + pad * 2);
     l.hPx = Math.ceil(mainLines.length * lineH + noteLines.length * noteH + pad * 2);
@@ -378,7 +419,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       ctx.scale(dpr, dpr);
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      const isTop = l.text === TOP_LABEL;
+      const isTop = l.top;
       ctx.font = mainFont;
       ctx.fillStyle = isTop ? 'rgba(147, 169, 181, 0.95)' : l.primary ? '#ffb48a' : 'rgba(242, 246, 248, 0.88)';
       mainLines.forEach((line, k) => ctx.fillText(line, l.wPx - pad, pad + k * lineH + lineH / 2));
@@ -406,7 +447,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const { w, h } = size();
     const shownLabels = labels.filter((l) => l.mesh.visible);
     const anchors = shownLabels.map((l) => toPx(l.anchor, w, h));
-    const tallest = Math.max(0, ...shownLabels.map((l) => l.hPx));
+    const tallest = Math.max(0, ...shownLabels.map((l) => l.hPx - 2 * LABEL_PAD_PX));
     const ys = dodgeLabels(
       anchors.map((a) => a.y),
       tallest,
@@ -436,6 +477,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     hudCam.updateProjectionMatrix();
 
     showNotes = w >= NOTES_MIN_W && h >= 360;
+    applyLineVisibility();
     for (const l of labels) drawLabel(l);
     const labelW = Math.max(...labels.map((l) => l.wPx)) + LEADER_PX + PAD_PX;
     framing = fitCamera(camera, { w, h, labelW, pad: PAD_PX, extent, block: BLOCK_SIZE, view: VIEW, spare: FIT_SPARE });
@@ -475,15 +517,27 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const slot: number[] = [];
     const seen: Record<Bucket, number> = { clear: 0, white: 0, clearGhost: 0, whiteGhost: 0 };
     for (const b of bucket) slot.push(seen[b]++);
+    // A layer's shade comes from the night it formed, so a layer trimmed by a
+    // thaw keeps its ring. Nights alternate within each kind of ice.
+    const rank = new Map<string, number>();
+    for (const l of layers) {
+      const k = `${l.kind}|${l.day}`;
+      if (!rank.has(k)) rank.set(k, rank.size);
+    }
     const make = (b: Bucket) => {
       const n = Math.max(1, seen[b]);
       const geo = unitBox.clone();
       const shade = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        const r = Math.sin((i + 1) * 12.9898) * 43758.5453;
-        shade[i] = (i % 2 === 0 ? 0.03 : -0.025) + (r - Math.floor(r)) * 0.015;
-      }
+      const seam = new Float32Array(n);
+      layers.forEach((l, li) => {
+        if (bucket[li] !== b) return;
+        const i = rank.get(`${l.kind}|${l.day}`) ?? 0;
+        const r = Math.sin((l.day + 1) * 12.9898) * 43758.5453;
+        shade[slot[li]] = (i % 2 === 0 ? 0.03 : -0.025) + (r - Math.floor(r)) * 0.015;
+        seam[slot[li]] = l.seam ? (l.kind === 'clear' ? 1 : 2) : 0;
+      });
       geo.setAttribute('aShade', new THREE.InstancedBufferAttribute(shade, 1));
+      geo.setAttribute('aSeam', new THREE.InstancedBufferAttribute(seam, 1));
       const mesh = new THREE.InstancedMesh(geo, materials[b], n);
       mesh.count = 0;
       mesh.frustumCulled = false;
@@ -501,19 +555,31 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   function draw(s: IceSample): void {
     const total = iceTotal(s);
     const rs = rangeSpans(s);
+    const night = story ? nightAt(story, shown) : 0;
+    u.wet.value = story && stateAt(story, shown) === 'melting' ? 1 : 0;
     // The solid ice ends at the low estimate; the water starts there.
     const solidCm = rs.solid ? -rs.solid.bottom : 0;
     u.iceBottom.value = depthY(solidCm);
     u.iceThick.value = solidCm;
     u.floor.value = extent.waterBottom;
 
-    // With no ice anywhere in the estimate there is no top surface to point at.
-    const hasIce = rs.solid !== null || rs.range !== null;
-    if (topLine.visible !== hasIce) {
-      topLine.visible = hasIce;
-      topLabel.mesh.visible = hasIce;
-      layoutLabels();
+    // With no ice anywhere in the estimate the top line is the water surface.
+    // On open water the depth lines and their labels are hidden, so they cannot read as ice.
+    const hasIce = depthLinesShown(s);
+    const topText = hasIce ? TOP_LABEL : WATER_LABEL;
+    let relayout = false;
+    if (topLabel.text !== topText) {
+      topLabel.text = topText;
+      drawLabel(topLabel);
+      relayout = true;
     }
+    if (linesShown !== hasIce) {
+      linesShown = hasIce;
+      relayout = applyLineVisibility() || relayout;
+    }
+    if (relayout) layoutLabels();
+    // The top of the water is pale new ice when the estimate reaches down from it.
+    u.surface.value = rs.underWater ? 1 : 0;
 
     // Snow: the same cm as the ice, from the top of the ice up. Snow needs solid ice to lie on.
     const sn = rs.solid ? snowSpan(s) : null;
@@ -549,10 +615,16 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     }
 
     if (!meshes) return;
-    // Layers come in night order and solidSpans keeps a prefix of each kind,
-    // so the visible nights fill each mesh from instance 0.
+    // A thaw ends some layers and starts others, so the layers of a night are not
+    // a prefix of each mesh: every layer that does not exist tonight is hidden.
     const count: Record<Bucket, number> = { clear: 0, white: 0, clearGhost: 0, whiteGhost: 0 };
-    for (const sp of solidSpans(layers, s)) {
+    m4.makeScale(0, 0, 0);
+    layers.forEach((_, li) => meshes?.mesh[meshes.bucket[li]].setMatrixAt(meshes.slot[li], m4));
+    const spans = solidSpans(layers, s, night);
+    const edges = forecastEdges(layers, spans);
+    materials.clearGhost.uniforms.uEdge.value = edges.clear ?? NO_EDGE;
+    materials.whiteGhost.uniforms.uEdge.value = edges.white ?? NO_EDGE;
+    for (const sp of spans) {
       const h = Math.max(sp.top - sp.bottom, 1e-4);
       m4.makeScale(W, h, D);
       m4.setPosition(0, (sp.top + sp.bottom) / 2, 0);
@@ -771,5 +843,5 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     return measureFrame(rest, w, h, extent, BLOCK_SIZE);
   }
 
-  return { setStory, setDay, resize, dispose, metrics };
+  return { setStory, setDay, resize, dispose, metrics, state: () => (story ? stateAt(story, shown) : 'open') };
 }

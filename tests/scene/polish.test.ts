@@ -50,7 +50,7 @@ describe('design tokens in the scene', () => {
     expect(indexSrc).toMatch(/uOpacity: \{ value: FORECAST_OPACITY \}/);
     // The old ghost darkened the colour toward the night instead of making it see-through.
     expect(shaderSrc).not.toMatch(/ghosted\(/);
-    expect(shaderSrc).toMatch(/vec4\(mix\(col, RIME, s\), mix\(uAlpha, 0\.85, s\)\)/);
+    expect(shaderSrc).toMatch(/vec4\(mix\(col, RIME, edge\), mix\(uAlpha, 0\.85, edge\)\)/);
   });
 });
 

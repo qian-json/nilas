@@ -143,7 +143,7 @@ describe('the scene draws the range', () => {
   const shaderSrc = read('../../src/app/scene/shaders.ts');
 
   test('the night layers, the water and the snow follow the solid ice, not the middle estimate', () => {
-    expect(indexSrc).toMatch(/solidSpans\(layers, s\)/);
+    expect(indexSrc).toMatch(/solidSpans\(layers, s, night\)/);
     expect(indexSrc).not.toMatch(/spansFor\(layers, s\)/);
     expect(indexSrc).toMatch(/const waterTop = depthY\(solidCm\)/);
     expect(indexSrc).toMatch(/const sn = rs\.solid \? snowSpan\(s\) : null/);
