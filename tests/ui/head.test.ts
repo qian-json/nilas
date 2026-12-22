@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { NAME } from '../../src/brand';
-import { readRepo } from './css';
+import { readRepo, tokens } from './css';
 
 const html = readRepo('index.html');
 const head = html.slice(0, html.indexOf('</head>'));
@@ -61,6 +61,27 @@ describe('index.html head', () => {
     for (const m of links) expect(existsSync(publicFile(m[2].slice(2)))).toBe(true);
     expect(readFileSync(publicFile('favicon.svg'), 'utf8')).toMatch(/^<svg[\s>]|<svg[\s>]/);
     expect(pngSize('apple-touch-icon.png')).toEqual({ width: 180, height: 180 });
+  });
+
+  test('the site installs from the browser: the manifest names icons that exist at their stated sizes', () => {
+    expect(head).toMatch(/<link rel="manifest" href="\.\/manifest\.webmanifest" \/>/);
+    const m = JSON.parse(readFileSync(publicFile('manifest.webmanifest'), 'utf8'));
+    expect(m).toMatchObject({ name: NAME, short_name: NAME, start_url: './', scope: './', display: 'standalone' });
+    // One description everywhere, with the action in it.
+    expect(m.description).toBe(meta('name', 'description')[0]);
+    // The colours are tokens: a page and a bar in the page's own white.
+    expect([m.background_color, m.theme_color]).toEqual([tokens().get('--c-page'), tokens().get('--c-page')]);
+    for (const i of m.icons) {
+      expect(i.src).toMatch(/^\.\//);
+      const n = Number(i.sizes.split('x')[0]);
+      expect(pngSize(i.src.slice(2))).toEqual({ width: n, height: n });
+    }
+    expect(m.icons.map((i: { sizes: string; purpose: string }) => `${i.sizes} ${i.purpose}`)).toEqual(['192x192 any', '512x512 any', '512x512 maskable']);
+  });
+
+  test('the tab icon uses only the palette in tokens.css', () => {
+    const palette = new Set([...tokens().values()].filter((v) => v.startsWith('#')));
+    for (const c of readFileSync(publicFile('favicon.svg'), 'utf8').match(/#[0-9a-f]{3,8}\b/gi) ?? []) expect(palette.has(c), c).toBe(true);
   });
 
   test('every src, href and content path in the head is relative ("./"), never from the root', () => {

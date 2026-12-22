@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Nilas",
+  "short_name": "Nilas",
+  "description": "Nilas estimates how thick the ice on a lake is from the weather since it froze. The answer is an estimate. Drill a hole and measure the ice before you walk on it.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
