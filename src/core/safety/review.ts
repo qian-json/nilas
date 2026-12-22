@@ -8,6 +8,7 @@ import { VERDICT_RANK, clearEquivalentCm, moreCautious, verdictFor } from './rul
 import { CLASSES_TRIED, asClass, lacksOutline, waterBodyReason, type WaterBodyFacts } from './water';
 import { coldDrop, recentReason } from './recent';
 import { seasonReason } from './season';
+import { gapNearToday, staleDays } from './stale';
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -56,9 +57,16 @@ function todayIndex(days: IceDay[], today: string): number {
  *    sea water, a bay or strait not shown to be fresh, or flowing water gives
  *    "not yet" at any thickness, open water included, and with no row for today.
  *    It outranks every other reason: the lake model does not apply there.
+ * 7. Stale weather (src/core/safety/stale.ts): the row the answer would come from
+ *    is dated before today (the weather ends early, or has no row for today).
+ *    "Not yet" at any thickness, open water included, with the date the weather
+ *    ends; the old row stays the story's today so the screen can date its numbers.
+ *    It outranks every reason but a water body.
  * Caution: a sharp cold drop into today or yesterday adds 'cold-drop' to any
  * answer with ice in the band. Open water at the end of today after a row with
- * ice adds 'melts-today'. A lake with no outline adds 'no-outline'.
+ * ice adds 'melts-today'. A lake with no outline adds 'no-outline'. A filled or
+ * missing day of weather today or yesterday adds 'filled-weather' to any answer
+ * but a stale one, which already says the weather for today is missing.
  */
 export function reviewStory(story: IceStory, today: string, weather?: readonly DayWeather[], lake?: WaterBodyFacts): IceStory {
   const i = todayIndex(story.days, today);
@@ -85,6 +93,10 @@ export function reviewStory(story: IceStory, today: string, weather?: readonly D
     verdict = 'not-yet';
     const startClear = Math.min(prev ? lowEndClearCm(prev) : 0, lowEndClearCm(day));
     heldBack = { reason: water, lowCm: round1(Math.max(0, startClear)) };
+  } else if (day.date < today) {
+    // Nothing is known about the ice at the start of today, so the low end judged is 0.
+    verdict = 'not-yet';
+    heldBack = { reason: 'stale-weather', lowCm: 0, weatherEndsOn: day.date, daysBehind: staleDays(day.date, today) };
   } else if (totalRule === 'maybe-drill') {
     const walk = THRESHOLDS_CM.walk;
     const endClear = lowEndClearCm(day);
@@ -117,6 +129,7 @@ export function reviewStory(story: IceStory, today: string, weather?: readonly D
   // and the caution tells the person to stay off what is left.
   if (verdict === 'open-water' && prev !== null && prev.ice.high > 0) cautions.push('melts-today');
   if (lake && lacksOutline(lake)) cautions.push('no-outline');
+  if (heldBack?.reason !== 'stale-weather' && gapNearToday(weather, today)) cautions.push('filled-weather');
 
   return { ...story, today: day, verdict, heldBack, cautions };
 }

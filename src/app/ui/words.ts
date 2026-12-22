@@ -194,6 +194,12 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
     'On OpenStreetMap, the name or the tags of this water say that it is a river, canal or stream. Do not walk on this ice. ' +
     `${NAME} estimates the ice on lakes, and its numbers are not for this water. ` +
     'The Minnesota DNR says that ice over a current is often dangerous.',
+  // Stale weather (case 15, src/core/safety/stale.ts): no row for today, so the last row is an older
+  // day's ice. The whole answer, with no amount. answerSentences puts the date in the last sentence
+  // when heldBack carries it (staleEnd below); this is the form with no date.
+  'stale-weather':
+    `${NAME} has no weather for this lake for today, so it has no estimate of the ice today. Do not walk on this ice. ` +
+    `The last day of weather that ${NAME} has is before today.`,
 };
 
 /** One sentence per caution the safety review can attach to an answer. */
@@ -214,7 +220,20 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
   'no-outline':
     `OpenStreetMap has no shore outline for this lake, so ${NAME} does not know its size. ` +
     `${NAME} tried 3 lake sizes and shows the size that gives the most careful answer.`,
+  // Filled or missing weather today or yesterday (case 15, src/core/safety/stale.ts). The weather
+  // module fills such a day with straight-line temperatures and no new snow.
+  'filled-weather':
+    'Open-Meteo has no weather for this lake for today or the day before. ' +
+    'Snow, rain or a thaw on that day does not show in this estimate.',
 };
+
+/** The stale-weather answer with the date the weather ends: "17 January 2027, 3 days before today". */
+function staleAnswer(endsOn: string, daysBehind: number): string {
+  const t = Date.parse(`${endsOn}T00:00:00Z`);
+  const date = new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const days = `${daysBehind} ${daysBehind === 1 ? 'day' : 'days'}`;
+  return HELD_BACK_WORDS['stale-weather'].replace(/is before today\.$/, `is ${date}, ${days} before today.`);
+}
 
 export const SAFETY_SAY = {
   /** The "not yet" answer when the safety review held back a "maybe". amount: SAY.iceAmount output. */
@@ -236,6 +255,10 @@ export function answerSentences(story: Pick<IceStory, 'verdict' | 'heldBack' | '
   const reason = story.heldBack?.reason;
   // A water-body reason is the whole answer: the lake model does not apply there, amount or not.
   if (reason === 'salt-water' || reason === 'sea-bay' || reason === 'flowing-water') answer = HELD_BACK_WORDS[reason];
+  else if (reason === 'stale-weather') {
+    const h = story.heldBack!;
+    answer = h.weatherEndsOn && typeof h.daysBehind === 'number' && h.daysBehind > 0 ? staleAnswer(h.weatherEndsOn, h.daysBehind) : HELD_BACK_WORDS[reason];
+  }
   else if (story.verdict === 'open-water') answer = SAY.verdictOpenWater;
   else if (!amount) answer = SAY.verdictNoData;
   else if (story.heldBack) answer = SAFETY_SAY.verdictHeldBack(amount, story.heldBack.reason);
