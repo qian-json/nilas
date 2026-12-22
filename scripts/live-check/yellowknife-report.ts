@@ -84,6 +84,7 @@ async function main(): Promise<void> {
       .join('; ');
 
   const gssaObs = obsFile.observations.filter((o) => isYk(o.lake.id) && o.sourceName.startsWith(GSSA_SOURCE));
+  const earlier = earlierFreezeUp(MODEL);
   const rows: DayRowFacts[] = [];
   for (const o of gssaObs.filter((x) => x.kind === 'thickness' && x.date >= '2026-11-22')) {
     const w = wx.get(o.lake.id)!;
@@ -108,7 +109,7 @@ async function main(): Promise<void> {
       stationSnowCm: st?.snowOnGroundCm ?? null,
       modelSnowCm: t.snowOnTopCm,
       lowWithStationSnow: onDay(withStationSnow(w, station), o.lake, o.date).ice.low,
-      lowWithEarlierFreezeUp: onDay(w, o.lake, o.date, earlierFreezeUp(MODEL)).ice.low,
+      lowWithEarlierFreezeUp: onDay(w, o.lake, o.date, earlier.params).ice.low,
     });
   }
   rows.sort((a, b) => a.name.localeCompare(b.name) || a.date.localeCompare(b.date));
@@ -148,6 +149,7 @@ async function main(): Promise<void> {
     station: { name: stationRow[2], id: stationRow[3], url: ECCC_URL },
     citySnapshots: cdx.slice(1).map((c) => `${c[1].slice(0, 4)}-${c[1].slice(4, 6)}-${c[1].slice(6, 8)}`),
     snapshotQuery: CDX_URL,
+    earlierHow: earlier.how,
   };
   const out = values.out ?? join(DATA, `yellowknife-${res.runDate}.md`);
   await writeFile(out, `${renderYellowknife(facts).join('\n').trim()}\n`);

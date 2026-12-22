@@ -4,8 +4,7 @@
 //   - parseEcccDaily reads an Environment and Climate Change Canada daily file.
 //   - withStationSnow puts the station's snowfall and snow on the ground into
 //     the weather the model reads, in place of Open-Meteo's.
-//   - earlierFreezeUp gives each size class the freeze-up thresholds of the
-//     next smaller class (ponds keep their own).
+//   - earlierFreezeUp moves the model's freeze-up earlier (see EARLIER_HOW).
 // Both are diagnostic runs only; the app never uses them.
 import type { ModelParams } from '../../src/core/ice';
 import type { Band, DayWeather, IceStory } from '../../src/core/types';
@@ -64,9 +63,25 @@ export function withStationSnow(weather: DayWeather[], station: ReadonlyMap<stri
   });
 }
 
-/** Freeze-up thresholds one size class down: small lakes freeze like ponds, large ones like small ones. */
-export function earlierFreezeUp(p: ModelParams): ModelParams {
-  return { ...p, freezeUp: { pond: p.freezeUp.pond, small: p.freezeUp.pond, large: p.freezeUp.small } };
+/** How earlierFreezeUp moved the freeze-up, in words for the report. */
+export const EARLIER_HOW = {
+  thresholds: 'the freeze-up thresholds of the next smaller size class (small lakes freeze like ponds, large ones like small ones)',
+  depth: 'the shallow depth of the size class for all three runs (the early run\'s depth), so each run freezes up as early as the water model allows',
+} as const;
+
+/**
+ * An earlier freeze-up for a diagnostic run, on either form of the model:
+ * a model that freezes on cooling degree days gets the thresholds of the next
+ * smaller class; a model that freezes on a water temperature gets the
+ * shallow depth of the class for all three runs.
+ */
+export function earlierFreezeUp(p: ModelParams): { params: ModelParams; how: keyof typeof EARLIER_HOW } {
+  const fu = p.freezeUp as unknown as Record<string, Record<string, unknown>>;
+  if ('coolingDegreeDays' in fu.small) {
+    return { params: { ...p, freezeUp: { pond: p.freezeUp.pond, small: p.freezeUp.pond, large: p.freezeUp.small } }, how: 'thresholds' };
+  }
+  const shallow = (d: ModelParams['depth']['pond']) => ({ ...d, typical: d.shallow, deep: d.shallow });
+  return { params: { ...p, depth: { pond: shallow(p.depth.pond), small: shallow(p.depth.small), large: shallow(p.depth.large) } }, how: 'depth' };
 }
 
 // ---------- the report section ----------
@@ -130,6 +145,8 @@ export interface YellowknifeFacts {
   /** Wayback snapshots of the city page in 2026, YYYY-MM-DD. */
   citySnapshots: string[];
   snapshotQuery: string;
+  /** Which change earlierFreezeUp made. */
+  earlierHow: keyof typeof EARLIER_HOW;
 }
 
 const where = (d: number | 'middle') => (d === 'middle' ? 'middle' : `${d} m`);
@@ -209,7 +226,7 @@ export function renderYellowknife(f: YellowknifeFacts): string[] {
   );
   L.push(
     `- Freeze-up date. The association found ${Math.min(...iced.map((r) => r.inches))} to ${Math.max(...iced.map((r) => r.inches))} inches of ice within ${Math.max(...iced.map((r) => (r.distance === 'middle' ? 0 : r.distance)))} m of the shore on 7 and 8 Nov at ${plural(icedLakes.length, 'lake')} of ${f.lakes.length}${noIce.length ? `, and none at ${listWords(noIce.map((l) => l.name))}` : ''}, while Nilas's middle track froze the small lakes on ${day(smallLikely[0])} to ${day(smallLikely[smallLikely.length - 1])}. ` +
-      `Freezing them earlier (thresholds one size class down) gives ${plural(belowFreeze.length, 'scored row')} below the low edge${belowFreeze.length ? `: ${listWords(belowFreeze.map((r) => `${r.name} on ${day(r.date)} (low edge ${cm(r.lowWithEarlierFreezeUp)}, measured ${cm(r.measuredCm)})`))}.` : '.'} So an earlier freeze-up alone is not a fix: it lowers some low edges and raises others.`,
+      `Freezing earlier (${EARLIER_HOW[f.earlierHow]}) gives ${plural(belowFreeze.length, 'scored row')} below the low edge${belowFreeze.length ? `: ${listWords(belowFreeze.map((r) => `${r.name} on ${day(r.date)} (low edge ${cm(r.lowWithEarlierFreezeUp)}, measured ${cm(r.measuredCm)})`))}.` : '.'} So an earlier freeze-up alone is not a fix: it lowers some low edges and raises others.`,
   );
   for (const r of newDangerous) {
     const notes = t3.readings.filter((x) => x.lakeId === r.lakeId && x.date === r.date && x.note).map((x) => `"${x.note}"`);
@@ -290,7 +307,7 @@ export function renderYellowknife(f: YellowknifeFacts): string[] {
   L.push('### Diagnostic runs (not the app)');
   L.push('');
   L.push(
-    'Two changes to the inputs, each run on the same saved weather, to see which one moves the low edge: (1) the ECCC station\'s snowfall and snow on the ground in place of Open-Meteo\'s; (2) the freeze-up thresholds of the next smaller size class (small lakes freeze like ponds, large ones like small ones), which brings the model\'s freeze-up closer to the ice the association found on 7 and 8 Nov.',
+    `Two changes to the inputs, each run on the same saved weather, to see which one moves the low edge: (1) the ECCC station's snowfall and snow on the ground in place of Open-Meteo's; (2) ${EARLIER_HOW[f.earlierHow]}, which brings the freeze-up closer to the ice the association found on 7 and 8 Nov.`,
   );
   L.push('');
   L.push('| Lake | Day measured | Measured | Low edge (app) | Low edge with station snow | Low edge with earlier freeze-up |');

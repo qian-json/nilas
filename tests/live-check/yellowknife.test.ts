@@ -59,13 +59,25 @@ describe('diagnostic inputs', () => {
     expect(out[2]).toMatchObject({ snowfallCm: 2, snowDepthCm: 20 });
   });
 
-  test('earlier freeze-up moves each class one size down and leaves the app model alone', () => {
-    const p = earlierFreezeUp(MODEL);
-    expect(p.freezeUp.small).toEqual(MODEL.freezeUp.pond);
-    expect(p.freezeUp.large).toEqual(MODEL.freezeUp.small);
-    expect(p.freezeUp.pond).toEqual(MODEL.freezeUp.pond);
-    expect(MODEL.freezeUp.small.coolingDegreeDays.likely).toBe(30);
+  test('earlier freeze-up on a model that freezes on cooling degree days: thresholds one class down', () => {
+    const { params: p, how } = earlierFreezeUp(MODEL);
+    expect(how).toBe('thresholds');
+    const fu = MODEL.freezeUp as unknown as Record<string, unknown>;
+    expect(p.freezeUp.small).toBe(fu.pond);
+    expect(p.freezeUp.large).toBe(fu.small);
+    expect(p.freezeUp.pond).toBe(fu.pond);
+    expect(MODEL.freezeUp.small).not.toBe(MODEL.freezeUp.pond);
     expect(p.tracks).toBe(MODEL.tracks);
+  });
+
+  test('earlier freeze-up on a model that freezes on a water temperature: every run gets the shallow depth', () => {
+    const water = { ...MODEL, freezeUp: { pond: { snowRetention: 0.9 }, small: { snowRetention: 0.75 }, large: { snowRetention: 0.6 } } } as unknown as typeof MODEL;
+    const { params: p, how } = earlierFreezeUp(water);
+    expect(how).toBe('depth');
+    for (const c of ['pond', 'small', 'large'] as const)
+      expect(p.depth[c]).toEqual({ shallow: MODEL.depth[c].shallow, typical: MODEL.depth[c].shallow, deep: MODEL.depth[c].shallow });
+    expect(p.freezeUp).toBe(water.freezeUp);
+    expect(MODEL.depth.small.deep).toBeGreaterThan(MODEL.depth.small.shallow);
   });
 });
 
@@ -125,6 +137,7 @@ describe('the Yellowknife section', () => {
     station: { name: 'YELLOWKNIFE', id: '2204101', url: 'https://climate.weather.gc.ca/x' },
     citySnapshots: ['2026-06-07', '2026-10-12'],
     snapshotQuery: 'https://web.archive.org/cdx/x',
+    earlierHow: 'thresholds',
   };
   const text = renderYellowknife(facts).join('\n');
 
