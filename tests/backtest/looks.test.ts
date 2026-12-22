@@ -1,5 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { appendLook, lookLine, LOOKS_FILE, LOOKS_HEADER, nextLookNumber } from '../../scripts/backtest/looks';
+import { appendLook, lookLine, LOOKS_FILE, LOOKS_HEADER, nextLookNumber, worktreeCommit } from '../../scripts/backtest/looks';
 
 const LOOK = {
   at: '2026-12-22T04:00:00.000Z',
@@ -33,5 +35,19 @@ describe('held-out look counter', () => {
     expect(lookLine({ ...LOOK, n: 4, atOrBelow: null, iceOnMaeDays: null })).toContain('low edge at or below -; ice-on mean abs -');
     expect(LOOKS_FILE.endsWith('notes/accuracy-heldout-looks.md')).toBe(true);
     expect(LOOKS_HEADER).not.toMatch(/\bsafe/i);
+  });
+
+  test('the look names the commit, with "-dirty" when tracked files have uncommitted changes', () => {
+    const root = fileURLToPath(new URL('../..', import.meta.url));
+    const head = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+    let dirty = false;
+    try {
+      execFileSync('git', ['diff', '--quiet', 'HEAD'], { cwd: root });
+    } catch {
+      dirty = true;
+    }
+    const c = worktreeCommit();
+    expect(c.replace(/-dirty$/, '').startsWith(head.slice(0, 7))).toBe(true);
+    expect(c.endsWith('-dirty')).toBe(dirty);
   });
 });

@@ -15,14 +15,13 @@
 //   --survey                          give the model each lake's surveyed mean depth where a source has
 //                                     one. The app has none, so reported numbers come from the default
 //                                     (area class only). --area-only is accepted and is the default.
-import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { MODEL } from '../../src/core/ice';
 import { loadSample } from './sample-records';
 import { chooseItpSeed } from './sources/sample';
 import { crossValidate } from './cv';
-import { appendLook, LOOKS_FILE } from './looks';
+import { appendLook, LOOKS_FILE, worktreeCommit } from './looks';
 import {
   applyOverrides,
   combineOverrides,
@@ -169,12 +168,7 @@ async function main(): Promise<void> {
     objectives.heldOut = held.o;
     console.log(formatScore('HELD-OUT LAKES (report only; never tune on these)', held.s));
     console.log(`Objective, held-out lakes: ${formatObjective(held.o)}`);
-    let commit = 'unknown';
-    try {
-      commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
-    } catch {
-      // not a git checkout; keep "unknown"
-    }
+    const commit = worktreeCommit();
     const old = await readFile(LOOKS_FILE, 'utf8').catch(() => null);
     const t = held.s.thickness;
     const { text, n } = appendLook(old, {

@@ -1,6 +1,7 @@
 // The held-out look counter. Every run of tune.ts --heldout appends one line to
 // notes/accuracy-heldout-looks.md, so the notes can say how often the held-out lakes
 // were looked at. Pure text functions here; tune.ts does the file write.
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const LOOKS_FILE = fileURLToPath(new URL('../../notes/accuracy-heldout-looks.md', import.meta.url));
@@ -13,6 +14,23 @@ export const LOOKS_HEADER = [
   'Looks before this counter existed (22 Dec 2026, 02:06 to 03:04): about 13, counted from the accuracy log as written. Every one scored the rough model (no tuned parameter existed); they checked the split, the sample expansion and the depth plumbing.',
   '',
 ].join('\n');
+
+/**
+ * The commit the scripts run from, with "-dirty" when the worktree has uncommitted changes
+ * (git describe --always --dirty, run in this script's folder, not the shell's), so a look
+ * can be replayed from the commit it names, or is marked as not replayable. "unknown" outside git.
+ */
+export function worktreeCommit(): string {
+  try {
+    return execFileSync('git', ['describe', '--always', '--dirty'], {
+      cwd: fileURLToPath(new URL('.', import.meta.url)),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return 'unknown';
+  }
+}
 
 /** Lines that are counted looks: "- look <n>, ...". */
 const LOOK_LINE = /^- look (\d+),/;
@@ -31,7 +49,7 @@ export interface Look {
   n: number;
   /** ISO time of the run. */
   at: string;
-  /** git commit of the worktree, or "unknown". */
+  /** worktreeCommit(): the commit, "-dirty" when the tree had uncommitted changes, or "unknown". */
   commit: string;
   depth: string;
   overrides: string;
