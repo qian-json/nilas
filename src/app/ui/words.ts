@@ -302,9 +302,13 @@ export const BAND_WORDS = {
  * saved); the band above it follows the scrubber. Dates arrive written out ("29 December").
  */
 export const ANSWER_DAY_WORDS = {
-  line(p: { answerDate: string; answerIsToday: boolean; shownDate: string; shownKind: 'past' | 'forecast' }): string {
+  /** shownIce: false when the shown day has no ice, so the band shows "No ice" in place of the three figures. */
+  line(p: { answerDate: string; answerIsToday: boolean; shownDate: string; shownKind: 'past' | 'forecast'; shownIce: boolean }): string {
     const answer = p.answerIsToday ? `This answer is for today, ${p.answerDate}.` : `This answer is for ${p.answerDate}.`;
     const from = p.shownKind === 'forecast' ? 'from the forecast' : 'from the recorded weather';
-    return `${answer} The low, middle and high figures are for ${p.shownDate}, ${from}.`;
+    const shown = p.shownIce
+      ? `The low, middle and high figures are for ${p.shownDate}, ${from}.`
+      : `The estimate for ${p.shownDate} is no ice, ${from}.`;
+    return `${answer} ${shown}`;
   },
 } as const;
