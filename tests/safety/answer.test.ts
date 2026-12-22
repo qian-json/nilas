@@ -37,7 +37,10 @@ describe('answerSentences', () => {
   test('every held-back reason gives its own sentence and no "under 4 inches"', () => {
     for (const reason of Object.keys(HELD_BACK_WORDS) as HeldBack['reason'][]) {
       const text = answerSentences(story('not-yet', { reason, lowCm: 12 }), AMOUNT).join(' ');
-      expect(text, reason).toContain(HELD_BACK_WORDS[reason]);
+      // copy 43f598d spells out DNR at its first mention, inside the reason when the reason names a
+      // DNR; the water-body and stale-weather answers show the reason as written.
+      const why = HELD_BACK_WORDS[reason];
+      expect([why, why.replace('DNR', 'DNR (Department of Natural Resources)')].some((w) => text.includes(w)), reason).toBe(true);
       expect(text, reason).not.toMatch(UNDER_4);
       expect(text, reason).toMatch(/Do not walk on this ice\./);
     }
