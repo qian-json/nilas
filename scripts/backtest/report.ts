@@ -31,7 +31,7 @@ function thicknessRows(s: ThicknessSummary): string[][] {
     ['Bias (model middle minus measured)', cm(s.biasCm)],
     ['Mean absolute error', abs(s.maeCm, 'cm')],
     ['RMSE', abs(s.rmseCm, 'cm')],
-    ["Below the band's low edge (false-safe rate)", pct(s.belowShare)],
+    ["Below the band's low edge (the side that overstates the ice)", pct(s.belowShare)],
     ['Inside the band', pct(s.insideShare)],
     ['Above the band', pct(s.aboveShare)],
     ['"Maybe: drill" while measured ice was under the walking threshold', String(s.verdictMisses)],
@@ -127,8 +127,9 @@ export function toMarkdown(result: BacktestResult, opts: ReportOptions = {}): st
   if (s.iceOn.n === 0) out.push('No ice-on dates.');
   else {
     out.push(table(['Measure', 'Value'], iceOnRows(s.iceOn)));
+    // Lasting-ice dates (kind "lasting") are a second definition of ice-on; the summary above leaves them out too.
     const rows = result.iceOn
-      .filter((o) => !o.noData)
+      .filter((o) => !o.noData && o.record.kind !== 'lasting')
       .sort((a, b) => Math.abs(b.errorDays ?? 9999) - Math.abs(a.errorDays ?? 9999))
       .slice(0, worst);
     if (rows.length) {

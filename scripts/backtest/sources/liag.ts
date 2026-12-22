@@ -25,6 +25,10 @@ export interface LiagLake {
   state: string;
   areaKm2: number | null;
   meanDepthM: number | null;
+  lakename: string;
+  /** lat_decimal and lon_decimal, degrees. Null when the table gives none. */
+  lat: number | null;
+  lon: number | null;
 }
 
 const okNum = (s: string | undefined) => {
@@ -47,6 +51,8 @@ export function liagIceOn(text: string): LiagIceOn[] {
   return out;
 }
 
+const positive = (n: number | null) => (n !== null && n > 0 ? n : null);
+
 /** surface_area is taken to be km². That unit is an assumption (Mendota reads 39.4, which fits km²). */
 export function liagLakes(text: string): Map<string, LiagLake> {
   const out = new Map<string, LiagLake>();
@@ -54,9 +60,12 @@ export function liagLakes(text: string): Map<string, LiagLake> {
     const area = okNum(row.surface_area);
     out.set(row.lakecode, {
       lakecode: row.lakecode,
+      lakename: row.lakename ?? '',
       state: row.state ?? '',
       areaKm2: area !== null && area > 0 ? area : null,
-      meanDepthM: okNum(row.mean_depth),
+      meanDepthM: positive(okNum(row.mean_depth)),
+      lat: okNum(row.lat_decimal),
+      lon: okNum(row.lon_decimal),
     });
   }
   return out;
@@ -88,6 +97,7 @@ export function liagLakeRef(r: LiagIceOn, info: LiagLake | undefined): LakeRef {
     center: { lat: r.lat, lon: r.lon },
     depthClass: depthClassFor(used),
     areaKm2: used,
+    ...(info?.meanDepthM ? { meanDepthM: info.meanDepthM, depthSource: `NSIDC LIAG lake table ${r.lakecode}, mean_depth (taken as m)` } : {}),
     region,
     note:
       'LIAG coordinates (often only to 0.1°, so the point may be on land); ' +

@@ -95,6 +95,32 @@ export const ICE = {
  */
 export const SLUSH_HEAT_SHARE = 1;
 
+/** Mean depth in metres: a shallow, a typical and a deep lake of one area class. */
+export interface DepthRange {
+  shallow: number;
+  typical: number;
+  deep: number;
+}
+
+/**
+ * Mean depth by area class, for a lake with no surveyed depth (the app knows the area
+ * from OpenStreetMap, almost never the depth). The 10th, 50th and 90th percentile of
+ * mean depth among surveyed lakes of the class: 52 lakes of the SYKE lake register
+ * (Finland), 135 of the NSIDC LIAG lake table (mostly North America and Europe) and
+ * 6 of MN DNR LakeFinder. Left out: the backtest's held-out lakes (split seed 279) by
+ * their own id and, under any source, every row within 0.05 degrees of a held-out lake
+ * (or with the same name within 0.5 degrees), 14 LIAG rows; and 28 LIAG rows that repeat
+ * a SYKE register lake, so each lake counts once.
+ * Counts: pond 12, small 66, large 126. Fewer than 3 surveyed lakes are under 0.1 km², so the pond
+ * row uses every lake under 1 km²; real ponds are likely shallower than it says.
+ * Reproduce: npx vite-node scripts/backtest/depth-classes.ts
+ */
+export const DEPTH_BY_CLASS: Record<DepthClass, DepthRange> = {
+  pond: { shallow: 3.4, typical: 7.2, deep: 17 },
+  small: { shallow: 3, typical: 5.7, deep: 19.3 },
+  large: { shallow: 2.9, typical: 7, deep: 24.1 },
+};
+
 /** The ICE numbers as plain numbers, so a tuning run can swap them. */
 export type IceConstants = { readonly [K in keyof typeof ICE]: number };
 
@@ -104,6 +130,8 @@ export interface ModelParams {
   tracks: { low: TrackParams; mid: TrackParams; high: TrackParams };
   ice: IceConstants;
   slushHeatShare: number;
+  /** Depth range used when a lake has no surveyed mean depth. */
+  depth: Record<DepthClass, DepthRange>;
 }
 
 export const MODEL: ModelParams = {
@@ -111,4 +139,5 @@ export const MODEL: ModelParams = {
   tracks: TRACKS,
   ice: ICE,
   slushHeatShare: SLUSH_HEAT_SHARE,
+  depth: DEPTH_BY_CLASS,
 };

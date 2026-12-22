@@ -14,31 +14,47 @@ export interface MadisonLake {
 }
 
 /**
+ * Mean depths and Monona's area: NTL-LTER "Core Study Lakes", Southern Lake Attributes
+ * table (NTL_LAKES_URL, read 22 Dec 2026): Mendota 3,961.2 ha, mean depth 12.8 m;
+ * Monona 1,359.8 ha, 8.2 m; Wingra 136.2 ha, 2.7 m.
  * Points and areas. Mendota and Wingra: the points and OpenStreetMap areas from
- * notes/rough-run.md (Mendota is the app's demo point). Monona: a point near the
- * middle of the lake and an area of about 13.3 km², both written from memory, not
- * looked up.
+ * notes/rough-run.md (Mendota is the app's demo point), kept because the app reads
+ * OpenStreetMap. Monona: a point near the middle of the lake written by hand, and the
+ * NTL-LTER area.
  */
+export const NTL_LAKES_URL = 'https://lter.limnology.wisc.edu/core-study-lakes/';
+const NTL_DEPTH = `NTL-LTER core study lakes table, ${NTL_LAKES_URL}`;
+
 export const MADISON_LAKES: MadisonLake[] = [
   {
     key: 'mendota',
     url: `${BASE}/history-of-ice-freezing-and-thawing-on-lake-mendota/`,
-    ref: lake('mendota', 'Lake Mendota', 43.105, -89.42, 39.9, 'demo point and OSM area from notes/rough-run.md'),
+    ref: lake('mendota', 'Lake Mendota', 43.105, -89.42, 39.9, 12.8, 'demo point and OSM area from notes/rough-run.md; mean depth 12.8 m from NTL-LTER'),
   },
   {
     key: 'monona',
     url: `${BASE}/history-of-ice-freezing-and-thawing-on-lake-monona/`,
-    ref: lake('monona', 'Lake Monona', 43.065, -89.36, 13.3, 'point and area written from memory, not looked up'),
+    ref: lake('monona', 'Lake Monona', 43.065, -89.36, 13.6, 8.2, 'point written by hand, not checked against the shore; area 13.6 km² and mean depth 8.2 m from NTL-LTER'),
   },
   {
     key: 'wingra',
     url: `${BASE}/history-of-ice-freezing-and-thawing-on-lake-wingra/`,
-    ref: lake('wingra', 'Lake Wingra', 43.053, -89.418, 1.3, 'point written by hand; OSM area from notes/rough-run.md'),
+    ref: lake('wingra', 'Lake Wingra', 43.053, -89.418, 1.3, 2.7, 'point written by hand; OSM area from notes/rough-run.md; mean depth 2.7 m from NTL-LTER'),
   },
 ];
 
-function lake(key: string, name: string, lat: number, lon: number, areaKm2: number, note: string): LakeRef {
-  return { id: `wisc:${key}`, name, center: { lat, lon }, depthClass: depthClassFor(areaKm2), areaKm2, region: 'Wisconsin', note };
+function lake(key: string, name: string, lat: number, lon: number, areaKm2: number, meanDepthM: number, note: string): LakeRef {
+  return {
+    id: `wisc:${key}`,
+    name,
+    center: { lat, lon },
+    depthClass: depthClassFor(areaKm2),
+    areaKm2,
+    meanDepthM,
+    depthSource: NTL_DEPTH,
+    region: 'Wisconsin',
+    note,
+  };
 }
 
 const MONTHS: Record<string, number> = {

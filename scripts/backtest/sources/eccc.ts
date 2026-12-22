@@ -11,10 +11,17 @@ export const ECCC_LID_URL =
 
 /**
  * Areas and regions per site. The database gives no area, so every area here is a
- * guess written from memory and only meant to land in the right size class.
+ * guess written from memory and only meant to land in the right size class, unless
+ * the entry names a source. Mean depth is given only where a source states it.
  */
-export const ECCC_SITES: Record<string, { areaKm2: number; region: string; guess: string }> = {
-  'Crystal Lake': { areaKm2: 0.37, region: 'Wisconsin', guess: 'about 0.37 km² (NTL-LTER lake), from memory' },
+export const ECCC_SITES: Record<string, { areaKm2: number; region: string; guess: string; meanDepthM?: number; depthSource?: string }> = {
+  'Crystal Lake': {
+    areaKm2: 0.375,
+    region: 'Wisconsin',
+    guess: '0.375 km² (37.5 ha) from the NTL-LTER core study lakes table',
+    meanDepthM: 10.4,
+    depthSource: 'NTL-LTER core study lakes table, https://lter.limnology.wisc.edu/core-study-lakes/',
+  },
   'Little Turkey Lake': { areaKm2: 0.19, region: 'Ontario', guess: 'about 0.2 km² (Turkey Lakes watershed), from memory' },
   'Lake 239': { areaKm2: 0.54, region: 'Ontario', guess: 'about 0.54 km² (Experimental Lakes Area), from memory' },
   'Pavilion Lake': { areaKm2: 5.7, region: 'British Columbia', guess: 'about 5.7 km², from memory' },
@@ -132,6 +139,7 @@ export function ecccRecords(text: string, opts: EcccOptions): RecordSet & { thin
       center: { lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4 },
       depthClass: depthClassFor(area),
       areaKm2: area,
+      ...(info?.meanDepthM ? { meanDepthM: info.meanDepthM, depthSource: info.depthSource } : {}),
       region: info?.region ?? 'unknown',
       note: `median of the survey hole positions; area ${info ? info.guess : 'unknown, guessed 1 km²'}`,
     };

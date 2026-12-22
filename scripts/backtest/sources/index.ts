@@ -1,5 +1,6 @@
 // Downloads every measurement source once into scripts/backtest/cache/sources/.
 import { fetchEccc } from './eccc';
+import { ECCC_ITP_LICENCE, ECCC_ITP_WINDOW, ecccItpRecords, fetchEcccItp } from './eccc-itp';
 import type { Downloader } from './http';
 import { fetchLiag } from './liag';
 import { fetchDnrYears, type DnrIceIn } from './mndnr';
@@ -47,5 +48,13 @@ export const EXTRA_SOURCES = {
     window: SMHI_WINDOW,
     fetch: fetchSmhi,
     records: smhiRecords,
+  },
+  ecccItp: {
+    label: 'ECCC Ice Thickness Program',
+    region: 'Canada',
+    licence: ECCC_ITP_LICENCE,
+    window: ECCC_ITP_WINDOW,
+    fetch: fetchEcccItp,
+    records: ecccItpRecords,
   },
 } as const;

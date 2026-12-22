@@ -65,7 +65,7 @@ export interface ThicknessStats {
   medianAbsCm: number | null;
   p90AbsCm: number | null;
   medianErrCm: number | null;
-  /** Below the band's low edge: the false-safe side. */
+  /** Below the band's low edge: the side that overstates the ice. */
   belowShare: number | null;
   insideShare: number | null;
   aboveShare: number | null;

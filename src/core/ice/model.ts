@@ -1,7 +1,7 @@
 // One day at a time: lake cooling, ice-on, growth, snow, white ice, melt.
 
 import type { Band, DayWeather, IceDay, IceStory, Lake } from '../types';
-import { MODEL, type FreezeUpParams, type IceConstants, type ModelParams, type TrackParams } from './params';
+import { MODEL, type DepthRange, type FreezeUpParams, type IceConstants, type ModelParams, type TrackParams } from './params';
 
 /** Physical constants one track step reads. Defaults to the app's. */
 export interface Physics {
@@ -142,7 +142,33 @@ export function cleanDay(w: DayWeather): DayInput {
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-export type SeasonLake = Pick<Lake, 'depthClass' | 'areaKm2' | 'center'>;
+/**
+ * White ice of the run whose total is the band's low end. When several runs round to the
+ * low end, the one with the most white ice, so the safety review discounts the most.
+ */
+export function whiteOfLowEnd(runs: TrackState[], lowCm: number): number {
+  let white = 0;
+  for (const s of runs) if (round1(iceCm(s)) === lowCm) white = Math.max(white, s.whiteCm);
+  return white;
+}
+
+export type SeasonLake = Pick<Lake, 'depthClass' | 'areaKm2' | 'center' | 'meanDepthM'>;
+
+/** The lake's surveyed mean depth if it has a usable one (finite, above 0 m), else null. */
+export function surveyedDepthM(lake: Pick<Lake, 'meanDepthM'>): number | null {
+  const d = lake.meanDepthM;
+  return typeof d === 'number' && Number.isFinite(d) && d > 0 ? d : null;
+}
+
+/**
+ * Mean depth the season run assumes, in metres. A surveyed depth is used as it is for all
+ * three; without one, the shallow, typical and deep depth of the lake's area class.
+ */
+export function depthRangeFor(lake: Pick<Lake, 'depthClass' | 'meanDepthM'>, p: ModelParams = MODEL): DepthRange {
+  const d = surveyedDepthM(lake);
+  if (d !== null) return { shallow: d, typical: d, deep: d };
+  return { ...p.depth[lake.depthClass] };
+}
 
 /** A season run without the verdict: freeze-up dates, every day, and the day that counts as today. */
 export type Season = Omit<IceStory, 'verdict'>;
@@ -179,7 +205,9 @@ export function runSeason(weather: DayWeather[], lake: SeasonLake, today: string
       frozen: ice.high > 0,
       ice,
       whiteIceCm: round1(Math.min(mid.whiteCm, ice.mid)),
+      whiteIceLowCm: round1(Math.min(whiteOfLowEnd([low, mid, high], ice.low), ice.low)),
       snowOnTopCm: round1(mid.snowCm),
+      slushCm: { low: round1(low.slushCm), mid: round1(mid.slushCm) },
       forecast: w.date > today,
     });
   }

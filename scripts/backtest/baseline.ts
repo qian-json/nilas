@@ -18,8 +18,9 @@ import { DEFAULT_CACHE_DIR, openMeteoWeather, uncachedRequests } from './weather
  * Open-Meteo requests the whole plan may need if nothing is cached (one per lake-season, plus
  * one for a current season). Raised from 290 to 700 on 22 Dec 2026: the sample grew from 31 to
  * 102 lakes (every eligible SYKE thickness lake and MN DNR ice-in lake), 670 lake-seasons.
+ * Raised to 850 the same day for the ECCC Ice Thickness Program stations (about 130 lake-seasons).
  */
-export const MAX_WEATHER_REQUESTS = 700;
+export const MAX_WEATHER_REQUESTS = 850;
 /**
  * Requests one run may send that are not on disk yet. The expansion of 22 Dec 2026 was allowed
  * at most 450 new requests; scripts/backtest/fetch-weather.ts sends them, and a later run
@@ -61,7 +62,7 @@ async function main(): Promise<void> {
   const frost = new Map<string, Map<string, number>>();
   const grow: GrowFn = (weather, lake, to) => {
     const story = growIce(weather, lake, to);
-    const id = (lake as { id?: string }).id ?? '';
+    const id = lake.id;
     if (weather.length) stories.set(`${id}#${seasonOf(weather[0].date)}`, story);
     frost.set(`${id}#${seasonOf(weather[0]?.date ?? to)}`, frostByDate(weather));
     return story;
@@ -108,6 +109,7 @@ async function main(): Promise<void> {
         `(${dnrPick.length} lakes). The 5 lakes of the first baseline (ids ${dnrFirst.join(', ')}) keep every season; ` +
         `each other lake keeps ${DNR_SEASONS_PER_ADDED_LAKE} of its seasons, picked by a seeded hash of lake and season (weather budget)`,
       liag: `one lake per region outside Finland and Minnesota, at least 3 seasons in the window, most seasons wins (regions: ${sample.liagRegions.join(', ')})`,
+      'ECCC Ice Thickness Program': sample.itpRule,
     },
     diag,
   });

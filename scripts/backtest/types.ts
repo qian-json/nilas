@@ -1,5 +1,5 @@
 // Shapes for the backtest: what goes in (measurements), what comes out (scores).
-import type { Band, DayWeather, DepthClass, IceStory, LatLon, Lake, Verdict } from '../../src/core/types';
+import type { Band, DayWeather, DepthClass, IceStory, LatLon, Verdict } from '../../src/core/types';
 
 /** The lake a measurement was taken on, as much as the model needs. */
 export interface LakeRef {
@@ -8,6 +8,10 @@ export interface LakeRef {
   center: LatLon;
   depthClass: DepthClass;
   areaKm2: number;
+  /** Mean depth in metres from a lake survey. Absent when no source gives it. */
+  meanDepthM?: number;
+  /** Where meanDepthM came from, with a URL or the source's own field name. */
+  depthSource?: string;
   /** Grouping label for reports, such as "Finland" or "Minnesota". */
   region?: string;
   /** Where the coordinates and area came from, and what was guessed. */
@@ -20,6 +24,8 @@ export interface ThicknessRecord {
   date: string; // YYYY-MM-DD
   iceCm: number;
   source: string;
+  /** Snow on the ice at the hole, cm, where the source records it (ECCC Ice Thickness Program). */
+  snowCm?: number;
 }
 
 /** An observed ice-on (freeze-up) date. */
@@ -58,11 +64,11 @@ export interface WeatherSource {
   get(at: LatLon, from: string, to: string): Promise<DayWeather[]>;
 }
 
-export type GrowFn = (
-  weather: DayWeather[],
-  lake: Pick<Lake, 'depthClass' | 'areaKm2' | 'center'>,
-  today: string,
-) => IceStory;
+/**
+ * One season of the model. `lake` is the record's whole LakeRef (id included), with the
+ * surveyed depth removed unless the backtest runs in "survey" mode (see modelLake).
+ */
+export type GrowFn = (weather: DayWeather[], lake: LakeRef, today: string) => IceStory;
 
 /** Where the measurement fell against the predicted band. Below the low edge is the dangerous side. */
 export type BandPosition = 'below' | 'inside' | 'above' | 'no-data';

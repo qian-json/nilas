@@ -64,8 +64,8 @@ test('the real model runs on real weather and gets scored', () => {
 });
 
 test('the report has every section and never calls ice safe', () => {
-  for (const h of ['## Thickness', '## Ice-on', 'false-safe rate', 'Largest ice-on misses', 'Lake Mendota (DMR1)', '2017-12-27']) {
+  for (const h of ['## Thickness', '## Ice-on', 'the side that overstates the ice', 'Largest ice-on misses', 'Lake Mendota (DMR1)', '2017-12-27']) {
     expect(md).toContain(h);
   }
-  expect(md.replace(/false-safe/g, '')).not.toMatch(/\bsafe\b/i);
+  expect(md).not.toMatch(/safe/i);
 });

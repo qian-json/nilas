@@ -7,7 +7,7 @@ import { MODEL, THRESHOLDS_CM, type ModelParams } from './params';
 export { THRESHOLDS_CM } from './params';
 export { FREEZE_UP, TRACKS, ICE, MODEL, type ModelParams } from './params';
 
-type LakeInput = Pick<Lake, 'depthClass' | 'areaKm2' | 'center'>;
+type LakeInput = Pick<Lake, 'depthClass' | 'areaKm2' | 'center' | 'meanDepthM'>;
 
 /**
  * Verdict from the cautious (low) end of a band. Never "safe".
