@@ -63,8 +63,11 @@ export interface ItpLake {
   /**
    * named: the station is named after the lake. inferred: the station is named after a
    * town, and the lake is the one the town stands on; ECCC does not name the water body.
+   * cited: a published study names the water body (see `cited`).
    */
-  water: 'named' | 'inferred';
+  water: 'named' | 'inferred' | 'cited';
+  /** For water 'cited': the study and what it says. */
+  cited?: string;
   areaKm2: number;
   /** Wikidata item or OpenStreetMap object the area was read from on 22 Dec 2026. */
   areaSource: string;
@@ -91,11 +94,16 @@ export const ECCC_ITP_LAKES: Record<string, ItpLake> = {
   WFN: { station: 'CREE LAKE WFN', lake: 'Cree Lake', water: 'named', areaKm2: 1228, areaSource: 'Wikidata Q945023', region: 'Saskatchewan', group: 'inland', point: kml('Cree Lake') },
   YEI: { station: 'ENNADAI LAKE YEI', lake: 'Ennadai Lake', water: 'named', areaKm2: 669, areaSource: 'Wikidata Q693761', region: 'Nunavut', group: 'inland', point: kml('Ennadai Lake') },
   YPY: { station: 'FORT CHIPEWYAN YPY', lake: 'Lake Athabasca', water: 'inferred', areaKm2: 7850, areaSource: 'Wikidata Q272463', region: 'Alberta', group: 'inland', point: kml('Fort Chipewyan') },
-  YFL: { station: 'FORT RELIANCE YFL', lake: 'Great Slave Lake', water: 'inferred', areaKm2: 27209, areaSource: 'Wikidata Q5539', region: 'Northwest Territories', group: 'inland', point: kml('Fort Reliance'), lakeKey: 'great-slave-lake' },
+  YFL: {
+    station: 'FORT RELIANCE YFL', lake: 'Great Slave Lake', water: 'inferred', areaKm2: 27209, areaSource: 'Wikidata Q5539', region: 'Northwest Territories', group: 'inland', point: kml('Fort Reliance'), lakeKey: 'great-slave-lake',
+    doubt: 'Ménard et al. (2002, https://doi.org/10.1002/hyp.1230) name the Fort Reliance site Charlton Bay (1977-90), a bay of the East Arm; the area is still the whole lake.',
+  },
   YZF: {
-    station: 'YELLOWKNIFE YZF', lake: 'Great Slave Lake', water: 'inferred', areaKm2: 27209, areaSource: 'Wikidata Q5539', region: 'Northwest Territories', group: 'inland', lakeKey: 'great-slave-lake',
+    station: 'YELLOWKNIFE YZF', lake: 'Back Bay (Great Slave Lake)', water: 'cited', areaKm2: 1.46, areaSource: 'OpenStreetMap relation 13105340 (Back Bay)', region: 'Northwest Territories', group: 'inland', lakeKey: 'great-slave-lake',
     point: kml('Yellowknife', '2002'),
-    doubt: 'The KML point is the airport. The site may be on Great Slave Lake (Yellowknife Bay) or on a small lake near the town; ECCC does not say.',
+    cited:
+      'Back Bay near Yellowknife: Ménard et al. (2002, https://doi.org/10.1002/hyp.1230) for 1960-91; Kang (2012, University of Waterloo PhD thesis) for the Canadian Ice Service readings of 1958-2010',
+    doubt: 'The KML point is the airport, 4.5 km west of Back Bay; it is kept for the weather. No source read names the site for 2011 to 2016. Back Bay is scored by its own outline, not the whole lake, because a sheltered bay freezes weeks before the open lake.',
   },
   YGM: { station: 'GIMLI YGM', lake: 'Lake Winnipeg', water: 'inferred', areaKm2: 24400, areaSource: 'Wikidata Q3272', region: 'Manitoba', group: 'inland', point: kml('Gimli') },
   YIV: { station: 'ISLAND LAKE YIV', lake: 'Island Lake', water: 'named', areaKm2: 1043, areaSource: 'Wikidata Q179505', region: 'Manitoba', group: 'inland', point: kml('Island Lake') },
@@ -285,7 +293,7 @@ export function ecccItpLakeRef(id: string, lake: ItpLake, at: { lat: number; lon
     region: lake.region,
     note:
       `ECCC Ice Thickness Program station ${id} "${lake.station}"; point from ${at.from}; ` +
-      `area ${lake.areaKm2} km² from ${lake.areaSource}; lake ${lake.water === 'named' ? 'named by the station' : 'inferred from the town'}` +
+      `area ${lake.areaKm2} km² from ${lake.areaSource}; lake ${lake.water === 'named' ? 'named by the station' : lake.water === 'cited' ? `named in a study (${lake.cited ?? 'no citation'})` : 'inferred from the town'}` +
       (lake.doubt ? `; ${lake.doubt}` : ''),
   };
 }

@@ -1,5 +1,6 @@
 // Downloads every measurement source once into scripts/backtest/cache/sources/.
 import { fetchEccc } from './eccc';
+import { ECCC_CLIMATE_LICENCE, fetchEcccDaily, YELLOWKNIFE_CLIMATE } from './eccc-climate';
 import { ECCC_ITP_LICENCE, ECCC_ITP_WINDOW, ecccItpRecords, fetchEcccItp } from './eccc-itp';
 import type { Downloader } from './http';
 import { fetchGlerl, GLERL_LICENCE, GLERL_WINDOW, glerlRecords } from './glerl';
@@ -67,3 +68,21 @@ export const EXTRA_SOURCES = {
     records: glerlRecords,
   },
 } as const;
+
+/**
+ * Station weather, not ice: daily air temperature and snow at measuring stations, to check
+ * the Open-Meteo weather the model reads. Use:
+ * `const days = await STATION_CLIMATE.ecccDaily.fetch(dl, STATION_CLIMATE.ecccDaily.yellowknife, [2026])`.
+ */
+export const STATION_CLIMATE = {
+  ecccDaily: {
+    label: 'ECCC Historical Climate Data (daily)',
+    region: 'Canada',
+    licence: ECCC_CLIMATE_LICENCE,
+    yellowknife: YELLOWKNIFE_CLIMATE,
+    fetch: fetchEcccDaily,
+  },
+} as const;
+
+/** Dated City of Yellowknife readings of 2024-25 and 2025-26 (not in the backtest sample). */
+export { readYellowknifeCity, YELLOWKNIFE_CITY_CSV } from './yellowknife-city';
