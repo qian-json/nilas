@@ -1,6 +1,7 @@
 """Tests for scripts/learn/eval.py. Run: python -m unittest discover -s tests/learned -p 'test_*.py'"""
 import io
 import math
+import re
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -62,10 +63,27 @@ class LakeGroups(unittest.TestCase):
         self.assertEqual(g["z:3"], "z:3")
         self.assertEqual(g["x:1"], "x:1+y:2")
 
-    def test_distinct_nearby_lakes_stay_apart(self):
-        # Mendota and Wingra are about 5 km apart: two lakes.
-        g = ev.lake_groups({"wisc:mendota": ("Lake Mendota", 43.105, -89.42), "wisc:wingra": ("Lake Wingra", 43.053, -89.418)})
-        self.assertNotEqual(g["wisc:mendota"], g["wisc:wingra"])
+    def test_lakes_in_one_weather_cell_merge(self):
+        # Mendota, Monona and Wingra share one ERA5 cell: their seasons move together.
+        g = ev.lake_groups({
+            "wisc:mendota": ("Lake Mendota", 43.105, -89.42),
+            "wisc:monona": ("Lake Monona", 43.065, -89.36),
+            "wisc:wingra": ("Lake Wingra", 43.053, -89.418),
+            "far": ("Far", 43.40, -89.42),
+        })
+        self.assertEqual(g["wisc:mendota"], "wisc:mendota+wisc:monona+wisc:wingra")
+        self.assertEqual(g["far"], "far")
+
+    def test_basins_of_one_lake_merge_however_far_apart(self):
+        g = ev.lake_groups({"syke:402": ("Saimaa", 61.2, 28.1), "syke:412": ("Pyhäselkä", 62.5, 29.7)})
+        self.assertEqual(g["syke:402"], g["syke:412"])
+
+    def test_water_bodies_match_split_ts(self):
+        text = (REPO / "scripts" / "backtest" / "split.ts").read_text()
+        block = text[text.index("SPLIT_GROUPS"):]
+        block = block[: block.index("};")]
+        pairs = dict(re.findall(r"'(syke:\d+)': '([a-z]+)'", block))
+        self.assertEqual(pairs, ev.WATER_BODIES)
 
     def test_normalize_name(self):
         self.assertEqual(ev.normalize_name("Lake Torneträsk"), "tornetrask")

@@ -37,6 +37,22 @@ describe('budgetedFetch', () => {
     expect(waits[0]).toBeGreaterThan(1900);
   });
 
+  it('calls made together cannot both take the last slot, and each waits its own gap', async () => {
+    const urls: string[] = [];
+    const waits: number[] = [];
+    const net = budgetedFetch({
+      maxNew: 2,
+      gapMs: 2000,
+      fetch: async (u) => (urls.push(u), ok()),
+      sleep: async (ms) => void waits.push(ms),
+    });
+    const all = await Promise.allSettled([net('a'), net('b'), net('c')]);
+    expect(all.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled', 'rejected']);
+    expect(urls).toEqual(['a', 'b']);
+    expect(waits.length).toBe(1);
+    expect(waits[0]).toBeGreaterThan(1900);
+  });
+
   it('with a budget of 0 sends nothing', async () => {
     let calls = 0;
     const net = budgetedFetch({ maxNew: 0, fetch: async () => (calls++, ok()) });

@@ -1,14 +1,44 @@
 {
  "today": "2026-12-21",
- "thicknessRows": 1439,
+ "sykeSeasons": "capped",
+ "smhiSeasonsPerLake": 0,
+ "parts": [
+  [
+   "SYKE",
+   4416,
+   484
+  ],
+  [
+   "ECCC Lake Ice Database",
+   58,
+   0
+  ],
+  [
+   "MN DNR",
+   0,
+   216
+  ],
+  [
+   "Wisconsin SCO",
+   0,
+   37
+  ],
+  [
+   "NSIDC LIAG",
+   0,
+   27
+  ]
+ ],
+ "thicknessRows": 4474,
  "thicknessWithoutFeatures": 0,
- "thicknessLakes": 17,
- "thicknessLakeSeasons": 150,
- "iceOnRows": 187,
- "iceOnWithoutFeatures": 3,
- "iceOnLakes": 20,
- "runs": 266,
+ "thicknessLakes": 47,
+ "thicknessLakeSeasons": 388,
+ "iceOnRows": 522,
+ "iceOnWithoutFeatures": 9,
+ "iceOnLakes": 84,
+ "runs": 670,
  "failedRuns": 0,
- "weatherFromCache": 267,
- "weatherFetched": 0
+ "weatherFromCache": 671,
+ "weatherFetched": 0,
+ "weatherRequestsInLedger": 0
 }
