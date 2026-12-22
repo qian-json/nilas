@@ -107,6 +107,12 @@ describe('OpenStreetMap credit', () => {
     expect(rule(`${CREDIT} a:focus-visible`).outline).toBe(RING);
   });
 
+  test('the credit box is not a flex or grid box, so the spaces around the link stay', () => {
+    // In a flex or grid box the text runs become items and their edge spaces are dropped,
+    // which drew "©OpenStreetMapcontributors".
+    expect(rule(CREDIT).display).not.toMatch(/flex|grid/);
+  });
+
   test('snow text on the 85% box passes WCAG AA (4.5 to 1) over a white or black map', () => {
     for (const under of [hex('#ffffff'), hex('#000000'), hex('#e9eef0')]) {
       const box = over(rgb(DEEP), DEEP_85[3], under);

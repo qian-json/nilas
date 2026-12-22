@@ -57,11 +57,10 @@
   right: 0;
   bottom: 0;
   z-index: var(--z-map-chrome);
-  display: flex;
-  align-items: center;
+  /* Block, not flex: a flex box drops the spaces between "©", the link and "contributors". */
+  display: block;
   box-sizing: border-box;
-  min-height: var(--s5);
-  padding: var(--s0) var(--s2);
+  padding: var(--s1) var(--s2);
   border: var(--line) solid var(--c-rime-40);
   border-right: 0;
   border-bottom: 0;
