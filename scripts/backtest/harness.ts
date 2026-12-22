@@ -25,8 +25,27 @@ export const addDays = (d: string, n: number): string =>
 export const daysBetween = (a: string, b: string): number =>
   Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
 
+/**
+ * What the model is told about depth. "survey": the lake's surveyed mean depth where the
+ * source gives one. "area-only": never, as in the app, which knows only the area.
+ */
+export type DepthMode = 'survey' | 'area-only';
+
+/** The lake as the model sees it: point, area, area class and, in "survey" mode, mean depth. */
+export function modelLake(lake: LakeRef, depth: DepthMode = 'survey'): Pick<LakeRef, 'center' | 'areaKm2' | 'depthClass' | 'meanDepthM'> {
+  const out: Pick<LakeRef, 'center' | 'areaKm2' | 'depthClass' | 'meanDepthM'> = {
+    center: lake.center,
+    areaKm2: lake.areaKm2,
+    depthClass: lake.depthClass,
+  };
+  if (depth === 'survey' && lake.meanDepthM !== undefined) out.meanDepthM = lake.meanDepthM;
+  return out;
+}
+
 export interface BacktestOptions {
   weather: WeatherSource;
+  /** Defaults to "survey". */
+  depth?: DepthMode;
   /** Defaults to the app's growIce. */
   grow?: GrowFn;
   /** Last day weather may be asked for is the day before this. Defaults to the real today. */
@@ -38,7 +57,7 @@ export interface BacktestOptions {
   onRun?: (done: number, total: number, label: string) => void;
 }
 
-interface Run {
+export interface Run {
   key: string;
   lake: LakeRef;
   season: string;
@@ -64,6 +83,32 @@ export function planRuns(records: Pick<RecordSet, 'thickness' | 'iceOn'>): Run[]
   for (const t of records.thickness) runFor(t.lake, t.date).thickness.push(t);
   for (const o of records.iceOn) runFor(o.lake, o.iceOn).iceOn.push(o);
   return [...runs.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+}
+
+/**
+ * The last day of weather a run asks for: its last reading or its last ice-on date plus
+ * `tailDays`, cut at the end of the season and at `lastDay`. Before the season start
+ * when the season has not begun.
+ */
+export function runEnd(run: Pick<Run, 'season' | 'thickness' | 'iceOn'>, lastDay: string, tailDays = 60): string {
+  const ends = [...run.thickness.map((t) => t.date), ...run.iceOn.map((o) => addDays(o.iceOn, tailDays))];
+  let to = ends.reduce((a, b) => (a > b ? a : b));
+  const seasonEnd = addDays(run.season, 364);
+  if (to > seasonEnd) to = seasonEnd;
+  if (to > lastDay) to = lastDay;
+  return to;
+}
+
+/** The weather each run will ask for, in run order: point, first day, last day. */
+export function weatherPlan(
+  records: Pick<RecordSet, 'thickness' | 'iceOn'>,
+  today: string,
+  tailDays = 60,
+): { key: string; lake: LakeRef; at: LakeRef['center']; from: string; to: string }[] {
+  const lastDay = addDays(today, -1);
+  return planRuns(records)
+    .map((run) => ({ key: run.key, lake: run.lake, at: run.lake.center, from: run.season, to: runEnd(run, lastDay, tailDays) }))
+    .filter((p) => p.to >= p.from);
 }
 
 export function positionOf(measured: number, band: Band): BandPosition {
@@ -102,14 +147,7 @@ export async function runBacktest(records: RecordSet, opts: BacktestOptions): Pr
   for (let i = 0; i < runs.length; i++) {
     const run = runs[i];
     opts.onRun?.(i, runs.length, `${run.lake.name ?? run.lake.id} ${run.season}`);
-    const ends = [
-      ...run.thickness.map((t) => t.date),
-      ...run.iceOn.map((o) => addDays(o.iceOn, tail)),
-    ];
-    let to = ends.reduce((a, b) => (a > b ? a : b));
-    const seasonEnd = addDays(run.season, 364);
-    if (to > seasonEnd) to = seasonEnd;
-    if (to > lastDay) to = lastDay;
+    const to = runEnd(run, lastDay, tail);
     if (to < run.season) {
       failRun(run, 'season has not started yet');
       continue;
@@ -118,7 +156,7 @@ export async function runBacktest(records: RecordSet, opts: BacktestOptions): Pr
     let story;
     try {
       const weather = await opts.weather.get(run.lake.center, run.season, to);
-      story = grow(weather, run.lake, to);
+      story = grow(weather, modelLake(run.lake, opts.depth), to);
     } catch (e) {
       failRun(run, e instanceof Error ? `${e.message}${detailOf(e)}` : String(e));
       continue;
@@ -167,7 +205,9 @@ export async function runBacktest(records: RecordSet, opts: BacktestOptions): Pr
     return s;
   };
   for (const t of thickness) lakeOf(t.record.lake).t.push(t);
-  for (const o of iceOn) lakeOf(o.record.lake).o.push(o);
+  // Lasting-ice dates (kind "lasting") are a second definition of ice-on; the summaries leave them out.
+  const firstIce = iceOn.filter((o) => o.record.kind !== 'lasting');
+  for (const o of firstIce) lakeOf(o.record.lake).o.push(o);
   const byLake: LakeSummary[] = [...lakes.values()]
     .map(({ lakeId, name, t, o }) => ({ lakeId, name, thickness: summarizeThickness(t, walk), iceOn: summarizeIceOn(o) }))
     .sort((a, b) => (a.lakeId < b.lakeId ? -1 : a.lakeId > b.lakeId ? 1 : 0));
@@ -177,7 +217,7 @@ export async function runBacktest(records: RecordSet, opts: BacktestOptions): Pr
     iceOn,
     skipped: records.skipped,
     failures,
-    summary: { thickness: summarizeThickness(thickness, walk), iceOn: summarizeIceOn(iceOn) },
+    summary: { thickness: summarizeThickness(thickness, walk), iceOn: summarizeIceOn(firstIce) },
     byLake,
     runs: runs.length,
   };

@@ -106,17 +106,18 @@ describe('stats', () => {
     verdict: high <= 0 ? 'open-water' : low < 10 ? 'not-yet' : 'maybe-drill',
   });
 
-  test('thickness: zero readings are kept apart; false-safe and thin-but-maybe counted', () => {
+  test('thickness: 0 cm readings count like any other; below-the-band and thin-but-maybe counted', () => {
     const rs = [th(8, 12, 15, 20), th(20, 10, 18, 25), th(30, 10, 18, 25), th(5, 2, 4, 6), th(0, 1, 3, 5), th(0, 0, 0, 2)];
     const s = thicknessStats(rs, 10);
-    expect(s.n).toBe(4);
-    expect(s.below).toBe(1);
-    expect(s.belowShare).toBe(0.25);
-    expect(s.insideShare).toBe(0.5);
-    expect(s.aboveShare).toBe(0.25);
-    expect(s.thin).toBe(2);
+    expect(s.n).toBe(6);
+    expect(s.below).toBe(2);
+    expect(s.belowShare).toBeCloseTo(2 / 6, 5);
+    expect(s.insideShare).toBeCloseTo(3 / 6, 5);
+    expect(s.aboveShare).toBeCloseTo(1 / 6, 5);
+    expect(s.thin).toBe(4);
     expect(s.thinButMaybe).toBe(1);
-    expect(s.biasCm).toBeCloseTo((7 - 2 - 12 - 1) / 4, 5);
+    expect(s.biasCm).toBeCloseTo((7 - 2 - 12 - 1 + 3 + 0) / 6, 5);
+    expect(s.meanWidthCm).toBeCloseTo((8 + 15 + 15 + 4 + 4 + 2) / 6, 5);
     const ow = openWaterStats(rs);
     expect(ow).toEqual({ n: 2, lowAboveZero: 1, maybe: 0 });
   });

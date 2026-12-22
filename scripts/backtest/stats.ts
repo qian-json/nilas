@@ -58,29 +58,35 @@ export function iceOnStats(rs: IceOnResult[]): IceOnStats {
 }
 
 export interface ThicknessStats {
-  /** Scored readings with ice (above 0 cm). */
+  /** Scored readings, 0 cm (open water at the hole) included. */
   n: number;
   biasCm: number | null;
   meanAbsCm: number | null;
   medianAbsCm: number | null;
   p90AbsCm: number | null;
   medianErrCm: number | null;
-  /** Below the band's low edge: the false-safe side. */
+  /** Below the band's low edge: the side that overstates the ice. */
   belowShare: number | null;
   insideShare: number | null;
   aboveShare: number | null;
   below: number;
-  /** Readings under the walking threshold. */
+  /** Mean of the band's high minus low edge. */
+  meanWidthCm: number | null;
+  /** Readings under the walking threshold, 0 cm included. */
   thin: number;
   /** Of those, how many days the app would have said "maybe, drill and measure". */
   thinButMaybe: number;
 }
 
-/** Readings above 0 cm that got a band. */
-export const scoredIce = (rs: ThicknessResult[]) => rs.filter((r) => r.band !== null && r.errorCm !== null && r.record.iceCm > 0);
+/**
+ * Readings that got a band, 0 cm included. This is the one thickness metric:
+ * a 0 cm reading under a low edge above 0 is a miss on the dangerous side, so
+ * leaving those out would flatter the band. The harness summary counts the same set.
+ */
+export const scoredReadings = (rs: ThicknessResult[]) => rs.filter((r) => r.band !== null && r.errorCm !== null);
 
 export function thicknessStats(rs: ThicknessResult[], walkCm: number): ThicknessStats {
-  const s = scoredIce(rs);
+  const s = scoredReadings(rs);
   const e = s.map((r) => r.errorCm!);
   const a = e.map(Math.abs);
   const count = (p: ThicknessResult['position']) => s.filter((r) => r.position === p).length;
@@ -96,6 +102,7 @@ export function thicknessStats(rs: ThicknessResult[], walkCm: number): Thickness
     insideShare: share(count('inside'), s.length),
     aboveShare: share(count('above'), s.length),
     below: count('below'),
+    meanWidthCm: mean(s.map((r) => r.band!.high - r.band!.low)),
     thin: thin.length,
     thinButMaybe: thin.filter((r) => r.verdict === 'maybe-drill').length,
   };
