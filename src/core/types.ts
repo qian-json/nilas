@@ -79,8 +79,9 @@ export interface HeldBack {
  * Extra sentences the safety review attaches to an answer. Each id has one sentence in words.ts.
  * white-ice-counted: a "maybe" with white ice in its low end; the white ice counted at half.
  * cold-drop: the daily mean air temperature fell 10 °C or more from one day to the next, into today or yesterday.
+ * melts-today: open water at the end of today, with ice in the band at the end of the row before.
  */
-export type CautionId = 'white-ice-counted' | 'cold-drop';
+export type CautionId = 'white-ice-counted' | 'cold-drop' | 'melts-today';
 
 export interface IceStory {
   freezeUp: { early: string | null; likely: string | null; late: string | null };

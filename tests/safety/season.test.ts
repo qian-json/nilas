@@ -172,6 +172,29 @@ describe('decaying ice: ice below its season peak with a thaw in the last 7 days
     expect(reviewStory(storyOf(days), today, weather).verdict).toBe('maybe-drill');
   });
 
+  test('ice that grows during today, after a thaw day that did not thin it, gives maybe', () => {
+    // The peak the start of today is compared with comes from the days before today.
+    // Today's end (from the forecast) is not a peak the ice has thinned from.
+    const days = build([40, 40, 41]);
+    const today = days[days.length - 1]!.date;
+    const weather = days.map((d) => wx(d.date, -6));
+    weather[weather.length - 3] = wx(weather[weather.length - 3]!.date, 1);
+    const s = reviewStory(storyOf(days), today, weather);
+    expect(s.verdict).toBe('maybe-drill');
+    expect(s.heldBack).toBeNull();
+    expect(seasonReason(days, days.length - 1, today, weather)).toBeNull();
+  });
+
+  test('ice that thins during today after a thaw day gives not yet, reason decaying-ice', () => {
+    const days = build([40, 40, 39]);
+    const today = days[days.length - 1]!.date;
+    const weather = days.map((d) => wx(d.date, -6));
+    weather[weather.length - 3] = wx(weather[weather.length - 3]!.date, 1);
+    const s = reviewStory(storyOf(days), today, weather);
+    expect(s.verdict).toBe('not-yet');
+    expect(s.heldBack).toEqual({ reason: 'decaying-ice', lowCm: 39 });
+  });
+
   test('growIce: the first day the low end falls in a spring thaw gives not yet, and so does every day after', () => {
     const w = season('2027-01-01', springThaw);
     const full = growIce(w, north, w[w.length - 1]!.date);

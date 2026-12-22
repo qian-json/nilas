@@ -14,7 +14,7 @@ const all = [
 
 test('every held-back reason and caution has a sentence', () => {
   expect(reasons.sort()).toEqual(['decaying-ice', 'grows-today', 'heavy-snow', 'new-ice', 'rain', 'slush', 'thaw', 'white-ice']);
-  expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted', 'cold-drop']);
+  expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted', 'cold-drop', 'melts-today']);
 });
 
 test('no safety sentence calls ice safe or says it will hold', () => {
@@ -35,7 +35,7 @@ test('a held-back answer tells the person to stay off and never says the low end
   for (const r of reasons) {
     const s = SAFETY_SAY.verdictHeldBack(amount, r);
     expect(s).toMatch(/^Nilas estimates 4 to 8 inches \(12 to 20 cm\) of ice on this lake today\./);
-    expect(s).toMatch(/Do not walk on this ice\.$/);
+    expect(s).toMatch(/^Nilas estimates [^.]+\. Do not walk on this ice\. /);
     expect(s).not.toMatch(/The low end of this estimate is under 4 inches/);
   }
 });
@@ -57,4 +57,10 @@ test('the recent-weather sentences give the rules\' numbers and name their sourc
   expect(CAUTION_WORDS['cold-drop']).toContain(`fell by ${COLD_DROP_C} °C (18 °F) or more`);
   expect(CAUTION_WORDS['cold-drop']).toMatch(/stay brittle for 24 hours or more/);
   for (const s of [HELD_BACK_WORDS.thaw, HELD_BACK_WORDS.rain, HELD_BACK_WORDS['heavy-snow']]) expect(s).toContain('The weather for today comes from the forecast.');
+});
+
+test('the melts-today caution says the ice melts during today and tells the person to stay off', () => {
+  expect(CAUTION_WORDS['melts-today']).toMatch(/had ice at the start of today/);
+  expect(CAUTION_WORDS['melts-today']).toMatch(/Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice/);
+  expect(CAUTION_WORDS['melts-today']).toMatch(/Do not walk on any ice that is left\.$/);
 });

@@ -186,11 +186,16 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
     'The mean air temperature fell by 10 °C (18 °F) or more in one day, today or the day before. ' +
     'The US Army cold regions lab says ice turns brittle when the air cools a lot in a short time. ' +
     'The ice can stay brittle for 24 hours or more.',
+  // Source: Minnesota DNR, Ice formations and conditions, https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html
+  'melts-today':
+    `${NAME} estimates that this lake had ice at the start of today and that this ice melts during today. ` +
+    'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. Honeycomb ice forms when ice thaws. ' +
+    'Do not walk on any ice that is left.',
 };
 
 export const SAFETY_SAY = {
   /** The "not yet" answer when the safety review held back a "maybe". amount: SAY.iceAmount output. */
   verdictHeldBack: (amount: string, reason: HeldBackReason) =>
-    `${NAME} estimates ${amount} of ice on this lake today. ${HELD_BACK_WORDS[reason]} ${DNR_RULE} Do not walk on this ice.`,
+    `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${DNR_RULE} ${HELD_BACK_WORDS[reason]}`,
 } as const;
 // ---- end of safety track ----
