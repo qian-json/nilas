@@ -8,6 +8,7 @@ import { groundHeightM } from './elevation';
 import { LakeError, abortError, mainError } from './http';
 import { deadline, type Service } from './retry';
 import type { Place } from './search';
+import { savedLakeAt } from '../../data';
 
 export { depthClassFor, POND_MAX_KM2, SMALL_MAX_KM2 } from './depth';
 export { searchPlaces, type Place } from './search';
@@ -48,7 +49,20 @@ export interface LakeAtOptions extends OverpassOptions {
   osmId?: string;
   /** Overall time limit in ms. Default LAKE_DEADLINE_MS. */
   deadlineMs?: number;
+  /**
+   * Answer a point inside a saved demo lake (src/data) with its saved
+   * outline, with no request. Default savedLakes.use (true). scripts/snapshot.ts
+   * and the sweep pass false to ask the services.
+   */
+  saved?: boolean;
 }
+
+/**
+ * Whether lakeAt answers points inside the saved demo lakes from src/data.
+ * On by default: a demo lake then opens at once with conference wifi down
+ * or hung. Tests of the live lookup at demo points turn it off.
+ */
+export const savedLakes = { use: true };
 
 /**
  * Lake containing `p`, or null if the point is not on mapped still water.
@@ -92,6 +106,10 @@ export interface LakeAtOptions extends OverpassOptions {
  * object, even if its search centre sits on an island or just off the
  * shore. If that object is not still water, the point decides as usual.
  *
+ * A point inside a saved demo lake's outline (src/data), or the id of a
+ * saved demo lake, gets the saved outline at once, with no request (see
+ * `opts.saved`).
+ *
  * The whole lookup stops after `opts.deadlineMs` (about 12 s). A bay found
  * before then is still returned, once its tags or the ground height show
  * that it is not the sea. Failures throw a LakeError whose `kind`
@@ -99,6 +117,11 @@ export interface LakeAtOptions extends OverpassOptions {
  */
 export async function lakeAt(p: LatLon, signal?: AbortSignal, opts: LakeAtOptions = {}): Promise<Lake | null> {
   if (signal?.aborted) throw abortError();
+  if (opts.saved ?? savedLakes.use) {
+    const saved = await savedLakeAt(p, opts.osmId || null);
+    if (signal?.aborted) throw abortError();
+    if (saved) return saved;
+  }
   const ref = parseOsmRef(opts.osmId);
   const key = ref ? `${ref.osmType}${ref.osmId}@${cacheKey(p)}` : cacheKey(p);
   const known = cache.get(key);

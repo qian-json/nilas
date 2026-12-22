@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { retryPolicy } from '../../src/core/lake/retry';
-import { clearLakeCache, lakeAt, roughLake, searchPlaces } from '../../src/core/lake';
+import { clearLakeCache, lakeAt, roughLake, savedLakes, searchPlaces } from '../../src/core/lake';
 import { buildQuery, pickLake, type OverpassResponse } from '../../src/core/lake/overpass';
 import { hedge, nominatimGate } from '../../src/core/lake/http';
 
@@ -37,6 +37,10 @@ function hangingFetch(_url: string, init?: RequestInit): Promise<Response> {
     init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
   });
 }
+
+// These tests are about the live lookup, and use points inside the saved demo
+// lakes: turn off the saved outlines (tests/lake/saved.test.ts covers them).
+savedLakes.use = false;
 
 beforeEach(() => {
   // These tests read HTTP 503 as a service being down; retries have their own tests in retry.test.ts.

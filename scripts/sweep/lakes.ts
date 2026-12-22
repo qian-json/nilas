@@ -162,7 +162,8 @@ async function runPoint(p: SweepPoint, timings: Timings): Promise<Row> {
   let river: FlowingWater | null = null;
   let sea: SeaWater | null = null;
   try {
-    lake = await lakeAt(p.at);
+    // saved: false so the demo lakes are looked up live, like any other point.
+    lake = await lakeAt(p.at, undefined, { saved: false });
   } catch (e) {
     if (e instanceof OtherWaterError && e.kind === 'sea') sea = e.water as SeaWater;
     else if (e instanceof OtherWaterError) river = e.water as FlowingWater;
@@ -193,7 +194,7 @@ async function runPoint(p: SweepPoint, timings: Timings): Promise<Row> {
     if (top) {
       clearLakeCache();
       try {
-        picked = await lakeAt(top.center, undefined, top.osmId ? { osmId: top.osmId } : {});
+        picked = await lakeAt(top.center, undefined, top.osmId ? { osmId: top.osmId, saved: false } : { saved: false });
       } catch {
         picked = null;
       }
