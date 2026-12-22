@@ -186,7 +186,11 @@ export async function searchPlaces(q: string, signal?: AbortSignal, deadlineMs =
   const failures: unknown[] = [];
   try {
     try {
-      const res = await fetchJson<{ features?: PhotonFeature[] }>(photonUrl(query), {}, TIMEOUT_MS, s);
+      // A Photon timeout is not retried: Nominatim is the retry, and a second
+      // 6 s wait would leave it no time before the search deadline.
+      const res = await fetchJson<{ features?: PhotonFeature[] }>(photonUrl(query), {}, TIMEOUT_MS, s, {
+        retryTimeouts: false,
+      });
       const places = parsePhoton(res);
       if (places.length > 0) return places;
     } catch (e) {

@@ -180,6 +180,12 @@ export function createSweepFetch(opts: SweepFetchOptions): SweepFetch {
       saved = { ...base, outcome: 'answer', status: res.status, retryAfter: res.headers.get('retry-after'), text, ms: now() - t0 };
     } catch (e) {
       const ms = now() - t0;
+      if (signal?.aborted) {
+        // The weather sends a second copy of a slow request and aborts the
+        // loser; its abort must not overwrite the winner's saved answer.
+        const other = await read(key);
+        if (other?.outcome === 'answer') throw e;
+      }
       saved = signal?.aborted
         ? { ...base, outcome: 'hang', ms }
         : { ...base, outcome: 'network', ms, error: e instanceof Error ? e.message : String(e) };

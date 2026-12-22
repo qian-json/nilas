@@ -116,6 +116,26 @@ describe('createSweepFetch', () => {
     await expect(q).rejects.toMatchObject({ name: 'AbortError' });
   });
 
+  test('a second copy that answered is not overwritten when the first copy is aborted', async () => {
+    // The copy with a signal hangs until aborted; the one without answers.
+    const live = (_: string | URL | Request, init?: RequestInit) =>
+      init?.signal
+        ? new Promise<Response>((_, reject) =>
+            init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))))
+        : Promise.resolve(new Response('{"ok":2}', { status: 200 }));
+    const a = createSweepFetch({ dir, live, ...fakeClock() });
+    const url = 'https://archive-api.open-meteo.com/v1/archive?latitude=1';
+    const ctl = new AbortController();
+    const first = a.fetch(url, { signal: ctl.signal });
+    const second = await a.fetch(url);
+    expect(await second.json()).toEqual({ ok: 2 });
+    ctl.abort();
+    await expect(first).rejects.toThrow();
+
+    const b = createSweepFetch({ dir, offline: true });
+    expect(await (await b.fetch(url)).json()).toEqual({ ok: 2 });
+  });
+
   test('a network error is saved; --retry-failed asks again', async () => {
     let calls = 0;
     const failing = async () => { calls++; throw new TypeError('fetch failed'); };

@@ -8,7 +8,7 @@ import { deadline } from '../lake/retry';
 import {
   MAX_FORECAST_DAYS,
   MAX_PAST_DAYS,
-  REQUEST_TIMEOUT_MS,
+  HEDGE_MS,
   archiveUrl,
   forecastUrl,
   getJson,
@@ -34,9 +34,14 @@ export interface WeatherDeps {
   now?: () => number;
   /** null turns off the persistent cache. */
   storage?: StorageLike | null;
-  /** Per request, in ms. Default: no limit. The app uses APP_WEATHER (10 s). */
+  /** Per request, in ms. Default: no limit. The app sets none: the deadline ends a request that never answers. */
   timeoutMs?: number;
-  /** For the whole fetchWeather call, retries included, in ms. Default: no limit. The app uses APP_WEATHER (20 s). */
+  /**
+   * Send a second copy of a request that has no answer after this long, in ms;
+   * the first answer wins. Default: never. The app uses APP_WEATHER (8 s).
+   */
+  hedgeMs?: number;
+  /** For the whole fetchWeather call, retries included, in ms. Default: no limit. The app uses APP_WEATHER (25 s). */
   deadlineMs?: number;
   /**
    * Retry after HTTP 429, 5xx or a timeout (see retryPolicy in src/core/lake/retry.ts).
@@ -47,12 +52,18 @@ export interface WeatherDeps {
 
 /**
  * fetchWeather in the app gives up after this long (ms) and says it timed
- * out: room for one request that times out (10 s) and most of one retry.
+ * out. The slowest answer in the 22 Dec sweep took 19.5 s (an archive
+ * request for a 304-day southern run); this leaves room above it.
  */
-export const WEATHER_DEADLINE_MS = 20_000;
+export const WEATHER_DEADLINE_MS = 25_000;
 
-/** The limits the app's weather client uses. Pass them to createWeather to behave as the app does. */
-export const APP_WEATHER = { timeoutMs: REQUEST_TIMEOUT_MS, deadlineMs: WEATHER_DEADLINE_MS, retry: true } as const;
+/**
+ * The limits the app's weather client uses. Pass them to createWeather to
+ * behave as the app does. No per-request timeout: a slow answer is not cut
+ * off; a stuck one gets a second copy after HEDGE_MS, and the deadline
+ * ends the call.
+ */
+export const APP_WEATHER = { hedgeMs: HEDGE_MS, deadlineMs: WEATHER_DEADLINE_MS, retry: true } as const;
 
 export interface WeatherClient {
   fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]>;
@@ -63,7 +74,7 @@ export function createWeather(deps: WeatherDeps = {}): WeatherClient {
   const fetchFn: FetchLike = deps.fetch ?? ((url, init) => globalThis.fetch(url, init));
   const now = deps.now ?? Date.now;
   const cache = new WeatherCache(deps.storage === undefined ? defaultStorage() : deps.storage);
-  const { timeoutMs, retry = false } = deps;
+  const { timeoutMs, hedgeMs, retry = false } = deps;
   const deadlineMs = deps.deadlineMs ?? Number.POSITIVE_INFINITY;
 
   async function fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]> {
@@ -79,7 +90,7 @@ export function createWeather(deps: WeatherDeps = {}): WeatherClient {
     if (hit) return hit;
 
     const dl = deadline(deadlineMs, signal);
-    const get = (url: string) => getJson(fetchFn, url, dl.signal, { timeoutMs, retry });
+    const get = (url: string) => getJson(fetchFn, url, dl.signal, { timeoutMs, retry, hedgeMs });
     const archiveEnd = minDate(to, addDays(today, -1));
     const wantArchive = from <= archiveEnd;
     const pending: Promise<Map<string, DayWeather>>[] = [];

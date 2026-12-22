@@ -356,7 +356,9 @@ export async function nearbyAnswer(
   timeoutMs = 6000,
   skip?: string,
 ): Promise<WaterAnswer> {
-  const res = await fetchJson<PhotonReverse>(photonReverseUrl(p), {}, timeoutMs, signal);
+  // A Photon timeout is not retried: Overpass comes next, and a second wait
+  // would use up the lake lookup's deadline before Overpass is asked.
+  const res = await fetchJson<PhotonReverse>(photonReverseUrl(p), {}, timeoutMs, signal, { retryTimeouts: false });
   const cs = waterCandidates(res, p)
     .filter((c) => skip !== osmId(c.osmType === 'W' ? 'way' : 'relation', c.osmId))
     .slice(0, MAX_LOOKUP);
