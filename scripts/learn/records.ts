@@ -1,68 +1,89 @@
-// The measured records the learned correction trains on: the same sample the backtest
-// baseline uses (scripts/backtest/baseline.ts), assembled from the cached sources.
-import { downloader, fetchAllSources, FIRST_SEASON, LAST_SEASON } from '../backtest/sources';
-import { fetchDnrLakeInfo } from '../backtest/sources/mndnr';
-import {
-  dnrSample,
-  eligibleDnrLakes,
-  ecccSample,
-  liagSample,
-  madisonSample,
-  pickDnrLakes,
-  pickSykeSites,
-  sykeSample,
-  type SampleWindow,
-} from '../backtest/sources/sample';
+// The measured records the learned correction trains on: the backtest's expanded sample
+// (scripts/backtest/sample-records.ts), optionally with every SYKE season instead of the
+// capped subset, plus a seeded subset of SMHI's Swedish thickness lakes.
+import { hashUnit } from '../backtest/split';
+import { downloader, EXTRA_SOURCES, fetchAllSources, FIRST_SEASON, LAST_SEASON } from '../backtest/sources';
+import { allSykeSites, sykeSample, type SampleWindow } from '../backtest/sources/sample';
+import { seasonStart as smhiSeason } from '../backtest/sources/smhi';
+import { loadSample } from '../backtest/sample-records';
 import type { RecordSet } from '../backtest/types';
 
-/**
- * Which SYKE thickness lakes: "baseline" is the 8 the backtest baseline picked; "all" is
- * every lake that passes the same eligibility rule, with every season of the window.
- */
-export type SykeLakes = 'baseline' | 'all';
+/** SMHI seasons kept per thickness lake, chosen by a seeded hash (see pickSmhi). */
+export const SMHI_SEASONS_PER_LAKE = 4;
+/** A season counts for SMHI only with at least this many readings above 0 cm. */
+export const SMHI_MIN_READINGS = 3;
+/** Seed for the SMHI season pick. Fixed once, from nothing but lake ids and seasons. */
+export const SMHI_SEASON_SEED = 2027;
 
 export interface LoadOptions {
   /** Never touch the network; a missing source file is an error. */
   offline?: boolean;
-  syke?: SykeLakes;
+  /** "capped": the backtest's 8 seasons per added SYKE lake. "all": every season of the window. */
+  sykeSeasons?: 'capped' | 'all';
+  /** SMHI seasons per thickness lake; 0 leaves SMHI out. */
+  smhiSeasons?: number;
 }
 
-/** No cap: `spread` keeps every item when asked for at least as many as there are. */
-const EVERY = { minSeasons: 10, small: Number.MAX_SAFE_INTEGER, large: Number.MAX_SAFE_INTEGER };
+export type Part = [name: string, thickness: number, iceOn: number];
+
+const isSyke = (id: string) => id.startsWith('syke:');
 
 /**
- * Builds the record set: the baseline sample (keep in step with scripts/backtest/baseline.ts),
- * or with `syke: "all"` the same sample with every eligible SYKE thickness lake.
+ * SMHI records of `perLake` seasons for each thickness lake. Eligible seasons have at
+ * least SMHI_MIN_READINGS readings above 0 cm; among them the lowest seeded hash of lake id
+ * and season wins. The rule reads ids, dates and counts, never model scores. Freeze-up
+ * dates are kept only for the same lakes and seasons, so they add no weather requests.
  */
-export async function baselineRecords(opts: LoadOptions = {}): Promise<{ records: RecordSet; parts: [string, number, number][] }> {
-  const w: SampleWindow = { firstSeason: FIRST_SEASON, lastSeason: LAST_SEASON };
+export function pickSmhi(all: RecordSet, perLake: number, seed = SMHI_SEASON_SEED): RecordSet {
+  const counts = new Map<string, Map<number, number>>();
+  for (const t of all.thickness) {
+    if (t.iceCm <= 0) continue;
+    const m = counts.get(t.lake.id) ?? new Map<number, number>();
+    const s = smhiSeason(t.date);
+    m.set(s, (m.get(s) ?? 0) + 1);
+    counts.set(t.lake.id, m);
+  }
+  const kept = new Set<string>();
+  for (const [id, m] of counts) {
+    const eligible = [...m].filter(([, n]) => n >= SMHI_MIN_READINGS).map(([s]) => s);
+    eligible.sort((a, b) => hashUnit(`${id}#${a}`, seed) - hashUnit(`${id}#${b}`, seed) || a - b);
+    for (const s of eligible.slice(0, perLake)) kept.add(`${id}#${s}`);
+  }
+  return {
+    thickness: all.thickness.filter((t) => kept.has(`${t.lake.id}#${smhiSeason(t.date)}`)),
+    iceOn: all.iceOn.filter((o) => kept.has(`${o.lake.id}#${smhiSeason(o.iceOn)}`)),
+    skipped: [],
+  };
+}
+
+export async function learnRecords(opts: LoadOptions = {}): Promise<{ records: RecordSet; parts: Part[] }> {
+  const sample = await loadSample({ offline: opts.offline });
+  const records: RecordSet = {
+    thickness: [...sample.records.thickness],
+    iceOn: [...sample.records.iceOn],
+    skipped: [...sample.records.skipped],
+  };
+  const parts: Part[] = sample.parts.map((p) => [p.name, p.thickness, p.iceOn]);
   const dl = downloader({ offline: opts.offline });
-  const raw = await fetchAllSources(dl);
 
-  const pick = opts.syke === 'all' ? pickSykeSites(raw.syke, w, EVERY) : pickSykeSites(raw.syke, w);
-  const syke = sykeSample(raw.syke, w, pick);
-  const eccc = ecccSample(raw.eccc, w);
-  const dnrEligible = eligibleDnrLakes(raw.dnr, w);
-  const dnrInfo = await fetchDnrLakeInfo(dl, dnrEligible.map((x) => x.id));
-  const dnr = dnrSample(raw.dnr, pickDnrLakes(dnrEligible, dnrInfo), dnrInfo, w);
-  // The baseline adds Lake Wingra's current winter on purpose (notes/rough-run.md item 4).
-  const madison = madisonSample(raw.madison, w, ['2026-27']);
-  const liag = liagSample(raw.liag.dates, raw.liag.lakes, w);
+  if (opts.sykeSeasons === 'all') {
+    // Same lakes and the same record builder as the backtest, without the season cap, so
+    // the runs the backtest already fetched keep their exact weather URLs.
+    const w: SampleWindow = { firstSeason: FIRST_SEASON, lastSeason: LAST_SEASON };
+    const raw = await fetchAllSources(dl);
+    const syke = sykeSample(raw.syke, w, allSykeSites(raw.syke, w));
+    records.thickness = [...syke.thickness, ...records.thickness.filter((t) => !isSyke(t.lake.id))];
+    records.iceOn = [...syke.iceOn, ...records.iceOn.filter((o) => !isSyke(o.lake.id))];
+    parts[parts.findIndex((p) => p[0] === 'SYKE')] = ['SYKE (every season)', syke.thickness.length, syke.iceOn.length];
+  }
 
-  const named: [string, RecordSet][] = [
-    ['SYKE', syke],
-    ['ECCC Lake Ice Database', eccc],
-    ['MN DNR', dnr],
-    ['Wisconsin SCO', madison],
-    ['NSIDC LIAG', liag],
-  ];
-  const records: RecordSet = { thickness: [], iceOn: [], skipped: [] };
-  const parts: [string, number, number][] = [];
-  for (const [name, r] of named) {
-    records.thickness.push(...r.thickness);
-    records.iceOn.push(...r.iceOn);
-    records.skipped.push(...r.skipped);
-    parts.push([name, r.thickness.length, r.iceOn.length]);
+  const perLake = opts.smhiSeasons ?? 0;
+  if (perLake > 0) {
+    const raw = await EXTRA_SOURCES.smhi.fetch(dl);
+    const smhi = pickSmhi(EXTRA_SOURCES.smhi.records(raw, { keepZero: true }), perLake);
+    records.thickness.push(...smhi.thickness);
+    records.iceOn.push(...smhi.iceOn);
+    parts.push([`SMHI (${perLake} seasons a lake)`, smhi.thickness.length, smhi.iceOn.length]);
   }
   return { records, parts };
 }

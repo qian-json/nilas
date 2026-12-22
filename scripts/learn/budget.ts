@@ -60,7 +60,7 @@ export function budgetedFetch(opts: BudgetOptions): BudgetedFetch {
   const clock = opts.clock ?? (() => new Date());
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const gap = opts.gapMs ?? 0;
-  let last = -Infinity;
+  let last = -Infinity; // when the previous request left, ms
   const fn = (async (url: string, init?: { signal?: AbortSignal }) => {
     if (fn.rateLimited) {
       fn.refused++;
@@ -70,12 +70,17 @@ export function budgetedFetch(opts: BudgetOptions): BudgetedFetch {
       fn.refused++;
       throw new BudgetError(`weather budget of ${opts.maxNew} requests used up`);
     }
-    const wait = last + gap - Date.now();
-    if (wait > 0) await sleep(wait);
-    last = Date.now();
-    const entry: LedgerEntry = { url, at: clock().toISOString(), status: 0 };
+    // Take the slot and the send time before any await, so calls made together cannot
+    // both pass the budget check or share one gap.
+    const entry: LedgerEntry = { url, at: '', status: 0 };
     fn.sent.push(entry);
-    opts.onSend?.(url, fn.sent.length);
+    const n = fn.sent.length;
+    const sendAt = Math.max(Date.now(), last + gap);
+    last = sendAt;
+    const wait = sendAt - Date.now();
+    if (wait > 0) await sleep(wait);
+    entry.at = clock().toISOString();
+    opts.onSend?.(url, n);
     try {
       const res = await inner(url, init);
       entry.status = res.status;

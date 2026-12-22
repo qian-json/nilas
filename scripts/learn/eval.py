@@ -41,6 +41,16 @@ REPO = HERE.parent.parent
 WALK_CM = 10.0  # THRESHOLDS_CM.walk in src/core/ice/params.ts
 EARLY_DAYS = 30  # "first 30 days after freeze-up"
 NEAR_DEG = 0.02  # two lake ids this close in both latitude and longitude are one lake
+# Two lakes this close in both latitude and longitude share an ERA5 weather cell (0.25 deg),
+# so their seasons move together; they are held out together.
+CELL_DEG = 0.25
+# Basins of one water body with separate lake ids, as SPLIT_GROUPS in scripts/backtest/split.ts
+# (a test checks the two lists agree).
+WATER_BODIES = {
+    "syke:402": "saimaa", "syke:405": "saimaa", "syke:412": "saimaa",
+    "syke:473": "nasijarvi", "syke:474": "nasijarvi",
+    "syke:503": "oulujarvi", "syke:2585": "oulujarvi",
+}
 SAME_NAME_DEG = 1.0  # two ids with the same normalized name this close are one lake
 TARGET_COVERAGE = 0.95
 
@@ -138,8 +148,8 @@ def normalize_name(name: str) -> str:
 
 
 def lake_groups(lakes: dict[str, tuple[str, float, float]]) -> dict[str, str]:
-    """Merges lake ids that name one water body. lakes: id -> (name, lat, lon).
-    Returns id -> group key (the sorted member ids joined by '+')."""
+    """Merges lake ids that are one water body or share a weather cell, transitively.
+    lakes: id -> (name, lat, lon). Returns id -> group key (the sorted member ids joined by '+')."""
     ids = sorted(lakes)
     parent = {i: i for i in ids}
 
@@ -153,14 +163,15 @@ def lake_groups(lakes: dict[str, tuple[str, float, float]]) -> dict[str, str]:
         na, la, lo = lakes[a]
         for b in ids[a_i + 1:]:
             nb, lb, lob = lakes[b]
-            near = abs(la - lb) <= NEAR_DEG and abs(lo - lob) <= NEAR_DEG
+            near = abs(la - lb) <= CELL_DEG and abs(lo - lob) <= CELL_DEG
+            basin = a in WATER_BODIES and WATER_BODIES[a] == WATER_BODIES.get(b)
             same = (
                 normalize_name(na) != ""
                 and normalize_name(na) == normalize_name(nb)
                 and abs(la - lb) <= SAME_NAME_DEG
                 and abs(lo - lob) <= SAME_NAME_DEG
             )
-            if near or same:
+            if near or same or basin:
                 parent[find(b)] = find(a)
     members: dict[str, list[str]] = {}
     for i in ids:

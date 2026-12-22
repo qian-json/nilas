@@ -1,7 +1,9 @@
 // Training rows for the learned correction: one per measured thickness and one per
 // observed freeze-up date in the backtest sample, with the features the app computes.
-//   npx vite-node scripts/learn/dataset.ts -- [--syke all] [--max-new N] [--online]
-//     [--today YYYY-MM-DD] [--out <dir>]
+//   npx vite-node scripts/learn/dataset.ts -- [--syke-seasons capped|all] [--smhi-seasons N]
+//     [--max-new N] [--online] [--today YYYY-MM-DD] [--out <dir>]
+// The sample is the backtest's expanded one (scripts/backtest/sample-records.ts) plus
+// SMHI_SEASONS_PER_LAKE seasons of every SMHI thickness lake (scripts/learn/records.ts).
 // Offline by default: every source file and weather reply must already be in
 // scripts/backtest/cache/. `--max-new N` lets at most N weather requests leave, 2 s apart;
 // each is written to the ledger (scripts/learn/data/weather-requests.jsonl). If any run
@@ -19,7 +21,7 @@ import { runBacktest } from '../backtest/harness';
 import type { GrowFn, LakeRef } from '../backtest/types';
 import { DEFAULT_CACHE_DIR, openMeteoWeather } from '../backtest/weather';
 import { budgetedFetch, checkLedger, readLedger } from './budget';
-import { baselineRecords, type SykeLakes } from './records';
+import { learnRecords, SMHI_SEASONS_PER_LAKE } from './records';
 import { buildRows, iceOnCsv, runKey, thicknessCsv, type SeasonRun } from './rows';
 
 /** The day scripts/backtest/cache/baseline-results.json was made. */
@@ -34,19 +36,22 @@ async function main(): Promise<void> {
       online: { type: 'boolean' },
       today: { type: 'string' },
       out: { type: 'string' },
-      syke: { type: 'string' },
+      'syke-seasons': { type: 'string' },
+      'smhi-seasons': { type: 'string' },
       'max-new': { type: 'string' },
     },
   });
   const offline = !values.online;
   const today = values.today ?? BASELINE_TODAY;
   const outDir = values.out ?? DEFAULT_OUT;
-  const syke = (values.syke ?? 'baseline') as SykeLakes;
-  if (syke !== 'baseline' && syke !== 'all') throw new Error(`--syke must be baseline or all, not ${syke}`);
+  const sykeSeasons = values['syke-seasons'] ?? 'capped';
+  if (sykeSeasons !== 'capped' && sykeSeasons !== 'all') throw new Error(`--syke-seasons must be capped or all`);
+  const smhiSeasons = Number(values['smhi-seasons'] ?? SMHI_SEASONS_PER_LAKE);
+  if (!Number.isInteger(smhiSeasons) || smhiSeasons < 0) throw new Error('--smhi-seasons must be a whole number');
   const maxNew = Number(values['max-new'] ?? 0);
   if (!Number.isInteger(maxNew) || maxNew < 0) throw new Error('--max-new must be a whole number');
 
-  const { records, parts } = await baselineRecords({ offline, syke });
+  const { records, parts } = await learnRecords({ offline, sykeSeasons, smhiSeasons });
   for (const [name, t, o] of parts) console.error(`${name}: ${t} thickness, ${o} ice-on`);
 
   const runs = new Map<string, SeasonRun>();
@@ -88,16 +93,21 @@ async function main(): Promise<void> {
       `${ledger.notCached.length} answered but not cached`,
   );
   if (ledger.repeated.length) throw new Error(`fetched twice: ${ledger.repeated.join(' ')}`);
-  const waiting = result.failures.filter((f) => /budget|429|offline/.test(f.reason)).length;
-  if (net.refused > 0 || net.rateLimited || waiting > 0) {
+  // Any request refused, rate-limited or not answered with 200 leaves a run without weather.
+  const unanswered = net.sent.filter((e) => e.status !== 200).length;
+  if (net.refused > 0 || net.rateLimited || unanswered > 0) {
     console.error(
-      `incomplete: ${waiting} runs still need weather${net.rateLimited ? ' (stopped by a 429 reply)' : ''}; CSVs not written`,
+      `incomplete: ${result.failures.length} runs still need weather (${net.refused} requests not sent, ` +
+        `${unanswered} not answered${net.rateLimited ? ', stopped by a 429 reply' : ''}); CSVs not written`,
     );
     process.exit(3);
   }
   for (const f of result.failures) console.error(`  failed ${f.lakeId} ${f.season}: ${f.reason}`);
 
-  const rows = buildRows(records.thickness, records.iceOn, runs);
+  // Lasting-ice dates (SYKE flag 30) stay in the records so each run asks for the same
+  // weather as the backtest, but they are not the freeze-up the model predicts: no rows.
+  const firstIce = records.iceOn.filter((o) => o.kind !== 'lasting');
+  const rows = buildRows(records.thickness, firstIce, runs);
 
   // The features carry the physics band; it must equal the band the harness scored.
   const bandOf = new Map(result.thickness.map((r) => [r.record, r.band]));
@@ -120,7 +130,9 @@ async function main(): Promise<void> {
   await writeFile(join(outDir, 'iceon.csv'), iceOnCsv(rows.iceOn));
   const summary = {
     today,
-    syke,
+    sykeSeasons,
+    smhiSeasonsPerLake: smhiSeasons,
+    parts,
     thicknessRows: rows.thickness.length,
     thicknessWithoutFeatures: tMissing,
     thicknessLakes: lakes.size,
