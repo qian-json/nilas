@@ -5,6 +5,7 @@
 import type { CautionId, DayWeather, HeldBack, IceDay, IceStory } from '../types';
 import { THRESHOLDS_CM } from '../ice/params';
 import { clearEquivalentCm, moreCautious, verdictFor } from './rules';
+import { coldDrop, recentReason } from './recent';
 import { seasonReason } from './season';
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -42,8 +43,17 @@ function todayIndex(days: IceDay[], today: string): number {
  * 4. Decaying ice: the low end at the start of today is below its peak since it
  *    froze, and a thaw day falls in the last 7 days. `weather`, when given, adds
  *    days with a mean above 0 °C to the thaw days the ice band shows.
- * Rules 1 and 2 name the reason first, because they state the thickness; rules 3
- * and 4 apply when the thickness passes.
+ * 5. Recent weather (src/core/safety/recent.ts): a whole day above 0 °C, 1 mm
+ *    of rain or more, model slush, or 15 cm of new snow or more, on today or
+ *    yesterday.
+ * Rules 1 and 2 name the reason first, because they state the thickness; then
+ * rule 3, then rule 5, then rule 4. Rule 5 goes before rule 4 because its
+ * sentences name one event of the last 2 days, which the person can check.
+ * Rule 4 also counts any day with a mean above 0 °C, so a whole day above
+ * freezing that rule 5 names would most often have given rule 4 as well.
+ * Caution: a sharp cold drop into today or yesterday adds 'cold-drop' to any
+ * answer with ice in the band. Open water at the end of today after a row with
+ * ice adds 'melts-today'.
  */
 export function reviewStory(story: IceStory, today: string, weather?: readonly DayWeather[]): IceStory {
   const i = todayIndex(story.days, today);
@@ -76,14 +86,22 @@ export function reviewStory(story: IceStory, today: string, weather?: readonly D
       heldBack = { reason, lowCm: round1(Math.max(0, startClear)) };
     } else if (verdict === 'maybe-drill') {
       const season = seasonReason(story.days, i, today, weather);
-      if (season !== null) {
+      const reason =
+        season === 'new-ice' ? season : (recentReason(story.days, i, today, weather) ?? season);
+      if (reason !== null) {
         verdict = 'not-yet';
-        heldBack = { reason: season, lowCm: round1(startClear) };
+        heldBack = { reason, lowCm: round1(startClear) };
       } else if (whiteForLowEnd(day) > 0 || (prev !== null && whiteForLowEnd(prev) > 0)) {
         cautions.push('white-ice-counted');
       }
     }
   }
+
+  if (day.ice.high > 0 && coldDrop(weather, today)) cautions.push('cold-drop');
+  // Open water at the end of today with ice in the band at the start of it: the
+  // last ice melts during today. The answer stays open water (no amount to show),
+  // and the caution tells the person to stay off what is left.
+  if (verdict === 'open-water' && prev !== null && prev.ice.high > 0) cautions.push('melts-today');
 
   return { ...story, today: day, verdict, heldBack, cautions };
 }

@@ -56,7 +56,7 @@ export function thawDays(days: readonly IceDay[], i: number, today: string, weat
  * The early-ice and decaying-ice rules for row i, read as of `today`.
  * new-ice: the low end froze, or froze again, NEW_ICE_DAYS days ago or less.
  * decaying-ice: the low end at the start of today is below its highest value
- * since it froze, and there was a thaw day in the last THAW_WINDOW_DAYS days.
+ * at the end of a day before today since it froze, and there was a thaw day in the last THAW_WINDOW_DAYS days.
  * Returns null when neither applies.
  */
 export function seasonReason(
@@ -70,8 +70,11 @@ export function seasonReason(
   if (j < 0) return null;
   if (daysBetween(days[j]!.date, today) <= NEW_ICE_DAYS) return 'new-ice';
 
+  // The peak comes from the ends of the days before today. Today's end comes
+  // from the forecast; growth during today is not a peak the ice thinned from.
+  // A cover that starts today has only today's row.
   let peak = 0;
-  for (let k = j; k <= i; k++) peak = Math.max(peak, days[k]!.ice.low);
+  for (let k = j; k <= (i > j ? i - 1 : i); k++) peak = Math.max(peak, days[k]!.ice.low);
   const startOfToday = i > 0 ? Math.min(days[i - 1]!.ice.low, days[i]!.ice.low) : days[i]!.ice.low;
   if (startOfToday < peak && thawDays(days, i, today, weather).length > 0) return 'decaying-ice';
   return null;

@@ -28,6 +28,38 @@ export const NEW_ICE_DAYS = 7;
 export const THAW_WINDOW_DAYS = 7;
 
 /**
+ * Recent weather: the thaw, rain and heavy-snow rules read today and the day
+ * before it (48 hours of daily data). The cold-drop caution reads drops into
+ * today or yesterday. A call made for Nilas from the CRREL wording: 24 hours or
+ * more above freezing, and brittle ice for 24 hours or more after a sharp drop.
+ * https://webarchive.library.unt.edu/eot2008/20080922173326/http://www.crrel.usace.army.mil/ierd/ice_safety/safety.html
+ */
+export const RECENT_DAYS = 2;
+
+/**
+ * Rain that counts, mm in one day. 1 mm is the wet-day line of the ETCCDI
+ * climate indices (http://etccdi.pacificclimate.org/list_27_indices.shtml);
+ * it keeps the trace amounts that reanalysis reports on dry days out.
+ */
+export const RAIN_MM = 1;
+
+/**
+ * Heavy new snow, cm over today and yesterday together. The US National Weather
+ * Service calls 6 inches (15 cm) or more in 24 hours heavy snow
+ * (https://forecast.weather.gov/glossary.php?word=HEAVY+SNOW); summing 2 days
+ * also catches a storm that crosses midnight. CRREL: heavy new snow can push
+ * the ice below the water line and flood it with slush.
+ */
+export const HEAVY_SNOW_CM = 15;
+
+/**
+ * A sharp cold drop: the daily mean air temperature falls by this many °C or
+ * more from one day to the next. CRREL gives no number for a "rapid, large"
+ * drop; 10 °C (18 °F) is a call made for Nilas.
+ */
+export const COLD_DROP_C = 10;
+
+/**
  * Lower is more cautious. "open-water" sits between the other two: it tells a
  * person there is no ice to stand on, which is less cautious than "not yet"
  * (stay off) and more cautious than "maybe" (drill and measure).

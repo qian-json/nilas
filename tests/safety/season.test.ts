@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { growIce, THRESHOLDS_CM } from '../../src/core/ice';
-import { NEW_ICE_DAYS, THAW_WINDOW_DAYS, reviewStory, verdictOnDay } from '../../src/core/safety';
+import { NEW_ICE_DAYS, THAW_WINDOW_DAYS, reviewStory, seasonReason, verdictOnDay } from '../../src/core/safety';
 import type { Band, DayWeather, IceDay, IceStory, Lake } from '../../src/core/types';
 
 const WALK = THRESHOLDS_CM.walk;
@@ -172,6 +172,29 @@ describe('decaying ice: ice below its season peak with a thaw in the last 7 days
     expect(reviewStory(storyOf(days), today, weather).verdict).toBe('maybe-drill');
   });
 
+  test('ice that grows during today, after a thaw day that did not thin it, gives maybe', () => {
+    // The peak the start of today is compared with comes from the days before today.
+    // Today's end (from the forecast) is not a peak the ice has thinned from.
+    const days = build([40, 40, 41]);
+    const today = days[days.length - 1]!.date;
+    const weather = days.map((d) => wx(d.date, -6));
+    weather[weather.length - 3] = wx(weather[weather.length - 3]!.date, 1);
+    const s = reviewStory(storyOf(days), today, weather);
+    expect(s.verdict).toBe('maybe-drill');
+    expect(s.heldBack).toBeNull();
+    expect(seasonReason(days, days.length - 1, today, weather)).toBeNull();
+  });
+
+  test('ice that thins during today after a thaw day gives not yet, reason decaying-ice', () => {
+    const days = build([40, 40, 39]);
+    const today = days[days.length - 1]!.date;
+    const weather = days.map((d) => wx(d.date, -6));
+    weather[weather.length - 3] = wx(weather[weather.length - 3]!.date, 1);
+    const s = reviewStory(storyOf(days), today, weather);
+    expect(s.verdict).toBe('not-yet');
+    expect(s.heldBack).toEqual({ reason: 'decaying-ice', lowCm: 39 });
+  });
+
   test('growIce: the first day the low end falls in a spring thaw gives not yet, and so does every day after', () => {
     const w = season('2027-01-01', springThaw);
     const full = growIce(w, north, w[w.length - 1]!.date);
@@ -233,7 +256,9 @@ describe('the four baseline readings where the first model said maybe over ice u
 
   test.each([
     ['Kyyvesi', '2023-12-09', 'new-ice'],
-    ['Kevojärvi', '2015-05-10', 'decaying-ice'],
+    // Decaying ice, and the air stayed above 0 °C all of 9 May: the thaw sentence comes first
+    // (src/core/safety/review.ts). The test below checks the decaying-ice rule on its own.
+    ['Kevojärvi', '2015-05-10', 'thaw'],
     ['Kevojärvi', '2017-05-31', 'white-ice'],
   ])('%s %s gives not yet (%s)', (name, date, reason) => {
     const f = fixtures.find((x) => x.lake.name === name && x.date === date)!;
@@ -243,6 +268,13 @@ describe('the four baseline readings where the first model said maybe over ice u
     expect(s.today!.ice.low).toBeGreaterThanOrEqual(WALK);
     expect(s.verdict).toBe('not-yet');
     expect(s.heldBack?.reason).toBe(reason);
+  });
+
+  test('Kevojärvi 2015-05-10: the decaying-ice rule on its own also holds it back', () => {
+    const f = fixtures.find((x) => x.lake.name === 'Kevojärvi' && x.date === '2015-05-10')!;
+    const s = growIce(f.weather, f.lake, f.date);
+    const i = s.days.findIndex((d) => d.date === f.date);
+    expect(seasonReason(s.days, i, f.date, f.weather)).toBe('decaying-ice');
   });
 
   // The low end froze on 20 November, 10 days before; the ice had not thinned. Neither rule
