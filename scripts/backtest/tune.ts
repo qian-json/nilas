@@ -1,13 +1,15 @@
 // Scores the ice model, or the model with some numbers changed, on the tuning lakes.
 //   npx vite-node scripts/backtest/tune.ts -- [--set path=number ...] [--params overrides.json]
-//       [--today 2026-12-21] [--json out.json] [--split] [--search-seed] [--heldout] [--area-only]
+//       [--today 2026-12-21] [--json out.json] [--split] [--search-seed] [--heldout] [--survey]
 // Always offline: it reads the sources and weather cached by baseline.ts and fails on a miss.
 // Held-out lakes are scored only with --heldout. Do not use those numbers to choose parameters.
 //   --set tracks.mid.stefanA=2.5      one number; "*" stands for every key at a level
 //   --params file.json                an object shaped like ModelParams with only the changed numbers
 //   --split                           print which lakes are on which side, then stop
 //   --search-seed                     with --split: print the smallest balanced seed for this sample
-//   --area-only                       hide surveyed mean depths from the model, as in the app
+//   --survey                          give the model each lake's surveyed mean depth where a source has
+//                                     one. The app has none, so reported numbers come from the default
+//                                     (area class only). --area-only is accepted and is the default.
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { MODEL } from '../../src/core/ice';
@@ -44,6 +46,7 @@ async function main(): Promise<void> {
       'search-seed': { type: 'boolean' },
       heldout: { type: 'boolean' },
       'area-only': { type: 'boolean' },
+      survey: { type: 'boolean' },
     },
   });
   const today = values.today ?? TUNE_TODAY;
@@ -83,7 +86,8 @@ async function main(): Promise<void> {
   const params = applyOverrides(MODEL, overrides);
   const weather = memoWeather(openMeteoWeather({ dir: DEFAULT_CACHE_DIR, offline: true }));
   const changed = Object.keys(overrides).length ? JSON.stringify(overrides) : 'none (the app model)';
-  const depth = values['area-only'] ? 'area-only' : 'survey';
+  if (values.survey && values['area-only']) throw new Error('--survey and --area-only cannot both be given');
+  const depth = values.survey ? 'survey' : 'area-only';
   console.log(`today ${today}; split seed ${SPLIT_SEED}; depth ${depth}; overrides: ${changed}`);
 
   const scores: Record<string, Score> = {};

@@ -1,7 +1,7 @@
 // Mean depth: from each source to the model, and the area-class ranges. Values are made up
 // unless a test names a source.
 import { describe, expect, test } from 'vitest';
-import { classDepths, POND_PROXY_MAX_KM2, quantile, type DepthRow } from '../../scripts/backtest/depth';
+import { classDepths, dropNear, duplicatesOf, nameWord, POND_PROXY_MAX_KM2, quantile, sameLake, type DepthRow } from '../../scripts/backtest/depth';
 import { modelLake, runBacktest } from '../../scripts/backtest/harness';
 import { depthGroup, scoreResult } from '../../scripts/backtest/score';
 import { ecccRecords } from '../../scripts/backtest/sources/eccc';
@@ -115,10 +115,18 @@ describe('the harness passes depth to the model', () => {
   const DEEP: LakeRef = { id: 'd', name: 'Deep', center: { lat: 46, lon: -94 }, depthClass: 'large', areaKm2: 80, meanDepthM: 12.5, depthSource: 'made up', region: 'Minnesota' };
   const NONE: LakeRef = { id: 'n', name: 'None', center: { lat: 46.5, lon: -94 }, depthClass: 'small', areaKm2: 3 };
 
-  test('modelLake keeps the depth in survey mode and hides it in area-only mode', () => {
-    expect(modelLake(DEEP)).toEqual({ center: DEEP.center, areaKm2: 80, depthClass: 'large', meanDepthM: 12.5 });
-    expect(modelLake(DEEP, 'area-only')).toEqual({ center: DEEP.center, areaKm2: 80, depthClass: 'large' });
-    expect('meanDepthM' in modelLake(NONE)).toBe(false);
+  test('modelLake hides the depth and its source by default and keeps the rest of the lake', () => {
+    const { meanDepthM: _d, depthSource: _s, ...rest } = DEEP;
+    expect(modelLake(DEEP)).toEqual(rest);
+    expect(modelLake(DEEP, 'area-only')).toEqual(rest);
+    expect('meanDepthM' in modelLake(DEEP)).toBe(false);
+    expect('depthSource' in modelLake(DEEP)).toBe(false);
+    expect(modelLake(NONE)).toEqual(NONE);
+  });
+
+  test('modelLake gives the whole lake, depth included, in survey mode', () => {
+    expect(modelLake(DEEP, 'survey')).toEqual(DEEP);
+    expect('meanDepthM' in modelLake(NONE, 'survey')).toBe(false);
   });
 
   const weather: WeatherSource = {
@@ -149,10 +157,10 @@ describe('the harness passes depth to the model', () => {
     return got.sort();
   }
 
-  test('survey mode by default, area-only on request', async () => {
-    expect(await seen()).toEqual([12.5, undefined]);
-    expect(await seen('survey')).toEqual([12.5, undefined]);
+  test('area-only by default, as in the app; survey on request', async () => {
+    expect(await seen()).toEqual([undefined, undefined]);
     expect(await seen('area-only')).toEqual([undefined, undefined]);
+    expect(await seen('survey')).toEqual([12.5, undefined]);
   });
 
   test('scores are grouped by whether the lake has a surveyed depth', async () => {
@@ -162,5 +170,51 @@ describe('the harness passes depth to the model', () => {
     const s = scoreResult(result);
     expect(Object.keys(s.thicknessByDepth).sort()).toEqual(['area class only', 'surveyed depth']);
     expect(s.thicknessByDepth['surveyed depth'].n).toBe(1);
+  });
+});
+
+describe('held-out lakes and repeats are left out of the depth table', () => {
+  // Made-up rows; the names and places echo real lakes only to exercise the name rule.
+  const row = (source: string, key: string, lat: number, lon: number, name: string, areaKm2 = 50, meanDepthM = 8): DepthRow => ({
+    source,
+    key,
+    areaKm2,
+    meanDepthM,
+    center: { lat, lon },
+    name,
+  });
+
+  test('nameWord keeps the first naming word, upper case, without accents', () => {
+    expect(nameWord('Näsijärvi (N60 95.40)x1')).toBe('NASIJARVI');
+    expect(nameWord('LAKE NASIJARVI (3568)')).toBe('NASIJARVI');
+    expect(nameWord('KONNEVESI W')).toBe('KONNEVESI');
+    expect(nameWord('Owl')).toBeNull();
+    expect(nameWord(null)).toBeNull();
+  });
+
+  test('sameLake: centres within 0.05 degrees, or one name within 0.5 degrees', () => {
+    const r = row('liag', 'X1', 62.0, 25.0, 'KONNEVESI W');
+    expect(sameLake(r, { center: { lat: 62.04, lon: 25.04 } })).toBe(true);
+    expect(sameLake(r, { center: { lat: 62.06, lon: 25.0 } })).toBe(false);
+    expect(sameLake(r, { center: { lat: 62.3, lon: 25.2 }, name: 'Konnevesi' })).toBe(true);
+    expect(sameLake(r, { center: { lat: 62.6, lon: 25.0 }, name: 'Konnevesi' })).toBe(false);
+    expect(sameLake({ ...r, center: undefined }, { center: { lat: 62, lon: 25 } })).toBe(false);
+  });
+
+  test('dropNear drops every source near a held-out lake and keeps rows without a centre', () => {
+    const near = row('liag', 'JJM4', 46.0, -89.61, 'CRYSTAL LAKE');
+    const far = row('liag', 'Z', 47.0, -89.61, 'OTHER');
+    const noCentre: DepthRow = { source: 'mndnr', key: '1', areaKm2: 2, meanDepthM: 3 };
+    const { kept, dropped } = dropNear([near, far, noCentre], [{ center: { lat: 46.002, lon: -89.613 }, name: 'Crystal Lake' }]);
+    expect(dropped).toEqual([near]);
+    expect(kept).toEqual([far, noCentre]);
+  });
+
+  test('duplicatesOf finds the LIAG copy of a SYKE lake of similar area, and nothing else', () => {
+    const syke = row('syke', '14.1', 62.5, 26.0, 'Kallavesi', 470);
+    const copy = row('liag', 'JK02', 62.52, 26.02, 'LAKE KALLAVESI (4079)', 473);
+    const smallNeighbour = row('liag', 'Q', 62.52, 26.02, 'POND NEXT DOOR', 2);
+    const elsewhere = row('liag', 'R', 64.0, 26.0, 'KALLAVESI', 470);
+    expect(duplicatesOf([syke, copy, smallNeighbour, elsewhere], 'liag')).toEqual([copy]);
   });
 });

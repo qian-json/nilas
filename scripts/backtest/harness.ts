@@ -26,25 +26,26 @@ export const daysBetween = (a: string, b: string): number =>
   Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
 
 /**
- * What the model is told about depth. "survey": the lake's surveyed mean depth where the
- * source gives one. "area-only": never, as in the app, which knows only the area.
+ * What the model is told about depth. "area-only" (the default): never, as in the app, which
+ * knows only the area. "survey": the lake's surveyed mean depth where the source gives one;
+ * numbers from this mode describe information the app does not have.
  */
 export type DepthMode = 'survey' | 'area-only';
 
-/** The lake as the model sees it: point, area, area class and, in "survey" mode, mean depth. */
-export function modelLake(lake: LakeRef, depth: DepthMode = 'survey'): Pick<LakeRef, 'center' | 'areaKm2' | 'depthClass' | 'meanDepthM'> {
-  const out: Pick<LakeRef, 'center' | 'areaKm2' | 'depthClass' | 'meanDepthM'> = {
-    center: lake.center,
-    areaKm2: lake.areaKm2,
-    depthClass: lake.depthClass,
-  };
-  if (depth === 'survey' && lake.meanDepthM !== undefined) out.meanDepthM = lake.meanDepthM;
-  return out;
+/**
+ * The lake as the model sees it: the whole LakeRef (id, name, region and note included, so a
+ * GrowFn can key its runs by lake), with the surveyed mean depth and its source removed in
+ * "area-only" mode.
+ */
+export function modelLake(lake: LakeRef, depth: DepthMode = 'area-only'): LakeRef {
+  if (depth === 'survey') return lake;
+  const { meanDepthM: _depth, depthSource: _source, ...rest } = lake;
+  return rest;
 }
 
 export interface BacktestOptions {
   weather: WeatherSource;
-  /** Defaults to "survey". */
+  /** Defaults to "area-only", as in the app. */
   depth?: DepthMode;
   /** Defaults to the app's growIce. */
   grow?: GrowFn;
