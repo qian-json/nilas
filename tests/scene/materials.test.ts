@@ -16,7 +16,7 @@ import {
   vec3,
   whiteIceAt,
 } from '../../src/app/scene/materials';
-import { BLOCK_SIZE, FIT_SPARE, fitCamera, measureFrame, VIEW } from '../../src/app/scene/frame';
+import { blockFor, FIT_SPARE, fitCamera, measureFrame, VIEW } from '../../src/app/scene/frame';
 import { COMPACT_LABEL_MAX_PX, extentFor, growthLayers, nightAt, sampleAt, solidSpans } from '../../src/app/scene/layout';
 import { sampleStory, TODAY } from '../../dev/scene.sample';
 
@@ -103,8 +103,9 @@ describe('night rings do not read as a barcode', () => {
     const h = 812;
     const extent = extentFor(s, [10, 13, 15, 20]);
     const camera = new PerspectiveCamera(VIEW.fov, w / h, 10, 4000);
-    fitCamera(camera, { w, h, labelW: COMPACT_LABEL_MAX_PX + 30, pad: 14, extent, block: BLOCK_SIZE, view: VIEW, spare: FIT_SPARE });
-    const m = measureFrame(camera, w, h, extent, BLOCK_SIZE);
+    const block = blockFor(extent);
+    fitCamera(camera, { w, h, labelW: COMPACT_LABEL_MAX_PX + 30, pad: 14, extent, block, view: VIEW, spare: FIT_SPARE });
+    const m = measureFrame(camera, w, h, extent, block);
     const pxPerCm = m.iceEdge.px / Math.abs(extent.deepest);
     expect(pxPerCm).toBeGreaterThan(2);
     const layers = growthLayers(s);

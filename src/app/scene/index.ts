@@ -58,7 +58,7 @@ import {
 } from './layout';
 import * as glsl from './shaders';
 import { RING } from './materials';
-import { BLOCK_SIZE, FIT_SPARE, fitCamera, measureFrame, placeCamera, VIEW, type FrameMetrics, type Framing } from './frame';
+import { blockFor, FIT_SPARE, fitCamera, measureFrame, placeCamera, VIEW, type BlockSize, type FrameMetrics, type Framing } from './frame';
 
 export interface SetDayOptions {
   /**
@@ -84,12 +84,7 @@ export interface IceScene {
   state(): IceState;
 }
 
-// Block size in cm (y = 0 is the top surface of the ice) and the camera: see frame.ts.
-const W = BLOCK_SIZE.w;
-const D = BLOCK_SIZE.d;
-const HW = W / 2;
-const HD = D / 2;
-const EXT = BLOCK_SIZE.ext;
+// The camera: see frame.ts. The block's footprint follows the season (blockFor).
 const { fov: FOV, az: AZ, el: EL } = VIEW;
 const DEG = Math.PI / 180;
 
@@ -147,8 +142,10 @@ function prefersStill(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** A thin strip along the front cut face and round the corner along the side, at y = 0, 1 unit tall. */
-function stripGeometry(out: number, ext: number, wrap: boolean): THREE.BufferGeometry {
+/** A thin strip along the front cut face of block `b` and round the corner along the side, at y = 0, 1 unit tall. */
+function stripGeometry(b: BlockSize, out: number, ext: number, wrap: boolean): THREE.BufferGeometry {
+  const HW = b.w / 2;
+  const HD = b.d / 2;
   const x0 = -HW - ext;
   const pos: number[] = [];
   const quad = (a: number[], b: number[], c: number[], d: number[]) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -174,6 +171,14 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 4000);
   const hud = new THREE.Scene();
   const hudCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
+
+  // Block size in cm (y = 0 is the top surface of the ice). Set per season by setBlock.
+  let block: BlockSize = blockFor({ snowTop: 0, deepest: 0, waterBottom: 0 });
+  let W = block.w;
+  let D = block.d;
+  let HW = W / 2;
+  let HD = D / 2;
+  let EXT = block.ext;
 
   const disposables: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T): T => {
@@ -295,9 +300,10 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
   // Reference lines, measured down from the top of the ice. Each is a dark
   // outline under an orange stroke, along the front cut face and round the corner.
-  const lineGeo = keep(stripGeometry(0.24, EXT, true));
-  const outlineGeo = keep(stripGeometry(0.12, EXT + 0.4, true));
-  const topGeo = keep(stripGeometry(0.24, EXT, false));
+  // The strips are rebuilt when the block's footprint changes (setBlock).
+  let lineGeo = stripGeometry(block, 0.24, EXT, true);
+  let outlineGeo = stripGeometry(block, 0.12, EXT + 0.4, true);
+  let topGeo = stripGeometry(block, 0.24, EXT, false);
   const strokeMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.flare, side: THREE.DoubleSide }));
   const strokeSoftMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.flare, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
   const outlineMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.deep, side: THREE.DoubleSide }));
@@ -342,6 +348,32 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let layers: GrowthLayer[] = [];
   let meshes: LayerMeshes | null = null;
   let extent: Extent = { snowTop: 0, deepest: Math.max(...thresholds), waterBottom: depthY(Math.max(...thresholds) + WATER_BELOW_CM) };
+
+  /** Size the block for a season: the footprint, the line strips, the label anchors and the shaders' half depth. */
+  function setBlock(b: BlockSize): void {
+    const same = b.w === block.w && b.d === block.d && b.ext === block.ext;
+    block = b;
+    W = b.w;
+    D = b.d;
+    HW = W / 2;
+    HD = D / 2;
+    EXT = b.ext;
+    u.halfDepth.value = HD;
+    for (const l of labels) l.anchor.set(-HW - EXT, l.cm === null ? 0 : depthY(l.cm), HD);
+    if (same) return;
+    lineGeo.dispose();
+    outlineGeo.dispose();
+    topGeo.dispose();
+    lineGeo = stripGeometry(b, 0.24, EXT, true);
+    outlineGeo = stripGeometry(b, 0.12, EXT + 0.4, true);
+    topGeo = stripGeometry(b, 0.24, EXT, false);
+    for (const l of lines) {
+      l.stroke.geometry = lineGeo;
+      l.outline.geometry = outlineGeo;
+    }
+    topLine.geometry = topGeo;
+  }
+  setBlock(blockFor(extent));
   let shown = 0;
   let drawn = NaN;
   let pendingDay: number | null = null;
@@ -357,6 +389,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let disposed = false;
   let showNotes = false;
   let linesShown = true;
+  let devList: { nilasScenes?: IceScene[] } | null = null;
 
   /**
    * Depth lines and their labels: hidden on open water (see depthLinesShown);
@@ -481,7 +514,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     applyLineVisibility();
     for (const l of labels) drawLabel(l);
     const labelW = Math.max(...labels.map((l) => l.wPx)) + LEADER_PX + PAD_PX;
-    framing = fitCamera(camera, { w, h, labelW, pad: PAD_PX, extent, block: BLOCK_SIZE, view: VIEW, spare: FIT_SPARE });
+    framing = fitCamera(camera, { w, h, labelW, pad: PAD_PX, extent, block, view: VIEW, spare: FIT_SPARE });
     placeDrift();
   }
 
@@ -752,6 +785,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     story = s;
     layers = growthLayers(s);
     extent = extentFor(s, thresholds);
+    setBlock(blockFor(extent));
     buildLayers();
     phase = 0;
     fit();
@@ -826,11 +860,15 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       mat.dispose();
     }
     for (const d of disposables) d.dispose();
+    lineGeo.dispose();
+    outlineGeo.dispose();
+    topGeo.dispose();
     scene.clear();
     hud.clear();
     renderer.dispose();
     story = null;
     layers = [];
+    if (devList?.nilasScenes) devList.nilasScenes = devList.nilasScenes.filter((x) => x !== api);
   }
 
   resize();
@@ -841,8 +879,16 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const { w, h } = size();
     const rest = camera.clone();
     placeCamera(rest, framing, AZ, EL);
-    return measureFrame(rest, w, h, extent, BLOCK_SIZE);
+    return measureFrame(rest, w, h, extent, block);
   }
 
-  return { setStory, setDay, resize, dispose, metrics, state: () => (story ? stateAt(story, shown) : 'open') };
+  const api: IceScene = { setStory, setDay, resize, dispose, metrics, state: () => (story ? stateAt(story, shown) : 'open') };
+  // Dev server only (the build drops it): the live scenes, for layout checks from the console,
+  // e.g. window.nilasScenes[0].metrics() in the app.
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    const dev = window as unknown as { nilasScenes?: IceScene[] };
+    (dev.nilasScenes ??= []).push(api);
+    devList = dev;
+  }
+  return api;
 }
