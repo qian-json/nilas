@@ -1,0 +1,77 @@
+// Scores the ice model, or the model with some numbers changed, on the tuning lakes.
+//   npx vite-node scripts/backtest/tune.ts -- [--set path=number ...] [--params overrides.json]
+//       [--today 2026-12-21] [--json out.json] [--split] [--search-seed] [--heldout]
+// Always offline: it reads the sources and weather cached by baseline.ts and fails on a miss.
+// Held-out lakes are scored only with --heldout. Do not use those numbers to choose parameters.
+//   --set tracks.mid.stefanA=2.5      one number; "*" stands for every key at a level
+//   --params file.json                an object shaped like ModelParams with only the changed numbers
+//   --split                           print which lakes are on which side, then stop
+//   --search-seed                     with --split: print the smallest balanced seed for this sample
+import { readFile, writeFile } from 'node:fs/promises';
+import { parseArgs } from 'node:util';
+import { MODEL } from '../../src/core/ice';
+import { loadSample } from './sample-records';
+import { applyOverrides, combineOverrides, formatScore, memoWeather, parseSet, scoreParams, type Score } from './score';
+import { chooseSeed, hashUnit, lakesOf, recordsOn, sideOf, SPLIT_SEED, strataCounts, stratumOf } from './split';
+import { DEFAULT_CACHE_DIR, openMeteoWeather } from './weather';
+
+/** The day the shared baseline was run for; fixed so every score uses the same records. */
+export const TUNE_TODAY = '2026-12-21';
+
+async function main(): Promise<void> {
+  const { values } = parseArgs({
+    args: process.argv.slice(2).filter((a) => a !== '--'),
+    options: {
+      set: { type: 'string', multiple: true },
+      params: { type: 'string' },
+      today: { type: 'string' },
+      json: { type: 'string' },
+      split: { type: 'boolean' },
+      'search-seed': { type: 'boolean' },
+      heldout: { type: 'boolean' },
+    },
+  });
+  const today = values.today ?? TUNE_TODAY;
+  const sample = await loadSample({ offline: true });
+  const lakes = lakesOf(sample.records);
+
+  if (values.split) {
+    if (values['search-seed']) console.log(`smallest balanced seed: ${chooseSeed(lakes)}`);
+    console.log(`seed ${SPLIT_SEED}; ${lakes.length} lakes`);
+    for (const c of strataCounts(lakes)) console.log(`  ${c.stratum.padEnd(14)} ${c.heldOut} of ${c.lakes} held out`);
+    for (const side of ['tuning', 'held-out'] as const) {
+      const r = recordsOn(sample.records, side);
+      const ls = lakes.filter((l) => sideOf(l.id) === side);
+      console.log(`${side}: ${ls.length} lakes, ${r.thickness.length} thickness readings, ${r.iceOn.length} ice-on dates`);
+      for (const l of ls) {
+        const t = r.thickness.filter((x) => x.lake.id === l.id).length;
+        const o = r.iceOn.filter((x) => x.lake.id === l.id).length;
+        console.log(`  ${l.id.padEnd(18)} ${(l.name ?? '-').padEnd(26)} ${stratumOf(l).padEnd(14)} u ${hashUnit(l.id, SPLIT_SEED).toFixed(3)}  thickness ${t}  ice-on ${o}`);
+      }
+    }
+    return;
+  }
+
+  const overrides = combineOverrides([
+    ...(values.params ? [JSON.parse(await readFile(values.params, 'utf8')) as unknown] : []),
+    ...(values.set ?? []).map(parseSet),
+  ]);
+  const params = applyOverrides(MODEL, overrides);
+  const weather = memoWeather(openMeteoWeather({ dir: DEFAULT_CACHE_DIR, offline: true }));
+  const changed = Object.keys(overrides).length ? JSON.stringify(overrides) : 'none (the app model)';
+  console.log(`today ${today}; split seed ${SPLIT_SEED}; overrides: ${changed}`);
+
+  const scores: Record<string, Score> = {};
+  scores.tuning = (await scoreParams(recordsOn(sample.records, 'tuning'), weather, today, params)).score;
+  console.log(formatScore('TUNING LAKES', scores.tuning));
+  if (values.heldout) {
+    scores.heldOut = (await scoreParams(recordsOn(sample.records, 'held-out'), weather, today, params)).score;
+    console.log(formatScore('HELD-OUT LAKES (report only; never tune on these)', scores.heldOut));
+  }
+  if (values.json) await writeFile(values.json, JSON.stringify({ today, seed: SPLIT_SEED, overrides, scores }, null, 1));
+}
+
+main().catch((e: unknown) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+});

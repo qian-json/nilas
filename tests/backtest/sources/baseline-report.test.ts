@@ -36,11 +36,12 @@ test('the baseline report shows the sample, the splits and the dangerous misses'
   });
   expect(md).toContain('| SYKE | 1 | 1 | 3 | 1 |');
   expect(md).toContain('- syke: rule text');
-  expect(md).toContain('| Class: small | 2 |');
+  expect(md).toContain('| Class: small | 3 |');
   expect(md).toContain('| Region: Finland | 1 | 1 | 1 | +5.0 d |');
   expect(md).toContain('Readings of 0 cm (open water at the hole): 1. On 1 of them');
   expect(md).toMatch(/\| Test Lake \(Finland\) \| small \| 2021-01-10 \| 8 cm \| 12 \/ 15 \/ 20 \| SYKE \|/);
   expect(md).toMatch(/\| Test Lake \(Finland\) \| small \| 2021-05-10 \| 0 cm \|/);
-  expect(md).toMatch(/\| 1 \| Test Lake \(Finland\) \| small \| 2021-01-10 \| 8 cm \| 12 \/ 15 \/ 20 \| 4\.0 cm \|/);
+  // 0 cm readings are scored, so the open hole under a low edge of 11 cm is this season's worst miss.
+  expect(md).toMatch(/\| 1 \| Test Lake \(Finland\) \| small \| 2021-05-10 \| 0 cm \| 11 \/ 20 \/ 30 \| 11\.0 cm \|/);
   expect(md).not.toMatch(/\bsafe\b/i);
 });

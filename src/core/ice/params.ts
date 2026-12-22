@@ -94,3 +94,21 @@ export const ICE = {
  * than bare cold would.
  */
 export const SLUSH_HEAT_SHARE = 1;
+
+/** The ICE numbers as plain numbers, so a tuning run can swap them. */
+export type IceConstants = { readonly [K in keyof typeof ICE]: number };
+
+/** Every number one season run reads. The app uses MODEL; the backtest may pass another. */
+export interface ModelParams {
+  freezeUp: Record<DepthClass, FreezeUpParams>;
+  tracks: { low: TrackParams; mid: TrackParams; high: TrackParams };
+  ice: IceConstants;
+  slushHeatShare: number;
+}
+
+export const MODEL: ModelParams = {
+  freezeUp: FREEZE_UP,
+  tracks: TRACKS,
+  ice: ICE,
+  slushHeatShare: SLUSH_HEAT_SHARE,
+};

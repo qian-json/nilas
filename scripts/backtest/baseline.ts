@@ -7,22 +7,11 @@ import { parseArgs } from 'node:util';
 import { THRESHOLDS_CM, growIce } from '../../src/core/ice';
 import type { IceStory } from '../../src/core/types';
 import { planRuns, runBacktest } from './harness';
-import { downloader, fetchAllSources, FIRST_SEASON, LAST_SEASON } from './sources';
-import { fetchDnrLakeInfo } from './sources/mndnr';
-import {
-  dnrSample,
-  eligibleDnrLakes,
-  ecccSample,
-  liagSample,
-  madisonSample,
-  pickDnrLakes,
-  pickSykeSites,
-  sykeSample,
-  type SampleWindow,
-} from './sources/sample';
+import { loadSample } from './sample-records';
+import { FIRST_SEASON, LAST_SEASON } from './sources';
 import { seasonOf } from './sources/syke';
 import { baselineMarkdown, type Diagnostics } from './baseline-report';
-import type { GrowFn, RecordSet, ThicknessRecord } from './types';
+import type { GrowFn, ThicknessRecord } from './types';
 import { DEFAULT_CACHE_DIR, openMeteoWeather } from './weather';
 
 /** Open-Meteo requests allowed in one run (one per lake-season, plus one for a current season). */
@@ -40,37 +29,10 @@ async function main(): Promise<void> {
     },
   });
   const today = values.today ?? new Date().toISOString().slice(0, 10);
-  const w: SampleWindow = { firstSeason: FIRST_SEASON, lastSeason: LAST_SEASON };
-
-  const dl = downloader({ offline: values.offline, onFetch: (u) => console.error(`  source: ${new URL(u).hostname}`) });
-  const raw = await fetchAllSources(dl);
-
-  const sykePick = pickSykeSites(raw.syke, w);
-  const syke = sykeSample(raw.syke, w, sykePick);
-  const eccc = ecccSample(raw.eccc, w);
-  const dnrEligible = eligibleDnrLakes(raw.dnr, w);
-  const dnrInfo = await fetchDnrLakeInfo(dl, dnrEligible.map((x) => x.id));
-  const dnrPick = pickDnrLakes(dnrEligible, dnrInfo);
-  const dnr = dnrSample(raw.dnr, dnrPick, dnrInfo, w);
-  // Lake Wingra's current winter (froze 16 Dec 2026) is added on purpose: notes/rough-run.md item 4.
-  const madison = madisonSample(raw.madison, w, ['2026-27']);
-  const liag = liagSample(raw.liag.dates, raw.liag.lakes, w);
-  console.error(`sources: ${dl.fetched} fetched, ${dl.fromDisk} from disk`);
-
-  const parts: [string, RecordSet][] = [
-    ['SYKE', syke],
-    ['ECCC Lake Ice Database', eccc],
-    ['MN DNR', dnr],
-    ['Wisconsin SCO', madison],
-    ['NSIDC LIAG', liag],
-  ];
-  const records: RecordSet = { thickness: [], iceOn: [], skipped: [] };
-  for (const [name, r] of parts) {
-    records.thickness.push(...r.thickness);
-    records.iceOn.push(...r.iceOn);
-    records.skipped.push(...r.skipped);
-    console.error(`${name}: ${r.thickness.length} thickness, ${r.iceOn.length} ice-on`);
-  }
+  const sample = await loadSample({ offline: values.offline, log: (l) => console.error(l) });
+  const { records, sykePick, dnrEligible, dnrPick } = sample;
+  console.error(`sources: ${sample.sourcesFetched} fetched, ${sample.sourcesFromDisk} from disk`);
+  for (const p of sample.parts) console.error(`${p.name}: ${p.thickness} thickness, ${p.iceOn} ice-on`);
 
   const runs = planRuns(records);
   const current = runs.filter((r) => Number(r.season.slice(0, 4)) > LAST_SEASON).length;
@@ -113,7 +75,7 @@ async function main(): Promise<void> {
     frost: (lakeId, date) => frost.get(`${lakeId}#${seasonOf(date)}`)?.get(date) ?? null,
     observedIceOn: (lakeId, date) =>
       records.iceOn.find((o) => o.lake.id === lakeId && seasonOf(o.iceOn) === seasonOf(date))?.iceOn ?? null,
-    thinnestHole: (rec: ThicknessRecord) => eccc.thinnest.get(rec) ?? null,
+    thinnestHole: (rec: ThicknessRecord) => sample.thinnestHole(rec),
   };
 
   const md = baselineMarkdown(result, {
@@ -124,7 +86,7 @@ async function main(): Promise<void> {
     sampleRules: {
       syke: `${sykePick.rule} (${sykePick.eligible} lakes eligible; site ids ${sykePick.siteIds.join(', ')})`,
       dnr: `lakes with an ice-in date in at least 10 of the ${LAST_SEASON - FIRST_SEASON + 1} seasons (${dnrEligible.length} eligible); 3 under 10 km² and 2 of 10 km² or more, each set spread evenly by latitude (ids ${dnrPick.join(', ')})`,
-      liag: `one lake per region outside Finland and Minnesota, at least 3 seasons in the window, most seasons wins (regions: ${liag.regions.join(', ')})`,
+      liag: `one lake per region outside Finland and Minnesota, at least 3 seasons in the window, most seasons wins (regions: ${sample.liagRegions.join(', ')})`,
     },
     diag,
   });
