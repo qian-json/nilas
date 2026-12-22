@@ -8,8 +8,11 @@
 // stateAt): open water has a calm surface and the lines are measured from it;
 // a night that thinned the ice has a wet, darker top; ice that grew back after
 // a thaw has a melt seam where it starts; forecast nights are one see-through
-// volume with one dashed line where they meet the ice up to today. Renders only
-// when something changes, plus a slow camera drift while idle.
+// volume with one dashed line where they meet the ice up to today. A depth line
+// stays dim until an edge of the estimate reaches it; when the high edge or the
+// solid ice crosses it, the line pulses once and stays the flare colour (no
+// pulse under reduced motion). Renders only when something changes, plus a slow
+// camera drift while idle.
 
 import * as THREE from 'three';
 import type { IceStory } from '../../core/types';
@@ -36,7 +39,13 @@ import {
   iceTotal,
   LABEL_FONT,
   labelLines,
+  lineCrossings,
+  lineReached,
+  newlyReached,
   nightAt,
+  PULSE_GAIN,
+  PULSE_MS,
+  pulseAt,
   rangeSpans,
   sampleAt,
   sampleDay,
@@ -55,6 +64,8 @@ import {
   type GrowthLayer,
   type IceSample,
   type IceState,
+  type LineCrossing,
+  type LineEdge,
 } from './layout';
 import * as glsl from './shaders';
 import { RING } from './materials';
@@ -82,6 +93,20 @@ export interface IceScene {
   metrics(): FrameMetrics;
   /** What the ice is doing on the shown night: open, growing, melting, refrozen or forecast. */
   state(): IceState;
+  /** The depth lines as drawn now: which edge of the estimate has reached each, and its pulse (0 to 1). */
+  lines(): DepthLineState[];
+  /** The nights on which an edge of the estimate crosses a depth line in the loaded story (see lineCrossings). */
+  crossings(): LineCrossing[];
+}
+
+export interface DepthLineState {
+  cm: number;
+  /** 'low' when the solid ice reaches the line, 'high' when only the high edge does, null when neither. */
+  reached: LineEdge | null;
+  /** 0 to 1: how far into its pulse the line is. Always 0 under reduced motion. */
+  pulse: number;
+  /** False on open water, when the depth lines are hidden. */
+  visible: boolean;
 }
 
 // The camera: see frame.ts. The block's footprint follows the season (blockFor).
@@ -107,7 +132,13 @@ const LABEL_PAD_PX = 3; // clear room round a label's text; labels have no backg
 const RANGE_EDGE_CM = 3; // the range overlay runs this far past the high estimate, room for its edge line at any zoom
 const NO_EDGE = 1e4; // world y for "no forecast edge": far above the block
 
-const COLOR = { deep: CLEAR_COLOR, flare: 0xff7a33, rime: 0x93a9b5 };
+const COLOR = { deep: CLEAR_COLOR, flare: 0xff7a33, rime: 0x93a9b5, spark: 0xffe2cc };
+
+// Depth lines: dim until an edge reaches them, then the flare colour; a crossing pulses the line.
+const LINE_DIM = { stroke: 0.32, outline: 0.45, label: 0.55 };
+const LINE_LIT = { primary: 1, other: 0.85 };
+const PULSE_WIDEN = 2.2; // the stroke is this much wider at the height of a full pulse
+const PULSE_SPARK = 0.75; // and this far toward the spark colour
 
 interface Label {
   text: string;
@@ -304,22 +335,24 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let lineGeo = stripGeometry(block, 0.24, EXT, true);
   let outlineGeo = stripGeometry(block, 0.12, EXT + 0.4, true);
   let topGeo = stripGeometry(block, 0.24, EXT, false);
-  const strokeMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.flare, side: THREE.DoubleSide }));
-  const strokeSoftMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.flare, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
-  const outlineMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.deep, side: THREE.DoubleSide }));
   const topMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.rime, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
 
   const thresholds = [...new Set(Object.values(THRESHOLDS_CM))].sort((a, b) => a - b);
+  // Each line has its own materials, so it can be dim, lit or pulsing on its own.
   const lines = thresholds.map((cm, i) => {
     const primary = i === 0;
-    const stroke = new THREE.Mesh(lineGeo, primary ? strokeMat : strokeSoftMat);
+    const strokeMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.flare, side: THREE.DoubleSide, transparent: true }));
+    const outlineMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.deep, side: THREE.DoubleSide, transparent: true }));
+    const stroke = new THREE.Mesh(lineGeo, strokeMat);
     const outline = new THREE.Mesh(outlineGeo, outlineMat);
     stroke.position.y = outline.position.y = depthY(cm);
     stroke.renderOrder = 6;
     outline.renderOrder = 5;
     scene.add(outline, stroke);
-    return { cm, stroke, outline, primary };
+    return { cm, stroke, outline, strokeMat, outlineMat, primary, reached: null as LineEdge | null, pulseStart: -Infinity, pulseGain: 0 };
   });
+  const sparkColor = new THREE.Color(COLOR.spark);
+  const flareColor = new THREE.Color(COLOR.flare);
   const topLine = new THREE.Mesh(topGeo, topMat);
   topLine.renderOrder = 6;
   scene.add(topLine);
@@ -390,6 +423,11 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let showNotes = false;
   let linesShown = true;
   let devList: { nilasScenes?: IceScene[] } | null = null;
+  // The sample and day of the last draw, to find the lines an edge crossed since.
+  let lastSample: IceSample | null = null;
+  let lastDay = NaN;
+  let unitsPerPx = 0;
+  let crossingList: LineCrossing[] = [];
 
   /**
    * Depth lines and their labels: hidden on open water (see depthLinesShown);
@@ -524,12 +562,61 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     layoutLabels();
     // Lines keep about 2 px on screen (outline about 4 px) at the distance of the block.
     const { h } = size();
-    const unitsPerPx = (2 * framing.dist * Math.tan((FOV * DEG) / 2)) / h;
-    for (const l of lines) {
-      l.stroke.scale.y = (l.primary ? 2 : 1.5) * unitsPerPx;
-      l.outline.scale.y = (l.primary ? 4 : 3.5) * unitsPerPx;
-    }
+    unitsPerPx = (2 * framing.dist * Math.tan((FOV * DEG) / 2)) / h;
+    styleLines(performance.now());
     topLine.scale.y = 1.2 * unitsPerPx;
+  }
+
+  /** A line's pulse at `now`, 0 to 1, scaled by the edge that crossed it. */
+  const pulseOf = (l: (typeof lines)[number], now: number) => (l.pulseGain > 0 ? pulseAt(now - l.pulseStart) * l.pulseGain : 0);
+  /** True from the crossing until the pulse ends (the pulse is 0 on its first frame). */
+  const pulseLive = (l: (typeof lines)[number], now: number) => l.pulseGain > 0 && now - l.pulseStart < PULSE_MS;
+
+  /**
+   * Width, colour and opacity of each depth line at `now`: dim until an edge
+   * reaches it, then the flare colour, wider and paler while it pulses.
+   * Returns true while any line is pulsing.
+   */
+  function styleLines(now: number): boolean {
+    let pulsing = false;
+    for (const l of lines) {
+      const p = pulseOf(l, now);
+      if (pulseLive(l, now)) pulsing = true;
+      else l.pulseGain = 0;
+      const lit = l.reached !== null;
+      const widen = 1 + PULSE_WIDEN * p;
+      l.stroke.scale.y = (l.primary ? 2 : 1.5) * unitsPerPx * widen;
+      l.outline.scale.y = ((l.primary ? 4 : 3.5) + (l.primary ? 2 : 1.5) * PULSE_WIDEN * p) * unitsPerPx;
+      l.strokeMat.color.copy(flareColor).lerp(sparkColor, PULSE_SPARK * p);
+      l.strokeMat.opacity = lit ? (l.primary ? LINE_LIT.primary : LINE_LIT.other) : LINE_DIM.stroke;
+      l.outlineMat.opacity = lit ? 1 : LINE_DIM.outline;
+    }
+    for (const lb of labels) {
+      if (lb.cm === null) continue;
+      const line = lines.find((l) => l.cm === lb.cm);
+      (lb.mesh.material as THREE.MeshBasicMaterial).opacity = line?.reached ? 1 : LINE_DIM.label;
+    }
+    return pulsing;
+  }
+
+  /**
+   * Which edge reaches each line in sample `s`. When the shown day moved
+   * forward since the last draw and motion is allowed, every line an edge
+   * went down past starts its pulse at `now`.
+   */
+  function markCrossings(s: IceSample, now: number): void {
+    const forward = lastSample !== null && Number.isFinite(lastDay) && shown > lastDay;
+    if (forward && lastSample && !still()) {
+      for (const c of newlyReached(lastSample, s, thresholds)) {
+        const l = lines.find((x) => x.cm === c.cm);
+        if (!l) continue;
+        l.pulseStart = now;
+        l.pulseGain = PULSE_GAIN[c.edge];
+      }
+    }
+    for (const l of lines) l.reached = lineReached(s, l.cm);
+    lastSample = s;
+    lastDay = shown;
   }
 
   // Ice
@@ -586,7 +673,8 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     };
   }
 
-  function draw(s: IceSample): void {
+  function draw(s: IceSample, now: number): void {
+    markCrossings(s, now);
     const total = iceTotal(s);
     const rs = rangeSpans(s);
     const night = story ? nightAt(story, shown) : 0;
@@ -683,7 +771,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const dt = Math.min(100, lastFrame ? now - lastFrame : 0);
     lastFrame = now;
 
-    let moved = false;
+    let moved = pulsingAt(now);
     if (anim) {
       const t = now - anim.start;
       if (anim.kind === 'grow') shown = growthAt(t, anim.from, anim.to, anim.ms);
@@ -709,14 +797,17 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     }
 
     render(now);
-    if (anim || drifting) schedule();
+    if (anim || drifting || pulsingAt(now)) schedule();
   }
+
+  const pulsingAt = (now: number) => lines.some((l) => pulseLive(l, now));
 
   function render(now: number): void {
     if (shown !== drawn) {
-      draw(story ? sampleAt(story, shown) : sampleDay(undefined));
+      draw(story ? sampleAt(story, shown) : sampleDay(undefined), now);
       drawn = shown;
     }
+    styleLines(now);
     renderer.clear();
     renderer.render(scene, camera);
     renderer.clearDepth();
@@ -784,6 +875,14 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const now = performance.now();
     story = s;
     layers = growthLayers(s);
+    crossingList = lineCrossings(s, thresholds);
+    // A new story starts with no lines reached and no pulses.
+    lastSample = null;
+    lastDay = NaN;
+    for (const l of lines) {
+      l.reached = null;
+      l.pulseGain = 0;
+    }
     extent = extentFor(s, thresholds);
     setBlock(blockFor(extent));
     buildLayers();
@@ -882,7 +981,21 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     return measureFrame(rest, w, h, extent, block);
   }
 
-  const api: IceScene = { setStory, setDay, resize, dispose, metrics, state: () => (story ? stateAt(story, shown) : 'open') };
+  function lineStates(): DepthLineState[] {
+    const now = performance.now();
+    return lines.map((l) => ({ cm: l.cm, reached: l.reached, pulse: pulseOf(l, now), visible: l.stroke.visible }));
+  }
+
+  const api: IceScene = {
+    setStory,
+    setDay,
+    resize,
+    dispose,
+    metrics,
+    state: () => (story ? stateAt(story, shown) : 'open'),
+    lines: lineStates,
+    crossings: () => crossingList.map((c) => ({ ...c })),
+  };
   // Dev server only (the build drops it): the live scenes, for layout checks from the console,
   // e.g. window.nilasScenes[0].metrics() in the app.
   if (import.meta.env.DEV && typeof window !== 'undefined') {
