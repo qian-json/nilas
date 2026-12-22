@@ -9,20 +9,8 @@ import { growIce, THRESHOLDS_CM } from '../../src/core/ice';
 import { verdictOnDay } from '../../src/core/safety';
 import type { DayWeather, IceStory, Verdict } from '../../src/core/types';
 import { planRuns } from '../backtest/harness';
-import { downloader, fetchAllSources, FIRST_SEASON, LAST_SEASON } from '../backtest/sources';
-import { fetchDnrLakeInfo } from '../backtest/sources/mndnr';
-import {
-  dnrSample,
-  eligibleDnrLakes,
-  ecccSample,
-  liagSample,
-  madisonSample,
-  pickDnrLakes,
-  pickSykeSites,
-  sykeSample,
-  type SampleWindow,
-} from '../backtest/sources/sample';
-import type { RecordSet, ThicknessRecord } from '../backtest/types';
+import type { ThicknessRecord } from '../backtest/types';
+import { records } from './sample';
 import { DEFAULT_CACHE_DIR, openMeteoWeather } from '../backtest/weather';
 
 /** The four baseline readings where the first model said "maybe" over measured ice under 10 cm. */
@@ -39,25 +27,6 @@ function firstRule(story: IceStory, date: string): Verdict {
   if (!d) return 'not-yet';
   if (d.ice.high <= 0) return 'open-water';
   return d.ice.low < THRESHOLDS_CM.walk ? 'not-yet' : 'maybe-drill';
-}
-
-async function records(): Promise<RecordSet> {
-  const w: SampleWindow = { firstSeason: FIRST_SEASON, lastSeason: LAST_SEASON };
-  const dl = downloader({ offline: true });
-  const raw = await fetchAllSources(dl);
-  const sykePick = pickSykeSites(raw.syke, w);
-  const dnrEligible = eligibleDnrLakes(raw.dnr, w);
-  const dnrInfo = await fetchDnrLakeInfo(dl, dnrEligible.map((x) => x.id));
-  const parts: RecordSet[] = [
-    sykeSample(raw.syke, w, sykePick),
-    ecccSample(raw.eccc, w),
-    dnrSample(raw.dnr, pickDnrLakes(dnrEligible, dnrInfo), dnrInfo, w),
-    madisonSample(raw.madison, w, ['2026-27']),
-    liagSample(raw.liag.dates, raw.liag.lakes, w),
-  ];
-  const out: RecordSet = { thickness: [], iceOn: [], skipped: [] };
-  for (const p of parts) out.thickness.push(...p.thickness);
-  return out;
 }
 
 async function main(): Promise<void> {

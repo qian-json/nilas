@@ -17,6 +17,17 @@ export interface DayWeather {
 
 export type DepthClass = 'pond' | 'small' | 'large';
 
+/**
+ * What the lake lookup knows about salt water at a water body, from its
+ * OpenStreetMap tags (saltTags in src/core/lake/water.ts) and, for a bay, the
+ * ground height at the point.
+ * salt: salt=yes. tidal: tidal=yes. ocean: ocean=yes, sea=yes or water=sea.
+ * fresh: salt=no, tidal=no, a still-water water=* value, an ele=* above sea
+ * level, or a bay whose ground height the lookup measured above sea level.
+ * low: an ele=* at sea level or below (evidence for a bay, not for a lake).
+ */
+export type SaltClass = 'salt' | 'tidal' | 'ocean' | 'fresh' | 'low';
+
 export interface Lake {
   id: string; // e.g. "osm:way/123"
   name: string | null;
@@ -30,6 +41,15 @@ export interface Lake {
    * the depth range of the area class (DEPTH_BY_CLASS in src/core/ice/params.ts).
    */
   meanDepthM?: number;
+  /**
+   * The OpenStreetMap tag that made this a water body, as key=value (Nominatim's
+   * category=type): "water=lake", "natural=bay", "natural=strait", "waterway=river".
+   * Optional: absent when the lookup did not record it. The safety review
+   * (src/core/safety/water.ts) refuses flowing water and unproven bays by it.
+   */
+  waterTag?: string;
+  /** What the lookup knows about salt water here; null when nothing says either way. Optional, as waterTag. */
+  salt?: SaltClass | null;
 }
 
 /** A thickness range in cm: low is the cautious end. */
@@ -71,8 +91,23 @@ export type Verdict = 'open-water' | 'not-yet' | 'maybe-drill';
  * rain: 1 mm or more of rain fell today or yesterday.
  * slush: the model holds slush (flooded snow not yet frozen) at the start or end of today.
  * heavy-snow: 15 cm or more of new snow fell over today and yesterday.
+ * Water-body reasons (src/core/safety/water.ts): the lake model does not apply, at any thickness.
+ * salt-water: the tags (or the name) say salt, tidal or sea water.
+ * sea-bay: a bay, gulf, strait, fjord or sea that the lookup did not show to be fresh water.
+ * flowing-water: a river, canal or stream, by its tag (or its name when there is no tag).
  */
-export type HeldBackReason = 'white-ice' | 'grows-today' | 'new-ice' | 'decaying-ice' | 'thaw' | 'rain' | 'slush' | 'heavy-snow';
+export type HeldBackReason =
+  | 'white-ice'
+  | 'grows-today'
+  | 'new-ice'
+  | 'decaying-ice'
+  | 'thaw'
+  | 'rain'
+  | 'slush'
+  | 'heavy-snow'
+  | 'salt-water'
+  | 'sea-bay'
+  | 'flowing-water';
 
 export interface HeldBack {
   reason: HeldBackReason;
@@ -85,15 +120,19 @@ export interface HeldBack {
  * white-ice-counted: a "maybe" with white ice in its low end; the white ice counted at half.
  * cold-drop: the daily mean air temperature fell 10 °C or more from one day to the next, into today or yesterday.
  * melts-today: open water at the end of today, with ice in the band at the end of the row before.
+ * no-outline: the lake has no outline, so its size is not known; the answer is the size class with the most cautious answer.
  */
-export type CautionId = 'white-ice-counted' | 'cold-drop' | 'melts-today';
+export type CautionId = 'white-ice-counted' | 'cold-drop' | 'melts-today' | 'no-outline';
 
 export interface IceStory {
   freezeUp: { early: string | null; likely: string | null; late: string | null };
   days: IceDay[];
   today: IceDay | null;
   verdict: Verdict;
-  /** Set by the safety review. Null when it did not lower the answer. Absent when there was no day for today to review. */
+  /**
+   * Set by the safety review. Null when it did not lower the answer. Absent when there was no day for
+   * today to review, except a water-body reason, which is set with or without a day.
+   */
   heldBack?: HeldBack | null;
   /** Set by the safety review, in the order to show them. Absent when there was no day for today to review. */
   cautions?: CautionId[];

@@ -2,9 +2,10 @@
 // model and after any learned correction, reads the days it is given, and can
 // only lower the answer. Cases and sources: notes/safety-cases.md.
 
-import type { CautionId, DayWeather, HeldBack, IceDay, IceStory } from '../types';
+import type { CautionId, DayWeather, DepthClass, HeldBack, IceDay, IceStory, Lake } from '../types';
 import { THRESHOLDS_CM } from '../ice/params';
-import { clearEquivalentCm, moreCautious, verdictFor } from './rules';
+import { VERDICT_RANK, clearEquivalentCm, moreCautious, verdictFor } from './rules';
+import { CLASSES_TRIED, asClass, lacksOutline, waterBodyReason, type WaterBodyFacts } from './water';
 import { coldDrop, recentReason } from './recent';
 import { seasonReason } from './season';
 
@@ -51,17 +52,26 @@ function todayIndex(days: IceDay[], today: string): number {
  * sentences name one event of the last 2 days, which the person can check.
  * Rule 4 also counts any day with a mean above 0 °C, so a whole day above
  * freezing that rule 5 names would most often have given rule 4 as well.
+ * 6. Water body (src/core/safety/water.ts), when `lake` is given: salt, tidal or
+ *    sea water, a bay or strait not shown to be fresh, or flowing water gives
+ *    "not yet" at any thickness, open water included, and with no row for today.
+ *    It outranks every other reason: the lake model does not apply there.
  * Caution: a sharp cold drop into today or yesterday adds 'cold-drop' to any
  * answer with ice in the band. Open water at the end of today after a row with
- * ice adds 'melts-today'.
+ * ice adds 'melts-today'. A lake with no outline adds 'no-outline'.
  */
-export function reviewStory(story: IceStory, today: string, weather?: readonly DayWeather[]): IceStory {
+export function reviewStory(story: IceStory, today: string, weather?: readonly DayWeather[], lake?: WaterBodyFacts): IceStory {
   const i = todayIndex(story.days, today);
   const day = i >= 0 ? story.days[i]! : null;
   const prev = i > 0 ? story.days[i - 1]! : null;
+  const water = lake ? waterBodyReason(lake) : null;
   // No row for today: nothing to review. The answer is "not yet" with no numbers,
-  // and the story keeps its shape (no heldBack, no cautions).
-  if (!day) return { ...story, today: null, verdict: 'not-yet' };
+  // and the story keeps its shape (no heldBack, no cautions), except that a
+  // refused water body keeps its reason.
+  if (!day) {
+    if (water) return { ...story, today: null, verdict: 'not-yet', heldBack: { reason: water, lowCm: 0 } };
+    return { ...story, today: null, verdict: 'not-yet' };
+  }
 
   // The rule on total ice alone, as the app first had it. The sentences for
   // "not yet" say the low end is under 4 inches, so whenever this rule says
@@ -71,7 +81,11 @@ export function reviewStory(story: IceStory, today: string, weather?: readonly D
   let heldBack: HeldBack | null = null;
   const cautions: CautionId[] = [];
 
-  if (day && totalRule === 'maybe-drill') {
+  if (water) {
+    verdict = 'not-yet';
+    const startClear = Math.min(prev ? lowEndClearCm(prev) : 0, lowEndClearCm(day));
+    heldBack = { reason: water, lowCm: round1(Math.max(0, startClear)) };
+  } else if (totalRule === 'maybe-drill') {
     const walk = THRESHOLDS_CM.walk;
     const endClear = lowEndClearCm(day);
     const startClear = Math.min(prev ? lowEndClearCm(prev) : 0, endClear);
@@ -102,8 +116,45 @@ export function reviewStory(story: IceStory, today: string, weather?: readonly D
   // last ice melts during today. The answer stays open water (no amount to show),
   // and the caution tells the person to stay off what is left.
   if (verdict === 'open-water' && prev !== null && prev.ice.high > 0) cautions.push('melts-today');
+  if (lake && lacksOutline(lake)) cautions.push('no-outline');
 
   return { ...story, today: day, verdict, heldBack, cautions };
+}
+
+/** Most cautious first: the lower answer, then less ice at the low end today. */
+function moreCautiousStory(a: IceStory, b: IceStory): IceStory {
+  const ra = VERDICT_RANK[a.verdict];
+  const rb = VERDICT_RANK[b.verdict];
+  if (rb !== ra) return rb < ra ? b : a;
+  const la = a.today ? a.today.ice.low : -Infinity;
+  const lb = b.today ? b.today.ice.low : -Infinity;
+  return lb < la ? b : a;
+}
+
+/**
+ * The review for a lake, as growIce runs it. For a lake with an outline (or a
+ * lake object with no ring field) this is reviewStory with the lake. For a lake
+ * with no outline the size class is not known, and the size class decides the
+ * freeze-up and the snow: `rerun` runs the whole estimate for each size class
+ * (CLASSES_TRIED, with the outline question settled), and the answer is the run
+ * with the most cautious answer and, among those, the least ice at the low end
+ * today. On a tie the larger class wins. The answer adds the 'no-outline' caution.
+ * No one size class is the most cautious on every day: on the 1,439 readings of
+ * the cached backtest, 'large' gave the lowest low end on 940 and was above
+ * another class on 499, by up to 24.1 cm (scripts/safety/classes.ts).
+ */
+export function reviewForLake<L extends Pick<Lake, 'depthClass'> & WaterBodyFacts>(
+  story: IceStory,
+  today: string,
+  weather: readonly DayWeather[],
+  lake: L,
+  rerun: (lake: L) => IceStory,
+): IceStory {
+  if (!lacksOutline(lake)) return reviewStory(story, today, weather, lake);
+  const runs = CLASSES_TRIED.map((c: DepthClass) => rerun(asClass(lake, c)));
+  const best = runs.reduce(moreCautiousStory);
+  if (!best.today) return best;
+  return { ...best, cautions: [...(best.cautions ?? []), 'no-outline'] };
 }
 
 /** The answer the app would give if `date` were today. For replays and the backtest. */
