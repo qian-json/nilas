@@ -1,25 +1,18 @@
 // Ice estimate for one lake over one season. Pure functions, no DOM.
 
-import type { Band, DayWeather, IceStory, Lake, Verdict } from '../types';
+import type { DayWeather, IceStory, Lake } from '../types';
 import { runSeason } from './model';
-import { MODEL, THRESHOLDS_CM, type ModelParams } from './params';
+import { MODEL, type ModelParams } from './params';
+import { reviewStory, verdictFor } from '../safety';
 
 export { THRESHOLDS_CM } from './params';
 export { FREEZE_UP, TRACKS, ICE, MODEL, type ModelParams } from './params';
 
 type LakeInput = Pick<Lake, 'depthClass' | 'areaKm2' | 'center'>;
 
-/**
- * Verdict from the cautious (low) end of a band. Never "safe".
- * No ice anywhere in the band: open water. Low end under the walking
- * threshold: not yet. Otherwise: maybe, drill and measure.
- */
-export function verdictFor(ice: Band | null): Verdict {
-  if (ice === null) return 'not-yet';
-  if (ice.high <= 0) return 'open-water';
-  if (ice.low < THRESHOLDS_CM.walk) return 'not-yet';
-  return 'maybe-drill';
-}
+// ---- Verdict section (safety track). The rule lives in src/core/safety. ----
+export { verdictFor } from '../safety';
+// ---- End of verdict section. ----
 
 /**
  * Runs the season day by day (see runSeason in ./model) and answers from
@@ -27,5 +20,9 @@ export function verdictFor(ice: Band | null): Verdict {
  */
 export function growIce(weather: DayWeather[], lake: LakeInput, today: string, params: ModelParams = MODEL): IceStory {
   const season = runSeason(weather, lake, today, params);
-  return { ...season, verdict: verdictFor(season.today ? season.today.ice : null) };
+  const story: IceStory = { ...season, verdict: verdictFor(season.today ? season.today.ice : null) };
+
+  // A learned correction of the bands, if any, goes here, before the review.
+  // ---- Verdict section (safety track): the safety review stays the last step. ----
+  return reviewStory(story, today);
 }

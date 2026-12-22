@@ -3,7 +3,7 @@
 // This file imports nothing from format.ts: format.ts works out the numbers
 // and passes them, already written out, to the sentence builders in SAY.
 import { NAME } from '../../brand';
-import type { Verdict } from '../../core/types';
+import type { CautionId, HeldBackReason, Verdict } from '../../core/types';
 
 /** The 4-inch rule, with its source. Shown wherever the 4-inch line appears. */
 export const DNR_RULE = 'Minnesota DNR: stay off ice thinner than 4 inches (10 cm).';
@@ -196,3 +196,32 @@ export const SAY = {
     return `${date}, ${WORDS[kind]}: ${ice}.`;
   },
 } as const;
+
+// ---- safety track ----
+// Sentences for answers the safety review (src/core/safety) holds back or qualifies.
+// When story.heldBack is set, the screen shows SAFETY_SAY.verdictHeldBack in place of
+// SAY.verdictNotYet: the low end of total ice reaches 4 inches there, so the
+// not-yet sentence ("The low end of this estimate is under 4 inches") would be false.
+
+/** Why the answer is "not yet" although the low end of total ice reaches 4 inches. */
+export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
+  'white-ice':
+    `The Minnesota DNR says white ice is about half as strong as clear ice, so ${NAME} counts each inch of white ice as half an inch of clear ice. ` +
+    'Counted that way, the low end of this estimate is under 4 inches (10 cm) at the start of today.',
+  'grows-today':
+    `${NAME} estimates that the low end of the ice is under the Minnesota DNR minimum of 4 inches (10 cm) at the start of today and reaches it by the end of today. ` +
+    `The growth during today comes from the weather forecast, and ${NAME} gives its answer for the start of today.`,
+};
+
+/** One sentence per caution the safety review can attach to an answer. */
+export const CAUTION_WORDS: Record<CautionId, string> = {
+  'white-ice-counted':
+    `${NAME} counted each inch of white ice in this estimate as half an inch of clear ice, because the Minnesota DNR says white ice is about half as strong.`,
+};
+
+export const SAFETY_SAY = {
+  /** The "not yet" answer when the safety review held back a "maybe". amount: SAY.iceAmount output. */
+  verdictHeldBack: (amount: string, reason: HeldBackReason) =>
+    `${NAME} estimates ${amount} of ice on this lake today. ${HELD_BACK_WORDS[reason]} ${DNR_RULE} Do not walk on this ice.`,
+} as const;
+// ---- end of safety track ----
