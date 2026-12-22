@@ -25,8 +25,6 @@ export interface GrowthLayer {
    */
   showFrom: number;
   showUntil: number;
-  /** True for the first layer that grows back after a thaw: its older edge is the melt seam. */
-  seam: boolean;
 }
 
 /** What the ice is doing on a night. */
@@ -64,9 +62,6 @@ const EPS = 1e-6;
 
 /** The renderer's clear colour: --c-frost, the same as .stage in base.css, so the block stands on the page's own panel. */
 export const CLEAR_COLOR = 0xeaf5f9;
-
-/** Forecast nights, and the ice they would add, are drawn at this opacity. */
-export const FORECAST_OPACITY = 0.3;
 
 /** Canvas labels: the page's typeface (loaded by the CSS), then the platform sans. */
 export const LABEL_FONT = "'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif";
@@ -113,20 +108,17 @@ export const MELT_MIN_CM = 0.05;
  * Growth rings, one per night that adds ice. Clear ice grows at the bottom and
  * white ice on top. When a night thins the ice, the layers past the new
  * thickness end after that night and what is left of them carries on, so the
- * ice that grows back later belongs to the nights it grew on. The first layer
- * that grows back is marked as the melt seam.
+ * ice that grows back later belongs to the nights it grew on.
  */
 export function growthLayers(story: IceStory): GrowthLayer[] {
   const out: GrowthLayer[] = [];
   const cur: Record<LayerKind, number> = { clear: 0, white: 0 };
-  const thawed: Record<LayerKind, boolean> = { clear: false, white: false };
   story.days.forEach((d, i) => {
     const s = sampleDay(d);
     for (const kind of ['clear', 'white'] as const) {
       const x = s[kind];
       if (x > cur[kind] + EPS) {
-        out.push({ kind, from: cur[kind], to: x, day: i, forecast: d.forecast, showFrom: i, showUntil: Infinity, seam: thawed[kind] && cur[kind] > EPS });
-        thawed[kind] = false;
+        out.push({ kind, from: cur[kind], to: x, day: i, forecast: d.forecast, showFrom: i, showUntil: Infinity });
         cur[kind] = x;
       } else if (x < cur[kind] - EPS) {
         const live = out.filter((l) => l.kind === kind && l.showUntil === Infinity && l.to > x + EPS);
@@ -134,7 +126,6 @@ export function growthLayers(story: IceStory): GrowthLayer[] {
           l.showUntil = i + 1;
           if (l.from < x - EPS) out.push({ ...l, to: x, showFrom: i + 1, showUntil: Infinity });
         }
-        if (cur[kind] - x >= MELT_MIN_CM) thawed[kind] = true;
         cur[kind] = x;
       }
     }
@@ -221,23 +212,21 @@ export function spansFor(layers: GrowthLayer[], s: IceSample, night = Infinity):
 
 /** A range thinner than this (cm) is not drawn. */
 export const RANGE_MIN_CM = 0.3;
-/** Solid ice or a middle line thinner than this (cm) is not drawn. */
+/** Solid ice thinner than this (cm) is not drawn. */
 const DRAW_MIN_CM = 0.05;
 
 /**
  * How the estimate is drawn, in world y. The cautious (low) estimate is solid
  * ice, because the verdict reads the low end. From the low to the high
- * estimate is a see-through range. The middle estimate is a dashed line
- * inside the range. When the low estimate is 0 and the high is not, there is
- * no solid ice: the range hangs under a water surface.
+ * estimate is water with a thin veil of ice in it: there may be ice there or
+ * not. When the low estimate is 0 and the high is not, there is no solid ice:
+ * the veil starts at the water surface.
  */
 export interface RangeSpans {
   /** Solid ice from the top surface down to the low estimate. Null when the low estimate is (about) 0. */
   solid: { top: number; bottom: number } | null;
   /** The see-through range from the low (or the water surface) down to the high estimate. Null when too thin. */
   range: { top: number; bottom: number } | null;
-  /** World y of the middle estimate's dashed line. Null when there is no range to draw it in. */
-  mid: number | null;
   /** True when there is a range but no solid ice: the top of the block is water. */
   underWater: boolean;
   /**
@@ -257,7 +246,6 @@ export function rangeSpans(s: IceSample): RangeSpans {
   return {
     solid,
     range,
-    mid: range && mid > DRAW_MIN_CM ? -mid : null,
     underWater: !solid && range !== null,
     scale: solid && mid > EPS ? low / mid : 0,
   };
@@ -270,114 +258,8 @@ export function solidSpans(layers: GrowthLayer[], s: IceSample, night = Infinity
   return spansFor(layers, s, night).map((sp) => ({ ...sp, top: sp.top * k, bottom: sp.bottom * k }));
 }
 
-/**
- * Where the forecast ice meets the ice up to today, in world y, for one
- * dashed line per kind of ice instead of one per forecast night. Forecast
- * clear ice hangs under today's clear ice, so its edge is the top of the
- * highest forecast clear span; forecast white ice sits on top of today's
- * white ice, so its edge is the bottom of the lowest forecast white span.
- * Null where there is no forecast ice of that kind.
- */
-export function forecastEdges(layers: GrowthLayer[], spans: Span[]): { clear: number | null; white: number | null } {
-  let clear: number | null = null;
-  let white: number | null = null;
-  for (const sp of spans) {
-    if (!layers[sp.layer]?.forecast) continue;
-    if (sp.kind === 'clear') clear = clear === null ? sp.top : Math.max(clear, sp.top);
-    else white = white === null ? sp.bottom : Math.min(white, sp.bottom);
-  }
-  return { clear, white };
-}
-
-// Depth line crossings
-
-/**
- * Which drawn edge of the estimate has reached a depth line: 'low' when the
- * solid ice (the low estimate) reaches down to it, 'high' when only the high
- * edge of the range does, null when neither does. The edges are the ones the
- * block draws (rangeSpans), so a line changes exactly when an edge meets it.
- */
-export type LineEdge = 'low' | 'high';
-
-const EDGE_RANK = { none: 0, high: 1, low: 2 } as const;
-const rankOf = (e: LineEdge | null) => (e === null ? EDGE_RANK.none : EDGE_RANK[e]);
-
-export function lineReached(s: IceSample, cm: number): LineEdge | null {
-  const r = rangeSpans(s);
-  const solid = r.solid ? -r.solid.bottom : 0;
-  if (r.solid && solid >= cm - EPS) return 'low';
-  const high = r.range ? -r.range.bottom : solid;
-  return high > DRAW_MIN_CM && high >= cm - EPS ? 'high' : null;
-}
-
-/** One edge of the estimate going down past one depth line on one night. */
-export interface LineCrossing {
-  cm: number;
-  edge: LineEdge;
-  night: number;
-  /** True when the night is a forecast night. */
-  forecast: boolean;
-}
-
-/**
- * Every night on which an edge of the estimate goes down past a depth line,
- * night by night through the story. When one night takes the line from
- * unreached to the solid ice, both edges cross it that night (high first).
- * A thaw that lifts an edge back above a line lets it cross again later.
- * Sorted by night, then depth, then high before low.
- */
-export function lineCrossings(story: IceStory, cms: readonly number[]): LineCrossing[] {
-  const out: LineCrossing[] = [];
-  const prev = cms.map(() => 0);
-  story.days.forEach((d, night) => {
-    const s = sampleDay(d);
-    cms.forEach((cm, i) => {
-      const now = rankOf(lineReached(s, cm));
-      if (now > prev[i]) {
-        if (prev[i] < EDGE_RANK.high) out.push({ cm, edge: 'high', night, forecast: d.forecast });
-        if (now === EDGE_RANK.low) out.push({ cm, edge: 'low', night, forecast: d.forecast });
-      }
-      prev[i] = now;
-    });
-  });
-  return out.sort((a, b) => a.night - b.night || a.cm - b.cm || rankOf(a.edge) - rankOf(b.edge));
-}
-
-/**
- * The edge crossings between two draws of the block: when the shown ice moves
- * from sample `a` to sample `b`, which lines an edge went down past, and the
- * deepest-reaching edge of each. Empty when nothing reached a line, or when
- * the ice moved up (a scrub back in time never pulses).
- */
-export function newlyReached(a: IceSample, b: IceSample, cms: readonly number[]): { cm: number; edge: LineEdge }[] {
-  const out: { cm: number; edge: LineEdge }[] = [];
-  for (const cm of cms) {
-    const to = lineReached(b, cm);
-    if (to !== null && rankOf(to) > rankOf(lineReached(a, cm))) out.push({ cm, edge: to });
-  }
-  return out;
-}
-
-/** A line's pulse lasts this long (ms) after an edge crosses it. */
-export const PULSE_MS = 900;
-/** The pulse rises over this long (ms), then fades out over the rest of PULSE_MS. */
-export const PULSE_RISE_MS = 110;
-/** Pulse strength for each edge: the solid ice reaching a line is the stronger event. */
-export const PULSE_GAIN: Record<LineEdge, number> = { low: 1, high: 0.6 };
-
-/**
- * How strong a line's pulse is `ms` after the crossing, 0 to 1: a short rise,
- * then a smooth fade to 0 at PULSE_MS. 0 before the crossing and after the end.
- */
-export function pulseAt(ms: number): number {
-  if (!(ms >= 0) || ms >= PULSE_MS) return 0;
-  if (ms < PULSE_RISE_MS) return easeOutCubic(ms / PULSE_RISE_MS);
-  const t = (ms - PULSE_RISE_MS) / (PULSE_MS - PULSE_RISE_MS);
-  return (1 - t) * (1 - t);
-}
-
 /** Water drawn under the deepest line or estimate, in cm: enough to read as water, no more. */
-export const WATER_BELOW_CM = 8;
+export const WATER_BELOW_CM = 7;
 
 /** How tall the block is over a season: room for the snow, the deepest guess and every reference line. */
 export function extentFor(story: IceStory, thresholdsCm: readonly number[], waterBelow = WATER_BELOW_CM): Extent {
@@ -421,37 +303,11 @@ export function growthStartIndex(story: IceStory): number {
   return first === 0 ? 0 : first - 1;
 }
 
-/**
- * The ice the forecast nights reach past the shown day, for the ghost under
- * the block. 0 when nothing after `t` is a forecast or the forecast ice is not thicker.
- */
-export function forecastReach(story: IceStory, t: number): number {
-  const n = story.days.length;
-  if (n === 0 || t >= n - 1) return 0;
-  const last = story.days[n - 1];
-  if (!last.forecast) return 0;
-  const now = iceTotal(sampleAt(story, t));
-  const end = iceTotal(sampleDay(last));
-  return end > now + EPS ? end : 0;
-}
-
 export const cmToIn = (cm: number) => cm / 2.54;
 
-/** e.g. "4 inches (10 cm)". Inches first, then cm, in words. */
-export function thresholdLabel(cm: number): string {
-  const inches = Math.round(cmToIn(cm));
-  return `${inches} ${inches === 1 ? 'inch' : 'inches'} (${Math.round(cm)} cm)`;
-}
-
-/**
- * What a line means, for the lines that carry a published minimum, as a full
- * sentence. Never says "safe". The Minnesota DNR doubles its clear-ice
- * guideline for white ice, which is about half as strong.
- */
-export function thresholdNote(cm: number): string | null {
-  if (Math.round(cm) === 10) return 'The Minnesota DNR advises staying off new clear ice thinner than 4 inches.';
-  if (Math.round(cm) === 20) return 'The Minnesota DNR advises staying off white ice thinner than 8 inches.';
-  return null;
+/** The label of the red line: who set the minimum, then the depth. Two lines, the same on every screen. */
+export function minimumLabel(cm: number): string[] {
+  return ['DNR minimum', `${Math.round(cmToIn(cm))} in (${Math.round(cm)} cm)`];
 }
 
 /** The label at the bottom of the ice that every run agrees on, and at the most ice it can be. Inches round outward, as in the answer. */
@@ -462,65 +318,23 @@ export function edgeLabels(lowCm: number, highCm: number): { low: string; high: 
   return { low: `Low ${low} in`, high: `High ${Math.max(1, Math.ceil(cmToIn(highCm)))} in` };
 }
 
-export const TOP_LABEL = 'Top of the ice';
-/** On open water the lines are measured down from the water surface. */
+/** The first sentence of the key under the block: what the part between the two labels is. */
+export const RANGE_KEY = 'The ice can end at any depth from Low to High.';
+
+/** The one label on a day with no ice in the estimate. */
 export const WATER_LABEL = 'Water surface';
 
-/** Canvases narrower than this (CSS px) get labels wrapped onto short lines, so the block keeps the width. */
-export const COMPACT_LABELS_BELOW_PX = 560;
-/** Widest line of a wrapped label, in CSS px. */
-export const COMPACT_LABEL_MAX_PX = 68;
+/** Size of the canvas labels in CSS px, by canvas width. Never under 14 px. */
+export const labelPx = (canvasW: number) => (canvasW < 480 ? 14 : 16);
 
 /**
- * Whether the depth lines and their labels show. They measure ice, so they
- * show only when the estimate has ice somewhere between its low and high
- * ends. On open water only the water surface line shows, so a reader cannot
- * take the lines for ice.
+ * Whether the red line and the low and high labels show. They measure ice, so
+ * they show only when the estimate has ice somewhere between its low and high
+ * ends. On open water only the water surface has a label.
  */
 export function depthLinesShown(s: IceSample): boolean {
   const r = rangeSpans(s);
   return r.solid !== null || r.range !== null;
-}
-
-/**
- * Whether the label of the line at `cm` shows on a canvas `canvasW` px wide.
- * On a phone the 4, 5 and 6 inch lines are about 10 px apart, closer than a
- * label is tall, so only the lines with a published minimum (4 and 8 inches)
- * keep their labels there; the 5 and 6 inch lines show without one. Wide
- * canvases label every line.
- */
-export function depthLabelShown(cm: number, canvasW: number): boolean {
-  return canvasW >= COMPACT_LABELS_BELOW_PX || thresholdNote(cm) !== null;
-}
-
-/**
- * The lines of a reference label for a canvas `canvasW` px wide. Wide
- * canvases get one line ("4 inches (10 cm)"); narrow ones wrap the same words
- * at spaces ("4 inches" over "(10 cm)"). The words never change.
- */
-export function labelLines(text: string, canvasW: number, measure: (s: string) => number): string[] {
-  return canvasW < COMPACT_LABELS_BELOW_PX ? wrapLines(text, COMPACT_LABEL_MAX_PX, measure) : [text];
-}
-
-/**
- * Break text into lines no wider than `maxWidth`, at spaces. A single word
- * wider than `maxWidth` gets a line of its own.
- */
-export function wrapLines(text: string, maxWidth: number, measure: (s: string) => number): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  const out: string[] = [];
-  let line = '';
-  for (const w of words) {
-    const next = line ? `${line} ${w}` : w;
-    if (line && measure(next) > maxWidth) {
-      out.push(line);
-      line = w;
-    } else {
-      line = next;
-    }
-  }
-  if (line) out.push(line);
-  return out;
 }
 
 /**
@@ -536,17 +350,20 @@ export function clampDay(story: IceStory, i: number, immediate = false): number 
 /**
  * Spread label centres apart so no two overlap, keeping their order and
  * moving each as little as possible. y grows downward (screen pixels).
+ * `heights` is one height for all labels, or one for each.
  */
-export function dodgeLabels(ys: readonly number[], height: number, lo = -Infinity, hi = Infinity): number[] {
-  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
+export function dodgeLabels(ys: readonly number[], heights: number | readonly number[], lo = -Infinity, hi = Infinity): number[] {
+  const hOf = (i: number) => (typeof heights === 'number' ? heights : heights[i]);
+  const order = ys.map((y, i) => ({ y, i, h: hOf(i) })).sort((a, b) => a.y - b.y || a.i - b.i);
   const out = order.map((o) => o.y);
+  const gap = (k: number) => (order[k - 1].h + order[k].h) / 2;
   // Push down from the top, then back up from the bottom.
   for (let k = 0; k < out.length; k++) {
-    const min = k === 0 ? lo + height / 2 : out[k - 1] + height;
+    const min = k === 0 ? lo + order[0].h / 2 : out[k - 1] + gap(k);
     if (out[k] < min) out[k] = min;
   }
   for (let k = out.length - 1; k >= 0; k--) {
-    const max = k === out.length - 1 ? hi - height / 2 : out[k + 1] - height;
+    const max = k === out.length - 1 ? hi - order[k].h / 2 : out[k + 1] - gap(k + 1);
     if (out[k] > max) out[k] = max;
   }
   const res = new Array<number>(ys.length);
@@ -605,9 +422,4 @@ export function tweenSeconds(fromDay: number, toDay: number): number {
 export function easeOutCubic(x: number): number {
   const t = Math.min(1, Math.max(0, x));
   return 1 - Math.pow(1 - t, 3);
-}
-
-/** Camera drift while idle: small angle offsets in degrees for a phase in radians. */
-export function driftAngles(phase: number): { az: number; el: number } {
-  return { az: 3 * Math.sin(phase), el: 1.2 * Math.sin(phase * 0.71 + 0.6) - 1.2 * Math.sin(0.6) };
 }

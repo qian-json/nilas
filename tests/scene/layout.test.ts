@@ -4,10 +4,8 @@ import { THRESHOLDS_CM } from '../../src/core/ice';
 import {
   depthY,
   dodgeLabels,
-  driftAngles,
   easeOutCubic,
   extentFor,
-  forecastReach,
   growMs,
   growthAt,
   growthLayers,
@@ -18,8 +16,9 @@ import {
   sampleDay,
   spansFor,
   startDayIndex,
-  thresholdLabel,
-  thresholdNote,
+  minimumLabel,
+  edgeLabels,
+  labelPx,
   tweenSeconds,
 } from '../../src/app/scene/layout';
 
@@ -98,11 +97,11 @@ describe('growth layers', () => {
 
   test('a thaw trims the rings, and the ice that grows back belongs to the nights it grew on', () => {
     const s = story([day('a', 5), day('b', 3), day('c', 4), day('d', 6)]);
-    expect(growthLayers(s).map((l) => [l.day, l.from, l.to, l.showFrom, l.showUntil, l.seam])).toEqual([
-      [0, 0, 5, 0, 2, false],
-      [0, 0, 3, 2, Infinity, false],
-      [2, 3, 4, 2, Infinity, true],
-      [3, 4, 6, 3, Infinity, false],
+    expect(growthLayers(s).map((l) => [l.day, l.from, l.to, l.showFrom, l.showUntil])).toEqual([
+      [0, 0, 5, 0, 2],
+      [0, 0, 3, 2, Infinity],
+      [2, 3, 4, 2, Infinity],
+      [3, 4, 6, 3, Infinity],
     ]);
   });
 });
@@ -174,33 +173,27 @@ describe('extent', () => {
   });
 });
 
-describe('forecast ghost', () => {
-  test('reaches to the last forecast night when that ice is thicker', () => {
-    expect(forecastReach(grow, 3)).toBeCloseTo(9);
-    expect(forecastReach(grow, 4)).toBe(0);
-  });
-
-  test('nothing when the season ends on an observed night or the forecast thins', () => {
-    expect(forecastReach(story([day('a', 2), day('b', 4)]), 0)).toBe(0);
-    expect(forecastReach(story([day('a', 6), day('b', 4, 0, 0, true)]), 0)).toBe(0);
-  });
-});
-
 describe('labels', () => {
-  test('inches first, then cm, in words, with no middle dots', () => {
-    expect(thresholdLabel(10)).toBe('4 inches (10 cm)');
-    expect(thresholdLabel(13)).toBe('5 inches (13 cm)');
-    expect(thresholdLabel(15)).toBe('6 inches (15 cm)');
-    expect(thresholdLabel(20)).toBe('8 inches (20 cm)');
-    expect(thresholdLabel(2.54)).toBe('1 inch (3 cm)');
-    for (const cm of Object.values(THRESHOLDS_CM)) expect(thresholdLabel(cm)).not.toMatch(/·/);
+  test('the red line says who set the minimum, then the depth in inches and cm', () => {
+    expect(minimumLabel(THRESHOLDS_CM.walk)).toEqual(['DNR minimum', '4 in (10 cm)']);
   });
 
-  test('notes name the published advice and never say safe', () => {
-    expect(thresholdNote(10)).toMatch(/staying off new clear ice thinner than 4 inches/);
-    expect(thresholdNote(20)).toMatch(/white ice/);
-    expect(thresholdNote(13)).toBeNull();
-    for (const cm of [10, 20]) expect(thresholdNote(cm)).not.toMatch(/safe|solid|good to go|trust/i);
+  test('low and high name their figures, rounded outward, and never cross the 4 inch line', () => {
+    expect(edgeLabels(0, 16.6)).toEqual({ low: 'Low 0 in', high: 'High 7 in' });
+    expect(edgeLabels(26, 45.5)).toEqual({ low: 'Low 10 in', high: 'High 18 in' });
+    // 9.9 cm is under the line and 10 cm is on it.
+    expect(edgeLabels(9.9, 12).low).toBe('Low 3 in');
+    expect(edgeLabels(10, 12).low).toBe('Low 4 in');
+  });
+
+  test('labels are never under 14 px', () => {
+    for (const w of [320, 375, 583, 882, 1440]) expect(labelPx(w)).toBeGreaterThanOrEqual(14);
+  });
+
+  test('labels of different heights keep half of each between their centres', () => {
+    const ys = dodgeLabels([100, 101, 102], [20, 40, 20]);
+    expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(30);
+    expect(ys[2] - ys[1]).toBeGreaterThanOrEqual(30);
   });
 
   test('dodging keeps order, removes overlaps and moves labels that do not collide', () => {
@@ -282,15 +275,5 @@ describe('motion', () => {
     expect(tweenSeconds(3, 3)).toBe(0);
     expect(tweenSeconds(0, 1)).toBeLessThan(tweenSeconds(0, 20));
     expect(tweenSeconds(0, 1000)).toBeLessThanOrEqual(0.4);
-  });
-
-  test('the idle drift is small and starts from the resting view', () => {
-    expect(driftAngles(0).az).toBeCloseTo(0);
-    expect(driftAngles(0).el).toBeCloseTo(0);
-    for (let p = 0; p < 40; p += 0.37) {
-      const d = driftAngles(p);
-      expect(Math.abs(d.az)).toBeLessThanOrEqual(3);
-      expect(Math.abs(d.el)).toBeLessThanOrEqual(2.5);
-    }
   });
 });

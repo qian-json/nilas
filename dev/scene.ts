@@ -29,7 +29,7 @@ function show(i: number): void {
   const inch = (cm: number) => (cm / 2.54).toFixed(1);
   const when = `${d.date}${d.forecast ? ' (forecast)' : ''}`;
   readout.textContent = `[${state}] ` + (d.frozen
-    ? `${when}: the sample has ${inch(d.ice.low)} to ${inch(d.ice.high)} inches (${d.ice.low} to ${d.ice.high} cm) of ice and ${d.snowOnTopCm} cm of snow. The block draws solid ice to the low estimate, a see-through range to the high estimate, and the middle estimate, ${inch(d.ice.mid)} inches (${d.ice.mid} cm), as a dashed line.`
+    ? `${when}: the sample has ${inch(d.ice.low)} to ${inch(d.ice.high)} inches (${d.ice.low} to ${d.ice.high} cm) of ice and ${d.snowOnTopCm} cm of snow.`
     : `${when}: the sample has open water.`);
 }
 show(START);

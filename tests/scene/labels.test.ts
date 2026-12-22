@@ -2,22 +2,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
-import { blockFor, FIT_SPARE, fitCamera, VIEW } from '../../src/app/scene/frame';
-import {
-  COMPACT_LABEL_MAX_PX,
-  COMPACT_LABELS_BELOW_PX,
-  depthLabelShown,
-  depthLinesShown,
-  depthY,
-  dodgeLabels,
-  type IceSample,
-} from '../../src/app/scene/layout';
+import { blockFor, fitCamera, VIEW } from '../../src/app/scene/frame';
+import { depthLinesShown, depthY, dodgeLabels, labelPx, RANGE_KEY, type IceSample } from '../../src/app/scene/layout';
+import { labelShifts } from '../../src/app/ui/flatCut';
 
-const THRESHOLDS = [10, 13, 15, 20];
 const indexSrc = readFileSync(fileURLToPath(new URL('../../src/app/scene/index.ts', import.meta.url)), 'utf8');
 const sample = (low: number, mid: number, high: number): IceSample => ({ clear: mid, white: 0, snow: 0, low, high });
 
-describe('depth lines on open water', () => {
+describe('the red line on open water', () => {
   test('hidden when the estimate has no ice at all', () => {
     expect(depthLinesShown(sample(0, 0, 0))).toBe(false);
   });
@@ -27,48 +19,51 @@ describe('depth lines on open water', () => {
   test('shown when there is ice to the low estimate', () => {
     expect(depthLinesShown(sample(8, 12, 16))).toBe(true);
   });
-  test('wrapped labels are set at 1.2 and dodged by their text height', () => {
-    expect(indexSrc).toMatch(/LABEL_PX \* \(mainLines\.length > 1 \? 1\.2 : 1\.35\)/);
-    expect(indexSrc).toMatch(/l\.hPx - 2 \* LABEL_PAD_PX/);
-  });
-  test('the renderer hides the lines and their labels from depthLinesShown', () => {
-    expect(indexSrc).toMatch(/depthLinesShown\(s\)/);
-    expect(indexSrc).toMatch(/stroke\.visible = l\.outline\.visible = linesShown/);
+});
+
+describe('the three labels never touch and never leave the canvas', () => {
+  const PAD = 20;
+  for (const [w, h] of [[375, 300], [320, 300], [768, 300], [583, 336], [882, 444]]) {
+    for (const deepest of [12, 28, 50, 90]) {
+      test(`${w} x ${h}, a season ${deepest} cm deep, every low and high on it`, () => {
+        const labelW = 130;
+        const extent = { snowTop: 6, deepest, waterBottom: depthY(deepest + 7) };
+        const block = blockFor(extent, (w - labelW - PAD) / (h - 2 * PAD));
+        const camera = new PerspectiveCamera();
+        fitCamera(camera, { w, h, labelW, pad: PAD, extent, block, view: VIEW });
+        const y = (cm: number) => ((1 - new Vector3(-block.w / 2, depthY(cm), block.d / 2).project(camera).y) / 2) * h;
+        const line = Math.round(labelPx(w) * 1.25);
+        const heights = [line + 3, 2 * line + 3, line + 3]; // low, the minimum (two lines), high
+        for (let low = 0; low <= deepest; low += 2) {
+          for (let high = low + 1; high <= deepest; high += 3) {
+            const at = [y(low), y(10), y(high)];
+            const ys = dodgeLabels(at, heights, 4, h - 4);
+            const boxes = ys.map((c, i) => [c - heights[i] / 2, c + heights[i] / 2]).sort((a, b) => a[0] - b[0]);
+            expect(boxes[0][0]).toBeGreaterThanOrEqual(4 - 1e-6);
+            expect(boxes[2][1]).toBeLessThanOrEqual(h - 4 + 1e-6);
+            for (let i = 1; i < 3; i++) expect(boxes[i][0]).toBeGreaterThanOrEqual(boxes[i - 1][1] - 1e-6);
+          }
+        }
+      });
+    }
+  }
+
+  test('the scene dodges by the height of each label and gives them one right edge', () => {
+    expect(indexSrc).toMatch(/on\.map\(\(l\) => l\.hPx - LABEL_PAD_PX\)/);
+    expect(indexSrc).toMatch(/const right = Math\.min\(\.\.\.anchors\.map\(\(a\) => a\.x\)\) - LEADER_PX/);
   });
 });
 
-describe('depth labels on a phone', () => {
-  test('wide canvases label every line', () => {
-    for (const cm of THRESHOLDS) expect(depthLabelShown(cm, 1024)).toBe(true);
-    for (const cm of THRESHOLDS) expect(depthLabelShown(cm, COMPACT_LABELS_BELOW_PX)).toBe(true);
+describe('the flat cut, for browsers without WebGL', () => {
+  test('labels that would touch move apart; labels with room stay on their lines', () => {
+    expect(labelShifts([0, 0.4, 0.9], [1, 2, 1], 300)).toEqual([0, 0, 0]);
+    const by = labelShifts([0.38, 0.4, 0.42], [1, 2, 1], 300);
+    expect(by[0]).toBeLessThanOrEqual(0);
+    expect(by[2]).toBeGreaterThan(0);
   });
-  test('narrow canvases label the 4 and 8 inch lines only', () => {
-    expect(THRESHOLDS.filter((cm) => depthLabelShown(cm, 375))).toEqual([10, 20]);
-  });
+});
 
-  // Each label must sit on its own line: the overlap-avoidance may move a
-  // label only a few px. Two-line labels at 12 px set at 1.2 are about 29 px of text
-  // (index.ts dodges by the text height; the 3 px padding round it may overlap).
-  const LABEL_H = Math.ceil(2 * 12 * 1.2);
-  const LABEL_W_PHONE = COMPACT_LABEL_MAX_PX + 6 + 10 + 14;
-  for (const [w, h, deepest, snowTop] of [
-    [375, 340, 20.3, 0],
-    [375, 340, 46, 10],
-    [375, 812, 46, 10],
-    [320, 300, 30, 5],
-  ] as const) {
-    test(`${w}x${h}, deepest ${deepest} cm: each shown label stays within 4 px of its line`, () => {
-      const camera = new PerspectiveCamera();
-      const extent = { snowTop, deepest, waterBottom: depthY(deepest + 8) };
-      const block = blockFor(extent);
-      fitCamera(camera, { w, h, labelW: LABEL_W_PHONE, pad: 14, extent, block, view: VIEW, spare: FIT_SPARE });
-      const shown = [0, ...THRESHOLDS.filter((cm) => depthLabelShown(cm, w))];
-      const ys = shown.map((cm) => {
-        const v = new Vector3(-block.w / 2 - block.ext, depthY(cm), block.d / 2).project(camera);
-        return ((1 - v.y) / 2) * h;
-      });
-      const placed = dodgeLabels(ys, LABEL_H, 4, h - 4);
-      ys.forEach((y, i) => expect(Math.abs(placed[i] - y)).toBeLessThanOrEqual(4));
-    });
-  }
+test('the key says what the part between the two labels is', () => {
+  expect(RANGE_KEY).toMatch(/from Low to High\.$/);
+  expect(RANGE_KEY).not.toMatch(/safe|solid/i);
 });

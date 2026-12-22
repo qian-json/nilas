@@ -1,6 +1,7 @@
 // The block: the 3D cut through the ice (loaded on demand), the flat cut for browsers without WebGL,
 // and the key under them. The scene loads only when a story with ice is shown.
 import type { IceDay, IceStory } from '../../core/types';
+import { RANGE_KEY } from '../scene/layout';
 import { h, setText } from './dom';
 import { createFlatCut } from './flatCut';
 import type { NightWindow } from './flow';
@@ -30,11 +31,15 @@ export function createIceStage(): IceStage {
   const flat = createFlatCut();
   const stage = h('div', { class: 'stage', role: 'img' }, canvas, flat.el);
   const dayName = h('p', { class: 'stage-day', hidden: '' });
-  const el = h('figure', { class: 'ice' }, h('div', { class: 'stage-box' }, stage, dayName), h('figcaption', { class: 'key' }, `${BLOCK_WORDS.key} ${BLOCK_WORDS.red}`));
+  // Under the labels, where the drawing leaves room: at the top it would sit on the snow or on "Low".
+  dayName.style.setProperty('top', 'auto');
+  dayName.style.setProperty('bottom', 'var(--s3)');
+  const el = h('figure', { class: 'ice' }, h('div', { class: 'stage-box' }, stage, dayName), h('figcaption', { class: 'key' }, `${RANGE_KEY} ${BLOCK_WORDS.red}`));
   let scene: SceneHandle | null = null;
   let asked = false;
   let story: IceStory | null = null;
   let day = 0;
+  let shown: IceDay | undefined;
   let disposed = false;
   let ro: ResizeObserver | null = null;
 
@@ -57,6 +62,9 @@ export function createIceStage(): IceStage {
         console.warn(e);
         canvas.hidden = true;
         flat.el.hidden = false;
+        flat.show(shown);
+        ro = new ResizeObserver(() => flat.show(shown));
+        ro.observe(stage);
       });
   }
 
@@ -73,6 +81,7 @@ export function createIceStage(): IceStage {
       story = null;
     },
     showDay(i, d, immediate, away = false) {
+      shown = d;
       flat.show(d);
       day = i;
       dayName.hidden = !away || !d;

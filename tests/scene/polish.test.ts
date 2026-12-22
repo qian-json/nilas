@@ -7,7 +7,6 @@ import { snowItCanCarry } from '../../src/core/ice/model';
 import {
   CLEAR_COLOR,
   clampDay,
-  FORECAST_OPACITY,
   iceTotal,
   LABEL_FONT,
   sampleDay,
@@ -15,8 +14,6 @@ import {
   SNOW_MIN_CM,
   spansFor,
   growthLayers,
-  thresholdNote,
-  wrapLines,
 } from '../../src/app/scene/layout';
 import { sampleStory } from '../../dev/scene.sample';
 
@@ -35,7 +32,7 @@ function story(days: IceDay[]): IceStory {
 describe('design tokens in the scene', () => {
   test('the renderer clears to --c-frost, so the block stands on the same panel', () => {
     expect(`#${CLEAR_COLOR.toString(16)}`).toBe(tokens().get('--c-frost'));
-    // The red line is --c-stop, its outline --c-page, the water hairline --c-water.
+    // The red line is --c-stop, its outline --c-page, the leaders --c-water.
     for (const [name, hex] of [['page', 'c-page'], ['stop', 'c-stop'], ['water', 'c-water']]) {
       const n = parseInt(resolve(`var(--${hex})`).replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, '#$1$1$2$2$3$3').slice(1), 16);
       expect(indexSrc).toContain(`${name}: 0x${n.toString(16).padStart(6, '0')}`);
@@ -49,13 +46,9 @@ describe('design tokens in the scene', () => {
     expect(indexSrc).toMatch(/fonts\.load\(/);
   });
 
-  test('forecast nights are drawn at 30% opacity', () => {
-    expect(FORECAST_OPACITY).toBe(0.3);
-    expect(indexSrc).toMatch(/clearGhost: layerMaterial\(glsl\.clearFragment, FORECAST_OPACITY\)/);
-    expect(indexSrc).toMatch(/whiteGhost: layerMaterial\(glsl\.whiteFragment, FORECAST_OPACITY\)/);
-    // The old ghost darkened the colour toward the night instead of making it see-through.
-    expect(shaderSrc).not.toMatch(/ghosted\(/);
-    expect(shaderSrc).toMatch(/vec4\(mix\(col, RIME, edge\), mix\(uAlpha, 0\.85, edge\)\)/);
+  test('forecast nights look like any other night: the chart and the day name say what is a forecast', () => {
+    expect(shaderSrc).not.toMatch(/ghost/);
+    expect(indexSrc).not.toMatch(/Ghost/);
   });
 });
 
@@ -85,8 +78,8 @@ describe('snow: same cm scale as the ice, a separate layer on top', () => {
     expect(snowSpan(sampleDay(day('a', 0, 0, 5)))).toBeNull();
   });
 
-  test('the snow shader separates the snow from the ice with a water blue hairline', () => {
-    expect(shaderSrc).toMatch(/col = mix\(col, DEEP, hair \* 0\.45\)/);
+  test('a soft shade at its foot separates the snow from the ice', () => {
+    expect(shaderSrc).toMatch(/col = mix\(col, DEEP, foot \* 0\.22\)/);
   });
 
   test('the dev sample keeps no more snow than its ice can float, as the model does', () => {
@@ -123,26 +116,5 @@ describe('setDay', () => {
   test('the immediate option keeps the one-argument call working', () => {
     expect(indexSrc).toMatch(/setDay\(i: number, opts\?: SetDayOptions\): void;/);
     expect(indexSrc).toMatch(/immediate\?: boolean;/);
-  });
-});
-
-describe('line notes', () => {
-  test('are full sentences with a number and a unit, and never say safe', () => {
-    for (const cm of [10, 20]) {
-      const n = thresholdNote(cm)!;
-      expect(n).toMatch(/^[A-Z].*\.$/);
-      expect(n).toMatch(/Minnesota DNR/);
-      expect(n).toMatch(/\d+ inches/);
-      expect(n).not.toMatch(/safe|solid|good to go|trust|—|·|→/i);
-    }
-    expect(thresholdNote(20)).toMatch(/white ice/);
-  });
-
-  test('wrap at spaces to the width given', () => {
-    const measure = (s: string) => s.length;
-    expect(wrapLines('aa bb cc dd', 5, measure)).toEqual(['aa bb', 'cc dd']);
-    expect(wrapLines('aa bb cc', 100, measure)).toEqual(['aa bb cc']);
-    expect(wrapLines('averylongword b', 4, measure)).toEqual(['averylongword', 'b']);
-    expect(wrapLines('', 10, measure)).toEqual([]);
   });
 });

@@ -1,16 +1,11 @@
-// A block cut out of the lake, seen from above at three quarters: snow on top,
-// the night layers of ice on the cut faces, dark water below. The ice is solid
-// down to the low (cautious) estimate; from there to the high estimate it is a
-// see-through range. One red line marks 4 inches; the labels "Low" and "High" follow the two
-// ends of the estimate. The line and the snow are measured from the top surface of the ice, to
-// the same scale as the ice. When a story loads, the ice grows from freeze-up to today,
-// night by night. The block shows what the ice does on the shown night (see
-// stateAt): open water has a calm surface and the lines are measured from it;
-// a night that thinned the ice has a wet, darker top; ice that grew back after
-// a thaw has a melt seam where it starts; forecast nights are one see-through
-// volume with one dashed line where they meet the ice up to today. When an edge of
-// the estimate crosses the red line, the line pulses once (no pulse under reduced motion). Renders only when something changes, plus a slow
-// camera drift while idle.
+// A block cut out of the lake, seen from the front right by daylight: snow on top, ice, water below.
+// The ice is solid down to the low (cautious) estimate. From there to the high estimate it is water
+// with a thin veil of ice in it, because there may be ice there or not. One red line marks 4 inches,
+// the DNR minimum; the labels "Low" and "High" follow the two ends of the estimate. Everything is
+// measured from the top surface of the ice, cm for cm.
+// When a story loads, the ice grows from freeze-up to today, night by night. A night that thinned the
+// ice has a wet, darker top.
+// Only the ice moves. The scene draws a frame when something changes and is idle otherwise.
 
 import * as THREE from 'three';
 import type { IceStory } from '../../core/types';
@@ -18,17 +13,12 @@ import { THRESHOLDS_CM } from '../../core/ice';
 import {
   CLEAR_COLOR,
   clampDay,
-  COMPACT_LABELS_BELOW_PX,
-  depthLabelShown,
   depthLinesShown,
   depthY,
   dodgeLabels,
-  driftAngles,
   easeOutCubic,
   edgeLabels,
   extentFor,
-  FORECAST_OPACITY,
-  forecastEdges,
   growMs,
   growthAt,
   growthLayers,
@@ -36,14 +26,9 @@ import {
   growthStartIndex,
   iceTotal,
   LABEL_FONT,
-  labelLines,
-  lineCrossings,
-  lineReached,
-  newlyReached,
+  labelPx,
+  minimumLabel,
   nightAt,
-  PULSE_GAIN,
-  PULSE_MS,
-  pulseAt,
   rangeSpans,
   sampleAt,
   sampleDay,
@@ -51,21 +36,17 @@ import {
   solidSpans,
   startDayIndex,
   stateAt,
-  thresholdLabel,
-  TOP_LABEL,
   tweenSeconds,
   WATER_LABEL,
   type Extent,
-  WATER_BELOW_CM,
   type GrowthLayer,
   type IceSample,
   type IceState,
-  type LineCrossing,
-  type LineEdge,
+  type LayerKind,
 } from './layout';
 import * as glsl from './shaders';
-import { inkCss, LABEL_INK, LINE_DIM, RING } from './materials';
-import { blockFor, FIT_SPARE, fitCamera, measureFrame, placeCamera, VIEW, type BlockSize, type FrameMetrics, type Framing } from './frame';
+import { inkCss, LABEL_INK, RING } from './materials';
+import { blockFor, fitCamera, measureFrame, VIEW, type BlockSize, type FrameMetrics, type Framing } from './frame';
 
 export interface SetDayOptions {
   /**
@@ -83,78 +64,48 @@ export interface IceScene {
   resize(): void;
   dispose(): void;
   /**
-   * How much of the canvas the block takes in the resting camera position
-   * (no drift), in CSS px. For layout checks and the film stills.
+   * How much of the canvas the block takes, in CSS px. For layout checks and the film stills.
    */
   metrics(): FrameMetrics;
   /** What the ice is doing on the shown night: open, growing, melting, refrozen or forecast. */
   state(): IceState;
-  /** The depth lines as drawn now: which edge of the estimate has reached each, and its pulse (0 to 1). */
-  lines(): DepthLineState[];
-  /** The nights on which an edge of the estimate crosses a depth line in the loaded story (see lineCrossings). */
-  crossings(): LineCrossing[];
 }
 
-export interface DepthLineState {
-  cm: number;
-  /** 'low' when the solid ice reaches the line, 'high' when only the high edge does, null when neither. */
-  reached: LineEdge | null;
-  /** 0 to 1: how far into its pulse the line is. Always 0 under reduced motion. */
-  pulse: number;
-  /** False on open water, when the depth lines are hidden. */
-  visible: boolean;
-}
-
-// The camera: see frame.ts. The block's footprint follows the season (blockFor).
-const { fov: FOV, az: AZ, el: EL } = VIEW;
+// The camera: see frame.ts. The block's footprint follows the season and the canvas (blockFor).
+const { fov: FOV } = VIEW;
 const DEG = Math.PI / 180;
 
 // Motion
-const IDLE_DELAY_MS = 1500;
-const DRIFT_PERIOD_S = 26;
-const DRIFT_RAMP_MS = 2500;
-const DRIFT_FRAME_MS = 1000 / 30;
 const RETARGET_MS = 400; // a setDay this soon after setStory retargets the growth instead of stopping it
 
 // Screen
-const PAD_PX = 14;
-const LABEL_PX = 14;
-const LEADER_PX = 10;
+const PAD_PX = { left: 16, edge: 20 };
+const LEADER_PX = 12;
 const LABEL_PAD_PX = 3; // clear room round a label's text; labels have no background, so neighbours may share it
-
-const RANGE_EDGE_CM = 3; // the range overlay runs this far past the high estimate, room for its edge line at any zoom
-const NO_EDGE = 1e4; // world y for "no forecast edge": far above the block
+const SHADOW_SHARE = 0.11; // how far the shadow reaches past the block, per cm of the block's height
 
 // The page's tokens (tokens.css) as numbers: --c-page, --c-stop, --c-water. A test keeps them equal.
 export const COLOR = { page: 0xffffff, stop: 0xda525d, water: 0x064f6e };
 
-// The 4 inch line: LINE_DIM (materials.ts) until an edge reaches it; a crossing pulses the line.
-const PULSE_WIDEN = 2.2; // the stroke is this much wider at the height of a full pulse
-const PULSE_SPARK = 0.75; // and this far toward white
-
 interface Label {
-  text: string;
+  lines: string[];
   /** What it names: the 4 inch line, the low end, the high end, or the water surface. */
   kind: 'line' | 'low' | 'high' | 'top';
   /** Its depth in cm. The low and high labels move with the estimate. */
   cm: number;
   /** World point the label points at: the left end of its line. */
   anchor: THREE.Vector3;
-  primary: boolean;
   mesh: THREE.Mesh;
   key: string;
   wPx: number;
   hPx: number;
 }
 
-/** One instanced mesh per kind of ice, for observed nights and for forecast nights. */
-type Bucket = 'clear' | 'white' | 'clearGhost' | 'whiteGhost';
-const BUCKETS: Bucket[] = ['clear', 'white', 'clearGhost', 'whiteGhost'];
-const bucketOf = (l: GrowthLayer): Bucket => (l.forecast ? `${l.kind}Ghost` : l.kind);
+/** One instanced mesh per kind of ice. */
+const KINDS: LayerKind[] = ['clear', 'white'];
 
 interface LayerMeshes {
-  mesh: Record<Bucket, THREE.InstancedMesh>;
-  bucket: Bucket[]; // layer index -> its mesh
+  mesh: Record<LayerKind, THREE.InstancedMesh>;
   slot: number[]; // layer index -> instance index within its mesh
 }
 
@@ -209,13 +160,16 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   };
 
   const u = {
+    half: { value: new THREE.Vector2(HW, HD) },
     iceBottom: { value: 0 },
     iceThick: { value: 0 },
+    low: { value: 0 },
+    high: { value: 0 },
     floor: { value: -40 },
     snowTop: { value: 0 },
-    halfDepth: { value: HD },
     wet: { value: 0 },
     surface: { value: 0 },
+    reach: { value: 1 },
   };
 
   const unitBox = keep(new THREE.BoxGeometry(1, 1, 1));
@@ -227,13 +181,26 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       new THREE.ShaderMaterial({
         vertexShader: glsl.plainVertex,
         fragmentShader: glsl.waterFragment,
-        uniforms: { uIceBottom: u.iceBottom, uFloor: u.floor, uIceThick: u.iceThick, uSurface: u.surface, uHalfDepth: u.halfDepth },
-        transparent: true,
+        uniforms: { uHalf: u.half, uLow: u.low, uHigh: u.high, uFloor: u.floor, uSurface: u.surface },
       }),
     ),
   );
-  water.renderOrder = 1;
   scene.add(water);
+
+  const shadow = new THREE.Mesh(
+    unitPlane,
+    keep(
+      new THREE.ShaderMaterial({
+        vertexShader: glsl.plainVertex,
+        fragmentShader: glsl.shadowFragment,
+        uniforms: { uHalf: u.half, uReach: u.reach },
+        transparent: true,
+        depthWrite: false,
+      }),
+    ),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  scene.add(shadow);
 
   const snow = new THREE.Mesh(
     unitBox,
@@ -241,102 +208,46 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       new THREE.ShaderMaterial({
         vertexShader: glsl.plainVertex,
         fragmentShader: glsl.snowFragment,
-        uniforms: { uSnowTop: u.snowTop, uHalfDepth: u.halfDepth, uWet: u.wet },
+        uniforms: { uHalf: u.half, uSnowTop: u.snowTop, uWet: u.wet },
       }),
     ),
   );
   scene.add(snow);
 
-  // Forecast nights are see-through. They still write depth, and each mesh draws
-  // its nights in order, so the hidden top face of a forecast night of clear ice
-  // never shows through the forecast night above it. uEdge is where the forecast
-  // ice meets the ice up to today; far above the block when there is none.
-  const layerMaterial = (fragmentShader: string, alpha: number) =>
+  const layerMaterial = (fragmentShader: string) =>
     keep(
       new THREE.ShaderMaterial({
         vertexShader: glsl.layerVertex,
         fragmentShader,
-        uniforms: { uIceBottom: u.iceBottom, uIceThick: u.iceThick, uHalfDepth: u.halfDepth, uAlpha: { value: alpha }, uWet: u.wet, uEdge: { value: NO_EDGE } },
-        transparent: alpha < 1,
+        uniforms: { uHalf: u.half, uIceBottom: u.iceBottom, uIceThick: u.iceThick, uWet: u.wet },
       }),
     );
-  const materials: Record<Bucket, THREE.ShaderMaterial> = {
-    clear: layerMaterial(glsl.clearFragment, 1),
-    white: layerMaterial(glsl.whiteFragment, 1),
-    clearGhost: layerMaterial(glsl.clearFragment, FORECAST_OPACITY),
-    whiteGhost: layerMaterial(glsl.whiteFragment, FORECAST_OPACITY),
+  const materials: Record<LayerKind, THREE.ShaderMaterial> = {
+    clear: layerMaterial(glsl.clearFragment),
+    white: layerMaterial(glsl.whiteFragment),
   };
 
-  // The overlay on the two cut faces: the range of the estimate.
-  function overlay(out: number) {
-    const uniforms = { uLow: { value: 0 }, uMid: { value: -1 }, uHigh: { value: 0 } };
-    const mat = keep(
-      new THREE.ShaderMaterial({
-        vertexShader: glsl.plainVertex,
-        fragmentShader: glsl.overlayFragment,
-        uniforms,
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    const front = new THREE.Mesh(unitPlane, mat);
-    const side = new THREE.Mesh(unitPlane, mat);
-    side.rotation.y = Math.PI / 2;
-    const group = new THREE.Group();
-    group.add(front, side);
-    group.renderOrder = 3;
-    front.renderOrder = side.renderOrder = 3;
-    group.visible = false;
-    scene.add(group);
-    /** Covers depths low..high (cm below the top of the ice) on both cut faces, plus `below` cm under high for an edge line. */
-    const place = (low: number, high: number, below = 0) => {
-      const h = Math.max(high + below - low, 1e-3);
-      const y = depthY((low + high + below) / 2);
-      front.scale.set(W, h, 1);
-      front.position.set(0, y, HD + out);
-      side.scale.set(D, h, 1);
-      side.position.set(HW + out, y, 0);
-    };
-    return { group, uniforms, place };
-  }
-  const range = overlay(0.1);
-
-  // The 4 inch line, measured down from the top of the ice: a white
-  // outline under a red stroke, along the front cut face and round the corner.
-  // The strips are rebuilt when the block's footprint changes (setBlock).
+  // The 4 inch line, measured down from the top of the ice: a white outline under a red stroke, along
+  // the front cut face and round the corner. It is the only line on the block: the minimum for a person
+  // on foot. The 8 inch rule for white ice is in the text. The strips are rebuilt with the block (setBlock).
   let lineGeo = stripGeometry(block, 0.24, EXT, true);
-  let outlineGeo = stripGeometry(block, 0.12, EXT + 0.4, true);
-  let topGeo = stripGeometry(block, 0.24, EXT, false);
-  const topMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.water, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
-
-  // One line on the block: the minimum for a person on foot. The 8 inch rule for white ice is in the text.
-  const thresholds = [THRESHOLDS_CM.walk];
-  // Each line has its own materials, so it can be dim, lit or pulsing on its own.
-  const lines = thresholds.map((cm, i) => {
-    const primary = i === 0;
-    const strokeMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.stop, side: THREE.DoubleSide, transparent: true }));
-    const outlineMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.page, side: THREE.DoubleSide, transparent: true }));
-    const stroke = new THREE.Mesh(lineGeo, strokeMat);
-    const outline = new THREE.Mesh(outlineGeo, outlineMat);
-    stroke.position.y = outline.position.y = depthY(cm);
-    stroke.renderOrder = 6;
-    outline.renderOrder = 5;
-    scene.add(outline, stroke);
-    return { cm, stroke, outline, strokeMat, outlineMat, primary, reached: null as LineEdge | null, pulseStart: -Infinity, pulseGain: 0 };
-  });
-  const pulseColor = new THREE.Color(COLOR.page);
-  const lineColor = new THREE.Color(COLOR.stop);
-  const topLine = new THREE.Mesh(topGeo, topMat);
-  topLine.renderOrder = 6;
-  scene.add(topLine);
+  let outlineGeo = stripGeometry(block, 0.12, EXT, true);
+  const minimum = THRESHOLDS_CM.walk;
+  const strokeMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.stop, side: THREE.DoubleSide }));
+  const outlineMat = keep(new THREE.MeshBasicMaterial({ color: COLOR.page, side: THREE.DoubleSide }));
+  const stroke = new THREE.Mesh(lineGeo, strokeMat);
+  const outline = new THREE.Mesh(outlineGeo, outlineMat);
+  stroke.position.y = outline.position.y = depthY(minimum);
+  stroke.renderOrder = 6;
+  outline.renderOrder = 5;
+  scene.add(outline, stroke);
 
   // Labels live in a pixel-space overlay, so they stay sharp and never overlap.
-  const labelFont = LABEL_FONT;
   const labels: Label[] = [
-    ...thresholds.map((cm) => ({ text: thresholdLabel(cm), kind: 'line' as const, cm, primary: true })),
-    { text: edgeLabels(0, 0).low, kind: 'low' as const, cm: 0, primary: false },
-    { text: edgeLabels(0, 0).high, kind: 'high' as const, cm: 0, primary: false },
-    { text: TOP_LABEL, kind: 'top' as const, cm: 0, primary: false },
+    { lines: minimumLabel(minimum), kind: 'line' as const, cm: minimum },
+    { lines: [edgeLabels(0, 0).low], kind: 'low' as const, cm: 0 },
+    { lines: [edgeLabels(0, 0).high], kind: 'high' as const, cm: 0 },
+    { lines: [WATER_LABEL], kind: 'top' as const, cm: 0 },
   ].map((l) => {
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false });
     const mesh = new THREE.Mesh(unitPlane, mat);
@@ -344,11 +255,10 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     return { ...l, anchor: new THREE.Vector3(), mesh, key: '', wPx: 0, hPx: 0 };
   });
   const labelOf = (kind: Label['kind']) => labels.find((l) => l.kind === kind)!;
-  const topLabel = labelOf('top');
   const leaderPos = new Float32Array(labels.length * 6);
   const leaderGeo = keep(new THREE.BufferGeometry());
   leaderGeo.setAttribute('position', new THREE.BufferAttribute(leaderPos, 3));
-  const leaderMat = keep(new THREE.LineBasicMaterial({ color: COLOR.water, transparent: true, opacity: 0.7 }));
+  const leaderMat = keep(new THREE.LineBasicMaterial({ color: COLOR.water, transparent: true, opacity: 0.6 }));
   const leaders = new THREE.LineSegments(leaderGeo, leaderMat);
   leaders.frustumCulled = false;
   hud.add(leaders);
@@ -356,73 +266,53 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let story: IceStory | null = null;
   let layers: GrowthLayer[] = [];
   let meshes: LayerMeshes | null = null;
-  let extent: Extent = { snowTop: 0, deepest: Math.max(...thresholds), waterBottom: depthY(Math.max(...thresholds) + WATER_BELOW_CM) };
+  let extent: Extent = { snowTop: 0, deepest: minimum, waterBottom: depthY(minimum) };
 
   /** The line's label points at the end of the line; the low and high labels point at the edge of the block. */
   function placeAnchor(l: Label): void {
-    const out = l.kind === 'line' || l.kind === 'top' ? EXT : 0;
+    const out = l.kind === 'line' ? EXT : 0;
     l.anchor.set(-HW - out, depthY(l.cm), HD);
   }
 
-  /** Size the block for a season: the footprint, the line strips, the label anchors and the shaders' half depth. */
+  /** Size the block: the footprint, the red line's strips, the label anchors, the shadow and the shaders' half sizes. */
   function setBlock(b: BlockSize): void {
-    const same = b.w === block.w && b.d === block.d && b.ext === block.ext;
     block = b;
     W = b.w;
     D = b.d;
     HW = W / 2;
     HD = D / 2;
     EXT = b.ext;
-    u.halfDepth.value = HD;
+    u.half.value.set(HW, HD);
     for (const l of labels) placeAnchor(l);
-    if (same) return;
+    const reach = SHADOW_SHARE * (extent.snowTop - extent.waterBottom);
+    u.reach.value = reach;
+    shadow.scale.set(W + 4 * reach, D + 4 * reach, 1);
+    shadow.position.y = extent.waterBottom - 0.02;
     lineGeo.dispose();
     outlineGeo.dispose();
-    topGeo.dispose();
-    lineGeo = stripGeometry(b, 0.24, EXT, true);
-    outlineGeo = stripGeometry(b, 0.12, EXT + 0.4, true);
-    topGeo = stripGeometry(b, 0.24, EXT, false);
-    for (const l of lines) {
-      l.stroke.geometry = lineGeo;
-      l.outline.geometry = outlineGeo;
-    }
-    topLine.geometry = topGeo;
+    stroke.geometry = lineGeo = stripGeometry(b, 0.24, EXT, true);
+    outline.geometry = outlineGeo = stripGeometry(b, 0.12, EXT, true);
   }
-  setBlock(blockFor(extent));
   let shown = 0;
   let drawn = NaN;
   let pendingDay: number | null = null;
   let anim: Anim | null = null;
   let storyAt = -Infinity;
-  let lastActive = 0;
-  let lastFrame = 0;
-  let lastRender = 0;
-  let phase = 0;
-  let onScreen = true;
   let raf = 0;
-  let idleTimer = 0;
   let disposed = false;
   let linesShown = true;
   let edgesMeet = false;
   let devList: { nilasScenes?: IceScene[] } | null = null;
-  // The sample and day of the last draw, to find the lines an edge crossed since.
-  let lastSample: IceSample | null = null;
-  let lastDay = NaN;
-  let unitsPerPx = 0;
-  let crossingList: LineCrossing[] = [];
-
   /**
-   * With no ice on the shown day only the water surface keeps its line and label (see depthLinesShown).
-   * With ice, the 4 inch line, the low end and the high end have theirs. The low label goes when the two ends meet.
+   * With no ice on the shown day only the water surface keeps its label (see depthLinesShown).
+   * With ice, the red line, the low end and the high end have theirs. The low label goes when the two ends meet.
    * Returns true when a label appeared or went away.
    */
   function applyLineVisibility(): boolean {
-    const w = size().w;
-    for (const l of lines) l.stroke.visible = l.outline.visible = linesShown;
-    topLine.visible = !linesShown;
+    stroke.visible = outline.visible = linesShown;
     let changed = false;
     for (const l of labels) {
-      const on = l.kind === 'top' ? !linesShown : linesShown && (l.kind !== 'line' || depthLabelShown(l.cm, w)) && !(l.kind === 'low' && edgesMeet);
+      const on = l.kind === 'top' ? !linesShown : linesShown && !(l.kind === 'low' && edgesMeet);
       if (l.mesh.visible !== on) changed = true;
       l.mesh.visible = on;
     }
@@ -441,36 +331,28 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
   function drawLabel(l: Label): void {
     const dpr = renderer.getPixelRatio();
-    const canvasW = size().w;
-    const compact = canvasW < COMPACT_LABELS_BELOW_PX;
-    const key = `${dpr}|${compact}|${l.text}`;
+    const px = labelPx(size().w);
+    const key = `${dpr}|${px}|${l.lines.join('|')}`;
     if (key === l.key) return;
     l.key = key;
     const pad = LABEL_PAD_PX;
     const c = document.createElement('canvas');
     const ctx = c.getContext('2d');
-    const mainFont = `${l.primary ? 700 : 600} ${LABEL_PX}px ${labelFont}`;
-    const measure = (font: string, guess: number) => (t: string) => {
-      if (!ctx) return t.length * guess;
-      ctx.font = font;
-      return ctx.measureText(t).width;
-    };
-    const measureMain = measure(mainFont, LABEL_PX * 0.56);
-    const mainLines = labelLines(l.text, canvasW, measureMain);
-    const w = Math.max(0, ...mainLines.map(measureMain));
-    // A wrapped label (phone) sets its lines tighter, so it fits the 10 cm between the 4 and 8 inch lines.
-    const lineH = LABEL_PX * (mainLines.length > 1 ? 1.2 : 1.35);
+    const font = `${l.kind === 'line' ? 700 : 600} ${px}px ${LABEL_FONT}`;
+    if (ctx) ctx.font = font;
+    const w = Math.max(...l.lines.map((t) => ctx?.measureText(t).width ?? t.length * px * 0.56));
+    const lineH = Math.round(px * 1.25);
     l.wPx = Math.ceil(w + pad * 2);
-    l.hPx = Math.ceil(mainLines.length * lineH + pad * 2);
+    l.hPx = l.lines.length * lineH + pad * 2;
     c.width = Math.ceil(l.wPx * dpr);
     c.height = Math.ceil(l.hPx * dpr);
     if (ctx) {
       ctx.scale(dpr, dpr);
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      ctx.font = mainFont;
-      ctx.fillStyle = inkCss(l.primary ? LABEL_INK.primary : LABEL_INK.other);
-      mainLines.forEach((line, k) => ctx.fillText(line, l.wPx - pad, pad + k * lineH + lineH / 2));
+      ctx.font = font;
+      ctx.fillStyle = inkCss(LABEL_INK);
+      l.lines.forEach((line, k) => ctx.fillText(line, l.wPx - pad, pad + k * lineH + lineH / 2));
     }
     const mat = l.mesh.material as THREE.MeshBasicMaterial;
     mat.map?.dispose();
@@ -487,31 +369,30 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
   }
 
+  /** Labels share one right edge, left of everything they point at. A label that would touch another moves; its leader follows. */
   function layoutLabels(): void {
     const { w, h } = size();
-    const shownLabels = labels.filter((l) => l.mesh.visible);
-    const anchors = shownLabels.map((l) => toPx(l.anchor, w, h));
-    const tallest = Math.max(0, ...shownLabels.map((l) => l.hPx - 2 * LABEL_PAD_PX));
+    const on = labels.filter((l) => l.mesh.visible);
+    const anchors = on.map((l) => toPx(l.anchor, w, h));
+    const right = Math.min(...anchors.map((a) => a.x)) - LEADER_PX;
     const ys = dodgeLabels(
       anchors.map((a) => a.y),
-      tallest,
+      on.map((l) => l.hPx - LABEL_PAD_PX),
       4,
       h - 4,
     );
     leaderPos.fill(0);
-    shownLabels.forEach((l, i) => {
-      const a = anchors[i];
-      const right = a.x - LEADER_PX;
+    on.forEach((l, i) => {
       l.mesh.scale.set(l.wPx, l.hPx, 1);
       l.mesh.position.set(right - l.wPx / 2, h - ys[i], 0);
-      leaderPos.set([a.x, h - a.y, 0, right + 2, h - ys[i], 0], i * 6);
+      leaderPos.set([anchors[i].x, h - anchors[i].y, 0, right + 2, h - ys[i], 0], i * 6);
     });
     leaderGeo.attributes.position.needsUpdate = true;
   }
 
   // Camera
 
-  /** Fit the block and its lines in the canvas, leaving room on the left for the labels. */
+  /** Size the block for the canvas and frame it, leaving room on the left for the labels. */
   function fit(): void {
     const { w, h } = size();
     camera.aspect = w / h;
@@ -521,79 +402,21 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
     applyLineVisibility();
     for (const l of labels) drawLabel(l);
-    const labelW = Math.max(...labels.map((l) => l.wPx)) + LEADER_PX + PAD_PX;
-    framing = fitCamera(camera, { w, h, labelW, pad: PAD_PX, extent, block, view: VIEW, spare: FIT_SPARE });
-    placeDrift();
-  }
-
-  function placeDrift(): void {
-    const d = driftAngles(phase);
-    placeCamera(camera, framing, AZ + d.az, EL + d.el);
+    const labelW = PAD_PX.left + Math.max(...labels.map((l) => l.wPx)) + LEADER_PX;
+    setBlock(blockFor(extent, (w - labelW - PAD_PX.edge) / Math.max(1, h - 2 * PAD_PX.edge)));
+    framing = fitCamera(camera, { w, h, labelW, pad: PAD_PX.edge, extent, block, view: VIEW });
     layoutLabels();
-    // Lines keep about 2 px on screen (outline about 4 px) at the distance of the block.
-    const { h } = size();
-    unitsPerPx = (2 * framing.dist * Math.tan((FOV * DEG) / 2)) / h;
-    styleLines(performance.now());
-    topLine.scale.y = 1.2 * unitsPerPx;
-  }
-
-  /** A line's pulse at `now`, 0 to 1, scaled by the edge that crossed it. */
-  const pulseOf = (l: (typeof lines)[number], now: number) => (l.pulseGain > 0 ? pulseAt(now - l.pulseStart) * l.pulseGain : 0);
-  /** True from the crossing until the pulse ends (the pulse is 0 on its first frame). */
-  const pulseLive = (l: (typeof lines)[number], now: number) => l.pulseGain > 0 && now - l.pulseStart < PULSE_MS;
-
-  /**
-   * Width, colour and opacity of each depth line at `now`: dim until an edge
-   * reaches it, then the flare colour, wider and paler while it pulses.
-   * Returns true while any line is pulsing.
-   */
-  function styleLines(now: number): boolean {
-    let pulsing = false;
-    for (const l of lines) {
-      const p = pulseOf(l, now);
-      if (pulseLive(l, now)) pulsing = true;
-      else l.pulseGain = 0;
-      const lit = l.reached !== null;
-      const widen = 1 + PULSE_WIDEN * p;
-      l.stroke.scale.y = 3 * unitsPerPx * widen;
-      l.outline.scale.y = (5 + 3 * PULSE_WIDEN * p) * unitsPerPx;
-      l.strokeMat.color.copy(lineColor).lerp(pulseColor, PULSE_SPARK * p);
-      l.strokeMat.opacity = lit ? 1 : LINE_DIM.stroke;
-      l.outlineMat.opacity = lit ? 1 : LINE_DIM.outline;
-    }
-    for (const lb of labels) {
-      if (lb.kind !== 'line') continue;
-      const line = lines.find((l) => l.cm === lb.cm);
-      (lb.mesh.material as THREE.MeshBasicMaterial).opacity = line?.reached ? 1 : LINE_DIM.label;
-    }
-    return pulsing;
-  }
-
-  /**
-   * Which edge reaches each line in sample `s`. When the shown day moved
-   * forward since the last draw and motion is allowed, every line an edge
-   * went down past starts its pulse at `now`.
-   */
-  function markCrossings(s: IceSample, now: number): void {
-    const forward = lastSample !== null && Number.isFinite(lastDay) && shown > lastDay;
-    if (forward && lastSample && !still()) {
-      for (const c of newlyReached(lastSample, s, thresholds)) {
-        const l = lines.find((x) => x.cm === c.cm);
-        if (!l) continue;
-        l.pulseStart = now;
-        l.pulseGain = PULSE_GAIN[c.edge];
-      }
-    }
-    for (const l of lines) l.reached = lineReached(s, l.cm);
-    lastSample = s;
-    lastDay = shown;
+    // The red line stays 3 px on screen, with 1 px of white on each side.
+    const unitsPerPx = (2 * framing.dist * Math.tan((FOV * DEG) / 2)) / h;
+    stroke.scale.y = 3 * unitsPerPx;
+    outline.scale.y = 5 * unitsPerPx;
   }
 
   // Ice
 
   function dropLayerMeshes(): void {
     if (!meshes) return;
-    for (const b of BUCKETS) {
+    for (const b of KINDS) {
       const m = meshes.mesh[b];
       scene.remove(m);
       m.geometry.dispose();
@@ -604,10 +427,9 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
   function buildLayers(): void {
     dropLayerMeshes();
-    const bucket = layers.map(bucketOf);
     const slot: number[] = [];
-    const seen: Record<Bucket, number> = { clear: 0, white: 0, clearGhost: 0, whiteGhost: 0 };
-    for (const b of bucket) slot.push(seen[b]++);
+    const seen: Record<LayerKind, number> = { clear: 0, white: 0 };
+    for (const l of layers) slot.push(seen[l.kind]++);
     // A layer's shade comes from the night it formed, so a layer trimmed by a
     // thaw keeps its ring. Nights alternate within each kind of ice.
     const rank = new Map<string, number>();
@@ -615,36 +437,27 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       const k = `${l.kind}|${l.day}`;
       if (!rank.has(k)) rank.set(k, rank.size);
     }
-    const make = (b: Bucket) => {
+    const make = (b: LayerKind) => {
       const n = Math.max(1, seen[b]);
       const geo = unitBox.clone();
       const shade = new Float32Array(n);
-      const seam = new Float32Array(n);
       layers.forEach((l, li) => {
-        if (bucket[li] !== b) return;
+        if (l.kind !== b) return;
         const i = rank.get(`${l.kind}|${l.day}`) ?? 0;
         const r = Math.sin((l.day + 1) * 12.9898) * 43758.5453;
         shade[slot[li]] = (i % 2 === 0 ? RING.shade : -RING.shade) + (r - Math.floor(r) - 0.5) * 0.01;
-        seam[slot[li]] = l.seam ? (l.kind === 'clear' ? 1 : 2) : 0;
       });
       geo.setAttribute('aShade', new THREE.InstancedBufferAttribute(shade, 1));
-      geo.setAttribute('aSeam', new THREE.InstancedBufferAttribute(seam, 1));
       const mesh = new THREE.InstancedMesh(geo, materials[b], n);
       mesh.count = 0;
       mesh.frustumCulled = false;
-      mesh.renderOrder = 2;
       scene.add(mesh);
       return mesh;
     };
-    meshes = {
-      mesh: { clear: make('clear'), white: make('white'), clearGhost: make('clearGhost'), whiteGhost: make('whiteGhost') },
-      bucket,
-      slot,
-    };
+    meshes = { mesh: { clear: make('clear'), white: make('white') }, slot };
   }
 
-  function draw(s: IceSample, now: number): void {
-    markCrossings(s, now);
+  function draw(s: IceSample): void {
     const rs = rangeSpans(s);
     const night = story ? nightAt(story, shown) : 0;
     u.wet.value = story && stateAt(story, shown) === 'melting' ? 1 : 0;
@@ -654,16 +467,9 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     u.iceThick.value = solidCm;
     u.floor.value = extent.waterBottom;
 
-    // With no ice anywhere in the estimate the top line is the water surface.
-    // On open water the depth lines and their labels are hidden, so they cannot read as ice.
+    // On open water the red line and its labels are hidden, so they cannot read as ice.
     const hasIce = depthLinesShown(s);
-    const topText = hasIce ? TOP_LABEL : WATER_LABEL;
     let relayout = false;
-    if (topLabel.text !== topText) {
-      topLabel.text = topText;
-      drawLabel(topLabel);
-      relayout = true;
-    }
     if (linesShown !== hasIce) {
       linesShown = hasIce;
       relayout = applyLineVisibility() || relayout;
@@ -675,9 +481,9 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       const text = edgeLabels(lowCm, highCm);
       for (const [kind, cm] of [['low', lowCm], ['high', highCm]] as const) {
         const l = labelOf(kind);
-        if (l.cm === cm && l.text === text[kind]) continue;
+        if (l.cm === cm && l.lines[0] === text[kind]) continue;
         l.cm = cm;
-        l.text = text[kind];
+        l.lines = [text[kind]];
         placeAnchor(l);
         drawLabel(l);
         relayout = true;
@@ -688,8 +494,10 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       }
     }
     if (relayout) layoutLabels();
-    // The top of the water is pale new ice when the estimate reaches down from it.
+    // The top of the water has patches of new ice when the estimate reaches down from it.
     u.surface.value = rs.underWater ? 1 : 0;
+    u.low.value = rs.range ? -rs.range.top : 0;
+    u.high.value = rs.range ? -rs.range.bottom : 0;
 
     // Snow: the same cm as the ice, from the top of the ice up. Snow needs solid ice to lie on.
     const sn = rs.solid ? snowSpan(s) : null;
@@ -704,51 +512,31 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     water.scale.set(W, Math.max(waterTop - extent.waterBottom, 0.01), D);
     water.position.set(0, (waterTop + extent.waterBottom) / 2, 0);
 
-    range.group.visible = rs.range !== null;
-    if (rs.range) {
-      const low = -rs.range.top;
-      const high = -rs.range.bottom;
-      range.uniforms.uLow.value = low;
-      range.uniforms.uHigh.value = high;
-      range.place(low, high, RANGE_EDGE_CM);
-    }
-
     if (!meshes) return;
     // A thaw ends some layers and starts others, so the layers of a night are not
     // a prefix of each mesh: every layer that does not exist tonight is hidden.
-    const count: Record<Bucket, number> = { clear: 0, white: 0, clearGhost: 0, whiteGhost: 0 };
+    const count: Record<LayerKind, number> = { clear: 0, white: 0 };
     m4.makeScale(0, 0, 0);
-    layers.forEach((_, li) => meshes?.mesh[meshes.bucket[li]].setMatrixAt(meshes.slot[li], m4));
-    const spans = solidSpans(layers, s, night);
-    const edges = forecastEdges(layers, spans);
-    materials.clearGhost.uniforms.uEdge.value = edges.clear ?? NO_EDGE;
-    materials.whiteGhost.uniforms.uEdge.value = edges.white ?? NO_EDGE;
-    for (const sp of spans) {
+    layers.forEach((l, li) => meshes?.mesh[l.kind].setMatrixAt(meshes.slot[li], m4));
+    for (const sp of solidSpans(layers, s, night)) {
       const h = Math.max(sp.top - sp.bottom, 1e-4);
       m4.makeScale(W, h, D);
       m4.setPosition(0, (sp.top + sp.bottom) / 2, 0);
-      const b = meshes.bucket[sp.layer];
+      const b = sp.kind;
       meshes.mesh[b].setMatrixAt(meshes.slot[sp.layer], m4);
       count[b] = Math.max(count[b], meshes.slot[sp.layer] + 1);
     }
-    for (const b of BUCKETS) {
+    for (const b of KINDS) {
       meshes.mesh[b].count = count[b];
       meshes.mesh[b].instanceMatrix.needsUpdate = true;
     }
   }
 
-  // Loop: runs while the ice moves or the camera drifts, then stops.
-
-  const still = () => prefersStill();
-  const canDrift = () => !!story && !still() && onScreen && !anim;
+  // Loop: runs while the ice moves, then stops.
 
   function tick(now: number): void {
     raf = 0;
     if (disposed) return;
-    const dt = Math.min(100, lastFrame ? now - lastFrame : 0);
-    lastFrame = now;
-
-    let moved = pulsingAt(now);
     if (anim) {
       const t = now - anim.start;
       if (anim.kind === 'grow') shown = growthAt(t, anim.from, anim.to, anim.ms);
@@ -756,57 +544,25 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       if (t >= anim.ms) {
         shown = anim.to;
         anim = null;
-        quiet(now);
       }
-      moved = true;
     }
-
-    const idleFor = now - lastActive - IDLE_DELAY_MS;
-    const drifting = canDrift() && idleFor >= 0;
-    if (drifting) {
-      const ramp = Math.min(1, idleFor / DRIFT_RAMP_MS);
-      phase += (dt / 1000) * ((2 * Math.PI) / DRIFT_PERIOD_S) * ramp;
-      if (!moved && now - lastRender < DRIFT_FRAME_MS) {
-        schedule();
-        return;
-      }
-      placeDrift();
-    }
-
-    render(now);
-    if (anim || drifting || pulsingAt(now)) schedule();
+    render();
+    if (anim) schedule();
   }
 
-  const pulsingAt = (now: number) => lines.some((l) => pulseLive(l, now));
-
-  function render(now: number): void {
+  function render(): void {
     if (shown !== drawn) {
-      draw(story ? sampleAt(story, shown) : sampleDay(undefined), now);
+      draw(story ? sampleAt(story, shown) : sampleDay(undefined));
       drawn = shown;
     }
-    styleLines(now);
     renderer.clear();
     renderer.render(scene, camera);
     renderer.clearDepth();
     renderer.render(hud, hudCam);
-    lastRender = now;
   }
 
   function schedule(): void {
     if (!raf && !disposed) raf = requestAnimationFrame(tick);
-  }
-
-  /** Something just changed: hold the drift, then resume it after a pause. */
-  function quiet(now: number): void {
-    lastActive = now;
-    if (idleTimer) clearTimeout(idleTimer);
-    idleTimer = window.setTimeout(() => {
-      idleTimer = 0;
-      if (canDrift()) {
-        lastFrame = 0;
-        schedule();
-      }
-    }, IDLE_DELAY_MS + 20);
   }
 
   function setDay(i: number, opts?: SetDayOptions): void {
@@ -824,7 +580,6 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       // Scrubbing: follow the pointer on the next frame, with no tween.
       anim = null;
       shown = to;
-      quiet(now);
       schedule();
       return;
     }
@@ -837,13 +592,12 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       }
     }
     const seconds = tweenSeconds(shown, to);
-    if (seconds === 0 || still()) {
+    if (seconds === 0 || prefersStill()) {
       anim = null;
       shown = to;
     } else {
       anim = { kind: 'tween', from: shown, to, start: now, ms: seconds * 1000 };
     }
-    quiet(now);
     schedule();
   }
 
@@ -852,25 +606,15 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const now = performance.now();
     story = s;
     layers = growthLayers(s);
-    crossingList = lineCrossings(s, thresholds);
-    // A new story starts with no lines reached and no pulses.
-    lastSample = null;
-    lastDay = NaN;
-    for (const l of lines) {
-      l.reached = null;
-      l.pulseGain = 0;
-    }
-    extent = extentFor(s, thresholds);
-    setBlock(blockFor(extent));
+    extent = extentFor(s, [minimum]);
     buildLayers();
-    phase = 0;
     fit();
     const to = Math.min(Math.max(0, s.days.length - 1), Math.max(0, Math.round(pendingDay ?? startDayIndex(s))));
     pendingDay = null;
     const ms = growthSeconds(s, to) * 1000;
     storyAt = now;
     drawn = NaN;
-    if (still() || ms === 0) {
+    if (prefersStill() || ms === 0) {
       anim = null;
       shown = to;
     } else {
@@ -878,7 +622,6 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       shown = from;
       anim = { kind: 'grow', from, to, start: now, ms };
     }
-    quiet(now);
     schedule();
   }
 
@@ -894,19 +637,10 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     schedule();
   }
 
-  let io: IntersectionObserver | null = null;
-  if (typeof IntersectionObserver === 'function') {
-    io = new IntersectionObserver((entries) => {
-      onScreen = entries.some((e) => e.isIntersecting);
-      if (onScreen) schedule();
-    });
-    io.observe(canvas);
-  }
-
   // Labels drawn before the web font loaded used a fallback; draw them again once it is in.
   // A face the page has not used yet only loads when asked, so ask for it here.
   const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
-  (fonts ? Promise.all([fonts.load(`600 ${LABEL_PX}px ${LABEL_FONT}`), fonts.load(`700 ${LABEL_PX}px ${LABEL_FONT}`)]) : Promise.reject(new Error('no FontFaceSet')))
+  (fonts ? Promise.all([fonts.load(`600 14px ${LABEL_FONT}`), fonts.load(`700 14px ${LABEL_FONT}`)]) : Promise.reject(new Error('no FontFaceSet')))
     .then(() => {
       if (disposed) return;
       for (const l of labels) l.key = '';
@@ -926,8 +660,6 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     disposed = true;
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
-    if (idleTimer) clearTimeout(idleTimer);
-    io?.disconnect();
     canvas.removeEventListener('webglcontextrestored', onRestored);
     dropLayerMeshes();
     for (const l of labels) {
@@ -938,7 +670,6 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     for (const d of disposables) d.dispose();
     lineGeo.dispose();
     outlineGeo.dispose();
-    topGeo.dispose();
     scene.clear();
     hud.clear();
     renderer.dispose();
@@ -953,14 +684,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
   function metrics(): FrameMetrics {
     const { w, h } = size();
-    const rest = camera.clone();
-    placeCamera(rest, framing, AZ, EL);
-    return measureFrame(rest, w, h, extent, block);
-  }
-
-  function lineStates(): DepthLineState[] {
-    const now = performance.now();
-    return lines.map((l) => ({ cm: l.cm, reached: l.reached, pulse: pulseOf(l, now), visible: l.stroke.visible }));
+    return measureFrame(camera, w, h, extent, block);
   }
 
   const api: IceScene = {
@@ -970,8 +694,6 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     dispose,
     metrics,
     state: () => (story ? stateAt(story, shown) : 'open'),
-    lines: lineStates,
-    crossings: () => crossingList.map((c) => ({ ...c })),
   };
   // Dev server only (the build drops it): the live scenes, for layout checks from the console,
   // e.g. window.nilasScenes[0].metrics() in the app.

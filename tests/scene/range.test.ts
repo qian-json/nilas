@@ -40,16 +40,14 @@ describe('the estimate as a range: solid to the low estimate, see-through to the
     expect(r.range!.top).toBeCloseTo(0);
     expect(r.range!.bottom).toBeCloseTo(-16);
     expect(r.underWater).toBe(true);
-    expect(r.mid).toBeNull();
     expect(r.scale).toBe(0);
   });
 
-  test('low 8, mid 12, high 16: solid to 8 cm, range from 8 to 16 cm, dashed middle at 12 cm', () => {
+  test('low 8, mid 12, high 16: solid to 8 cm, range from 8 to 16 cm', () => {
     const r = rangeSpans(sample(8, 12, 16));
     expect(r.solid).toEqual({ top: 0, bottom: -8 });
     expect(r.range!.top).toBeCloseTo(-8);
     expect(r.range!.bottom).toBeCloseTo(-16);
-    expect(r.mid).toBeCloseTo(-12);
     expect(r.underWater).toBe(false);
     expect(r.scale).toBeCloseTo(8 / 12);
   });
@@ -63,17 +61,16 @@ describe('the estimate as a range: solid to the low estimate, see-through to the
     expect(r.range!.bottom).toBeLessThan(depthY(THRESHOLDS_CM.walk));
   });
 
-  test('low 0, mid 6, high 18: still no solid ice, and the middle estimate shows in the range', () => {
+  test('low 0, mid 6, high 18: still no solid ice, and the range runs down to the high estimate', () => {
     const r = rangeSpans(sample(0, 6, 18));
     expect(r.solid).toBeNull();
     expect(r.underWater).toBe(true);
-    expect(r.mid).toBeCloseTo(-6);
     expect(r.range!.bottom).toBeCloseTo(-18);
   });
 
   test('open water: nothing drawn', () => {
     const r = rangeSpans(sample(0, 0, 0));
-    expect(r).toEqual({ solid: null, range: null, mid: null, underWater: false, scale: 0 });
+    expect(r).toEqual({ solid: null, range: null, underWater: false, scale: 0 });
     expect(rangeSpans(sampleDay(day('a', 0, 0, 0)))).toEqual(r);
   });
 
@@ -81,7 +78,6 @@ describe('the estimate as a range: solid to the low estimate, see-through to the
     const r = rangeSpans(sample(10, 10, 10 + RANGE_MIN_CM / 2));
     expect(r.solid).toEqual({ top: 0, bottom: -10 });
     expect(r.range).toBeNull();
-    expect(r.mid).toBeNull();
     expect(r.underWater).toBe(false);
   });
 
@@ -149,8 +145,13 @@ describe('the scene draws the range', () => {
     expect(indexSrc).toMatch(/const sn = rs\.solid \? snowSpan\(s\) : null/);
   });
 
-  test('the range has a solid edge at the high estimate and a dashed middle line', () => {
-    expect(shaderSrc).toMatch(/float edge = 1\.0 - smoothstep\(px \* 1\.0, px \* 2\.0, abs\(d - uHigh\)\)/);
-    expect(shaderSrc).toMatch(/float midLine = uMid >= 0\.0/);
+  test('the range is part of the water, closed by one line at the high estimate, with no hatch and no dashes', () => {
+    const water = shaderSrc.slice(shaderSrc.indexOf('export const waterFragment'), shaderSrc.indexOf('export const shadowFragment'));
+    expect(water).toMatch(/float edge = 1\.0 - smoothstep\(px \* 0\.6, px \* 1\.4, abs\(d - uHigh\)\)/);
+    expect(shaderSrc).not.toMatch(/hatch|dash|overlayFragment/i);
+  });
+
+  test('the top of the water has patches of new ice only when the low estimate is 0', () => {
+    expect(indexSrc).toMatch(/u\.surface\.value = rs\.underWater \? 1 : 0/);
   });
 });

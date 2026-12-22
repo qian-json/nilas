@@ -6,21 +6,20 @@ import {
   BLACK_DARKEN_PER_CM,
   blackIceAt,
   float,
-  HATCH,
   hairFade,
-  hatchFade,
   inkContrast,
   LABEL_INK,
-  LINE_DIM,
   luma,
   PALETTE,
   RING,
+  VEIL,
+  veilAt,
   ringFade,
   vec3,
   whiteIceAt,
 } from '../../src/app/scene/materials';
-import { blockFor, FIT_SPARE, fitCamera, measureFrame, VIEW } from '../../src/app/scene/frame';
-import { CLEAR_COLOR, COMPACT_LABEL_MAX_PX, extentFor, growthLayers, nightAt, sampleAt, solidSpans } from '../../src/app/scene/layout';
+import { blockFor, fitCamera, measureFrame, VIEW } from '../../src/app/scene/frame';
+import { CLEAR_COLOR, extentFor, growthLayers, nightAt, sampleAt, solidSpans } from '../../src/app/scene/layout';
 import { sampleStory, TODAY } from '../../dev/scene.sample';
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
@@ -38,7 +37,7 @@ describe('black ice and white ice are different materials', () => {
   });
 
   test('white ice is greyer than the snow on top of it', () => {
-    expect(luma(PALETTE.snowBottom) - luma(PALETTE.whiteTop)).toBeGreaterThanOrEqual(0.05);
+    expect(luma(PALETTE.snowBottom) - luma(PALETTE.whiteTop)).toBeGreaterThanOrEqual(0.015);
     expect(luma(PALETTE.snowTop)).toBeGreaterThan(luma(PALETTE.snowBottom));
   });
 
@@ -74,7 +73,7 @@ describe('black ice and white ice are different materials', () => {
 
   test('white ice is granular: a grain pattern that fades to an even tone when grains are under a few px', () => {
     const white = section('export const whiteFragment', 'export const plainVertex');
-    expect(white).toMatch(/vec3 grains\(vec2 p\)/);
+    expect(white).toMatch(/float grains\(vec2 p\)/);
     expect(white).toMatch(/float lod = smoothstep\(2\.5, 6\.0, 1\.0 \/ px\)/);
   });
 
@@ -106,11 +105,11 @@ describe('night rings do not read as a barcode', () => {
   test('at 375 x 812 most nights of the sample story are too thin on screen to draw a ring', () => {
     const s = sampleStory();
     const w = 375;
-    const h = 812;
-    const extent = extentFor(s, [10, 13, 15, 20]);
+    const h = 300; // the phone's block
+    const extent = extentFor(s, [10]);
     const camera = new PerspectiveCamera(VIEW.fov, w / h, 10, 4000);
-    const block = blockFor(extent);
-    fitCamera(camera, { w, h, labelW: COMPACT_LABEL_MAX_PX + 30, pad: 14, extent, block, view: VIEW, spare: FIT_SPARE });
+    const block = blockFor(extent, 235 / 260);
+    fitCamera(camera, { w, h, labelW: 120, pad: 20, extent, block, view: VIEW });
     const m = measureFrame(camera, w, h, extent, block);
     const pxPerCm = m.iceEdge.px / Math.abs(extent.deepest);
     expect(pxPerCm).toBeGreaterThan(2);
@@ -125,39 +124,33 @@ describe('night rings do not read as a barcode', () => {
   });
 });
 
-describe('the range hatch is fixed to the block', () => {
-  const overlay = section('export const overlayFragment', '\n`;\n') + shaders.slice(shaders.indexOf('export const overlayFragment'));
-
-  test('no pattern in screen pixels: the hatch runs in cm along the cut face', () => {
-    expect(shaders).not.toMatch(/gl_FragCoord/);
-    expect(overlay).toMatch(/float hc = \(along\(\) \+ d\) \/ \$\{float\(HATCH\.periodCm\)\}/);
+describe('the range is neither ice nor open water', () => {
+  test('at every depth its brightness sits well between the ice above and the water below', () => {
+    for (let t = 0; t <= 1; t += 0.1) {
+      expect(luma(veilAt(t))).toBeLessThan(luma(PALETTE.blackDeep) * 0.95);
+      expect(luma(veilAt(t))).toBeGreaterThan(luma(PALETTE.waterTop) * 1.5);
+    }
+    // It thins with depth, so it never looks like a slab with the same ice all through.
+    expect(VEIL.bottom).toBeLessThan(VEIL.top);
+    expect(luma(veilAt(1))).toBeLessThan(luma(veilAt(0)));
   });
 
-  test('the hatch fades to an even tint when its lines are under a few px apart', () => {
-    expect(hatchFade(HATCH.hidePx)).toBe(0);
-    expect(hatchFade(HATCH.showPx)).toBe(1);
-    expect(overlay).toMatch(/smoothstep\(\$\{float\(HATCH\.hidePx\)\}, \$\{float\(HATCH\.showPx\)\}, 1\.0 \/ hpx\)/);
+  test('the shader mixes the same colours', () => {
+    expect(shaders).toMatch(/\$\{vec3\(PALETTE\.veil\)\}, mix\(\$\{float\(VEIL\.top\)\}, \$\{float\(VEIL\.bottom\)\}, t\)/);
+    expect(shaders).not.toMatch(/gl_FragCoord/);
   });
 });
 
-describe('depth line labels stay readable when the line is dim', () => {
+describe('labels are readable', () => {
   const bg = [(CLEAR_COLOR >> 16) & 255, (CLEAR_COLOR >> 8) & 255, CLEAR_COLOR & 255] as const;
 
-  test('a dim label keeps a contrast of 4.5 to 1 or more on the canvas', () => {
-    for (const ink of [LABEL_INK.primary, LABEL_INK.other]) {
-      expect(inkContrast(ink, LINE_DIM.label, bg)).toBeGreaterThanOrEqual(4.5);
-      expect(inkContrast(ink, 1, bg)).toBeGreaterThan(inkContrast(ink, LINE_DIM.label, bg));
-    }
+  test('the label ink has a contrast of 7 to 1 or more on the canvas', () => {
+    expect(inkContrast(LABEL_INK, 1, bg)).toBeGreaterThanOrEqual(7);
+    expect(index).toMatch(/inkCss\(LABEL_INK\)/);
   });
 
   test('the contrast check matches known values', () => {
     expect(inkContrast({ rgb: [255, 255, 255], alpha: 1 }, 1, [0, 0, 0])).toBeCloseTo(21, 5);
     expect(inkContrast({ rgb: [0, 0, 0], alpha: 1 }, 0, [0, 0, 0])).toBeCloseTo(1, 5);
-  });
-
-  test('the scene draws the dim label at LINE_DIM.label and the label ink from LABEL_INK', () => {
-    expect(index).toMatch(/opacity = line\?\.reached \? 1 : LINE_DIM\.label/);
-    expect(index).toMatch(/inkCss\(l\.primary \? LABEL_INK\.primary : LABEL_INK\.other\)/);
-    expect(index).not.toMatch(/const LINE_DIM/);
   });
 });

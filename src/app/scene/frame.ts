@@ -5,13 +5,15 @@
 import { PerspectiveCamera, Matrix4, Vector3 } from 'three';
 import { depthY, type Extent } from './layout';
 
+const DEG = Math.PI / 180;
+
 /** Block size in cm. y = 0 is the top surface of the ice. */
 export interface BlockSize {
   /** Width along the front cut face (x). */
   w: number;
   /** Depth along the side cut face (z). */
   d: number;
-  /** How far the reference lines run out past the left edge of the block. */
+  /** How far the red line runs out past the left edge of the block. */
   ext: number;
 }
 
@@ -28,13 +30,11 @@ export interface FitInput {
   h: number;
   /** Room kept free on the left for the labels, in CSS px (label, leader and padding). */
   labelW: number;
-  /** Margin kept free on the other three sides, in CSS px. */
+  /** Margin kept free on the right, the top and the bottom, in CSS px. */
   pad: number;
   extent: Extent;
   block: BlockSize;
   view: View;
-  /** Room to spare as a factor, so the idle drift never pushes an edge out of the canvas. */
-  spare: number;
 }
 
 export interface Framing {
@@ -45,36 +45,32 @@ export interface Framing {
   sy: number;
 }
 
-/**
- * The largest block: 48 x 36 cm across, for a season with deep ice and snow.
- * Its height is true scale: snow, ice, lines and water are all drawn cm for cm.
- */
-export const BLOCK_SIZE: BlockSize = { w: 48, d: 36, ext: 5 };
+/** Three-quarter view from the front right, a little above the ice: the cut faces fill most of the picture and the top still shows. */
+export const VIEW: View = { az: 27, el: 16, fov: 24 };
 
-/** Width of the block's front face per cm of block height (snow top to the bottom of the water). */
-export const FOOTPRINT_PER_CM = 1;
+/** The block's depth, front to back, per cm of its height. */
+export const DEPTH_SHARE = 0.75;
+/** The narrowest and the widest block: width per cm of its height. */
+export const WIDTH_SHARE = { min: 0.85, max: 1.9 } as const;
+/** How far the red line runs out past the left edge, per cm of the block's height. */
+const EXT_SHARE = 0.07;
 
 /**
- * The block for one season. Lakes are shown one at a time, so the footprint
- * follows the season's height: the block is as wide as it is tall, up to
- * BLOCK_SIZE. A thin-ice lake is then a narrower block, and its ice and lines
- * fill the frame instead of a large top face. Only the footprint changes; the
- * height stays cm for cm, and the depth keeps BLOCK_SIZE's proportion (3 to 4).
+ * The block for one season, in the room it has. Its height is the season's snow, ice and water, cm
+ * for cm. Its width is chosen so that the drawing has the proportions of the room (`aspect`, width
+ * over height): a wide slab on a desktop, a squarer one on a phone. Only the footprint changes with
+ * the room, never the vertical scale.
  */
-export function blockFor(e: Extent): BlockSize {
-  const height = blockTop(e) - e.waterBottom;
-  const w = Math.min(BLOCK_SIZE.w, Math.max(1, FOOTPRINT_PER_CM * height));
-  const k = w / BLOCK_SIZE.w;
-  return { w, d: BLOCK_SIZE.d * k, ext: BLOCK_SIZE.ext * k };
+export function blockFor(e: Extent, aspect = 1): BlockSize {
+  const height = Math.max(1, blockTop(e) - e.waterBottom);
+  const d = DEPTH_SHARE * height;
+  const [sa, ca] = [Math.sin(VIEW.az * DEG), Math.cos(VIEW.az * DEG)];
+  const [se, ce] = [Math.sin(VIEW.el * DEG), Math.cos(VIEW.el * DEG)];
+  // Without perspective the drawing is w ca + d sa wide and height ce + (w sa + d ca) se tall.
+  const w = (aspect * (height * ce + d * ca * se) - d * sa) / Math.max(0.05, ca - aspect * sa * se);
+  return { w: Math.min(WIDTH_SHARE.max * height, Math.max(WIDTH_SHARE.min * height, w)), d, ext: EXT_SHARE * height };
 }
 
-/** Three-quarter view from the front right, 20 degrees above the ice: low enough that the cut faces dominate, high enough to read the top. */
-export const VIEW: View = { az: 34, el: 20, fov: 30 };
-
-/** Room to spare when fitting, so the idle drift never pushes an edge out of the canvas. */
-export const FIT_SPARE = 1.05;
-
-const DEG = Math.PI / 180;
 const v = new Vector3();
 const shift = new Matrix4();
 
@@ -108,7 +104,7 @@ function corners(e: Extent, b: BlockSize): Vector3[] {
   return pts;
 }
 
-/** Everything that must fit in the canvas: the block and the left ends of the reference lines. */
+/** Everything that must fit in the canvas: the block and the left end of the red line. */
 function fitPoints(e: Extent, b: BlockSize): Vector3[] {
   const x = -b.w / 2 - b.ext;
   return [...corners(e, b), new Vector3(x, 0, b.d / 2), new Vector3(x, depthY(e.deepest), b.d / 2)];
@@ -134,7 +130,7 @@ function ndcBounds(camera: PerspectiveCamera, pts: Vector3[]) {
  * labels. Places and projects `camera` and returns the framing it used.
  */
 export function fitCamera(camera: PerspectiveCamera, input: FitInput): Framing {
-  const { w, h, labelW, pad, extent, block, view, spare } = input;
+  const { w, h, labelW, pad, extent, block, view } = input;
   camera.fov = view.fov;
   camera.aspect = w / h;
   const top = blockTop(extent);
@@ -150,7 +146,7 @@ export function fitCamera(camera: PerspectiveCamera, input: FitInput): Framing {
     setProjection(camera, f);
     placeCamera(camera, f, view.az, view.el);
     const b = ndcBounds(camera, pts);
-    const need = spare * Math.max((b.x1 - b.x0) / (x1 - x0), (b.y1 - b.y0) / (y1 - y0));
+    const need = Math.max((b.x1 - b.x0) / (x1 - x0), (b.y1 - b.y0) / (y1 - y0));
     if (!Number.isFinite(need) || need <= 0) break;
     f.dist = Math.min(4000, Math.max(60, f.dist * need));
   }
