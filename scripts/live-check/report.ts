@@ -41,6 +41,7 @@ export const HELD_BACK: Record<HeldBackReason, string> = {
   'salt-water': 'OpenStreetMap marks this water as salt, sea or tidal water',
   'sea-bay': 'OpenStreetMap marks this water as a bay, gulf, strait, fjord or sea, not shown to be a fresh lake',
   'flowing-water': 'OpenStreetMap marks this water as a river, canal or stream',
+  'stale-weather': 'the weather ends before the day, so there is no estimate for it',
 };
 
 export function band(b: Band): string {
