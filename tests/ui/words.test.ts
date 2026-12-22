@@ -2,11 +2,12 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
-  BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
-  type CreditPart,
+  BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_WORDS, HOW_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
+  type CreditPart, type HeldOutText,
 } from '../../src/app/ui/words';
 import type { HeldBackReason } from '../../src/core/types';
-import { FREEZE_UP, THRESHOLDS_CM, TRACKS } from '../../src/core/ice/params';
+import * as params from '../../src/core/ice/params';
+import { THRESHOLDS_CM, TRACKS } from '../../src/core/ice/params';
 import { FORECAST_DAYS } from '../../src/app/ui/flow';
 import { NAME, TAGLINE } from '../../src/brand';
 
@@ -81,6 +82,33 @@ function allShown(): string[] {
     ...strings(BAND_WORDS.empty(true)),
     ...strings(BAND_WORDS.empty(false)),
     ...creditLines().map(creditText),
+    ...sheetShown(),
+  ];
+}
+
+/**
+ * The held-out test the sheet and README.md "Accuracy" both report: look 3 of
+ * notes/accuracy-heldout-looks.md (22 Dec 2026, commit 23ff416), section "After: held-out lakes
+ * (look 3, commit 23ff416)" of notes/accuracy.md. The test 'the sheet and the README cite one run'
+ * reads every value from those notes. howSheet.ts HELD_OUT must give the same text.
+ */
+const HELD_OUT_LOOK_3: HeldOutText = {
+  look: '3', runDate: '22 December 2026', lakes: '57', readings: '1,681', lowAtOrBelowPct: '98.1', midThinCm: '8.8',
+  freezeLakes: '32', freezeDates: '184', freezeMissDays: '9.7', neverFroze: '0',
+  roughLowAtOrBelowPct: '97.4', roughFreezeMissDays: '11.8', roughNeverFroze: '3',
+  finlandReadings: '1,434', finlandLakes: '14', naReadings: '247', naLakes: '21',
+  naOldReadings: '178', naOldLakes: '4', naOldWinters: '10', naOldFirstWinter: '1979-80', naOldLastWinter: '2015-16',
+};
+
+/** Every sentence of the sheet "How Nilas estimates the ice, and its limits", links as their text. */
+function sheetShown(): string[] {
+  const W = HOW_WORDS;
+  const oneWinter = { ...HELD_OUT_LOOK_3, neverFroze: '1', roughNeverFroze: '2' };
+  return [
+    W.title, W.openShort, W.close, W.method.heading, ...W.method.sentences, W.unseen.heading, W.unseen.intro,
+    ...W.unseen.items.map(creditText), W.unseen.action, W.lines.heading, ...W.lines.items.map(creditText),
+    W.tested.heading, ...W.tested.sentences(HELD_OUT_LOOK_3), ...W.tested.caveat(HELD_OUT_LOOK_3),
+    ...W.tested.sentences(oneWinter),
   ];
 }
 
@@ -669,16 +697,21 @@ test('README has the sections a judge looks for, in order', () => {
   expect(got).toEqual(want);
 });
 
-test('README reads in under 450 words above the Run section', () => {
+test('README reads in 500 words or fewer above the Run section', () => {
+  // 450 until the held-out table (22 Dec 2026): a table of 5 rows with both models reads faster than its word count.
   const top = readmeProse(README.slice(0, README.indexOf('\n## Run')));
   const words = top.match(/\S*[A-Za-z0-9]\S*/g) ?? [];
-  expect(words.length).toBeLessThan(450);
+  expect(words.length).toBeLessThanOrEqual(500);
 });
 
-test('README accuracy has measured numbers, labeled as the untuned physics model', () => {
+test('README accuracy names one held-out run and labels the untuned model', () => {
   const acc = readmeSections(README).get('Accuracy') ?? '';
   expect(acc).not.toMatch(/PLACEHOLDER/);
-  expect(acc).toContain('untuned physics model');
+  expect(acc).toMatch(/^Held-out test \d+ \(\d+ Dec 2026, commit [0-9a-f]{7}\)/m);
+  expect(acc).toContain('The untuned model is the first version');
+  expect(acc).toContain('| Held-out lakes | Current | Untuned |');
+  // One story: the old all-lakes baseline (31 lakes) is gone from the README.
+  expect(acc).not.toMatch(/31 lakes|1,308/);
 });
 
 test('README names each data source with its license and links', () => {
@@ -692,12 +725,23 @@ test('README names each data source with its license and links', () => {
   expect(readmeSections(README).get('License')).toMatch(/MIT/);
 });
 
+/**
+ * The freeze-up water model (accuracy track, commit 23ff416). Read by name so this file compiles on a
+ * branch that does not have it yet; there the freeze-up check below is skipped.
+ */
+const WATER = (params as unknown as Record<string, unknown>)['WATER'] as
+  | { densestC: number; surfaceMixM: number; freezeC: number }
+  | undefined;
+
+test.skipIf(!WATER)('README freeze-up step matches the water model', () => {
+  const how = readmeSections(README).get('How it works') ?? '';
+  expect(how).toContain(`The whole lake cools to ${WATER!.densestC} °C, then the top ${WATER!.surfaceMixM} m cools to ${WATER!.freezeC} °C.`);
+  expect(how).toContain(`Ice can form on the next day with the air below ${params.ICE.freezingPointC} °C.`);
+  expect(how).not.toMatch(/°C·days for a pond/);
+});
+
 test('README numbers match the model it describes', () => {
   const how = readmeSections(README).get('How it works') ?? '';
-  const f = FREEZE_UP;
-  expect(how).toContain(
-    `${f.pond.coolingDegreeDays.likely} °C·days for a pond, ${f.small.coolingDegreeDays.likely} for a small lake and ${f.large.coolingDegreeDays.likely} for a large lake`,
-  );
   const ins = [TRACKS.low, TRACKS.mid, TRACKS.high].map((t) => t.snowInsulation);
   expect(how).toContain(`1 cm of snow insulates like ${Math.min(...ins)} to ${Math.max(...ins)} cm of ice`);
   expect(how).toContain(`${FORECAST_DAYS} days ahead`);
@@ -715,108 +759,134 @@ test('README answers state the white ice and start of today rules with the DNR s
   expect(ans).not.toMatch(/^- 4 inches \(10 cm\) or more:/m);
 });
 
-// The README numbers come from notes/ (untracked, shared by the backtest runs). In a clone
-// without notes/ these checks are skipped; where the notes exist, every number must match.
+// The README and sheet numbers come from notes/ (untracked, shared by the backtest runs). In a clone
+// without notes/ these checks are skipped; where the notes exist, every number must match a line there.
 const NOTES = join(import.meta.dirname, '../../notes');
 const notePath = (f: string) => join(NOTES, f);
-const hasNotes = ['learned.md', 'baseline.md', 'research/04-weather-api.md'].every((f) => existsSync(notePath(f)));
-
-/** Cells of the row for `model` in the first table under `heading` whose header starts with `header`. */
-function tableRow(md: string, heading: RegExp, header: string, model: string): Map<string, string> {
-  const at = md.search(heading);
-  expect(at).toBeGreaterThanOrEqual(0);
-  const rest = md.slice(at);
-  const end = rest.indexOf('\n## ', 1);
-  const section = end < 0 ? rest : rest.slice(0, end);
-  const lines = section.split('\n');
-  const h = lines.findIndex((l) => l.startsWith(header));
-  expect(h).toBeGreaterThanOrEqual(0);
-  const cells = (l: string) => l.split('|').slice(1, -1).map((c) => c.trim());
-  const names = cells(lines[h]!);
-  for (let i = h + 2; i < lines.length && lines[i]!.startsWith('|'); i++) {
-    const row = cells(lines[i]!);
-    if (row[0] === model) return new Map(names.map((n, j) => [n, row[j] ?? '']));
-  }
-  throw new Error(`no ${model} row under ${header}`);
-}
+const hasNotes = ['accuracy.md', 'accuracy-heldout-looks.md', 'research/04-weather-api.md'].every((f) => existsSync(notePath(f)));
 
 /** Every number in a text, commas removed; season spans such as 2014-15 give 2014 and 15. */
 const numbersIn = (t: string) => (t.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, ''));
 
-describe.skipIf(!hasNotes)('README numbers match the notes they come from', () => {
-  const learned = hasNotes ? readFileSync(notePath('learned.md'), 'utf8') : '';
-  const baseline = hasNotes ? readFileSync(notePath('baseline.md'), 'utf8') : '';
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+  'October', 'November', 'December'];
+
+/** The first match of re in text, or a failed test that names the pattern. */
+function grab(text: string, re: RegExp): RegExpExecArray {
+  const m = re.exec(text);
+  expect(m, String(re)).toBeTruthy();
+  return m!;
+}
+
+/**
+ * The held-out run the README and the sheet cite, read from the notes: look 3, commit 23ff416. Pinned
+ * to that look and commit, so a later look gets its own section and cannot change these numbers
+ * under the README; replacing the run is a deliberate edit of this test, the README and HELD_OUT.
+ */
+function heldOutFromNotes(): { text: HeldOutText; commit: string; isoDate: string; tuned: number } {
+  const acc = readFileSync(notePath('accuracy.md'), 'utf8');
+  const looks = readFileSync(notePath('accuracy-heldout-looks.md'), 'utf8');
+  const commit = '23ff416';
+  const at = acc.indexOf(`\n## After: held-out lakes (look 3, commit ${commit})\n`);
+  expect(at).toBeGreaterThanOrEqual(0);
+  const rest = acc.slice(at + 1);
+  const after = rest.slice(0, rest.indexOf('\n## ', 1));
+  const look = grab(looks, new RegExp(`^- look 3, (\\d{4})-(\\d\\d)-(\\d\\d)T[^,]+, commit ${commit}, .*low edge at or below ([\\d.]+)%; ice-on mean abs ([\\d.]+) d$`, 'm'));
+  const same = grab(after, /on the same (\d+) lakes, ([\d,]+) readings and (\d+) dates/);
+  // Thickness "All": readings | at or below rough / new | bias rough / new | mean abs | width | "maybe" under 10 cm.
+  const th = grab(after, /^\| All \| ([\d,]+) \| ([\d.]+)% \/ ([\d.]+)% \| -([\d.]+) \/ -([\d.]+) cm \| [^|]+\| [^|]+\| (\d+) \/ (\d+) \|$/m);
+  // Ice-on "All": dates | mean abs rough | mean abs new | bias rough | bias new | never froze rough / new | in window.
+  const on = grab(after, /^\| All \| (\d+) \| ([\d.]+) d \| ([\d.]+) d \| [^|]+\| [^|]+\| (\d+) \/ (\d+) \| [^|]+\|$/m);
+  const onLakes = grab(acc, /Ice-on, (\d+) first-freeze dates on (\d+) lakes/);
+  const syke = grab(acc, /^\| syke \| [^|]+\| (\d+) \/ ([\d,]+) \/ \d+ \|$/m);
+  const fin = grab(after, /^\| Finland \| ([\d,]+) \| [\d.]+% \/ [\d.]+% \|/m);
+  const na = grab(acc, /Held-out North American thickness is now ([\d,]+) readings on (\d+) lakes/);
+  const old = grab(acc, /(\d+) of the ([\d,]+) readings come from (\d+) inland stations in (\d+) lake-seasons/);
+  const itp = grab(acc, /Every ITP season is (\d{4}-\d\d) to (\d{4}-\d\d)/);
+  const knobs = grab(acc, /fit-freezeup\.ts -- --cv 5 --knobs (\S+)/);
+  // One run: the counts agree across the lines they come from.
+  expect(same[2]).toBe(th[1]);
+  expect(same[3]).toBe(on[1]);
+  expect(onLakes[1]).toBe(on[1]);
+  expect(fin[1]).toBe(syke[2]);
+  expect(old[2]).toBe(na[1]);
+  expect(look[4]).toBe(th[3]);
+  expect(look[5]).toBe(on[3]);
+  return {
+    commit,
+    isoDate: `${look[1]}-${look[2]}-${look[3]}`,
+    tuned: knobs[1]!.split(',').length,
+    text: {
+      look: '3', runDate: `${Number(look[3])} ${MONTH_NAMES[Number(look[2]) - 1]} ${look[1]}`,
+      lakes: same[1]!, readings: th[1]!, lowAtOrBelowPct: th[3]!, midThinCm: th[5]!,
+      freezeLakes: onLakes[2]!, freezeDates: on[1]!, freezeMissDays: on[3]!, neverFroze: on[5]!,
+      roughLowAtOrBelowPct: th[2]!, roughFreezeMissDays: on[2]!, roughNeverFroze: on[4]!,
+      finlandReadings: syke[2]!, finlandLakes: syke[1]!, naReadings: na[1]!, naLakes: na[2]!,
+      naOldReadings: old[1]!, naOldLakes: old[3]!, naOldWinters: old[4]!, naOldFirstWinter: itp[1]!, naOldLastWinter: itp[2]!,
+    },
+  };
+}
+
+/** The "maybe" counts under 10 cm (current, untuned) from the look 3 thickness row. */
+function maybeCounts(): { current: string; rough: string } {
+  const acc = readFileSync(notePath('accuracy.md'), 'utf8');
+  const rest = acc.slice(acc.indexOf('\n## After: held-out lakes (look 3, commit 23ff416)\n') + 1);
+  const th = grab(rest, /^\| All \| [\d,]+ \| [^|]+\| [^|]+\| ([\d.]+) \/ ([\d.]+) cm \| [^|]+\| (\d+) \/ (\d+) \|$/m);
+  return { rough: th[3]!, current: th[4]! };
+}
+
+describe.skipIf(!hasNotes)('the sheet and the README cite one held-out run, and every number is in the notes', () => {
+  const run = hasNotes ? heldOutFromNotes() : null;
   const acc = readmeSections(README).get('Accuracy') ?? '';
-  // Pinned to one run: a later run of the learned-model notes (tuned physics, more lakes) gets its
-  // own heading, so it cannot change the untuned numbers the README gives.
-  const run = /^## Run of 22 Dec 2026, leave one lake out, all 31 lakes$/m;
+  const n = run?.text ?? HELD_OUT_LOOK_3;
 
-  const thick = hasNotes ? tableRow(learned, run, '| Model | Readings | Bias | MAE', 'physics') : new Map<string, string>();
-  const iceOn = hasNotes ? tableRow(learned, run, '| Model | Dates | Predicted', 'physics') : new Map<string, string>();
-  const dates = /Ice-on \((\d+) observed freeze-up dates, (\d+) lakes, winters (\d{4})-(\d\d) to (\d{4})-(\d\d)\)/.exec(baseline);
-  const readings = /Thickness \(([\d,]+) readings with ice, (\d+) lakes, winters (\d{4})-(\d\d) to (\d{4})-(\d\d)\)/.exec(baseline);
-  const lakes = /(\d+) lakes in \d+ lake groups/.exec(learned);
-
-  test('sample size: dates, readings, lakes and winters', () => {
-    expect(dates && readings && lakes).toBeTruthy();
-    expect(acc).toContain(`${dates![1]} freeze-up dates on ${dates![2]} lakes`);
-    expect(acc).toContain(`${readings![1]} thickness readings above 0 cm on ${readings![2]} lakes`);
-    expect(acc).toContain(`${lakes![1]} lakes in all`);
-    const first = [dates![3]! + '-' + dates![4]!, readings![3]! + '-' + readings![4]!].sort()[0];
-    const last = [dates![5]! + '-' + dates![6]!, readings![5]! + '-' + readings![6]!].sort()[1];
-    expect(acc).toContain(`winters ${first} to ${last}`);
-    // The thickness count in the notes table is the same sample.
-    expect(thick.get('Readings')).toBe(readings![1]!.replace(/,/g, ''));
-    expect(iceOn.get('Dates')).toBe(dates![1]);
+  test('the sheet numbers are the notes of look 3, as written out for HOW_WORDS.tested', () => {
+    expect(run!.text).toEqual(HELD_OUT_LOOK_3);
   });
 
-  test('thickness: bias, mean miss, below the low edge, verdict misses', () => {
-    const bias = /^-(\d+\.\d) cm$/.exec(thick.get('Bias') ?? '');
-    expect(bias).toBeTruthy();
-    expect(acc).toContain(`${bias![1]} cm too thin on average`);
-    expect(acc).toContain(`mean miss of ${thick.get('MAE')}`);
-    const below = /^(\d+) \((\d+\.\d)%\)$/.exec(thick.get('Below low') ?? '');
-    expect(below).toBeTruthy();
-    expect(acc).toContain(`${below![1]} readings (${below![2]}%) fall below the low estimate`);
-    expect(acc).toContain(`On ${thick.get('Verdict misses')} days, the low-estimate rule alone gave`);
-    expect(acc).toContain(`less than ${THRESHOLDS_CM.walk} cm of ice`);
+  test('README names the same run: look number, date and commit', () => {
+    const [y, m, d] = run!.isoDate.split('-');
+    const short = `${Number(d)} ${MONTH_NAMES[Number(m) - 1]!.slice(0, 3)} ${y}`;
+    expect(acc).toContain(`Held-out test ${n.look} (${short}, commit ${run!.commit}) compares Nilas with measured ice on ${n.lakes} lakes kept out of tuning.`);
+    expect(HOW_WORDS.tested.sentences(n)).toContain(`This is held-out test ${n.look}, run on ${n.runDate}.`);
+    expect(acc).toContain(`The current model tunes ${run!.tuned} numbers in step 3.`);
   });
 
-  test('freeze-up: dates predicted, mean miss, share within 7 days', () => {
-    const n = Number(iceOn.get('Dates'));
-    const p = Number(iceOn.get('Predicted'));
-    expect(acc).toContain(`On ${n - p} of ${n} dates the model never froze the lake. On the other ${p},`);
-    const mae = /^(\d+\.\d) d$/.exec(iceOn.get('MAE') ?? '');
-    expect(mae).toBeTruthy();
-    expect(acc).toContain(`misses by ${mae![1]} days on average`);
-    expect(acc).toContain(`${iceOn.get('Within 7 d')} fall within 7 days`);
+  test('README table: the current model and the untuned model on the same readings', () => {
+    const mc = maybeCounts();
+    const rest = readFileSync(notePath('accuracy.md'), 'utf8');
+    const mae = grab(rest.slice(rest.indexOf('look 3, commit 23ff416)\n')), /^\| All \| [\d,]+ \| [^|]+\| [^|]+\| ([\d.]+) \/ ([\d.]+) cm \|/m);
+    expect(acc).toContain(`| Low estimate at or below the measured ice (${n.readings} readings) | ${n.lowAtOrBelowPct}% | ${n.roughLowAtOrBelowPct}% |`);
+    expect(acc).toContain(`| Middle estimate, mean miss | ${mae[2]} cm | ${mae[1]} cm |`);
+    expect(acc).toContain(`| Freeze-up date, mean miss (${n.freezeDates} dates) | ${n.freezeMissDays} days | ${n.roughFreezeMissDays} days |`);
+    expect(acc).toContain(`| Winters with no freeze-up while the lake froze | ${n.neverFroze} | ${n.roughNeverFroze} |`);
+    expect(acc).toContain(`| "Drill a hole" days over less than ${THRESHOLDS_CM.walk} cm of ice, by the low estimate alone | ${mc.current} | ${mc.rough} |`);
   });
 
-  test('the run the README cites is the untuned model of notes/baseline.md', () => {
-    // baseline.md is the frozen run of the hand-set model. Its "All" ice-on row and its thickness
-    // summary must agree with the physics row, or the README's "untuned" label is false.
-    const all = /^\| All \| (\d+) \| \d+ \| (\d+) \| ([+-]\d+\.\d) d \| (\d+\.\d) d \|.*\| (\d+)% \| \d+% \|$/m.exec(baseline);
-    expect(all).toBeTruthy();
-    expect(iceOn.get('Dates')).toBe(all![1]);
-    expect(iceOn.get('Predicted')).toBe(all![2]);
-    expect(iceOn.get('Bias')).toBe(`${all![3]} d`);
-    expect(iceOn.get('MAE')).toBe(`${all![4]} d`);
-    expect(Math.round(parseFloat(iceOn.get('Within 7 d') ?? ''))).toBe(Number(all![5]));
-    expect(baseline).toContain(`The band's middle is ${(thick.get('Bias') ?? '').replace(/^-| cm$/g, '')} cm thinner`);
-    expect(baseline).toContain(`mean absolute error ${thick.get('MAE')}`);
-    expect(baseline).toContain(`${(thick.get('Below low') ?? '').split(' ')[0]} of ${thick.get('Readings')!.replace(/\B(?=(\d{3})+$)/g, ',')} readings`);
+  test('the North America caveat holds after the ECCC readings, in README and sheet', () => {
+    expect(acc).toContain(
+      `${n.finlandReadings} readings come from ${n.finlandLakes} lakes in Finland and ${n.naReadings} from ${n.naLakes} lakes in North America, ` +
+        `${n.naOldReadings} of those from ${n.naOldLakes} lakes in Canada in ${n.naOldWinters} winters between ${n.naOldFirstWinter} and ${n.naOldLastWinter}.`,
+    );
+    const caveat = HOW_WORDS.tested.caveat(n).join(' ');
+    expect(caveat).toContain(`North America has ${n.naReadings} readings on ${n.naLakes} lakes.`);
+    expect(caveat).toContain(`${n.naOldReadings} of them come from ${n.naOldLakes} lakes in Canada`);
+    // The count before the ECCC Ice Thickness Program (17 readings on 4 lakes) must not come back.
+    expect(`${acc} ${caveat}`).not.toMatch(/\b17 readings\b/);
   });
 
-  test('every number in the Accuracy section comes from the notes', () => {
+  test('every number in the README Accuracy section and in the sheet test section comes from the notes', () => {
+    const mc = maybeCounts();
+    const rest = readFileSync(notePath('accuracy.md'), 'utf8');
+    const mae = grab(rest.slice(rest.indexOf('look 3, commit 23ff416)\n')), /^\| All \| [\d,]+ \| [^|]+\| [^|]+\| ([\d.]+) \/ ([\d.]+) cm \|/m);
     const allowed = new Set([
-      ...numbersIn([...thick.values(), ...iceOn.values()].join(' ')),
-      ...numbersIn(dates![0] + ' ' + readings![0] + ' ' + lakes![0]),
-      String(Number(iceOn.get('Dates')) - Number(iceOn.get('Predicted'))),
-      String(THRESHOLDS_CM.walk),
-      '0',
-      '7',
+      ...numbersIn(Object.values(n).join(' ')), ...numbersIn(run!.isoDate.replace(/-/g, ' ')),
+      mc.current, mc.rough, mae[1]!, mae[2]!, String(run!.tuned), String(THRESHOLDS_CM.walk), '3',
     ]);
-    expect(numbersIn(acc).filter((n) => !allowed.has(n))).toEqual([]);
+    // The commit hash is a name, not a number; "step 3" names a step of "How it works".
+    expect(numbersIn(acc.replace(`commit ${run!.commit}`, '')).filter((x) => !allowed.has(x))).toEqual([]);
+    const sheet = [...HOW_WORDS.tested.sentences(n), ...HOW_WORDS.tested.caveat(n)].join(' ');
+    expect(numbersIn(sheet).filter((x) => !allowed.has(x))).toEqual([]);
   });
 
   test('grid cell width matches the weather research note', () => {
@@ -829,6 +899,26 @@ describe.skipIf(!hasNotes)('README numbers match the notes they come from', () =
     expect(deg).toBeTruthy();
     // 1 degree of latitude is 111.2 km.
     expect(Number(w![2])).toBe(Math.round(Number(deg![1]) * 111.2));
+  });
+});
+
+describe('the sheet test section (HOW_WORDS.tested)', () => {
+  test('it names the run, the current model first and the untuned model on the same lakes', () => {
+    const t = HOW_WORDS.tested.sentences(HELD_OUT_LOOK_3);
+    expect(t).toContain('This is held-out test 3, run on 22 December 2026.');
+    expect(t).toContain('In 98.1% of them, the low end of the estimate was at or below the measured ice.');
+    expect(t).toContain('The first version of the model had no tuned numbers. It was tested on the same lakes.');
+    expect(t).toContain('Its low end was at or below the measured ice in 97.4% of the readings.');
+    expect(t.indexOf('The first version of the model had no tuned numbers. It was tested on the same lakes.'))
+      .toBeGreaterThan(t.indexOf('The estimated date was 9.7 days off on average.'));
+  });
+
+  test('0, 1 and more winters with no freeze-over read as full sentences', () => {
+    const say = (a: string, b: string) => HOW_WORDS.tested.sentences({ ...HELD_OUT_LOOK_3, neverFroze: a, roughNeverFroze: b });
+    expect(say('0', '3')).toContain('In each of these winters, Nilas estimated a freeze-over date.');
+    expect(say('0', '3')).toContain('In 3 winters, it estimated no freeze-over while the lake froze.');
+    expect(say('1', '0')).toContain('In 1 winter, Nilas estimated no freeze-over while the lake froze.');
+    expect(say('1', '0')).toContain('In each of these winters, it estimated a freeze-over date.');
   });
 });
 

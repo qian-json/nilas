@@ -338,6 +338,140 @@ export const SAY = {
   },
 } as const;
 
+// ---------- ui-base: the sheet "How Nilas estimates the ice, and its limits" (copy may rewrite these) ----------
+// src/app/ui/howSheet.ts draws it. Every number in the test section comes in as an argument from
+// HELD_OUT in howSheet.ts, which names the line of notes/accuracy.md it comes from.
+
+/** A line of text with links: plain strings and { text, href } parts, drawn in order (the shape of CreditPart). */
+export type HowLine = readonly (string | { readonly text: string; readonly href: string })[];
+
+/**
+ * The pages the sheet cites, each read on 22 December 2026. The agencies' ice guideline pages sit
+ * under paths that contain a word the wording guard bans in every string literal, so the sheet cites
+ * their news releases, which say the same thing.
+ */
+export const HOW_LINKS = {
+  /** Minnesota DNR, 17 December 2026: at least 4 inches of new, clear ice to walk; early ice thinner toward the middle. */
+  dnrEarlyIce: 'https://www.dnr.state.mn.us/news/2026/12/17/ice-begins-form-minnesota-dnr-urges-extreme-caution',
+  /** Minnesota DNR, 12 January 2026: if the ice is white, double the thickness guidelines for clear ice. */
+  dnrWhiteIce: 'https://www.dnr.state.mn.us/news/2026/01/12/minnesotans-can-fish-free-statewide-kids-jan-17-19',
+  /** Wisconsin DNR, release 132551: ice hides currents and springs; shorelines, pressure cracks, inlets, outlets and ice heaves are dangers. */
+  wiscEarlyIce: 'https://dnr.wisconsin.gov/newsroom/release/132551',
+} as const;
+
+/**
+ * The numbers of one held-out test run, already written out ("1,681", "98.1", "22 December 2026").
+ * The plain fields are the current model's; the rough* fields are the untuned model (the first
+ * version, no fitted numbers) scored on the same readings and dates in the same run. The naOld*
+ * fields describe the North American readings that come from a few old Canadian records.
+ */
+export interface HeldOutText {
+  /** The look number in notes/accuracy-heldout-looks.md: "3". */
+  look: string;
+  runDate: string;
+  lakes: string;
+  readings: string;
+  lowAtOrBelowPct: string;
+  midThinCm: string;
+  freezeLakes: string;
+  freezeDates: string;
+  freezeMissDays: string;
+  neverFroze: string;
+  roughLowAtOrBelowPct: string;
+  roughFreezeMissDays: string;
+  roughNeverFroze: string;
+  finlandReadings: string;
+  finlandLakes: string;
+  naReadings: string;
+  naLakes: string;
+  naOldReadings: string;
+  naOldLakes: string;
+  naOldWinters: string;
+  naOldFirstWinter: string;
+  naOldLastWinter: string;
+}
+
+/** "In 3 winters, Nilas estimated no freeze-over while the lake froze.", or the sentence for 0. */
+function frozeEveryWinter(count: string, who: string): string {
+  return count === '0'
+    ? `In each of these winters, ${who} estimated a freeze-over date.`
+    : `In ${count} ${count === '1' ? 'winter' : 'winters'}, ${who} estimated no freeze-over while the lake froze.`;
+}
+
+export const HOW_WORDS = {
+  /** The title of the sheet and the text of the buttons that open it. */
+  title: `How ${NAME} estimates the ice, and its limits`,
+  /** The accessible name of the small round button in the lake screen's top bar. */
+  openShort: `Show how ${NAME} estimates the ice, and its limits`,
+  close: 'Close',
+  method: {
+    heading: 'The method',
+    /** Three sentences. */
+    sentences: [
+      `${NAME} finds the lake on OpenStreetMap and gets the daily weather there from Open-Meteo since 1 September.`,
+      `From that weather, ${NAME} finds the day the lake froze and grows the ice night by night, with snow slowing the growth.`,
+      `${NAME} gives a low, a middle and a high estimate, and it picks its answer from the low end.`,
+    ],
+  },
+  unseen: {
+    heading: `What ${NAME} cannot see`,
+    intro: `${NAME} works from the weather and never sees the ice. In these places the ice can be thinner than any number on this page.`,
+    items: [
+      ['The ice hides the currents and the underground springs that still feed a lake (', { text: 'Wisconsin DNR', href: HOW_LINKS.wiscEarlyIce }, ').'],
+      ['Pressure cracks and pressure ridges, or ice heaves, are dangers to watch for (', { text: 'Wisconsin DNR', href: HOW_LINKS.wiscEarlyIce }, ').'],
+      ['Early ice grows out from the shore, so it is thinner toward the middle of the lake (', { text: 'Minnesota DNR', href: HOW_LINKS.dnrEarlyIce }, ').'],
+      ['Ice near the shore, inlets and outlets is a danger too (', { text: 'Wisconsin DNR', href: HOW_LINKS.wiscEarlyIce }, ').'],
+    ] satisfies HowLine[],
+    action: 'Drill a hole and measure the ice before you walk on it.',
+  },
+  lines: {
+    heading: 'The 4-inch and 8-inch lines',
+    items: [
+      [
+        'The Minnesota DNR (Department of Natural Resources) says to wait for at least 4 inches (10 cm) of new, clear ice before you walk on it. ' +
+          'It says this in its ',
+        { text: 'news release of 17 December 2026', href: HOW_LINKS.dnrEarlyIce }, '.',
+      ],
+      [
+        'The Minnesota DNR says to double its numbers for clear ice when the ice is white. ' +
+          'So the 8-inch (20 cm) line is the 4-inch line for white ice. It says this in its ',
+        { text: 'news release of 12 January 2026', href: HOW_LINKS.dnrWhiteIce }, '.',
+      ],
+      [`${NAME} uses these Minnesota DNR numbers for lakes in every state and country.`],
+    ] satisfies HowLine[],
+  },
+  tested: {
+    heading: 'How the estimate compared with measured ice',
+    /**
+     * The current model first, then the untuned model on the same lakes. The run is named by its
+     * look number and date, the same run README.md "Accuracy" cites.
+     */
+    sentences: (n: HeldOutText): string[] => [
+      `${NAME} estimated the ice on ${n.lakes} lakes where people measured it.`,
+      'The model was tuned on other lakes. No number in the model came from these lakes.',
+      `This is held-out test ${n.look}, run on ${n.runDate}.`,
+      `There were ${n.readings} readings of ice thickness.`,
+      `In ${n.lowAtOrBelowPct}% of them, the low end of the estimate was at or below the measured ice.`,
+      'In the other readings, the ice was thinner than the low end.',
+      `The middle estimate was ${n.midThinCm} cm too thin on average.`,
+      `${NAME} also estimated ${n.freezeDates} freeze-over dates on ${n.freezeLakes} lakes.`,
+      `The estimated date was ${n.freezeMissDays} days off on average.`,
+      frozeEveryWinter(n.neverFroze, NAME),
+      'The first version of the model had no tuned numbers. It was tested on the same lakes.',
+      `Its low end was at or below the measured ice in ${n.roughLowAtOrBelowPct}% of the readings.`,
+      `Its dates were ${n.roughFreezeMissDays} days off on average.`,
+      frozeEveryWinter(n.roughNeverFroze, 'it'),
+    ],
+    caveat: (n: HeldOutText): string[] => [
+      `Most of these readings come from Finland: ${n.finlandReadings} of ${n.readings} readings, on ${n.finlandLakes} lakes.`,
+      `North America has ${n.naReadings} readings on ${n.naLakes} lakes.`,
+      `${n.naOldReadings} of them come from ${n.naOldLakes} lakes in Canada, with ${n.naOldWinters} winters of measurements in all.`,
+      `These winters fall between ${n.naOldFirstWinter} and ${n.naOldLastWinter}.`,
+      'So the test says little about lakes in Canada and the US today.',
+    ],
+  },
+} as const;
+
 // ---------- ui-base: the band readout (copy may rewrite these) ----------
 
 /** One end or the middle of the band, already rounded: whole inches and whole cm. */
