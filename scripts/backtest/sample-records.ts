@@ -3,6 +3,9 @@
 import { fetchDnrLakeInfo } from './sources/mndnr';
 import { downloader, fetchAllSources, FIRST_SEASON, LAST_SEASON } from './sources';
 import {
+  allDnrLakes,
+  allSykeSites,
+  capSeasons,
   dnrSample,
   eligibleDnrLakes,
   ecccSample,
@@ -16,13 +19,28 @@ import {
 } from './sources/sample';
 import type { RecordSet, ThicknessRecord } from './types';
 
+/**
+ * Seasons kept per lake for lakes that were not in the first baseline sample (21 Dec 2026).
+ * The weather budget decides these: every lake-season is one Open-Meteo request, and the
+ * expansion of 22 Dec 2026 was allowed at most 450 new requests (see notes/accuracy.md).
+ * The first sample's 8 SYKE and 5 DNR lakes keep every season, so their weather stays cached.
+ */
+export const SYKE_SEASONS_PER_ADDED_LAKE = 8;
+export const DNR_SEASONS_PER_ADDED_LAKE = 4;
+
 export interface Sample {
   records: RecordSet;
   /** Record counts per source, in load order. */
   parts: { name: string; thickness: number; iceOn: number }[];
+  /** Every SYKE lake in the sample. */
   sykePick: SykePick;
+  /** The 8 SYKE lakes of the first baseline sample; they keep every season. */
+  sykeFirst: SykePick;
   dnrEligible: { id: string; lat: number }[];
+  /** Every DNR lake in the sample. */
   dnrPick: string[];
+  /** The 5 DNR lakes of the first baseline sample; they keep every season. */
+  dnrFirst: string[];
   liagRegions: string[];
   /** The thinnest of the ECCC holes behind a reading, where the source gives it. */
   thinnestHole(rec: ThicknessRecord): number | null;
@@ -36,13 +54,19 @@ export async function loadSample(opts: { offline?: boolean; log?: (line: string)
   const dl = downloader({ offline: opts.offline, onFetch: (u) => log(`  source: ${new URL(u).hostname}`) });
   const raw = await fetchAllSources(dl);
 
-  const sykePick = pickSykeSites(raw.syke, w);
-  const syke = sykeSample(raw.syke, w, sykePick);
+  // The first baseline took 8 of the eligible SYKE lakes and 5 of the DNR lakes; the
+  // expansion takes every eligible lake and caps the seasons of the lakes it added.
+  const sykeFirst = pickSykeSites(raw.syke, w);
+  const sykePick = allSykeSites(raw.syke, w);
+  const sykeKeep = new Set(sykeFirst.siteIds.map((id) => `syke:${id}`));
+  const syke = capSeasons(sykeSample(raw.syke, w, sykePick), SYKE_SEASONS_PER_ADDED_LAKE, sykeKeep);
   const eccc = ecccSample(raw.eccc, w);
   const dnrEligible = eligibleDnrLakes(raw.dnr, w);
   const dnrInfo = await fetchDnrLakeInfo(dl, dnrEligible.map((x) => x.id));
-  const dnrPick = pickDnrLakes(dnrEligible, dnrInfo);
-  const dnr = dnrSample(raw.dnr, dnrPick, dnrInfo, w);
+  const dnrFirst = pickDnrLakes(dnrEligible, dnrInfo);
+  const dnrPick = allDnrLakes(dnrEligible, dnrInfo);
+  const dnrKeep = new Set(dnrFirst.map((id) => `mndnr:${id}`));
+  const dnr = capSeasons(dnrSample(raw.dnr, dnrPick, dnrInfo, w), DNR_SEASONS_PER_ADDED_LAKE, dnrKeep);
   // Lake Wingra's current winter (froze 16 Dec 2026) is added on purpose: notes/rough-run.md item 4.
   const madison = madisonSample(raw.madison, w, ['2026-27']);
   const liag = liagSample(raw.liag.dates, raw.liag.lakes, w);
@@ -66,8 +90,10 @@ export async function loadSample(opts: { offline?: boolean; log?: (line: string)
     records,
     parts,
     sykePick,
+    sykeFirst,
     dnrEligible,
     dnrPick,
+    dnrFirst,
     liagRegions: liag.regions,
     thinnestHole: (rec) => eccc.thinnest.get(rec) ?? null,
     sourcesFetched: dl.fetched,

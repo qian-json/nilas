@@ -27,7 +27,7 @@ const many = (prefix: string, n: number, cls: DepthClass = 'small') => Array.fro
 
 describe('lake split', () => {
   test('the seed is fixed and the rule depends on the id and seed only', () => {
-    expect(SPLIT_SEED).toBe(190);
+    expect(SPLIT_SEED).toBe(1145);
     expect(sideOf('syke:458')).toBe(sideOf('syke:458', SPLIT_SEED));
     expect(hashUnit('a:1', 1)).toBe(hashUnit('a:1', 1));
     expect(hashUnit('a:1', 1)).not.toBe(hashUnit('a:1', 2));

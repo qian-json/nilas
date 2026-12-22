@@ -10,11 +10,12 @@
 import type { LakeRef, RecordSet } from './types';
 
 /**
- * Chosen by chooseSeed on the 31-lake sample of 22 December 2026
- * (scripts/backtest/tune.ts -- --split --search-seed). Never change it after
- * tuning has started: every held-out number depends on it.
+ * Chosen by chooseSeed on the expanded 102-lake sample of 22 December 2026, with the
+ * basin groups below (scripts/backtest/tune.ts -- --split --search-seed). It replaced
+ * seed 190, chosen on the first 31-lake sample, before any parameter was tuned. Never
+ * change it after tuning has started: every held-out number depends on it.
  */
-export const SPLIT_SEED = 190;
+export const SPLIT_SEED = 1145;
 export const HELD_OUT_SHARE = 1 / 3;
 
 export type Side = 'tuning' | 'held-out';
@@ -39,8 +40,29 @@ export function hashUnit(lakeId: string, seed: number): number {
   return hash32(`${seed}:${lakeId}`) / 2 ** 32;
 }
 
+/**
+ * Sample entries that are basins of one water body. SYKE measures some large lakes at several
+ * sites with different lake-register numbers; holding out one basin while tuning on another
+ * would leak the same lake into both sides, so each group lands on one side together.
+ */
+export const SPLIT_GROUPS: Readonly<Record<string, string>> = {
+  'syke:402': 'saimaa', // Saimaa
+  'syke:405': 'saimaa', // Haukivesi (Saimaa N60+75.80)
+  'syke:412': 'saimaa', // Pyhäselkä (Saimaa N60+75.80)
+  'syke:473': 'nasijarvi', // Näsijärvi (N60 95.40)x1
+  'syke:474': 'nasijarvi', // Näsijärvi (N60 95.40)x2
+  'syke:503': 'oulujarvi', // Oulujärvi (N43 122.20)x1
+  'syke:2585': 'oulujarvi', // Oulujärvi (N43 122.20)x3
+};
+
+/** What the split hashes: the water body's group name, or the lake id. */
+export function splitKey(lakeId: string): string {
+  const g = SPLIT_GROUPS[lakeId];
+  return g ? `group:${g}` : lakeId;
+}
+
 export function sideOf(lakeId: string, seed: number = SPLIT_SEED): Side {
-  return hashUnit(lakeId, seed) < HELD_OUT_SHARE ? 'held-out' : 'tuning';
+  return hashUnit(splitKey(lakeId), seed) < HELD_OUT_SHARE ? 'held-out' : 'tuning';
 }
 
 /** The source a lake id came from: the part before the first colon ("syke:458" gives "syke"). */
