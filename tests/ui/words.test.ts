@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
-  BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_WORDS, HOW_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
+  BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_SHORT, HELD_BACK_WORDS, heldBackShort, HOW_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
   type CreditPart, type HeldOutText,
 } from '../../src/app/ui/words';
 import type { HeldBackReason } from '../../src/core/types';
@@ -57,6 +57,8 @@ function allShown(): string[] {
     ...strings(SAY),
     ...strings(HELD_BACK_WORDS),
     ...strings(CAUTION_WORDS),
+    ...strings(HELD_BACK_SHORT),
+    SAY.sampleDay('3 January 2026'),
     DNR_RULE,
     amount,
     SAY.iceLow(3, 9),
@@ -441,7 +443,7 @@ test('messages are full sentences that end with a full stop', () => {
 test('the estimate notice says it is an estimate and not a measurement', () => {
   expect(WORDS.estimate).toMatch(/estimates/);
   expect(WORDS.estimate).toMatch(/does not measure/);
-  expect(WORDS.estimate).toMatch(/Drill a hole and measure the ice before you walk on it\./);
+  expect(WORDS.estimate).toMatch(/Do not walk on ice that you have not measured\./);
 });
 
 test('the 4-inch rule names its source wherever it appears', () => {
@@ -556,13 +558,14 @@ test('verdict sentences carry the numbers and say what to do', () => {
   expect(SAY.verdictNoData).toMatch(/^Nilas has no weather data for today[^.]*\. Do not walk on this ice until you drill a hole and measure it\.$/);
 });
 
-test('a held-back answer gives the estimate, then the action, then the rule and the reason', () => {
+test('a held-back answer gives the estimate, then the action, then the reason, then the rule', () => {
   const amount = SAY.iceAmount(4, 8, 12, 20);
   for (const r of HELD_BACK_REASONS) {
     const s = SAFETY_SAY.verdictHeldBack(amount, r);
     expect(s, r).toMatch(/^Nilas estimates 4 to 8 inches \(12 to 20 cm\) of ice on this lake today\. Do not walk on this ice\. /);
-    expect(s, r).toContain(DNR_RULE);
-    expect(s.endsWith(` ${HELD_BACK_WORDS[r]}`), r).toBe(true);
+    const why = HELD_BACK_WORDS[r].replace('DNR', 'DNR (Department of Natural Resources)');
+    expect(s.startsWith(`Nilas estimates 4 to 8 inches (12 to 20 cm) of ice on this lake today. Do not walk on this ice. ${why} `), r).toBe(true);
+    expect(s.endsWith(' says to stay off ice thinner than 4 inches (10 cm). Nilas uses this number for lakes in every state and country.'), r).toBe(true);
     expect(s, r).not.toMatch(/is below the 4-inch \(10 cm\) minimum/);
   }
   expect(HELD_BACK_WORDS['new-ice']).toContain('formed 7 days ago or less');
@@ -1099,5 +1102,81 @@ describe('no ice, a trace of ice and a low end of 0 cm', () => {
       'The low end of this estimate, less than 1 inch (2 cm), is below the 4-inch (10 cm) minimum.',
     );
     expect(SAY.iceLow(1, 2)).toBe('1 inch (2 cm)');
+  });
+});
+
+// K5: what the browser read of the integrate build (desktop 1024x768 and 375 px) found.
+describe('presentation: the reason for a held-back answer is above the fold, and no line contradicts the answer', () => {
+  // Every reason on integrate's HeldBackReason (src/core/types.ts there), including the ones not yet on this branch.
+  const ALL_REASONS = [
+    'white-ice', 'grows-today', 'new-ice', 'decaying-ice', 'thaw', 'rain', 'slush', 'heavy-snow',
+    'salt-water', 'sea-bay', 'flowing-water', 'stale-weather',
+  ];
+
+  test('each held-back reason has a large line: the action first, then one sentence of reason', () => {
+    for (const r of [...ALL_REASONS, ...HELD_BACK_REASONS]) {
+      const line = heldBackShort(r);
+      expect(line, r).toBe(HELD_BACK_SHORT[r]);
+      const parts = sentencesOf(line ?? '');
+      expect(parts, r).toHaveLength(2);
+      expect(parts[0], r).toBe('Do not walk on this ice.');
+    }
+  });
+
+  test('the large line names the same fact as the full held-back answer', () => {
+    expect(HELD_BACK_SHORT['new-ice']).toContain('7 days ago or less');
+    expect(HELD_BACK_WORDS['new-ice']).toContain('7 days ago or less');
+    expect(HELD_BACK_SHORT.thaw).toContain('above 0 °C (32 °F) for a whole day, today or the day before');
+    expect(HELD_BACK_WORDS.thaw).toContain('above 0 °C (32 °F) for a whole day, today or the day before');
+    expect(HELD_BACK_SHORT['heavy-snow']).toContain('15 cm (6 in) or more');
+    expect(HELD_BACK_WORDS['heavy-snow']).toContain('15 cm (6 in) or more');
+    expect(HELD_BACK_SHORT.slush).toContain('slush');
+    expect(HELD_BACK_SHORT['white-ice']).toContain('white ice');
+    expect(HELD_BACK_SHORT['grows-today']).toContain('start of today');
+    // The water-body reasons on integrate say "may be"; the large line must not say more.
+    for (const r of ['salt-water', 'sea-bay', 'flowing-water']) expect(HELD_BACK_SHORT[r], r).toMatch(/This water may be /);
+  });
+
+  test('the large line fits the phone: at most 100 characters (3 lines of 22 px type at 375 px)', () => {
+    for (const s of Object.values(HELD_BACK_SHORT)) expect(s.length, s).toBeLessThanOrEqual(100);
+  });
+
+  test('without a held-back reason the screen keeps the verdict line; an unknown reason still says stay off', () => {
+    expect(heldBackShort(undefined)).toBeNull();
+    expect(heldBackShort(null)).toBeNull();
+    expect(heldBackShort('a-reason-from-a-later-branch')).toBe(VERDICT_SHORT['not-yet']);
+  });
+
+  test('the reason comes before the 4-inch rule, so the answer box shows it before it scrolls', () => {
+    const s = SAFETY_SAY.verdictHeldBack(SAY.iceAmount(4, 8, 10, 20), 'new-ice');
+    expect(s.indexOf('7 days ago or less')).toBeLessThan(s.indexOf('Department of Natural Resources'));
+    // On Shagawa Lake (47.913, -91.870) on 22 Dec 2026 the box showed about 5 lines (40 words) at 1024x768.
+    const words = s.slice(0, s.indexOf('7 days ago or less')).split(/\s+/).length;
+    expect(words).toBeLessThanOrEqual(40);
+  });
+
+  test('the notice on every screen gives no step that sends a person onto the ice', () => {
+    // It shows on open water and "not yet" too, where the answer is "Do not walk on any ice".
+    expect(WORDS.estimate).not.toMatch(/before you walk/);
+    expect(WORDS.estimate).not.toMatch(/Drill a hole/);
+    expect(WORDS.estimate).toMatch(/^Nilas estimates the ice from weather data and does not measure it\./);
+  });
+
+  test('a maybe with white ice says the counted low end clears the minimum, next to the 8-inch rule', () => {
+    const amount = SAY.iceAmount(6, 13, 15, 33);
+    const out = answerSentences({ verdict: 'maybe-drill', heldBack: null, cautions: ['white-ice-counted'] }, amount, SAY.iceLow(6, 15));
+    expect(out[0]).toContain('doubles the minimum to 8 inches (20 cm) for white ice');
+    expect(out[1]).toMatch(/Counted that way, the low end of this estimate is 4 inches \(10 cm\) or more at the start of today\.$/);
+    expect(out[1]).not.toMatch(/below/);
+  });
+
+  test('the sample lake names its day without calling it today', () => {
+    const s = SAY.sampleDay('3 January 2026');
+    expect(s).toBe('Nilas made this sample estimate for 3 January 2026 from made-up weather.');
+    expect(s).not.toMatch(/today/);
+  });
+
+  test('melts-today does not claim ice at the start of today when only the high end had it', () => {
+    expect(CAUTION_WORDS['melts-today']).toMatch(/may have had ice at the start of today/);
   });
 });
