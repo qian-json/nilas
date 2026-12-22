@@ -17,8 +17,9 @@ export const PALETTE = {
   /** The top face of clear ice with no snow. */
   blackSurfaceFront: [0.62, 0.81, 0.88] as Rgb,
   blackSurfaceBack: [0.74, 0.89, 0.94] as Rgb,
-  /** The ice colour laid over water in the range of the estimate: a stronger blue, so the mix does not go grey. */
-  veil: [0.52, 0.83, 0.93] as Rgb,
+  /** The range of the estimate: a pale ground, close to the page behind the block, and thin slanted lines of ice blue on it. */
+  range: [0.89, 0.945, 0.965] as Rgb,
+  rangeLine: [0.6, 0.79, 0.86] as Rgb,
   /** White ice, at its top and at its bottom. */
   whiteTop: [0.885, 0.94, 0.96] as Rgb,
   whiteBottom: [0.83, 0.91, 0.94] as Rgb,
@@ -77,16 +78,10 @@ export function hairFade(layerPx: number): number {
 }
 
 /**
- * The range of the estimate, low to high: how much ice colour lies over the water, at the low and at
- * the high estimate. Near a half, so it never looks like the ice above it or the water below it.
- * skim: the same for the top of the water when the low estimate is 0, between and in the patches of new ice.
+ * The hatching of the range, low to high: slanted lines this many px apart and this wide. The ice may
+ * reach there or not, so that part is drawn as a marked zone and not as a material.
  */
-export const VEIL = { top: 0.56, bottom: 0.4, skimThin: 0.15, skimThick: 0.62 } as const;
-
-/** The colour of the range at a fraction (0 low, 1 high) of its depth, before lighting. */
-export function veilAt(t: number): Rgb {
-  return mixRgb(PALETTE.waterTop, PALETTE.veil, VEIL.top + (VEIL.bottom - VEIL.top) * t);
-}
+export const HATCH = { gapPx: 9, linePx: 1.3 } as const;
 
 export function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));

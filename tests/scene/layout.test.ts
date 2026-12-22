@@ -18,6 +18,8 @@ import {
   startDayIndex,
   minimumLabel,
   edgeLabels,
+  highInches,
+  LAYER_LABELS,
   labelPx,
   tweenSeconds,
 } from '../../src/app/scene/layout';
@@ -184,6 +186,19 @@ describe('labels', () => {
     // 9.9 cm is under the line and 10 cm is on it.
     expect(edgeLabels(9.9, 12).low).toBe('Low 3 in');
     expect(edgeLabels(10, 12).low).toBe('Low 4 in');
+  });
+
+  test('a high end under the 10 cm minimum never reads as 4 inches', () => {
+    // Frame Lake, 13 November: 9 cm is above the red line in the block.
+    expect(highInches(9)).toBe('3.6');
+    for (let cm = 7.7; cm < THRESHOLDS_CM.walk; cm += 0.05) expect(Number(highInches(cm)), String(cm)).toBeLessThan(4);
+    expect(highInches(THRESHOLDS_CM.walk)).toBe('4');
+    expect(highInches(7.6)).toBe('3');
+    expect(highInches(17)).toBe('7');
+  });
+
+  test('the layers and the level the depths start from have names', () => {
+    expect(LAYER_LABELS).toEqual({ snow: 'Snow', zero: '0 in', white: 'White ice' });
   });
 
   test('labels are never under 14 px', () => {

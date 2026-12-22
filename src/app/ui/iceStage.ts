@@ -34,7 +34,9 @@ export function createIceStage(): IceStage {
   // Under the labels, where the drawing leaves room: at the top it would sit on the snow or on "Low".
   dayName.style.setProperty('top', 'auto');
   dayName.style.setProperty('bottom', 'var(--s3)');
-  const el = h('figure', { class: 'ice' }, h('div', { class: 'stage-box' }, stage, dayName), h('figcaption', { class: 'key' }, `${RANGE_KEY} ${BLOCK_WORDS.red}`));
+  // The red line, the snow and the two ends have their names in the drawing, so the key says only what the hatched part is.
+  const key = h('figcaption', { class: 'key' }, RANGE_KEY);
+  const el = h('figure', { class: 'ice' }, h('div', { class: 'stage-box' }, stage, dayName), key);
   let scene: SceneHandle | null = null;
   let asked = false;
   let story: IceStory | null = null;
@@ -87,6 +89,7 @@ export function createIceStage(): IceStage {
       dayName.hidden = !away || !d;
       if (!d) return;
       setText(dayName, dayLabelLong(d.date));
+      setText(key, d.frozen && d.ice.high > 0 ? RANGE_KEY : BLOCK_WORDS.none);
       stage.setAttribute('aria-label', BLOCK_WORDS.alt(dayLabel(d.date), d.frozen ? iceAmountText(d.ice) : null));
       scene?.setDay(i, { immediate });
     },

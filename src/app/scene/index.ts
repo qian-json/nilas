@@ -1,8 +1,8 @@
 // A block cut out of the lake, seen from the front right by daylight: snow on top, ice, water below.
-// The ice is solid down to the low (cautious) estimate. From there to the high estimate it is water
-// with a thin veil of ice in it, because there may be ice there or not. One red line marks 4 inches,
-// the DNR minimum; the labels "Low" and "High" follow the two ends of the estimate. Everything is
-// measured from the top surface of the ice, cm for cm.
+// The ice is solid down to the low (cautious) estimate. From there to the high estimate the block is
+// pale and hatched, because there may be ice there or not, and says so. One red line marks 4 inches,
+// the DNR minimum; the labels "Low" and "High" follow the two ends of the estimate. Snow and white ice
+// have their names beside them. Everything is measured from the top surface of the ice, "0 in", cm for cm.
 // When a story loads, the ice grows from freeze-up to today, night by night. A night that thinned the
 // ice has a wet, darker top.
 // Only the ice moves. The scene draws a frame when something changes and is idle otherwise.
@@ -27,8 +27,12 @@ import {
   iceTotal,
   LABEL_FONT,
   labelPx,
+  LAYER_LABELS,
   minimumLabel,
   nightAt,
+  RANGE_LABEL,
+  RANGE_MIN_CM,
+  rangeLabelDepth,
   rangeSpans,
   sampleAt,
   sampleDay,
@@ -45,7 +49,7 @@ import {
   type LayerKind,
 } from './layout';
 import * as glsl from './shaders';
-import { inkCss, LABEL_INK, RING } from './materials';
+import { inkCss, LABEL_INK, PALETTE, RING } from './materials';
 import { blockFor, fitCamera, measureFrame, VIEW, type BlockSize, type FrameMetrics, type Framing } from './frame';
 
 export interface SetDayOptions {
@@ -89,9 +93,9 @@ export const COLOR = { page: 0xffffff, stop: 0xda525d, water: 0x064f6e };
 
 interface Label {
   lines: string[];
-  /** What it names: the 4 inch line, the low end, the high end, or the water surface. */
-  kind: 'line' | 'low' | 'high' | 'top';
-  /** Its depth in cm. The low and high labels move with the estimate. */
+  /** What it names: the 4 inch line, the ends of the estimate, the water surface, the ice surface, the snow or the white ice. */
+  kind: 'line' | 'low' | 'high' | 'top' | 'zero' | 'snow' | 'white';
+  /** Its depth in cm; the snow is above the ice, so its depth is negative. All but the line move with the estimate. */
   cm: number;
   /** World point the label points at: the left end of its line. */
   anchor: THREE.Vector3;
@@ -169,6 +173,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     snowTop: { value: 0 },
     wet: { value: 0 },
     surface: { value: 0 },
+    px: { value: 0.1 },
     reach: { value: 1 },
   };
 
@@ -181,7 +186,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       new THREE.ShaderMaterial({
         vertexShader: glsl.plainVertex,
         fragmentShader: glsl.waterFragment,
-        uniforms: { uHalf: u.half, uLow: u.low, uHigh: u.high, uFloor: u.floor, uSurface: u.surface },
+        uniforms: { uHalf: u.half, uLow: u.low, uHigh: u.high, uFloor: u.floor, uSurface: u.surface, uPx: u.px },
       }),
     ),
   );
@@ -248,6 +253,9 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     { lines: [edgeLabels(0, 0).low], kind: 'low' as const, cm: 0 },
     { lines: [edgeLabels(0, 0).high], kind: 'high' as const, cm: 0 },
     { lines: [WATER_LABEL], kind: 'top' as const, cm: 0 },
+    { lines: [LAYER_LABELS.zero], kind: 'zero' as const, cm: 0 },
+    { lines: [LAYER_LABELS.snow], kind: 'snow' as const, cm: 0 },
+    { lines: [LAYER_LABELS.white], kind: 'white' as const, cm: 0 },
   ].map((l) => {
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false });
     const mesh = new THREE.Mesh(unitPlane, mat);
@@ -262,6 +270,12 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   const leaders = new THREE.LineSegments(leaderGeo, leaderMat);
   leaders.frustumCulled = false;
   hud.add(leaders);
+
+  // The label on the range lies on the front cut face, so it leans with the block and never covers an edge.
+  const zone = new THREE.Mesh(unitPlane, keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })));
+  zone.renderOrder = 4;
+  scene.add(zone);
+  const zoneSize = { key: '', w: 1, h: 1, px: 1 };
 
   let story: IceStory | null = null;
   let layers: GrowthLayer[] = [];
@@ -302,17 +316,22 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let disposed = false;
   let linesShown = true;
   let edgesMeet = false;
+  /** Whether the shown day has ice under the "0 in" level, snow on it, and white ice in it. */
+  let named = { zero: false, snow: false, white: false };
   let devList: { nilasScenes?: IceScene[] } | null = null;
   /**
    * With no ice on the shown day only the water surface keeps its label (see depthLinesShown).
    * With ice, the red line, the low end and the high end have theirs. The low label goes when the two ends meet.
+   * The snow, the white ice and the surface they are measured from have theirs while they are drawn.
    * Returns true when a label appeared or went away.
    */
   function applyLineVisibility(): boolean {
     stroke.visible = outline.visible = linesShown;
     let changed = false;
     for (const l of labels) {
-      const on = l.kind === 'top' ? !linesShown : linesShown && !(l.kind === 'low' && edgesMeet);
+      const on = l.kind === 'top' ? !linesShown
+        : l.kind === 'zero' || l.kind === 'snow' || l.kind === 'white' ? linesShown && named[l.kind]
+        : linesShown && !(l.kind === 'low' && edgesMeet);
       if (l.mesh.visible !== on) changed = true;
       l.mesh.visible = on;
     }
@@ -364,6 +383,52 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     mat.needsUpdate = true;
   }
 
+  /** Draws the words on the range once for each size: ink on the range's own ground, so no line crosses them. */
+  function drawZone(): void {
+    const dpr = renderer.getPixelRatio();
+    const px = labelPx(size().w);
+    zoneSize.px = px;
+    const key = `${dpr}|${px}`;
+    if (key === zoneSize.key) return;
+    zoneSize.key = key;
+    const c = document.createElement('canvas');
+    const ctx = c.getContext('2d');
+    const font = `600 ${px}px ${LABEL_FONT}`;
+    if (ctx) ctx.font = font;
+    zoneSize.w = Math.ceil((ctx?.measureText(RANGE_LABEL).width ?? RANGE_LABEL.length * px * 0.56) + px);
+    zoneSize.h = Math.round(px * 1.4);
+    // Twice the size: the face is seen at an angle, so the texture is never drawn pixel for pixel.
+    const k = dpr * 2;
+    c.width = zoneSize.w * k;
+    c.height = zoneSize.h * k;
+    if (ctx) {
+      ctx.scale(k, k);
+      ctx.fillStyle = `rgb(${PALETTE.range.map((x) => Math.round(x * 255)).join(', ')})`;
+      ctx.fillRect(0, 0, zoneSize.w, zoneSize.h);
+      ctx.font = font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = inkCss(LABEL_INK);
+      ctx.fillText(RANGE_LABEL, zoneSize.w / 2, zoneSize.h / 2 + 0.5);
+    }
+    zone.material.map?.dispose();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    zone.material.map = tex;
+    zone.material.needsUpdate = true;
+  }
+
+  /** Puts the words in the widest free part of the range, or leaves them out where they do not fit. */
+  function placeZone(range: { top: number; bottom: number } | null): void {
+    const unit = u.px.value * 1.08; // the face is a little shorter on screen than it is
+    const depth = rangeLabelDepth(range, minimum, (zoneSize.h + 6) * unit);
+    zone.visible = depth !== null && zoneSize.w * unit < W * 0.9;
+    if (depth === null) return;
+    zone.scale.set(zoneSize.w * unit, zoneSize.h * unit, 1);
+    zone.position.set(0, depthY(depth), HD + 0.1);
+  }
+
   function toPx(p: THREE.Vector3, w: number, h: number): { x: number; y: number } {
     v.copy(p).project(camera);
     return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
@@ -402,12 +467,14 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
     applyLineVisibility();
     for (const l of labels) drawLabel(l);
+    drawZone();
     const labelW = PAD_PX.left + Math.max(...labels.map((l) => l.wPx)) + LEADER_PX;
     setBlock(blockFor(extent, (w - labelW - PAD_PX.edge) / Math.max(1, h - 2 * PAD_PX.edge)));
     framing = fitCamera(camera, { w, h, labelW, pad: PAD_PX.edge, extent, block, view: VIEW });
     layoutLabels();
     // The red line stays 3 px on screen, with 1 px of white on each side.
     const unitsPerPx = (2 * framing.dist * Math.tan((FOV * DEG) / 2)) / h;
+    u.px.value = unitsPerPx;
     stroke.scale.y = 3 * unitsPerPx;
     outline.scale.y = 5 * unitsPerPx;
   }
@@ -493,14 +560,28 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
         relayout = applyLineVisibility() || relayout;
       }
     }
+    // Snow: the same cm as the ice, from the top of the ice up. Snow needs solid ice to lie on.
+    const sn = rs.solid ? snowSpan(s) : null;
+    const whiteCm = s.white * rs.scale;
+    const now = { zero: rs.solid !== null, snow: sn !== null, white: whiteCm >= RANGE_MIN_CM };
+    for (const [kind, cm] of [['snow', sn ? -(sn.top + sn.bottom) / 2 : 0], ['white', whiteCm / 2]] as const) {
+      const l = labelOf(kind);
+      if (l.cm === cm) continue;
+      l.cm = cm;
+      placeAnchor(l);
+      relayout = true;
+    }
+    if (now.zero !== named.zero || now.snow !== named.snow || now.white !== named.white) {
+      named = now;
+      relayout = applyLineVisibility() || relayout;
+    }
     if (relayout) layoutLabels();
-    // The top of the water has patches of new ice when the estimate reaches down from it.
+    placeZone(rs.range);
+    // With no solid ice the range shows from above too.
     u.surface.value = rs.underWater ? 1 : 0;
     u.low.value = rs.range ? -rs.range.top : 0;
     u.high.value = rs.range ? -rs.range.bottom : 0;
 
-    // Snow: the same cm as the ice, from the top of the ice up. Snow needs solid ice to lie on.
-    const sn = rs.solid ? snowSpan(s) : null;
     snow.visible = sn !== null;
     if (sn) {
       snow.scale.set(W, sn.top - sn.bottom, D);
@@ -644,6 +725,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     .then(() => {
       if (disposed) return;
       for (const l of labels) l.key = '';
+      zoneSize.key = '';
       fit();
       schedule();
     })
@@ -667,6 +749,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       mat.map?.dispose();
       mat.dispose();
     }
+    zone.material.map?.dispose();
     for (const d of disposables) d.dispose();
     lineGeo.dispose();
     outlineGeo.dispose();

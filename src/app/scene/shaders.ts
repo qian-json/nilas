@@ -3,7 +3,7 @@
 // Palette (notes/design.md): Pale King's Blue #A7D4E4 for the ice, Vandar Poel's Blue #064F6E for the
 // water, Eugenia Red B #DA525D for the 4 inch line, frost #EAF5F9 behind.
 
-import { BLACK_DARKEN_PER_CM, float, PALETTE, RING, VEIL, vec3 } from './materials';
+import { BLACK_DARKEN_PER_CM, float, HATCH, PALETTE, RING, vec3 } from './materials';
 
 const common = /* glsl */ `
   varying vec3 vWorld;
@@ -263,10 +263,10 @@ export const snowFragment = /* glsl */ `
 /**
  * The water, from the bottom of the solid ice down, and the range of the
  * estimate in it. From the low to the high estimate there may be ice or not,
- * so that part is water with a thin veil of ice colour: halfway between the
- * two, thinning with depth, and closed by one pale line at the high estimate.
- * The top of the water shows only when no solid ice lies on it: open water
- * (uSurface 0), or water with patches of new ice (uSurface 1, low estimate 0).
+ * so that part is paler than any ice and hatched with thin slanted lines. It
+ * ends in a line at the high estimate; the water starts there.
+ * The top of this box shows only when no solid ice lies on it: open water
+ * (uSurface 0), or the range from above (uSurface 1, low estimate 0).
  */
 export const waterFragment = /* glsl */ `
   ${common}
@@ -275,28 +275,40 @@ export const waterFragment = /* glsl */ `
   uniform float uHigh;
   uniform float uFloor;
   uniform float uSurface;
+  // One px at the middle of the block, cm.
+  uniform float uPx;
+  // The range: slanted lines on a pale ground. p: a point on the face, cm.
+  vec3 range(vec2 p) {
+    float gap = ${float(HATCH.gapPx)} * uPx * 1.4142;
+    float s = (p.x + p.y) / gap;
+    float w = max(fwidth(s), 1e-4);
+    float d = abs(fract(s) - 0.5);
+    float line = 1.0 - smoothstep(0.0, w, d - 0.5 * ${float(HATCH.linePx / HATCH.gapPx)});
+    return mix(${vec3(PALETTE.range)}, ${vec3(PALETTE.rangeLine)}, line);
+  }
   void main() {
     float d = -vWorld.y;
     vec3 col;
     if (isTop() > 0.5) {
       vec3 open = mix(${vec3(PALETTE.waterTop)}, ${vec3(PALETTE.waterSky)}, smoothstep(0.0, 1.0, back()));
-      float patches = smoothstep(0.42, 0.58, vnoise(vWorld.xz * 0.13 + 2.0) * 0.75 + vnoise(vWorld.xz * 0.37) * 0.25);
-      vec3 skim = mix(open, ${vec3(PALETTE.blackTop)}, mix(${float(VEIL.skimThin)}, ${float(VEIL.skimThick)}, patches));
-      gl_FragColor = vec4(mix(open, skim, uSurface), 1.0);
+      gl_FragColor = vec4(mix(open, range(vec2(vWorld.x, -vWorld.z * 0.78)), uSurface), 1.0);
       return;
     }
     col = mix(${vec3(PALETTE.waterTop)}, ${vec3(PALETTE.waterDeep)}, clamp((d - uHigh) / max(-uFloor - uHigh, 0.001), 0.0, 1.0));
+    float edge = corner() * 0.25;
     if (uHigh > uLow) {
       float px = max(fwidth(d), 1e-4);
-      float t = clamp((d - uLow) / (uHigh - uLow), 0.0, 1.0);
       float inside = 1.0 - smoothstep(uHigh - px * 0.5, uHigh + px * 0.5, d);
-      col = mix(col, ${vec3(PALETTE.veil)}, mix(${float(VEIL.top)}, ${float(VEIL.bottom)}, t) * inside);
-      // The high estimate: one thin pale line round both cut faces.
-      float edge = 1.0 - smoothstep(px * 0.6, px * 1.4, abs(d - uHigh));
-      col = mix(col, ${vec3(PALETTE.whiteTop)}, edge * 0.9);
+      // The top and the side are seen at a slant: the factors keep the lines as far apart on screen as on the front.
+      vec3 maybe = range(vec2(along() * (isSide() > 0.5 ? 0.5 : 1.0), vWorld.y));
+      if (isSide() > 0.5) maybe *= ${vec3(PALETTE.snowShade)} / light();
+      // The water surface, where no ice lies on the range: a line round the top edge.
+      maybe = mix(maybe, ${vec3(PALETTE.rangeLine)}, uSurface * (1.0 - smoothstep(px, px * 2.0, d)));
+      col = mix(col, maybe, inside);
+      edge = mix(edge, corner(), inside);
     }
     col *= light();
-    gl_FragColor = vec4(mix(col, vec3(1.0), corner() * 0.25), 1.0);
+    gl_FragColor = vec4(mix(col, vec3(1.0), edge), 1.0);
   }
 `;
 

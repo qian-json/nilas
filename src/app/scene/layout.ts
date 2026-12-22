@@ -2,6 +2,7 @@
 // Units are cm. World y = 0 is the top surface of the ice. Ice and every
 // reference line go down from there; snow sits above it.
 
+import { THRESHOLDS_CM } from '../../core/ice/params';
 import type { IceDay, IceStory } from '../../core/types';
 
 export type LayerKind = 'clear' | 'white';
@@ -218,9 +219,9 @@ const DRAW_MIN_CM = 0.05;
 /**
  * How the estimate is drawn, in world y. The cautious (low) estimate is solid
  * ice, because the verdict reads the low end. From the low to the high
- * estimate is water with a thin veil of ice in it: there may be ice there or
- * not. When the low estimate is 0 and the high is not, there is no solid ice:
- * the veil starts at the water surface.
+ * estimate the block is pale and hatched: there may be ice there or not. When
+ * the low estimate is 0 and the high is not, there is no solid ice: the
+ * hatching starts at the water surface.
  */
 export interface RangeSpans {
   /** Solid ice from the top surface down to the low estimate. Null when the low estimate is (about) 0. */
@@ -310,12 +311,22 @@ export function minimumLabel(cm: number): string[] {
   return ['DNR minimum', `${Math.round(cmToIn(cm))} in (${Math.round(cm)} cm)`];
 }
 
+/**
+ * The high end in inches, rounded up. A high end under the 10 cm minimum never reads as 4: between 3
+ * and 4 inches it gets one decimal, so 9 cm is "3.6" and stays above the red line.
+ */
+export function highInches(highCm: number): string {
+  const up = Math.max(1, Math.ceil(cmToIn(highCm)));
+  if (highCm >= THRESHOLDS_CM.walk || up < 4) return `${up}`;
+  return Math.min(3.9, Math.ceil(cmToIn(highCm) * 10) / 10).toFixed(1);
+}
+
 /** The label at the bottom of the ice that every run agrees on, and at the most ice it can be. Inches round outward, as in the answer. */
 export function edgeLabels(lowCm: number, highCm: number): { low: string; high: string } {
   // The low end stays on its own side of 4 inches (10 cm), as rangeParts in format.ts does.
   const lo = Math.floor(cmToIn(Math.max(0, lowCm)));
-  const low = lowCm >= 10 ? Math.max(4, lo) : Math.min(3, lo);
-  return { low: `Low ${low} in`, high: `High ${Math.max(1, Math.ceil(cmToIn(highCm)))} in` };
+  const low = lowCm >= THRESHOLDS_CM.walk ? Math.max(4, lo) : Math.min(3, lo);
+  return { low: `Low ${low} in`, high: `High ${highInches(highCm)} in` };
 }
 
 /** The first sentence of the key under the block: what the part between the two labels is. */
@@ -323,6 +334,29 @@ export const RANGE_KEY = 'The ice can end at any depth from Low to High.';
 
 /** The one label on a day with no ice in the estimate. */
 export const WATER_LABEL = 'Water surface';
+
+/** The layers that a person could take for something else, and the level every depth is measured from. */
+export const LAYER_LABELS = { snow: 'Snow', zero: '0 in', white: 'White ice' } as const;
+
+/** Written on the range itself, where it has room. */
+export const RANGE_LABEL = 'The ice can end here';
+
+/**
+ * Where the label on the range goes, in cm below the surface: the middle of the widest part of the
+ * range that the red line does not cross. Null when that part is thinner than `need` cm.
+ */
+export function rangeLabelDepth(range: { top: number; bottom: number } | null, lineCm: number, need: number): number | null {
+  if (!range) return null;
+  const [top, bottom] = [-range.top, -range.bottom];
+  const cuts = lineCm > top && lineCm < bottom ? [top, lineCm, bottom] : [top, bottom];
+  let best: number | null = null;
+  let widest = need;
+  for (let i = 1; i < cuts.length; i++) {
+    const w = cuts[i] - cuts[i - 1];
+    if (w >= widest) [widest, best] = [w, (cuts[i] + cuts[i - 1]) / 2];
+  }
+  return best;
+}
 
 /** Size of the canvas labels in CSS px, by canvas width. Never under 14 px. */
 export const labelPx = (canvasW: number) => (canvasW < 480 ? 14 : 16);

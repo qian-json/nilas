@@ -48,6 +48,19 @@ describe('the three labels never touch and never leave the canvas', () => {
     }
   }
 
+  for (const [w, h] of [[375, 220], [320, 220], [768, 300], [583, 336], [882, 444]]) {
+    test(`${w} x ${h}, with the snow, the 0 mark and the white ice named too`, () => {
+      const line = Math.round(labelPx(w) * 1.25);
+      const heights = [line, line, line, 2 * line, line, line]; // snow, 0, white ice, the minimum, low, high
+      // Every label wants the same place: the worst case.
+      const ys = dodgeLabels(heights.map((_, i) => h / 3 + i * 0.1), heights, 4, h - 4);
+      const boxes = ys.map((c, i) => [c - heights[i] / 2, c + heights[i] / 2]);
+      expect(boxes[0][0]).toBeGreaterThanOrEqual(4 - 1e-6);
+      expect(boxes[5][1]).toBeLessThanOrEqual(h - 4 + 1e-6);
+      for (let i = 1; i < 6; i++) expect(boxes[i][0]).toBeGreaterThanOrEqual(boxes[i - 1][1] - 1e-6);
+    });
+  }
+
   test('the scene dodges by the height of each label and gives them one right edge', () => {
     expect(indexSrc).toMatch(/on\.map\(\(l\) => l\.hPx - LABEL_PAD_PX\)/);
     expect(indexSrc).toMatch(/const right = Math\.min\(\.\.\.anchors\.map\(\(a\) => a\.x\)\) - LEADER_PX/);

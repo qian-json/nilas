@@ -140,7 +140,9 @@ describe('open water and the labels', () => {
 
   test('on open water the only label is the water surface, and the red line is hidden', () => {
     expect(WATER_LABEL).toBe('Water surface');
-    expect(index).toMatch(/l\.kind === 'top' \? !linesShown : linesShown/);
+    expect(index).toMatch(/l\.kind === 'top' \? !linesShown$/m);
+    // Every other label waits for ice in the estimate.
+    expect(index).toMatch(/\? linesShown && named\[l\.kind\]\n\s+: linesShown && /);
     expect(index).toMatch(/stroke\.visible = outline\.visible = linesShown/);
   });
 

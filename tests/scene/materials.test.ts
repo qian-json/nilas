@@ -7,13 +7,12 @@ import {
   blackIceAt,
   float,
   hairFade,
+  HATCH,
   inkContrast,
   LABEL_INK,
   luma,
   PALETTE,
   RING,
-  VEIL,
-  veilAt,
   ringFade,
   vec3,
   whiteIceAt,
@@ -125,18 +124,23 @@ describe('night rings do not read as a barcode', () => {
 });
 
 describe('the range is neither ice nor open water', () => {
-  test('at every depth its brightness sits well between the ice above and the water below', () => {
-    for (let t = 0; t <= 1; t += 0.1) {
-      expect(luma(veilAt(t))).toBeLessThan(luma(PALETTE.blackDeep) * 0.95);
-      expect(luma(veilAt(t))).toBeGreaterThan(luma(PALETTE.waterTop) * 1.5);
-    }
-    // It thins with depth, so it never looks like a slab with the same ice all through.
-    expect(VEIL.bottom).toBeLessThan(VEIL.top);
-    expect(luma(veilAt(1))).toBeLessThan(luma(veilAt(0)));
+  test('it is paler than clear ice at every depth and far from the dark of the water', () => {
+    // The brightest clear ice is its top; the range must never look like more of the same slab.
+    expect(luma(PALETTE.range)).toBeGreaterThan(1.08 * luma(blackIceAt(0)));
+    expect(luma(PALETTE.range)).toBeGreaterThan(2 * luma(PALETTE.waterTop));
+    // Even its lines are no darker than ice 10 cm down.
+    expect(luma(PALETTE.rangeLine)).toBeGreaterThan(luma(blackIceAt(10)));
   });
 
-  test('the shader mixes the same colours', () => {
-    expect(shaders).toMatch(/\$\{vec3\(PALETTE\.veil\)\}, mix\(\$\{float\(VEIL\.top\)\}, \$\{float\(VEIL\.bottom\)\}, t\)/);
+  test('it is hatched with thin lines that can be told from the ground', () => {
+    expect(HATCH.linePx / HATCH.gapPx).toBeLessThan(0.25);
+    expect(HATCH.gapPx).toBeGreaterThanOrEqual(6);
+    expect(luma(PALETTE.range) - luma(PALETTE.rangeLine)).toBeGreaterThan(0.12);
+  });
+
+  test('the shader uses the same colours and the same lines', () => {
+    expect(shaders).toMatch(/mix\(\$\{vec3\(PALETTE\.range\)\}, \$\{vec3\(PALETTE\.rangeLine\)\}, line\)/);
+    expect(shaders).toMatch(/\$\{float\(HATCH\.gapPx\)\} \* uPx/);
     expect(shaders).not.toMatch(/gl_FragCoord/);
   });
 });

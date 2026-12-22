@@ -7,7 +7,10 @@ import {
   depthY,
   growthLayers,
   iceTotal,
+  RANGE_KEY,
+  RANGE_LABEL,
   RANGE_MIN_CM,
+  rangeLabelDepth,
   rangeSpans,
   sampleAt,
   sampleDay,
@@ -32,7 +35,7 @@ function story(days: IceDay[]): IceStory {
   return { freezeUp: { early: null, likely: null, late: null }, days, today: null, verdict: 'not-yet' };
 }
 
-describe('the estimate as a range: solid to the low estimate, see-through to the high', () => {
+describe('the estimate as a range: solid to the low estimate, hatched to the high', () => {
   test('low 0, mid 0, high 16: a visible range under a water surface, with no solid ice', () => {
     const r = rangeSpans(sample(0, 0, 16));
     expect(r.solid).toBeNull();
@@ -145,13 +148,37 @@ describe('the scene draws the range', () => {
     expect(indexSrc).toMatch(/const sn = rs\.solid \? snowSpan\(s\) : null/);
   });
 
-  test('the range is part of the water, closed by one line at the high estimate, with no hatch and no dashes', () => {
+  test('the range ends at the high estimate, where the water starts, and it is hatched on every face', () => {
     const water = shaderSrc.slice(shaderSrc.indexOf('export const waterFragment'), shaderSrc.indexOf('export const shadowFragment'));
-    expect(water).toMatch(/float edge = 1\.0 - smoothstep\(px \* 0\.6, px \* 1\.4, abs\(d - uHigh\)\)/);
-    expect(shaderSrc).not.toMatch(/hatch|dash|overlayFragment/i);
+    expect(water).toMatch(/float inside = 1\.0 - smoothstep\(uHigh - px \* 0\.5, uHigh \+ px \* 0\.5, d\)/);
+    expect(water).toMatch(/col = mix\(col, maybe, inside\)/);
+    // The water below the range is as dark as open water.
+    expect(water).toMatch(/clamp\(\(d - uHigh\)/);
   });
 
-  test('the top of the water has patches of new ice only when the low estimate is 0', () => {
+  test('the top shows the range from above only when the low estimate is 0', () => {
     expect(indexSrc).toMatch(/u\.surface\.value = rs\.underWater \? 1 : 0/);
+    expect(shaderSrc).toMatch(/mix\(open, range\([^;]+, uSurface\)/);
+  });
+});
+
+describe('the words on the range', () => {
+  const at = (low: number, high: number, need = 3) => rangeLabelDepth(rangeSpans(sample(low, low, high)).range, THRESHOLDS_CM.walk, need);
+
+  test('they say that the ice can end there, and claim nothing about its strength', () => {
+    expect(RANGE_LABEL).toBe('The ice can end here');
+    expect(RANGE_KEY).toContain('can end');
+  });
+
+  test('they sit in the middle of the range, off the red line', () => {
+    expect(at(26, 46)).toBeCloseTo(36);
+    // The red line at 10 cm crosses 0 to 17 cm: the words go in the wider part, above it.
+    expect(at(0, 17)).toBeCloseTo(5);
+    expect(at(0, 30)).toBeCloseTo(20);
+  });
+
+  test('a range too thin for the words, or no range, has none', () => {
+    expect(at(26, 28)).toBeNull();
+    expect(at(0, 0)).toBeNull();
   });
 });
