@@ -5,8 +5,15 @@
 // that starts with "/" points at the github.io root and fails with a 404. A
 // reference to ./src/ or a .ts file means the raw source was published instead
 // of the build, and the browser refuses it with a MIME-type error.
+//
+// Two files are the exception. 404.html is served at every missing address,
+// at any depth, so its paths start at the server root and must stay inside
+// the site folder. When SITE_URL is set (the publish workflow sets it), the
+// link-preview tags in index.html must be full https addresses under it, and
+// 404.html must link to the site folder; scripts/deploy/finalize.ts writes both.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, relative, resolve } from 'node:path';
+import { parseSiteUrl, type SiteAddress } from './site-url';
 
 /**
  * Files the published site must contain, relative to the site folder.
@@ -108,8 +115,56 @@ function checkPreviewImage(dir: string, name: string, value: string): string | n
   return `${name} "${value}" names a file that is not in the site folder.`;
 }
 
+/**
+ * Checks one path in 404.html. Pages serves that page at any depth, so a
+ * relative path breaks one folder down; a path from the server root must stay
+ * inside the site folder and name a file in it.
+ */
+function checkNotFoundRef(dir: string, ref: string, site: SiteAddress | null): string | null {
+  if (isExternal(ref)) return null;
+  if (!ref.startsWith('/')) {
+    return `"${ref}" is relative. Pages serves 404.html at every missing address, so a relative path breaks one folder down. Run scripts/deploy/finalize.ts.`;
+  }
+  if (!site) return null;
+  const path = ref.split(/[?#]/)[0];
+  if (!path.startsWith(site.basePath)) return `"${ref}" points outside the site folder ${site.basePath}.`;
+  const rest = path.slice(site.basePath.length);
+  if (rest === '' || existsSync(join(dir, ...rest.split('/').filter(Boolean).map(decodeURIComponent)))) return null;
+  return `"${ref}" names a file that is not in the site folder.`;
+}
+
+/** Checks that 404.html was finished for its address and links to the site folder. */
+function checkNotFoundPage(dir: string, html: string, site: SiteAddress | null): DistProblem[] {
+  const problems: DistProblem[] = [];
+  if (html.includes('%BASE_PATH%')) {
+    problems.push({ file: '404.html', message: 'The page still holds %BASE_PATH%. Run scripts/deploy/finalize.ts after the build.' });
+  }
+  for (const m of html.matchAll(ATTRIBUTE_REF)) {
+    const ref = (m[1] ?? m[2] ?? m[3]).trim();
+    if (ref === '%BASE_PATH%') continue;
+    const message = checkNotFoundRef(dir, ref, site);
+    if (message) problems.push({ file: '404.html', message });
+  }
+  if (site) {
+    const links = [...html.matchAll(/<a\b[^>]*>/gi)].map((m) => headTags(m[0].replace(/^<a\b/i, '<link'))[0]?.attrs.href);
+    if (!links.includes(site.basePath)) {
+      problems.push({ file: '404.html', message: `The page has no link to the site folder ${site.basePath}.` });
+    }
+  }
+  return problems;
+}
+
+/**
+ * With SITE_URL set, a link-preview tag must be a full https address under it,
+ * because link previews do not resolve relative addresses.
+ */
+function checkAbsolutePreview(name: string, value: string, site: SiteAddress): string | null {
+  if (value.startsWith(site.url) && value.length > site.url.length) return null;
+  return `${name} "${value}" must be a full https address under ${site.url}, or link previews leave the image out. Run scripts/deploy/finalize.ts with SITE_URL.`;
+}
+
 /** Checks that index.html names a favicon and a link-preview image. */
-function checkIndexHead(dir: string, html: string): DistProblem[] {
+function checkIndexHead(dir: string, html: string, site: SiteAddress | null): DistProblem[] {
   const problems: DistProblem[] = [];
   const tags = headTags(html);
   const icons = tags.filter(
@@ -129,14 +184,27 @@ function checkIndexHead(dir: string, html: string): DistProblem[] {
   }
   for (const t of [...ogImages, ...meta('twitter:image')]) {
     const name = (t.attrs.property ?? t.attrs.name).toLowerCase();
-    const message = checkPreviewImage(dir, name, (t.attrs.content ?? '').trim());
+    const value = (t.attrs.content ?? '').trim();
+    const message = checkPreviewImage(dir, name, value) ?? (site ? checkAbsolutePreview(name, value, site) : null);
     if (message) problems.push({ file: 'index.html', message });
+  }
+  if (site) {
+    const urls = meta('og:url').map((t) => (t.attrs.content ?? '').trim());
+    if (urls.length !== 1 || urls[0] !== site.url) {
+      problems.push({
+        file: 'index.html',
+        message: `og:url must be ${site.url} once; found ${urls.length === 0 ? 'none' : urls.map((u) => `"${u}"`).join(', ')}. Run scripts/deploy/finalize.ts with SITE_URL.`,
+      });
+    }
   }
   return problems;
 }
 
-/** Returns every problem found in the built site folder `dir`; an empty list means it is ready. */
-export function checkDist(dir: string, required: readonly string[] = REQUIRED_FILES): DistProblem[] {
+/**
+ * Returns every problem found in the built site folder `dir`; an empty list
+ * means it is ready. `site` is the published address from SITE_URL, when known.
+ */
+export function checkDist(dir: string, required: readonly string[] = REQUIRED_FILES, site: SiteAddress | null = null): DistProblem[] {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) {
     return [{ file: '.', message: `The site folder ${dir} does not exist. Run the build first.` }];
   }
@@ -152,6 +220,10 @@ export function checkDist(dir: string, required: readonly string[] = REQUIRED_FI
     }
     if (ext !== '.html' && ext !== '.css' && ext !== '.js' && ext !== '.mjs') continue;
     const text = readFileSync(join(dir, file), 'utf8');
+    if (file === '404.html') {
+      problems.push(...checkNotFoundPage(dir, text, site));
+      continue;
+    }
     const refs: string[] = [];
     if (ext === '.html') for (const m of text.matchAll(ATTRIBUTE_REF)) refs.push(m[1] ?? m[2] ?? m[3]);
     if (ext === '.css' || ext === '.html') for (const m of text.matchAll(CSS_URL_REF)) refs.push(m[1]);
@@ -165,7 +237,7 @@ export function checkDist(dir: string, required: readonly string[] = REQUIRED_FI
         problems.push({ file, message: `"${m[1]}" starts with "/", so on GitHub Pages it points at the server root and not at the site folder.` });
       }
     }
-    if (file === 'index.html') problems.push(...checkIndexHead(dir, text));
+    if (file === 'index.html') problems.push(...checkIndexHead(dir, text, site));
   }
   return problems;
 }
@@ -178,23 +250,37 @@ export interface CheckOutput {
 
 /**
  * Runs the check for the command line. `args` may hold one folder (default
- * "dist", resolved against `cwd`); a lone "--" is skipped. Returns the exit
- * code: 0 ready, 1 problems found, 2 bad arguments.
+ * "dist", resolved against `cwd`); a lone "--" is skipped. SITE_URL in `env`,
+ * when set, turns on the checks for the published address. Returns the exit
+ * code: 0 ready, 1 problems found, 2 bad arguments or a bad SITE_URL.
  */
-export function runCheckDist(args: readonly string[], out: CheckOutput = console, cwd = process.cwd()): number {
+export function runCheckDist(
+  args: readonly string[],
+  out: CheckOutput = console,
+  cwd = process.cwd(),
+  env: Record<string, string | undefined> = process.env,
+): number {
   const rest = args.filter((a) => a !== '--');
   const unknown = rest.filter((a) => a.startsWith('-'));
   if (unknown.length > 0 || rest.length > 1) {
     out.error(`Usage: check-dist [folder]. Unexpected argument: ${[...unknown, ...rest.slice(1)].join(' ')}`);
     return 2;
   }
+  let site: SiteAddress | null;
+  try {
+    site = parseSiteUrl(env.SITE_URL);
+  } catch (e) {
+    out.error((e as Error).message);
+    return 2;
+  }
   const dir = resolve(cwd, rest[0] ?? 'dist');
-  const problems = checkDist(dir);
+  const problems = checkDist(dir, REQUIRED_FILES, site);
   if (problems.length > 0) {
     out.error(`The site folder ${dir} is not ready to publish. ${problems.length} problem(s):`);
     for (const p of problems) out.error(`  ${p.file}: ${p.message}`);
     return 1;
   }
-  out.log(`The site folder ${dir} passed the check: ${listFiles(dir).length} files, every reference is relative and present.`);
+  const where = site ? ` Link previews and 404.html point at ${site.url}.` : '';
+  out.log(`The site folder ${dir} passed the check: ${listFiles(dir).length} files, every reference is relative and present.${where}`);
   return 0;
 }

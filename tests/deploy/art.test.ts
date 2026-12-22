@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 import { checkDist, headTags } from '../../scripts/deploy/dist';
+import { runFinalize } from '../../scripts/deploy/finish';
 
 const root = resolve(__dirname, '../..');
 const site = join(root, 'scripts/deploy/site');
@@ -16,8 +17,8 @@ const words = JSON.parse(readFileSync(join(root, 'scripts/deploy/art/words.json'
 };
 const tagsHtml = readFileSync(join(site, 'tags.html'), 'utf8');
 
-/** The files ui-base copies into public/. */
-const PUBLIC_FILES = ['social.png', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png', '404.html'];
+/** The files ui-base copies into public/. 404.html is written by scripts/deploy/finalize.ts. */
+const PUBLIC_FILES = ['social.png', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png'];
 
 const made: string[] = [];
 afterEach(() => {
@@ -182,7 +183,9 @@ describe('tags.html', () => {
       join(dir, 'index.html'),
       `<!doctype html><html lang="en"><head><meta charset="utf-8" />\n${tagsHtml}<script type="module" src="./assets/index.js"></script></head><body></body></html>`,
     );
-    expect(checkDist(dir)).toEqual([]);
+    const quiet = { log: () => {}, error: () => {} };
+    expect(runFinalize([dir], { SITE_URL: 'https://someone.github.io/nilas' }, quiet)).toBe(0);
+    expect(checkDist(dir, undefined, { url: 'https://someone.github.io/nilas/', basePath: '/nilas/' })).toEqual([]);
     rmSync(join(dir, 'social.png'));
     expect(checkDist(dir).length).toBeGreaterThan(0);
   });
