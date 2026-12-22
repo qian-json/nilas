@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { CREDIT_LINKS, DNR_RULE, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText, type CreditPart } from '../../src/app/ui/words';
+import { FREEZE_UP, THRESHOLDS_CM, TRACKS } from '../../src/core/ice/params';
+import { FORECAST_DAYS } from '../../src/app/ui/flow';
 
 function strings(o: unknown): string[] {
   if (typeof o === 'string') return [o];
@@ -176,4 +178,95 @@ test('every credit line names a license, is a full sentence and links only to ht
   const known: string[] = Object.values(CREDIT_LINKS);
   for (const parts of creditLines()) for (const l of links(parts)) expect(known).toContain(l.href);
   for (const href of known) expect(href).toMatch(/^https:\/\/[a-z.-]+\/[a-z0-9./-]*$/);
+});
+
+// README: the page a judge opens next to the video. Same wording rules as the app.
+
+const README = readFileSync(join(import.meta.dirname, '../../README.md'), 'utf8');
+
+/** README text a person reads: no code blocks, no link targets, no bare URLs. */
+function readmeProse(md: string): string {
+  return md
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/\]\([^)]*\)/g, ']')
+    .replace(/https?:\/\/\S+/g, ' ');
+}
+
+/** The README's level-2 sections, by heading. */
+function readmeSections(md: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const part of md.split(/^## /m).slice(1)) {
+    const nl = part.indexOf('\n');
+    out.set(part.slice(0, nl).trim(), part.slice(nl + 1));
+  }
+  return out;
+}
+
+/** Common adverbs and filler that the wording rules ban. */
+const BANNED_ADVERBS = [
+  'just', 'simply', 'really', 'truly', 'very', 'quite', 'basically', 'actually', 'literally',
+  'easily', 'quickly', 'completely', 'fully', 'highly', 'extremely', 'incredibly', 'seamlessly',
+  'effortlessly', 'perfectly', 'totally', 'absolutely', 'definitely', 'certainly', 'surely',
+  'clearly', 'obviously', 'essentially', 'significantly', 'accurately', 'precisely', 'reliably',
+];
+
+test('README never says safe and has no em dashes, en dashes, arrows or ellipses', () => {
+  const prose = readmeProse(README);
+  expect(prose.toLowerCase()).not.toMatch(/safe/);
+  expect(prose).not.toMatch(/[—–→…]|\.\.\./);
+  expect(prose.toLowerCase()).not.toMatch(/solid|good to go|guarantee|trust/);
+});
+
+test('README has no banned adverbs, hype words or all-caps labels', () => {
+  const prose = readmeProse(README).replace(/ACCURACY-PLACEHOLDER/g, '');
+  const words = prose.toLowerCase().match(/[a-z]+/g) ?? [];
+  for (const w of words) expect(BANNED_ADVERBS, w).not.toContain(w);
+  expect(prose.toLowerCase()).not.toMatch(/\b(magic|stunning|powerful|seamless|cutting-edge|revolutionary|maybe|mystery)\b/);
+  expect(prose).not.toMatch(/\b[A-Z]{4,}\b/);
+});
+
+test('README does not mention AI assistants or how it was written', () => {
+  expect(README).not.toMatch(/\b(claude|anthropic|chatgpt|openai|llm|ai|agents?|copilot)\b/i);
+});
+
+test('README has the sections a judge looks for, in order', () => {
+  const want = ['What', 'How it works', 'Answers', 'Accuracy', 'Limits', 'Data and licenses', 'Run', 'License'];
+  const got = [...readmeSections(README).keys()].filter((h) => want.includes(h));
+  expect(got).toEqual(want);
+});
+
+test('README reads in under 450 words above the Run section', () => {
+  const top = readmeProse(README.slice(0, README.indexOf('\n## Run')));
+  const words = top.match(/\S*[A-Za-z0-9]\S*/g) ?? [];
+  expect(words.length).toBeLessThan(450);
+});
+
+test('README accuracy is a marked placeholder or cites the accuracy notes', () => {
+  const acc = readmeSections(README).get('Accuracy') ?? '';
+  expect(acc).toMatch(/ACCURACY-PLACEHOLDER|notes\/(accuracy[^\s`]*|learned[^\s`]*)\.md/);
+});
+
+test('README names each data source with its license and links', () => {
+  const data = readmeSections(README).get('Data and licenses') ?? '';
+  for (const s of ['OpenStreetMap contributors', 'ODbL', 'Open-Meteo.com', 'CC BY 4.0', 'Nominatim', 'Photon', 'Overpass API']) {
+    expect(data).toContain(s);
+  }
+  for (const href of [CREDIT_LINKS.osmCopyright, CREDIT_LINKS.odbl, CREDIT_LINKS.openMeteo, CREDIT_LINKS.ccBy4]) {
+    expect(data).toContain(`](${href})`);
+  }
+  expect(readmeSections(README).get('License')).toMatch(/MIT/);
+});
+
+test('README numbers match the model it describes', () => {
+  const how = readmeSections(README).get('How it works') ?? '';
+  const f = FREEZE_UP;
+  expect(how).toContain(
+    `${f.pond.coolingDegreeDays.likely} °C·days for a pond, ${f.small.coolingDegreeDays.likely} for a small lake and ${f.large.coolingDegreeDays.likely} for a large lake`,
+  );
+  const ins = [TRACKS.low, TRACKS.mid, TRACKS.high].map((t) => t.snowInsulation);
+  expect(how).toContain(`1 cm of snow insulates like ${Math.min(...ins)} to ${Math.max(...ins)} cm of ice`);
+  expect(how).toContain(`${FORECAST_DAYS} days ahead`);
+  expect(how).toMatch(/1 September/);
+  expect(THRESHOLDS_CM.walk).toBe(10);
+  expect(readmeSections(README).get('Answers')).toContain('4 inches (10 cm)');
 });
