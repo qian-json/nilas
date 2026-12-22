@@ -9,6 +9,9 @@ import {
   HATCH,
   hairFade,
   hatchFade,
+  inkContrast,
+  LABEL_INK,
+  LINE_DIM,
   luma,
   PALETTE,
   RING,
@@ -17,7 +20,7 @@ import {
   whiteIceAt,
 } from '../../src/app/scene/materials';
 import { blockFor, FIT_SPARE, fitCamera, measureFrame, VIEW } from '../../src/app/scene/frame';
-import { COMPACT_LABEL_MAX_PX, extentFor, growthLayers, nightAt, sampleAt, solidSpans } from '../../src/app/scene/layout';
+import { CLEAR_COLOR, COMPACT_LABEL_MAX_PX, extentFor, growthLayers, nightAt, sampleAt, solidSpans } from '../../src/app/scene/layout';
 import { sampleStory, TODAY } from '../../dev/scene.sample';
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
@@ -131,5 +134,27 @@ describe('the range hatch is fixed to the block', () => {
     expect(hatchFade(HATCH.hidePx)).toBe(0);
     expect(hatchFade(HATCH.showPx)).toBe(1);
     expect(overlay).toMatch(/smoothstep\(\$\{float\(HATCH\.hidePx\)\}, \$\{float\(HATCH\.showPx\)\}, 1\.0 \/ hpx\)/);
+  });
+});
+
+describe('depth line labels stay readable when the line is dim', () => {
+  const bg = [(CLEAR_COLOR >> 16) & 255, (CLEAR_COLOR >> 8) & 255, CLEAR_COLOR & 255] as const;
+
+  test('a dim label keeps a contrast of 4.5 to 1 or more on the canvas', () => {
+    for (const ink of [LABEL_INK.primary, LABEL_INK.other]) {
+      expect(inkContrast(ink, LINE_DIM.label, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(inkContrast(ink, 1, bg)).toBeGreaterThan(inkContrast(ink, LINE_DIM.label, bg));
+    }
+  });
+
+  test('the contrast check matches known values', () => {
+    expect(inkContrast({ rgb: [255, 255, 255], alpha: 1 }, 1, [0, 0, 0])).toBeCloseTo(21, 5);
+    expect(inkContrast({ rgb: [0, 0, 0], alpha: 1 }, 0, [0, 0, 0])).toBeCloseTo(1, 5);
+  });
+
+  test('the scene draws the dim label at LINE_DIM.label and the label ink from LABEL_INK', () => {
+    expect(index).toMatch(/opacity = line\?\.reached \? 1 : LINE_DIM\.label/);
+    expect(index).toMatch(/inkCss\(l\.primary \? LABEL_INK\.primary : LABEL_INK\.other\)/);
+    expect(index).not.toMatch(/const LINE_DIM/);
   });
 });
