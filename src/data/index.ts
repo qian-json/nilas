@@ -11,30 +11,44 @@ export function snapshotSlug(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-const FILES: Record<string, () => Promise<{ default: unknown }>> = {
+/** The loader of each saved file. Tests may swap one out. */
+export const SNAPSHOT_FILES: Record<string, () => Promise<{ default: unknown }>> = {
   'lake-mendota': () => import('./lake-mendota.json'),
   'lake-bemidji': () => import('./lake-bemidji.json'),
   'frame-lake': () => import('./frame-lake.json'),
 };
 
-export const SNAPSHOT_SLUGS: readonly string[] = Object.keys(FILES);
+export const SNAPSHOT_SLUGS: readonly string[] = Object.keys(SNAPSHOT_FILES);
 
 const loaded = new Map<string, Promise<Snapshot | null>>();
 
-/** The saved copy for a demo lake, or null if there is none or it cannot be read. */
+/**
+ * Longest wait (ms) for a saved file. The files come from this site, 4 to 7 KB
+ * each; on a hung network the request may never end, and lakeAt, the weather
+ * client and the lake screen all wait on it. After this long the file counts
+ * as missing (null), and the next call asks again.
+ */
+export const savedWait = { ms: 4000 };
+
+/** The saved copy for a demo lake, or null if there is none, it cannot be read, or it takes longer than savedWait.ms. */
 export function loadSnapshot(name: string): Promise<Snapshot | null> {
   const slug = snapshotSlug(name);
-  const file = FILES[slug];
+  const file = SNAPSHOT_FILES[slug];
   if (!file) return Promise.resolve(null);
   let p = loaded.get(slug);
   if (!p) {
-    p = file()
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`The saved file ${slug} did not load within ${savedWait.ms} ms`)), savedWait.ms);
+    });
+    p = Promise.race([file(), late])
       .then((m) => decodeSnapshot(m.default as SnapshotFile))
       .catch((e: unknown) => {
         console.warn(e);
         loaded.delete(slug);
         return null;
-      });
+      })
+      .finally(() => clearTimeout(timer));
     loaded.set(slug, p);
   }
   return p;

@@ -323,6 +323,15 @@ describe('no mapped water at all', () => {
     expect(g.overpass().length).toBeGreaterThan(0);
   });
 
+  test('with Photon failing, no sea answer is given from the height alone: Overpass decides', async () => {
+    // A lake at sea level (IJsselmeer, Mälaren: 0 m) that Nominatim does not
+    // name at the point is found by Photon; with Photon down it may be hidden.
+    const f = stubFetch({ reverse: UNABLE, reverse13: UNABLE, photon: 503, elevation: AT_SEA_LEVEL, overpass: { elements: [] } });
+    expect(await lakeAt(P)).toBeNull();
+    expect(f.elevation()).toHaveLength(0);
+    expect(f.overpass().length).toBeGreaterThan(0);
+  });
+
   test('with Nominatim down, no sea answer is given from the height alone', async () => {
     const f = stubFetch({ reverse: 503, elevation: AT_SEA_LEVEL });
     const e = await lakeAt(P).then(() => null, (err: unknown) => err);

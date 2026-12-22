@@ -259,7 +259,10 @@ export async function lakeAt(p: LatLon, signal?: AbortSignal, opts: LakeAtOption
         sea({ id: flowingLine.id, name: flowingLine.name, type: flowingLine.type, evidence: 'estuary', elevationM: h });
       }
     }
-    if (!hit && !flowingArea && !flowingLine && nominatimAnswered) {
+    // From the height alone only if every lookup answered: a failed Photon
+    // request may have hidden a lake at sea level (IJsselmeer and Mälaren
+    // read 0 m). Overpass then decides, as for any other point.
+    if (!hit && !flowingArea && !flowingLine && nominatimAnswered && failures.length === 0) {
       const h = await heightAt();
       if (h !== null && h <= SEA_LEVEL_MAX_M) sea({ id: null, name: null, type: 'sea', evidence: 'sea-level', elevationM: h });
     }
