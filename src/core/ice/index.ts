@@ -8,7 +8,7 @@ import { reviewStory, verdictFor } from '../safety';
 export { THRESHOLDS_CM } from './params';
 export { FREEZE_UP, TRACKS, ICE, MODEL, type ModelParams } from './params';
 
-type LakeInput = Pick<Lake, 'depthClass' | 'areaKm2' | 'center'>;
+type LakeInput = Pick<Lake, 'depthClass' | 'areaKm2' | 'center' | 'meanDepthM'>;
 
 // ---- Verdict section (safety track). The rule lives in src/core/safety. ----
 export { verdictFor } from '../safety';

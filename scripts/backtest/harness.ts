@@ -25,8 +25,27 @@ export const addDays = (d: string, n: number): string =>
 export const daysBetween = (a: string, b: string): number =>
   Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
 
+/**
+ * What the model is told about depth. "survey": the lake's surveyed mean depth where the
+ * source gives one. "area-only": never, as in the app, which knows only the area.
+ */
+export type DepthMode = 'survey' | 'area-only';
+
+/** The lake as the model sees it: point, area, area class and, in "survey" mode, mean depth. */
+export function modelLake(lake: LakeRef, depth: DepthMode = 'survey'): Pick<LakeRef, 'center' | 'areaKm2' | 'depthClass' | 'meanDepthM'> {
+  const out: Pick<LakeRef, 'center' | 'areaKm2' | 'depthClass' | 'meanDepthM'> = {
+    center: lake.center,
+    areaKm2: lake.areaKm2,
+    depthClass: lake.depthClass,
+  };
+  if (depth === 'survey' && lake.meanDepthM !== undefined) out.meanDepthM = lake.meanDepthM;
+  return out;
+}
+
 export interface BacktestOptions {
   weather: WeatherSource;
+  /** Defaults to "survey". */
+  depth?: DepthMode;
   /** Defaults to the app's growIce. */
   grow?: GrowFn;
   /** Last day weather may be asked for is the day before this. Defaults to the real today. */
@@ -137,7 +156,7 @@ export async function runBacktest(records: RecordSet, opts: BacktestOptions): Pr
     let story;
     try {
       const weather = await opts.weather.get(run.lake.center, run.season, to);
-      story = grow(weather, run.lake, to);
+      story = grow(weather, modelLake(run.lake, opts.depth), to);
     } catch (e) {
       failRun(run, e instanceof Error ? `${e.message}${detailOf(e)}` : String(e));
       continue;

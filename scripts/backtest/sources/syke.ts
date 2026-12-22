@@ -153,12 +153,16 @@ export function sykeLakeRefs(raw: Pick<SykeRaw, 'sites' | 'lakes'>, siteIds: num
     if (lat === null || lon === null || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     const areaKm2 = lake?.Vesiala ? lake.Vesiala / 100 : null;
     const area = areaKm2 ?? 2;
+    const depth = lake?.SyvyysKeski;
     out.set(id, {
       id: `syke:${id}`,
       name: site.JarviNimi ?? site.Nimi,
       center: { lat, lon },
       depthClass: depthClassFor(area),
       areaKm2: area,
+      ...(typeof depth === 'number' && Number.isFinite(depth) && depth > 0
+        ? { meanDepthM: depth, depthSource: `SYKE lake register ${lake!.Nro.trim()}, SyvyysKeski` }
+        : {}),
       region: 'Finland',
       note:
         `${coordNote}; ` +

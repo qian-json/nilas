@@ -1,12 +1,13 @@
 // Scores the ice model, or the model with some numbers changed, on the tuning lakes.
 //   npx vite-node scripts/backtest/tune.ts -- [--set path=number ...] [--params overrides.json]
-//       [--today 2026-12-21] [--json out.json] [--split] [--search-seed] [--heldout]
+//       [--today 2026-12-21] [--json out.json] [--split] [--search-seed] [--heldout] [--area-only]
 // Always offline: it reads the sources and weather cached by baseline.ts and fails on a miss.
 // Held-out lakes are scored only with --heldout. Do not use those numbers to choose parameters.
 //   --set tracks.mid.stefanA=2.5      one number; "*" stands for every key at a level
 //   --params file.json                an object shaped like ModelParams with only the changed numbers
 //   --split                           print which lakes are on which side, then stop
 //   --search-seed                     with --split: print the smallest balanced seed for this sample
+//   --area-only                       hide surveyed mean depths from the model, as in the app
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { MODEL } from '../../src/core/ice';
@@ -30,6 +31,7 @@ async function main(): Promise<void> {
       split: { type: 'boolean' },
       'search-seed': { type: 'boolean' },
       heldout: { type: 'boolean' },
+      'area-only': { type: 'boolean' },
     },
   });
   const today = values.today ?? TUNE_TODAY;
@@ -60,16 +62,17 @@ async function main(): Promise<void> {
   const params = applyOverrides(MODEL, overrides);
   const weather = memoWeather(openMeteoWeather({ dir: DEFAULT_CACHE_DIR, offline: true }));
   const changed = Object.keys(overrides).length ? JSON.stringify(overrides) : 'none (the app model)';
-  console.log(`today ${today}; split seed ${SPLIT_SEED}; overrides: ${changed}`);
+  const depth = values['area-only'] ? 'area-only' : 'survey';
+  console.log(`today ${today}; split seed ${SPLIT_SEED}; depth ${depth}; overrides: ${changed}`);
 
   const scores: Record<string, Score> = {};
-  scores.tuning = (await scoreParams(recordsOn(sample.records, 'tuning'), weather, today, params)).score;
+  scores.tuning = (await scoreParams(recordsOn(sample.records, 'tuning'), weather, today, params, depth)).score;
   console.log(formatScore('TUNING LAKES', scores.tuning));
   if (values.heldout) {
-    scores.heldOut = (await scoreParams(recordsOn(sample.records, 'held-out'), weather, today, params)).score;
+    scores.heldOut = (await scoreParams(recordsOn(sample.records, 'held-out'), weather, today, params, depth)).score;
     console.log(formatScore('HELD-OUT LAKES (report only; never tune on these)', scores.heldOut));
   }
-  if (values.json) await writeFile(values.json, JSON.stringify({ today, seed: SPLIT_SEED, overrides, scores }, null, 1));
+  if (values.json) await writeFile(values.json, JSON.stringify({ today, seed: SPLIT_SEED, depth, overrides, scores }, null, 1));
 }
 
 main().catch((e: unknown) => {

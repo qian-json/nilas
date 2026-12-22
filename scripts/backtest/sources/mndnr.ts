@@ -8,6 +8,7 @@ import type { Downloader } from './http';
 
 export const DNR = 'https://maps.dnr.state.mn.us/cgi-bin';
 export const ACRE_KM2 = 0.004046856;
+export const FOOT_M = 0.3048;
 
 export interface DnrIceIn {
   id: string;
@@ -54,19 +55,21 @@ export function parseLakeFinder(id: string, body: unknown): DnrLakeInfo {
 export function dnrLakeRef(row: Pick<DnrIceIn, 'id' | 'name' | 'lat' | 'lon'>, info: DnrLakeInfo | undefined): LakeRef {
   const areaKm2 = info?.areaAcres ? info.areaAcres * ACRE_KM2 : null;
   const area = areaKm2 ?? 2;
+  const depthM = info?.meanDepthFeet ? Math.round(info.meanDepthFeet * FOOT_M * 10) / 10 : null;
   return {
     id: `mndnr:${row.id}`,
     name: row.name,
     center: { lat: row.lat, lon: row.lon },
     depthClass: depthClassFor(area),
     areaKm2: Math.round(area * 1000) / 1000,
+    ...(depthM ? { meanDepthM: depthM, depthSource: `MN DNR LakeFinder ${row.id}, meanDepthFeet` } : {}),
     region: 'Minnesota',
     note:
       'coordinates from the DNR ice-in record (lake point, not checked against the shore); ' +
       (areaKm2 === null
         ? 'area missing in LakeFinder, guessed 2 km²'
         : `area ${areaKm2.toFixed(2)} km² from DNR LakeFinder` +
-          (info?.meanDepthFeet ? `; mean depth ${(info.meanDepthFeet * 0.3048).toFixed(1)} m` : '')),
+          (depthM ? `; mean depth ${depthM.toFixed(1)} m` : '')),
   };
 }
 
