@@ -1,0 +1,1471 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wfs:FeatureCollection
+  timeStamp="2026-12-22T14:36:17Z"
+  numberReturned="112"
+  numberMatched="112"
+      xmlns:wfs="http://www.opengis.net/wfs/2.0"
+    xmlns:gml="http://www.opengis.net/gml/3.2"
+    xmlns:BsWfs="http://xml.fmi.fi/schema/wfs/2.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd
+                        http://xml.fmi.fi/schema/wfs/2.0 https://xml.fmi.fi/schema/wfs/2.0/fmi_wfs_simplefeature.xsd"
+>
+  	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.1.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.1.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-01T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>16.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.2.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.2.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-02T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>14.6</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.3.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.3.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-03T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>14.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.4.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.4.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-04T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>10.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.5.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.5.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-05T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>12.6</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.6.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.6.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-06T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>10.6</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.7.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.7.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-07T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>10.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.8.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.8.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-08T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>14.4</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.9.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.9.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-09T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>15.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.10.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.10.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-10T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>14.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.11.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.11.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-11T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>11.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.12.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.12.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-12T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>11.7</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.13.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.13.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-13T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>13.4</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.14.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.14.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-14T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>11.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.15.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.15.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-15T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>10.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.16.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.16.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-16T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>13.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.17.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.17.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-17T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>13.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.18.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.18.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-18T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>12.6</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.19.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.19.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-19T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>13.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.20.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.20.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-20T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>13.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.21.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.21.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-21T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>10.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.22.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.22.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-22T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.23.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.23.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-23T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.24.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.24.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-24T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>11.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.25.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.25.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-25T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>11.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.26.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.26.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-26T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>12.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.27.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.27.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-27T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>11.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.28.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.28.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-28T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.29.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.29.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-29T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>12.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.30.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.30.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-09-30T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>10.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.31.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.31.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-01T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.32.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.32.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-02T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>10.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.33.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.33.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-03T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>11.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.34.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.34.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-04T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>10.6</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.35.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.35.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-05T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.36.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.36.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-06T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>12.7</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.37.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.37.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-07T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.38.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.38.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-08T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>6.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.39.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.39.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-09T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.40.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.40.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-10T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>4.7</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.41.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.41.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-11T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>4.7</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.42.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.42.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-12T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>5.4</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.43.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.43.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-13T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>5.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.44.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.44.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-14T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>7.7</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.45.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.45.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-15T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.46.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.46.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-16T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>10.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.47.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.47.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-17T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>8.7</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.48.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.48.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-18T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>4.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.49.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.49.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-19T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>4.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.50.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.50.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-20T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>3.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.51.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.51.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-21T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>3.4</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.52.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.52.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-22T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>6.6</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.53.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.53.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-23T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>7.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.54.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.54.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-24T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.55.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.55.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-25T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.4</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.56.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.56.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-26T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>10.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.57.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.57.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-27T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>9.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.58.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.58.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-28T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>8.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.59.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.59.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-29T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>8.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.60.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.60.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-30T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>7.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.61.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.61.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-10-31T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>6.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.62.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.62.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-01T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>5.5</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.63.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.63.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-02T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>6.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.64.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.64.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-03T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>3.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.65.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.65.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-04T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>2.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.66.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.66.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-05T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>5.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.67.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.67.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-06T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>1.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.68.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.68.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-07T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>3.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.69.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.69.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-08T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>4.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.70.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.70.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-09T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>2.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.71.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.71.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-10T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>3.4</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.72.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.72.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-11T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>2.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.73.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.73.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-12T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>3.7</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.74.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.74.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-13T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>0.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.75.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.75.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-14T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>0.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.76.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.76.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-15T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>4.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.77.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.77.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-16T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>3.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.78.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.78.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-17T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>4.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.79.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.79.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-18T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>3.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.80.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.80.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-19T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>0.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.81.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.81.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-20T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>3.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.82.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.82.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-21T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>1.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.83.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.83.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-22T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-0.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.84.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.84.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-23T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>0.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.85.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.85.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-24T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>0.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.86.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.86.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-25T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-1.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.87.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.87.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-26T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-2.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.88.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.88.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-27T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-4.4</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.89.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.89.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-28T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-4.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.90.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.90.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-29T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>0.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.91.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.91.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-11-30T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>0.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.92.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.92.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-01T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>2.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.93.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.93.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-02T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>5.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.94.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.94.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-03T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>3.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.95.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.95.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-04T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>0.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.96.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.96.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-05T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>2.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.97.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.97.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-06T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>2.8</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.98.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.98.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-07T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>2.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.99.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.99.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-08T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>0.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.100.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.100.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-09T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-3.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.101.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.101.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-10T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-4.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.102.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.102.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-11T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-3.4</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.103.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.103.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-12T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-3.6</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.104.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.104.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-13T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-4.9</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.105.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.105.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-14T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-8.1</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.106.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.106.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-15T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-4.7</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.107.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.107.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-16T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-0.2</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.108.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.108.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-17T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>0.7</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.109.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.109.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-18T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-1.4</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.110.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.110.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-19T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>-0.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.111.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.111.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-20T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>1.3</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+	<wfs:member>
+            <BsWfs:BsWfsElement gml:id="BsWfsElement.1.112.1">
+                <BsWfs:Location>
+                    <gml:Point gml:id="BsWfsElementP.1.112.1" srsDimension="2" srsName="http://www.opengis.net/def/crs/EPSG/0/4258">
+                        <gml:pos>60.89839 26.94882 </gml:pos>
+                    </gml:Point>
+                </BsWfs:Location>
+                <BsWfs:Time>2026-12-21T00:00:00Z</BsWfs:Time>
+                <BsWfs:ParameterName>tday</BsWfs:ParameterName>
+                <BsWfs:ParameterValue>2.0</BsWfs:ParameterValue>
+            </BsWfs:BsWfsElement>
+	</wfs:member>
+	
+
+</wfs:FeatureCollection>
