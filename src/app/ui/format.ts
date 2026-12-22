@@ -87,7 +87,9 @@ export function verdictText(verdict: Verdict, band: Band | null): string {
   if (verdict === 'open-water') return SAY.verdictOpenWater;
   const amount = band ? iceAmountText(band) : null;
   if (!amount) return SAY.verdictNoData;
-  return verdict === 'maybe-drill' ? SAY.verdictMaybe(amount) : SAY.verdictNotYet(amount);
+  const p = band ? rangeParts(band) : null;
+  const low = p ? SAY.iceLow(p.inLo, p.cmLo) : undefined;
+  return verdict === 'maybe-drill' ? SAY.verdictMaybe(amount, low) : SAY.verdictNotYet(amount, low);
 }
 
 /** "14 December" for a YYYY-MM-DD date, whatever the viewer's time zone. */

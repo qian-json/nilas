@@ -23,7 +23,7 @@ const DEFAULT_DEPS: AppDeps = { lakeAt, seasonStart, fetchWeather, growIce, sear
  * The data credits on the home screen and the lake screen. On the branch that has the copy
  * track's words this line reads `const CREDITS: Credits | null = WORDS.credits;`.
  */
-const CREDITS: Credits | null = null;
+const CREDITS: Credits | null = WORDS.credits;
 
 /** Mounts the app into root. Returns a function that tears it down. */
 export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () => void {

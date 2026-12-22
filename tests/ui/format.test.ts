@@ -48,14 +48,16 @@ describe('verdictText', () => {
     expect(verdictText('not-yet', thin)).toBe(
       'Nilas estimates 3 to 7 inches (7 to 18 cm) of ice on this lake today. Do not walk on this ice. ' +
         'The Minnesota DNR (Department of Natural Resources) says to stay off ice thinner than 4 inches (10 cm). ' +
-        'Nilas uses this number for lakes in every state and country. The low end of this estimate is below 4 inches (10 cm).',
+        'Nilas uses this number for lakes in every state and country. ' +
+        'The low end of this estimate, 3 inches (7 cm), is below the 4-inch (10 cm) minimum.',
     );
   });
   test('possibly 4 inches or more says drill and measure, never yes', () => {
     const s = verdictText('maybe-drill', thick);
     expect(s).toMatch(/^Nilas estimates 4 to 8 inches \(11 to 20 cm\) of ice on this lake today\./);
     expect(s).toMatch(/8 inches \(20 cm\) for white ice/);
-    expect(s).toMatch(/of ice on this lake today\. Drill a hole and measure the ice before you walk on it\./);
+    expect(s).toMatch(/^Nilas estimates 4 to 8 inches \(11 to 20 cm\) of ice on this lake today\. Drill a hole and measure the ice before you walk on it\. /);
+    expect(s).toContain('The low end of this estimate, 4 inches (11 cm), is at or above the 4-inch (10 cm) minimum.');
     expect(s.toLowerCase()).not.toMatch(/safe|you can walk|good to go/);
   });
   test('no band or no number: no estimate, stay off', () => {
@@ -117,6 +119,7 @@ describe('story helpers', () => {
     expect(freezeText(s, '2025-12-08')).toMatch(/^Nilas estimates that this lake froze over, or will freeze over, between 5 and 12 December\./);
     const one = { ...base, freezeUp: { early: null, likely: '2025-12-08', late: null } };
     expect(freezeText(one, '2026-01-02')).toBe('Nilas estimates that this lake froze over on 8 December.');
+    expect(freezeText(one, '2025-12-01')).toBe('Nilas estimates that this lake will freeze over on 8 December. This date comes from the weather forecast.');
   });
 
   test('the scrubber line names past, today and forecast days', () => {
