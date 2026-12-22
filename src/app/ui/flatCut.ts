@@ -1,9 +1,10 @@
-// A flat cut through the ice, for browsers without WebGL. Same layers, same reference line.
+// A flat cut through the ice, for browsers without WebGL. It shows what the 3D block shows: ice down to
+// the low estimate, a pale range to the high estimate, water below, and the 4 inch line.
 import { THRESHOLDS_CM } from '../../core/ice/params';
 import type { IceDay, IceStory } from '../../core/types';
-import { thresholdLabel } from '../scene/layout';
 import { h, setVars } from './dom';
 import type { NightWindow } from './flow';
+import { CHART_WORDS } from './words';
 
 export interface FlatCut {
   el: HTMLDivElement;
@@ -16,34 +17,30 @@ const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x
 const pct = (x: number) => `${(x * 100).toFixed(3)}%`;
 
 export function createFlatCut(): FlatCut {
-  const snow = h('span', { class: 'f-snow' });
-  const white = h('span', { class: 'f-white' });
-  const clear = h('span', { class: 'f-clear' });
-  const haze = h('span', { class: 'f-haze' });
-  const walk = h('span', { class: 'f-walk' }, h('span', null, thresholdLabel(THRESHOLDS_CM.walk)));
-  const el = h('div', { class: 'flat', hidden: '', 'aria-hidden': 'true' }, snow, haze, clear, white, h('span', { class: 'f-surface' }), walk);
+  const low = h('span', { class: 'f-label low' }, h('span', null, CHART_WORDS.low));
+  const high = h('span', { class: 'f-label high' }, h('span', null, CHART_WORDS.high));
+  const el = h('div', { class: 'flat', hidden: '', 'aria-hidden': 'true' },
+    h('span', { class: 'f-snow' }), h('span', { class: 'f-low' }), h('span', { class: 'f-range' }),
+    h('span', { class: 'f-walk' }, h('span', null, CHART_WORDS.minimum)), low, high,
+  );
   let depth = THRESHOLDS_CM.walk * 2.5; // cm shown below the surface
 
   return {
     el,
     setStory(s, w) {
       const hi = Math.max(0, ...s.days.slice(w.first, w.last + 1).map((d) => (d.frozen ? d.ice.high : 0)));
-      depth = Math.max(THRESHOLDS_CM.walk * 2.5, hi * 1.2);
+      depth = Math.max(THRESHOLDS_CM.walk * 1.8, hi * 1.2);
       setVars(el, { '--walk': pct(THRESHOLDS_CM.walk / depth) });
     },
     show(d) {
-      const frozen = !!d?.frozen;
-      const mid = frozen ? Math.max(0, d!.ice.mid) : 0;
-      const w = frozen ? clamp(d!.whiteIceCm, 0, mid) : 0;
       const f = (c: number) => pct(clamp(c / depth, 0, 1));
-      setVars(el, {
-        '--snow': f(d ? d.snowOnTopCm : 0),
-        '--white': f(w),
-        '--clear': f(mid - w),
-        '--lo': f(frozen ? d!.ice.low : 0),
-        '--hi': f(frozen ? d!.ice.high : 0),
-      });
-      el.classList.toggle('fc', !!d?.forecast);
+      const lo = d?.frozen ? Math.max(0, d.ice.low) : 0;
+      const hi = d?.frozen ? Math.max(0, d.ice.high) : 0;
+      setVars(el, { '--snow': f(d?.frozen ? d.snowOnTopCm : 0), '--lo': f(lo), '--hi': f(hi) });
+      // A label closer than 1.5 cm to the 4 inch label steps aside; the key under the drawing names the parts.
+      const near = (cm: number) => Math.abs(cm - THRESHOLDS_CM.walk) < 1.5;
+      low.hidden = near(lo) || hi - lo < 1.5;
+      high.hidden = near(hi) || hi <= 0;
     },
   };
 }

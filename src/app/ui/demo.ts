@@ -3,6 +3,8 @@ import type { LatLon } from '../../core/types';
 export interface DemoLake {
   name: string;
   where: string;
+  /** The place in words, for the home screen. */
+  place: string;
   at: LatLon;
   /** The OpenStreetMap id the lookup returns for this lake, so a saved copy can stand in for it. */
   lakeId: string;
@@ -14,13 +16,13 @@ export interface DemoLake {
 // Bemidji not yet, Frame Lake maybe (drill and measure). See notes/rough-run.md.
 // A saved copy of each lake's outline and weather is in src/data/ (scripts/snapshot.ts).
 export const DEMO_LAKES: readonly DemoLake[] = [
-  { name: 'Lake Mendota', where: 'WI', at: { lat: 43.105, lon: -89.42 }, lakeId: 'osm:relation/3361036' },
-  { name: 'Lake Bemidji', where: 'MN', at: { lat: 47.49, lon: -94.865 }, lakeId: 'osm:way/57947531' },
-  { name: 'Frame Lake', where: 'NT', at: { lat: 62.4574, lon: -114.3895 }, lakeId: 'osm:relation/1475713' },
+  { name: 'Lake Mendota', where: 'WI', place: 'Madison, Wisconsin', at: { lat: 43.105, lon: -89.42 }, lakeId: 'osm:relation/3361036' },
+  { name: 'Lake Bemidji', where: 'MN', place: 'Bemidji, Minnesota', at: { lat: 47.49, lon: -94.865 }, lakeId: 'osm:way/57947531' },
+  { name: 'Frame Lake', where: 'NT', place: 'Yellowknife, Northwest Territories', at: { lat: 62.4574, lon: -114.3895 }, lakeId: 'osm:relation/1475713' },
 ];
 
-/** The lake the home page's decorative ice grows from. */
-export const LANDING_LAKE = 'Frame Lake';
+/** The order on the home screen: the lake with the most ice first. */
+export const HOME_LAKES: readonly DemoLake[] = [...DEMO_LAKES].reverse();
 
 /** Points closer than this, in degrees (about 10 m), count as the same demo point. */
 const SAME_POINT_DEG = 1e-4;

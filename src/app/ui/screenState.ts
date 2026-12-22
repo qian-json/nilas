@@ -137,7 +137,7 @@ export function shortAnswer(name: EstimateName): string {
 
 export type StatusAction = 'retry' | 'sample';
 
-/** What the status box over the ice shows in a state: a sentence, buttons, and the busy bar. */
+/** What the field at the top of the lake screen shows while there is no answer: a sentence, buttons, and the busy bar. */
 export interface StatusView { msg: string; acts: StatusAction[]; busy: boolean }
 
 export function lakeStatus(s: LakeState): StatusView {

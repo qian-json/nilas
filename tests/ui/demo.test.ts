@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { DEMO_LAKES, demoLakeFor, LANDING_LAKE } from '../../src/app/ui/demo';
-import { landingNights, LANDING_MS } from '../../src/app/ui/home';
+import { DEMO_LAKES, demoLakeFor, HOME_LAKES } from '../../src/app/ui/demo';
+import { rowResult } from '../../src/app/ui/home';
 import { growIce } from '../../src/core/ice';
 import { pointInRing } from '../../src/core/lake';
 import type { DayWeather, LatLon } from '../../src/core/types';
@@ -81,7 +81,7 @@ function shoreMetres(p: LatLon, ring: LatLon[]): number {
 test('three demo lakes with distinct names, Lake Mendota kept', () => {
   expect(DEMO_LAKES).toHaveLength(3);
   expect(new Set(DEMO_LAKES.map((d) => d.name)).size).toBe(3);
-  expect(DEMO_LAKES[0]).toEqual({ name: 'Lake Mendota', where: 'WI', at: { lat: 43.105, lon: -89.42 }, lakeId: 'osm:relation/3361036' });
+  expect(DEMO_LAKES[0]).toEqual({ name: 'Lake Mendota', where: 'WI', place: 'Madison, Wisconsin', at: { lat: 43.105, lon: -89.42 }, lakeId: 'osm:relation/3361036' });
 });
 
 test('each demo point is on the water, at least 200 m from shore', () => {
@@ -200,30 +200,18 @@ test('encode refuses weather with a missing day; decode refuses another version'
   expect(() => decodeSnapshot({ ...file, v: 2 })).toThrow();
 });
 
-test('landing: the decorative ice grows from the Frame Lake copy, night by night, as shares only', async () => {
-  expect(LANDING_LAKE).toBe('Frame Lake');
-  expect(LANDING_MS).toBeLessThanOrEqual(3500);
-  const s = (await loadSnapshot(LANDING_LAKE))!;
-  const nights = landingNights(growIce(s.weather, s.lake, s.savedOn));
-  // Enough nights to see it grow, and few enough that each one shows for a visible moment.
-  expect(nights.length).toBeGreaterThan(5);
-  expect(LANDING_MS / nights.length).toBeGreaterThan(16);
-  for (const f of nights) {
-    expect(f).toBeGreaterThanOrEqual(0);
-    expect(f).toBeLessThanOrEqual(1);
-  }
-  expect(Math.max(...nights)).toBe(1);
-  expect(nights[nights.length - 1]).toBeGreaterThan(nights[0]);
-  // It starts growing on the second frame: no blank run of open-water nights first.
-  expect(nights[0]).toBe(0);
-  expect(nights[1]).toBeGreaterThan(0);
-  // About one night per 60 to 120 ms, as in notes/research/08-design-a.md.
-  expect(LANDING_MS / nights.length).toBeGreaterThan(50);
-  expect(LANDING_MS / nights.length).toBeLessThan(150);
-});
-
-test('landing: no ice by today gives no frames', () => {
-  const s = fakeSnapshot(40);
-  const warm = s.weather.map((w) => ({ ...w, tMean: 10, tMin: 5, tMax: 15 }));
-  expect(landingNights(growIce(warm, s.lake, s.savedOn))).toEqual([]);
+test('home rows: the most ice first, each with the answer its saved weather gives', async () => {
+  expect(HOME_LAKES.map((d) => d.name)).toEqual(['Frame Lake', 'Lake Bemidji', 'Lake Mendota']);
+  const results = await Promise.all(HOME_LAKES.map(async (d) => {
+    const s = (await loadSnapshot(d.name))!;
+    const story = growIce(s.weather, s.lake, s.savedOn);
+    const r = rowResult(story);
+    expect(r.verdict).toBe(story.verdict);
+    // The range is the story's own low and high for the saved day, and nothing when there is no ice.
+    if (story.verdict === 'open-water') expect([r.low, r.high]).toEqual([null, null]);
+    else expect([r.low, r.high]).toEqual([story.today!.ice.low, story.today!.ice.high]);
+    return r;
+  }));
+  // The three rows show the three answers.
+  expect(results.map((r) => r.verdict)).toEqual(['maybe-drill', 'not-yet', 'open-water']);
 });

@@ -38,7 +38,13 @@ export function shareLink(href: string, r: Route): string {
  * A search hit's OSM id lives here too, beside the hit's own centre, so back and forward
  * ask for the same lake.
  */
-export interface NavState { at: LatLon; exact: boolean; osmId?: string }
+export interface NavState {
+  at: LatLon;
+  exact: boolean;
+  osmId?: string;
+  /** The lake's name when a list already had it, so the screen can show it while the lake loads. */
+  name?: string;
+}
 
 /** What to render for an address and a history state. */
 export interface Landing { route: Route; exact: boolean; osmId?: string }

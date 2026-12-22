@@ -1,6 +1,7 @@
 // The place search: the box, the status line under it, and the result list.
 import type { LatLon } from '../../core/types';
 import { h, setText } from './dom';
+import { icon } from './icons';
 import { searchMessage, searchState, type SearchOutcome } from './screenState';
 import { WORDS } from './words';
 
@@ -38,7 +39,7 @@ export function createSearch(opts: SearchOpts): Search {
     type: 'search', name: 'q', placeholder: WORDS.searchPlaceholder,
     'aria-label': WORDS.searchLabel, autocomplete: 'off', enterkeyhint: 'search',
   });
-  const form = h('form', { class: 'search', role: 'search' }, input, h('button', { type: 'submit', class: 'go' }, WORDS.searchGo));
+  const form = h('form', { class: 'search', role: 'search' }, input, h('button', { type: 'submit', class: 'go', 'aria-label': WORDS.searchGo, title: WORDS.searchGo }, icon('search')));
   const status = h('p', { class: 'status', 'aria-live': 'polite' });
   const results = h('ul', { class: 'results' });
   const say = (o: SearchOutcome) => setText(status, searchMessage(searchState(o)));

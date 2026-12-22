@@ -116,14 +116,16 @@ export const WORDS = {
   locate: 'Use my location',
   locating: `${NAME} is asking your browser for your location.`,
   noLocation: `Your browser did not give ${NAME} your location. Search for the lake by name instead.`,
-  demos: 'You can also open one of these lakes:',
+  demos: 'Example lakes',
   sample: 'Show the sample lake',
 
   // Lake screen
-  back: 'Back to search',
+  back: 'Lakes',
+  /** The accessible name of the back button; it holds the visible word. */
+  backLabel: 'Back to the list of lakes',
   unnamed: 'Unnamed lake',
   share: 'Copy a link to this lake',
-  copied: `${NAME} copied the link to your clipboard.`,
+  copied: `${NAME} copied the link.`,
   sharePrompt: 'Copy this link to share this lake:',
   sampleBadge: `${NAME} made up the weather on this page for a demonstration. The ice numbers do not describe the real lake.`,
   // On every screen, open water and "not yet" included, so it gives no step that sends a person
@@ -348,6 +350,133 @@ export const SAY = {
   },
 } as const;
 
+// ---------- The daylight design: home rows, the answer field, the day chart, the steps ----------
+
+/** Words on the home screen. */
+export const HOME_WORDS = {
+  /** The one large sentence on the home screen, over the search box. */
+  title: 'Estimate how thick the ice on your lake is.',
+  recent: 'Lakes you opened',
+  /** Under the example lakes. date arrives written out with the year. */
+  examplesDate: (date: string) => `${NAME} made these estimates from weather that it saved on ${date}.`,
+  /** The key to the bars in the rows. */
+  gaugeKey: 'Each bar shows the low to the high estimate. The red mark is 4 inches (10 cm), the Minnesota DNR minimum for walking on new, clear ice.',
+  /** What a row says when its saved copy cannot load. */
+  noResult: 'Open to estimate',
+  /** Under the name of a lake opened before: the day its result is from. */
+  openedOn: (date: string) => `Estimate for ${date}`,
+  mapHint: 'Click a lake on the map to estimate its ice.',
+  aboutHeading: `How ${NAME} works`,
+  clearSearch: 'Clear the search box',
+} as const;
+
+/** The answer in two or three words, for a row in a list. The lake screen has the full sentence. */
+export const ROW_ANSWER: Record<Verdict, string> = {
+  'open-water': 'Do not walk',
+  'not-yet': 'Do not walk',
+  'maybe-drill': 'Drill and measure',
+};
+
+/** The coloured field at the top of the lake screen, and the reason under it. */
+export const ANSWER_WORDS = {
+  /** The large line when there is no ice. when: "today" or "on 21 December". */
+  noIce: (when: string) => `${NAME} estimates no ice ${when}.`,
+  today: 'today',
+  on: (date: string) => `on ${date}`,
+  /** "0 to 7 inches". */
+  inches: (lo: number, hi: number) => `${lo === hi ? hi : `${lo} to ${hi}`} ${inchWord(hi)}`,
+  /** "0 to 17 cm". */
+  cm: (lo: number, hi: number) => `${lo === hi ? hi : `${lo} to ${hi}`} cm`,
+  traceInches: 'Under half an inch',
+  traceCm: 'under 1 cm',
+  /** Why the answer is "do not walk": the low end against the 4-inch minimum. low: ANSWER_WORDS.low output. */
+  reasonStop: (low: string) => `The low end of the estimate is ${low}. The Minnesota DNR says to stay off ice thinner than 4 inches (10 cm).`,
+  /** Why the answer is "drill": the estimate clears the minimum, and Nilas cannot see the thin places. */
+  reasonDrill: (low: string) => `The low end of the estimate is ${low}. The ice can be thinner in places that ${NAME} cannot see.`,
+  reasonNoData: `${NAME} has no weather data for today, so it cannot estimate the ice.`,
+  /** "0 inches", "less than 1 inch (2 cm)", "3 inches (9 cm)". */
+  low: (inches: number, cm: number) => (cm <= 0 ? '0 inches' : inches <= 0 ? `less than 1 inch (${cm} cm)` : `${inches} ${inchWord(inches)} (${cm} cm)`),
+  /** The middle estimate, for the collapsed details. */
+  middle: (inches: number, cm: number) => `The middle estimate is ${inches} ${inchWord(inches)} (${cm} cm).`,
+} as const;
+
+/**
+ * One visible sentence for each caution, under the reason. The full text (CAUTION_WORDS) is in the
+ * details below. null: the caution has its own place on the screen or its full text is enough.
+ */
+export const CAUTION_SHORT: Record<CautionId, string | null> = {
+  'white-ice-counted': `Part of this ice is white ice, and ${NAME} counts it at half its thickness.`,
+  'cold-drop': 'The air cooled by 10 °C (18 °F) or more in one day, and the ice can be brittle.',
+  'melts-today': `${NAME} estimates that ice on this lake melts today.`,
+  'no-outline': `OpenStreetMap has no outline for this lake, so ${NAME} does not know its size.`,
+  'filled-weather': 'The weather for today or the day before is missing, so rain, snow or a thaw may not show here.',
+  'ice-on-open-water': null,
+};
+
+/** The day chart and its readout. Dates arrive written out ("Friday 26 December", "29 December"). */
+export const CHART_WORDS = {
+  heading: 'Day by day',
+  /** The control's name for screen readers. */
+  control: 'Choose the day to show',
+  readoutDay: (kind: DayKind, day: string) => (kind === 'today' ? `Today, ${day}` : kind === 'forecast' ? `${day}, forecast` : day),
+  noIce: 'No ice',
+  /** Goes back to the day of the answer. date: null for today, or the saved day. */
+  backTo: (date: string | null) => (date ? `Show ${date}` : 'Show today'),
+  forecast: 'Forecast',
+  today: 'Today',
+  low: 'Low',
+  high: 'High',
+  minimum: '4 inches',
+  /** The line under the heading: what the forecast does to the ice. amount: "2 to 9 inches". */
+  trend(way: 'thicker' | 'thinner' | 'same' | 'gone', date: string, amount: string): string {
+    if (way === 'gone') return `${NAME} estimates no ice by ${date}.`;
+    if (way === 'same') return `${NAME} estimates about the same ice by ${date}: ${amount}.`;
+    return `${NAME} estimates ${way} ice by ${date}: ${amount}.`;
+  },
+} as const;
+
+/** The key under the block. */
+export const BLOCK_WORDS = {
+  key: 'The pale part is the range from the low to the high estimate.',
+  /** The text a screen reader gets for the drawing. amount: SAY.iceAmount output, or null for no ice. */
+  alt: (day: string, amount: string | null) =>
+    `A block of lake ice cut open, drawn for ${day}: ${amount ? `an estimated ${amount} of ice` : 'no ice'}. A red line marks 4 inches (10 cm), the Minnesota DNR minimum.`,
+  red: 'The red line is 4 inches (10 cm), the Minnesota DNR minimum for walking on new, clear ice.',
+} as const;
+
+/**
+ * What to do next, by answer. The 150 feet is from the US Army cold regions lab (CRREL), "Safety on
+ * Floating Ice Sheets", the page linked at HELD_BACK_WORDS.thaw.
+ */
+export const STEP_WORDS = {
+  heading: 'Before you walk on this ice',
+  wait: 'Wait until the low end of the estimate is at the Minnesota DNR minimum of 4 inches (10 cm).',
+  drill: 'Drill a hole near the shore and measure the ice.',
+  thin: 'Stay off if the ice is thinner than 4 inches (10 cm). The Minnesota DNR doubles this to 8 inches (20 cm) for white, cloudy ice.',
+  repeat: 'Drill and measure again every 150 feet (45 m), as the US Army says.',
+  /** On a lake with no ice. */
+  openHeading: 'If you see ice on this lake',
+  /** On water that Nilas does not estimate. */
+  otherHeading: 'What this means',
+} as const;
+
+/** The collapsed rows at the end of the lake screen. */
+export const MORE_WORDS = {
+  why: `Why ${NAME} gives this answer`,
+  mapHeading: 'Lake outline',
+  mapHint: 'Tap another lake on the map to estimate its ice.',
+  mapHintNone: 'Tap your lake on the map.',
+} as const;
+
+/** The credit line that stays visible on every screen that shows the data. The licenses are in WORDS.credits. */
+export const CREDIT_LINE: readonly CreditPart[] = [
+  'Weather data by ',
+  { text: 'Open-Meteo.com', href: CREDIT_LINKS.openMeteo },
+  '. Lakes and map ',
+  { text: '© OpenStreetMap contributors', href: CREDIT_LINKS.osmCopyright },
+  '.',
+];
+
 // ---------- ui-base: the sheet "How Nilas estimates the ice, and its limits" (copy may rewrite these) ----------
 // src/app/ui/howSheet.ts draws it. Every number in the test section comes in as an argument from
 // HELD_OUT in howSheet.ts, which names the line of notes/accuracy.md it comes from.
@@ -522,23 +651,6 @@ export const BAND_WORDS = {
   aria(p: { low: BandEnd; mid: BandEnd; high: BandEnd }): string {
     const one = (which: string, e: BandEnd) => `The ${which} estimate is ${e.inches} ${inchWord(e.inches)} (${e.cm} cm).`;
     return `${one('low', p.low)} ${one('middle', p.mid)} ${one('high', p.high)}`;
-  },
-} as const;
-
-/**
- * The line above the full answer while the scrubber shows a day other than the answer's day. The
- * answer paragraph describes the estimate's day (today, or the day a saved copy of the weather was
- * saved); the band above it follows the scrubber. Dates arrive written out ("29 December").
- */
-export const ANSWER_DAY_WORDS = {
-  /** shownIce: false when the shown day has no ice, so the band shows "No ice" in place of the three figures. */
-  line(p: { answerDate: string; answerIsToday: boolean; shownDate: string; shownKind: 'past' | 'forecast'; shownIce: boolean }): string {
-    const answer = p.answerIsToday ? `This answer is for today, ${p.answerDate}.` : `This answer is for ${p.answerDate}.`;
-    const from = p.shownKind === 'forecast' ? 'from the forecast' : 'from the recorded weather';
-    const shown = p.shownIce
-      ? `The low, middle and high figures are for ${p.shownDate}, ${from}.`
-      : `The estimate for ${p.shownDate} is no ice, ${from}.`;
-    return `${answer} ${shown}`;
   },
 } as const;
 

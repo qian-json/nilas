@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
+  ANSWER_WORDS, BLOCK_WORDS, CAUTION_SHORT, CHART_WORDS, CREDIT_LINE, HOME_WORDS, MORE_WORDS, ROW_ANSWER, STEP_WORDS,
   BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_SHORT, HELD_BACK_WORDS, heldBackShort, HOW_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
   type CreditPart, type HeldOutText,
 } from '../../src/app/ui/words';
@@ -85,6 +86,15 @@ function allShown(): string[] {
     ...strings(BAND_WORDS.empty(false)),
     ...creditLines().map(creditText),
     ...sheetShown(),
+    ...strings(HOME_WORDS), HOME_WORDS.examplesDate('21 December 2026'), HOME_WORDS.openedOn('22 December'),
+    ...strings(ROW_ANSWER), ...strings(CAUTION_SHORT), ...strings(STEP_WORDS), ...strings(MORE_WORDS),
+    ...strings(ANSWER_WORDS), ANSWER_WORDS.noIce('today'), ANSWER_WORDS.noIce('on 21 December'),
+    ANSWER_WORDS.reasonStop(ANSWER_WORDS.low(0, 0)), ANSWER_WORDS.reasonStop(ANSWER_WORDS.low(0, 2)),
+    ANSWER_WORDS.reasonDrill(ANSWER_WORDS.low(10, 26)), ANSWER_WORDS.middle(5, 12),
+    ...strings(CHART_WORDS), CHART_WORDS.readoutDay('forecast', 'Friday 26 December'), CHART_WORDS.backTo('21 December'),
+    ...(['thicker', 'thinner', 'same', 'gone'] as const).map((w) => CHART_WORDS.trend(w, '29 December', '2 to 9 inches')),
+    ...strings(BLOCK_WORDS), BLOCK_WORDS.alt('22 December', amount), BLOCK_WORDS.alt('22 December', null),
+    creditText(CREDIT_LINE),
   ];
 }
 

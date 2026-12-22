@@ -3,11 +3,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import type { BandReadout } from '../../src/app/ui/bandReadout';
 import type { Credits } from '../../src/app/ui/credits';
 import { createHowSheet, heldOutText, HELD_OUT, howButton, lineText, longDate, sheetSections } from '../../src/app/ui/howSheet';
-import { createLakeBar } from '../../src/app/ui/lakeBar';
-import { createVerdictPanel } from '../../src/app/ui/verdictPanel';
+import { createMore } from '../../src/app/ui/more';
 import { HOW_LINKS, HOW_WORDS } from '../../src/app/ui/words';
 import { readRepo, rule } from './css';
 import { fake, installFakeDom, type FakeDocument, type FakeElement } from './fakeDom';
@@ -304,7 +302,7 @@ describe('the dialog', () => {
   });
 });
 
-describe('the three openers', () => {
+describe('the openers', () => {
   let uninstall: () => void;
   beforeEach(() => ({ uninstall } = installFakeDom()));
   afterEach(() => uninstall());
@@ -320,33 +318,25 @@ describe('the three openers', () => {
     expect(got).toBe(b);
   });
 
-  test('the lake screen top bar has a round button whose name is a full sentence', () => {
+  test('the end of each screen has a row that opens the sheet, right after "Why Nilas gives this answer"', () => {
     let got: unknown = null;
-    const bar = createLakeBar(() => {}, (o) => (got = o));
-    const how = fake(bar.el).find((e) => e.className === 'how-icon');
-    expect(how).toHaveLength(1);
-    expect(how[0].getAttribute('aria-label')).toBe(HOW_WORDS.openShort);
-    expect(how[0].getAttribute('aria-haspopup')).toBe('dialog');
-    how[0].click();
-    expect(got).toBe(how[0]);
-    expect(fake(createLakeBar(() => {}).el).find((e) => e.className === 'how-icon')).toHaveLength(0);
-  });
-
-  test('the link sits right under the full answer in the readout', () => {
-    const band = { el: document.createElement('div'), when: document.createElement('p'), show() {} } as unknown as BandReadout;
-    const link = howButton('link how-link', () => {});
-    const kids = fake(createVerdictPanel(band, link).el).children.map((e) => e.className || e.tagName);
-    expect(kids.indexOf('link how-link')).toBe(kids.indexOf('verdict') + 1);
+    const kids = fake(createMore(CREDITS, (o) => (got = o)).el).children;
+    const row = kids.find((k) => k.classList.contains('how-open'))!;
+    expect(row.tagName).toBe('BUTTON');
+    expect(row.textContent).toContain(HOW_WORDS.title);
+    expect(kids.indexOf(row)).toBe(1);
+    row.click();
+    expect(got).toBe(row);
+    expect(fake(createMore(CREDITS).el).find((e) => e.classList.contains('how-open'))).toHaveLength(0);
   });
 
   test('app.ts makes one sheet with the credits and gives every screen the opener', () => {
     const app = readRepo('src/app/ui/app.ts');
     expect(app.match(/createHowSheet\(CREDITS\)/g)).toHaveLength(1);
     expect(app.match(/^\s+onHow,$/gm)).toHaveLength(2);
-    const lake = readRepo('src/app/ui/lakeView.ts');
-    expect(lake).toContain('createLakeBar(() => opts.onBack(), onHow)');
-    expect(lake).toMatch(/createVerdictPanel\(band, onHow \? howButton\('link how-link', onHow\)/);
-    expect(readRepo('src/app/ui/home.ts')).toMatch(/howButton\('link how-open', opts\.onHow\)/);
+    for (const f of ['lakeView.ts', 'home.ts']) {
+      expect(readRepo(`src/app/ui/${f}`)).toContain('createMore(opts.credits, opts.onHow?.bind(opts))');
+    }
   });
 });
 
@@ -357,18 +347,16 @@ describe('the sheet styles', () => {
   test('the dialog shows only when open, over a dimmed page, and its body scrolls under a fixed header', () => {
     expect(base).toMatch(/\.sheet\[open\] \{ display: flex;/);
     expect(rule(base, '.sheet')).not.toHaveProperty('display');
-    expect(rule(base, '.sheet::backdrop').background).toBe('var(--c-deep-85)');
+    expect(rule(base, '.sheet::backdrop').background).toBe('var(--c-ink-50)');
     expect(rule(base, '.sheet-body')['overflow-y']).toBe('auto');
     expect(rule(base, '.sheet-head').flex).toBe('none');
   });
 
-  test('on phones it is a sheet from the bottom edge, and the link keeps the answer order', () => {
+  test('on phones it is a sheet from the bottom edge', () => {
     expect(mobile).toMatch(/\.sheet \{[^}]*margin: auto 0 0;/);
-    const order = (sel: string) => Number(new RegExp(`\\${sel} \\{ order: (\\d+);`).exec(mobile)?.[1]);
-    expect(order('.how-link')).toBe(order('.verdict'));
   });
 
-  test('the round button is at least the touch size', () => {
-    expect(rule(base, '.bar .how-icon').width).toBe('var(--tap)');
+  test('the row that opens it is at least the touch size', () => {
+    expect(base).toMatch(/button\.row-more \{[^}]*min-height: 56px/);
   });
 });

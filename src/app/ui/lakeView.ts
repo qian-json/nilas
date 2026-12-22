@@ -1,30 +1,34 @@
-// The lake screen. It composes the components and runs the load; the parts live in their own files.
+// The lake screen. It composes the parts and runs the load; the parts live in their own files.
+// Order on the page, and for screen readers: the answer field, the notice and the reason, the block and
+// the day chart, the steps, the map, the rows that open. desktop.css puts the picture (or, with no ice,
+// the map) in a second column.
 import type { IceStory, Lake, LatLon } from '../../core/types';
-import { createBandReadout } from './bandReadout';
-import { creditsBlock, type Credits } from './credits';
-import { createDayStrip } from './dayStrip';
-import { h, setText } from './dom';
+import { answerFor } from './answer';
+import { createAnswerField } from './answerField';
+import type { Credits } from './credits';
+import { createDayChart } from './dayChart';
+import { demoLakeFor } from './demo';
+import { h } from './dom';
 import { loadLakeStory, nightWindow, type NightWindow, type Step, type StoryDeps } from './flow';
-import { answerDayText, dayAriaText, zoomForArea } from './format';
-import { howButton } from './howSheet';
 import { createIceStage } from './iceStage';
-import { createLakeBar } from './lakeBar';
+import { createLakeMap } from './lakeMap';
 import { layoutLake } from './layout';
+import { createLead } from './lead';
 import { shareLink, type Route } from './link';
+import { createMore } from './more';
+import { rememberLake } from './recent';
 import { SAMPLE_LAKE, SAMPLE_STORY, SAMPLE_TODAY } from './sample';
-import { estimateState, lakeState, lakeStatus, type LakeOutcome } from './screenState';
-import { createStatusPanel } from './statusPanel';
-import { createVerdictPanel } from './verdictPanel';
+import { lakeState, lakeStatus, type LakeOutcome } from './screenState';
+import { createSteps } from './steps';
 import { WORDS } from './words';
-
-interface MapHandle { setView(c: LatLon, z: number): void; onPick(cb: (p: LatLon) => void): void; showLake(l: Lake | null): void; dispose(): void }
 
 export type LakeStart =
   /**
    * exact: the point is known to be water. If not and no lake is found, ask for a tap instead of erroring.
    * osmId: the OSM id of a lake picked from search results, with that result's centre as `at`.
+   * name: the lake's name when a list already had it.
    */
-  | { kind: 'load'; at: LatLon; exact: boolean; osmId?: string }
+  | { kind: 'load'; at: LatLon; exact: boolean; osmId?: string; name?: string }
   | { kind: 'sample' };
 
 export interface LakeViewOpts {
@@ -34,98 +38,98 @@ export interface LakeViewOpts {
   onBack(): void;
   /** Called when the shown place changes, so the address bar can follow. osmId: the search result's OSM id, if any. */
   onRoute(r: Route, osmId?: string): void;
-  /** The data credits, drawn at the end of the readout (after the map on phones). None: nothing is drawn. */
+  /** The data credits, in a row that opens at the end of the screen. */
   credits?: Credits | null;
-  /** Opens the sheet "How Nilas estimates the ice, and its limits" from the top bar and under the answer. */
+  /** Opens the sheet "How Nilas estimates the ice, and its limits". */
   onHow?(opener: HTMLElement): void;
 }
 
-const PICK_ZOOM = 12;
+/**
+ * What fills the screen under the field. loading: nothing yet. picture: the block and the day chart.
+ * plain: no picture, so the map takes its place (no ice, no estimate, no lake found, a failure).
+ */
+type View = 'loading' | 'picture' | 'plain';
 
 /** Renders the lake screen into root and returns its cleanup. */
 export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => void {
   let disposed = false;
   let ctl: AbortController | null = null;
-  let map: MapHandle | null = null;
-  let shown: { lake: Lake; story: IceStory; today: string; route: Route; win: NightWindow } | null = null;
-  let last: { at: LatLon; exact: boolean; osmId?: string } | null = null;
+  let shown: { lake: Lake; story: IceStory; win: NightWindow } | null = null;
+  let last: { at: LatLon; exact: boolean; osmId?: string; name?: string } | null = null;
 
-  const onHow = opts.onHow?.bind(opts);
-  const bar = createLakeBar(() => opts.onBack(), onHow);
-  // One line above the readout for an estimate that does not come from today's live weather:
-  // the sample's made-up weather, or a demo lake's saved weather when the weather service failed.
-  const badge = h('p', { class: 'badge', hidden: '' });
-  const band = createBandReadout();
-  const panel = createVerdictPanel(band, onHow ? howButton('link how-link', onHow) : null); // link under the answer
-  // At the end of the readout: below the answer on wide screens, after the map on phones (mobile.css).
-  const credits = creditsBlock(opts.credits);
-  if (credits) panel.el.append(credits);
-  const status = createStatusPanel((a) => (a === 'sample' ? showSample() : last && void load(last.at, last.exact, last.osmId)));
-  // The 3D cut (or the flat one without WebGL) with the status box on top. When it is ready the growth can play.
-  const stage = createIceStage(status.el, () => reveal());
-  const linesNote = h('p', { class: 'lines-note', hidden: '' }, WORDS.linesNote);
-  const strip = createDayStrip(showDay);
-  strip.dragOn(stage.el, '.status');
-  const mapEl = h('div', { class: 'map' });
+  const field = createAnswerField(() => opts.onBack(), (a) => {
+    if (a === 'sample') showSample();
+    else if (last) void load(last.at, last.exact, last.osmId, last.name);
+  });
+  const lead = createLead();
+  const stage = createIceStage();
+  const chart = createDayChart(showDay);
+  chart.dragOn(stage.stage);
+  const picture = h('div', { class: 'picture' }, stage.el, chart.el);
+  const steps = createSteps();
+  const map = createLakeMap((p) => {
+    window.scrollTo(0, 0);
+    void load(p, true);
+  });
+  const more = createMore(opts.credits, opts.onHow?.bind(opts));
+  const main = h('main', { class: 'lake', 'data-view': 'loading' }, field.el, lead.el, picture, steps.el, map.el, more.el);
 
-  root.append(h('main', { class: 'lake' }, bar.el, badge, panel.el, stage.el, linesNote, strip.el, mapEl));
+  root.append(main);
   const unLayout = layoutLake({ root });
+
+  function setView(v: View): void {
+    main.setAttribute('data-view', v);
+    picture.hidden = v !== 'picture';
+  }
 
   function showDay(i: number): void {
     if (!shown) return;
-    const day = shown.story.days[i];
-    panel.setAway(i !== shown.win.today, answerDayText(day, shown.today, opts.today())); // the answer stays today's
-    strip.mark(i, day ? dayAriaText(day, shown.today) : null);
-    band.show(day, shown.today);
-    stage.showDay(i, day, strip.dragging());
+    chart.mark(i);
+    stage.showDay(i, shown.story.days[i], chart.dragging());
   }
 
   function setState(o: LakeOutcome): void {
     const s = lakeState(o);
-    if (s) status.show(lakeStatus(s));
+    if (s) field.showStatus(lakeStatus(s), last?.name ?? null);
   }
 
   /** today: the day the estimate is for. note: the badge line, if any. osmId: passed on to onRoute. */
   function show(lake: Lake, story: IceStory, today: string, route: Route, note: string | null = null, osmId?: string): void {
     const win = nightWindow(story) ?? { first: 0, today: 0, last: 0 };
-    shown = { lake, story, today, route, win };
-    const weather = route.kind === 'sample' ? 'sample' : note ? 'saved' : 'live';
-    panel.show(lake.name, story, today, estimateState(story, weather).name);
-    const badgeText = route.kind === 'sample' ? WORDS.sampleBadge : note;
-    setText(badge, badgeText ?? '');
-    badge.hidden = !badgeText;
-    bar.setLink(() => shareLink(location.href, route));
-    linesNote.hidden = false;
-    strip.setStory(story, win);
+    shown = { lake, story, win };
+    const a = answerFor(story, today, opts.today(), route.kind === 'sample' ? 'sample' : note ? 'saved' : 'live');
+    field.showAnswer(lake.name, a);
+    field.setLink(() => shareLink(location.href, route));
+    lead.show(a, route.kind === 'sample' ? WORDS.sampleBadge : note);
+    steps.show(story, a);
+    steps.el.hidden = false;
+    more.setWhy(a.full);
 
-    // The verdict lands when the scene's ice has finished growing to today. Without a scene yet,
-    // it waits for the scene to load (or fail) and starts the growth.
-    panel.hold();
-    stage.setStory(story, win);
-    if (stage.ready()) reveal();
-    showDay(win.today);
-    map?.showLake(lake);
-    map?.setView(lake.center, zoomForArea(lake.areaKm2));
-    status.clear();
+    setView(a.picture ? 'picture' : 'plain');
+    if (a.picture) {
+      chart.setStory(story, win, opts.today());
+      stage.setStory(story, win);
+      showDay(win.today);
+    }
+    map.showLake(lake);
+    if (route.kind === 'lake') {
+      rememberLake({
+        name: lake.name ?? WORDS.unnamed, at: route.at, date: today, verdict: story.verdict,
+        low: a.range && story.today ? story.today.ice.low : null, high: a.range && story.today ? story.today.ice.high : null,
+      });
+    }
     opts.onRoute(route, osmId);
-  }
-
-  /** Lands the verdict when the growth replay to today ends. */
-  function reveal(): void {
-    if (!shown) return;
-    panel.reveal(stage.settle(shown.story, shown.win.today));
   }
 
   function clearShown(): void {
     shown = null;
-    panel.clear();
-    strip.clear();
+    lead.clear();
+    steps.el.hidden = true;
+    more.setWhy(null);
+    chart.clear();
     stage.clear();
-    linesNote.hidden = true;
-    bar.setLink(null);
-    badge.hidden = true;
-    setText(badge, '');
-    map?.showLake(null);
+    field.setLink(null);
+    setView('loading');
   }
 
   function showSample(): void {
@@ -133,11 +137,12 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     show(SAMPLE_LAKE, SAMPLE_STORY, SAMPLE_TODAY, { kind: 'sample' });
   }
 
-  async function load(at: LatLon, exact: boolean, osmId?: string): Promise<void> {
+  async function load(at: LatLon, exact: boolean, osmId?: string, name?: string): Promise<void> {
     ctl?.abort();
     const mine = (ctl = new AbortController());
-    last = { at, exact, osmId };
+    last = { at, exact, osmId, name: name ?? demoLakeFor(at)?.name };
     clearShown();
+    map.lookAt(at);
     let step: Step = 'lake';
     setState({ kind: 'loading', step });
     try {
@@ -156,43 +161,22 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
       const s = lakeState({ kind: 'error', error: e, step, exact });
       if (!s) return;
       if (s.name !== 'no-lake' && s.name !== 'river' && s.name !== 'sea') console.warn(e);
-      else map?.setView(at, PICK_ZOOM);
-      status.show(lakeStatus(s));
+      else map.lookAt(at, true);
+      field.showStatus(lakeStatus(s), s.name === 'no-lake' ? null : last?.name ?? null);
+      setView('plain');
     }
   }
 
-  // Map and scene load in parallel with the data; either may fail without breaking the readout.
-  const startCenter = opts.start.kind === 'sample' ? SAMPLE_LAKE.center : opts.start.at;
-  const startZoom = opts.start.kind === 'sample' ? zoomForArea(SAMPLE_LAKE.areaKm2) : PICK_ZOOM;
-
-  import('../map/index')
-    .then(({ createMap }) => {
-      if (disposed) return;
-      map = createMap(mapEl, { center: startCenter, zoom: startZoom });
-      map.onPick((p) => void load(p, true));
-      if (shown) {
-        map.showLake(shown.lake);
-        map.setView(shown.lake.center, zoomForArea(shown.lake.areaKm2));
-      } else if (last) {
-        map.setView(last.at, PICK_ZOOM);
-      }
-    })
-    .catch((e) => {
-      console.warn(e);
-      mapEl.hidden = true;
-    });
-
   if (opts.start.kind === 'sample') showSample();
-  else void load(opts.start.at, opts.start.exact, opts.start.osmId);
+  else void load(opts.start.at, opts.start.exact, opts.start.osmId, opts.start.name);
 
   return () => {
     disposed = true;
     ctl?.abort();
-    panel.dispose();
-    bar.dispose();
+    field.dispose();
+    chart.dispose();
     unLayout();
     stage.dispose();
-    map?.dispose();
-    map = null;
+    map.dispose();
   };
 }

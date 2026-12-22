@@ -21,6 +21,13 @@ export class FakeElement {
   scrollTop = 0;
   focused = 0;
 
+  /** Custom properties set with style.setProperty. */
+  readonly style = {
+    props: new Map<string, string>(),
+    setProperty(k: string, v: string): void { this.props.set(k, v); },
+    getPropertyValue(k: string): string { return this.props.get(k) ?? ''; },
+  };
+
   constructor(tag: string, private readonly doc: FakeDocument) {
     this.tagName = tag.toUpperCase();
   }
@@ -72,6 +79,10 @@ export class FakeElement {
       }
       this.kids.push(k);
     }
+  }
+  replaceChildren(...kids: (FakeElement | string)[]): void {
+    this.textContent = '';
+    this.append(...kids);
   }
   remove(): void {
     if (this.parent) this.parent.kids.splice(this.parent.kids.indexOf(this), 1);
