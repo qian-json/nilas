@@ -1,0 +1,31 @@
+{
+ "key": "5",
+ "title": "Isläggning: Välj station (sedan tidsutsnitt)",
+ "unit": "null",
+ "station": [
+  {
+   "key": "70031",
+   "name": "ALLGUNNEN LAGAN",
+   "id": 70031,
+   "measuringStations": "CORE",
+   "active": true,
+   "from": -1896314400000,
+   "to": 1797112800000,
+   "latitude": 57.2421,
+   "longitude": 14.5854,
+   "catchmentName": "LAGAN"
+  },
+  {
+   "key": "70446",
+   "name": "BYGDETRÄSKET",
+   "id": 70446,
+   "measuringStations": "CORE",
+   "active": true,
+   "from": -1643940000000,
+   "to": 1795903200000,
+   "latitude": 64.3511,
+   "longitude": 20.4968,
+   "catchmentName": "RICKLEÅN"
+  }
+ ]
+}
