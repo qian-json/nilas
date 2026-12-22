@@ -99,16 +99,20 @@ export function versionRows(entries: VersionEntry[]): VersionRow[] {
   });
 }
 
-function answerText(o: RowResult['onDay']): string {
+function answerText(o: RowResult['onDay'], before?: RowResult['onDay']): string {
   if (!o) return 'no answer';
-  return o.heldBack ? `${ANSWER[o.verdict]} (held back: ${HELD_BACK[o.heldBack]})` : ANSWER[o.verdict];
+  if (o.heldBack) return `${ANSWER[o.verdict]} (held back: ${HELD_BACK[o.heldBack]})`;
+  // Result files written before the reason was recorded have no heldBack field.
+  if (o.verdict === 'not-yet' && before?.verdict === 'maybe-drill' && sameBand(before, o))
+    return `${ANSWER[o.verdict]} (the result file of this version does not record why)`;
+  return ANSWER[o.verdict];
 }
 
 function changeLine(c: RowChange): string {
   const what = c.measuredCm !== undefined ? `${c.measuredCm} cm measured` : 'freeze-up or open report';
   const parts: string[] = [];
   if (c.bandChanged) parts.push(`band from ${c.before ? band(c.before.band) : 'none'} to ${c.after ? band(c.after.band) : 'none'}`);
-  if (c.answerChanged) parts.push(`answer from ${answerText(c.before)} to ${answerText(c.after)}`);
+  if (c.answerChanged) parts.push(`answer from ${answerText(c.before)} to ${answerText(c.after, c.before)}`);
   return `- ${c.lakeName ?? c.id}, ${day(c.date)} (${what}): ${parts.join('; ')}.`;
 }
 

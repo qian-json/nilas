@@ -130,6 +130,10 @@ describe('comparing model versions', () => {
     );
     expect(text).toContain('band from 11 to 30 cm (middle 16 cm) to 8 to 26 cm (middle 14 cm)');
     expect(renderVersions([])).toEqual([]);
+    const noReason = result('ddddddd', { band: bA, verdict: 'not-yet', forecastWeather: false }, 'not-yet');
+    expect(renderVersions([entries[0], { label: 'Old file', result: noReason }]).join('\n')).toContain(
+      'answer from drill and measure to not yet (the result file of this version does not record why).',
+    );
   });
 
   test('the report carries the section, marks held-back answers and gives their reason', () => {
