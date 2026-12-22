@@ -18,6 +18,8 @@ import {
   CLEAR_COLOR,
   clampDay,
   COMPACT_LABELS_BELOW_PX,
+  depthLabelShown,
+  depthLinesShown,
   depthY,
   dodgeLabels,
   driftAngles,
@@ -104,14 +106,17 @@ const NOTE_PX = 11;
 const LEADER_PX = 10;
 const NOTES_MIN_W = 820;
 const NOTE_MAX_PX = 250; // notes wrap onto lines no wider than this
+const LABEL_PAD_PX = 3; // clear room round a label's text; labels have no background, so neighbours may share it
 
-const RANGE_EDGE_CM = 3;
-const NO_EDGE = 1e4; // world y for "no forecast edge": far above the block // the range overlay runs this far past the high estimate, room for its edge line at any zoom
+const RANGE_EDGE_CM = 3; // the range overlay runs this far past the high estimate, room for its edge line at any zoom
+const NO_EDGE = 1e4; // world y for "no forecast edge": far above the block
 
 const COLOR = { deep: CLEAR_COLOR, flare: 0xff7a33, rime: 0x93a9b5 };
 
 interface Label {
   text: string;
+  /** The depth of its line in cm; null for the top line. */
+  cm: number | null;
   note: string | null;
   /** World point the label points at: the left end of its line. */
   anchor: THREE.Vector3;
@@ -315,8 +320,8 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   // Labels live in a pixel-space overlay, so they stay sharp and never overlap.
   const labelFont = LABEL_FONT;
   const labels: Label[] = [
-    ...thresholds.map((cm, i) => ({ text: thresholdLabel(cm), note: thresholdNote(cm), anchor: new THREE.Vector3(-HW - EXT, depthY(cm), HD), primary: i === 0, top: false })),
-    { text: TOP_LABEL, note: null, anchor: new THREE.Vector3(-HW - EXT, 0, HD), primary: false, top: true },
+    ...thresholds.map((cm, i) => ({ text: thresholdLabel(cm), cm, note: thresholdNote(cm), anchor: new THREE.Vector3(-HW - EXT, depthY(cm), HD), primary: i === 0, top: false })),
+    { text: TOP_LABEL, cm: null, note: null, anchor: new THREE.Vector3(-HW - EXT, 0, HD), primary: false, top: true },
   ].map((l) => {
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false });
     const mesh = new THREE.Mesh(unitPlane, mat);
@@ -350,6 +355,24 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let idleTimer = 0;
   let disposed = false;
   let showNotes = false;
+  let linesShown = true;
+
+  /**
+   * Depth lines and their labels: hidden on open water (see depthLinesShown);
+   * on a phone only the 4 and 8 inch lines keep labels (see depthLabelShown).
+   * Returns true when a label appeared or went away.
+   */
+  function applyLineVisibility(): boolean {
+    const w = size().w;
+    for (const l of lines) l.stroke.visible = l.outline.visible = linesShown;
+    let changed = false;
+    for (const l of labels) {
+      const on = l.cm === null || (linesShown && depthLabelShown(l.cm, w));
+      if (l.mesh.visible !== on) changed = true;
+      l.mesh.visible = on;
+    }
+    return changed;
+  }
 
   let framing: Framing = { center: new THREE.Vector3(), dist: 400, sx: 0, sy: 0 };
   const m4 = new THREE.Matrix4();
@@ -369,7 +392,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const key = `${dpr}|${compact}|${l.text}|${note ?? ''}`;
     if (key === l.key) return;
     l.key = key;
-    const pad = 3;
+    const pad = LABEL_PAD_PX;
     const c = document.createElement('canvas');
     const ctx = c.getContext('2d');
     const mainFont = `${l.primary ? 600 : 500} ${LABEL_PX}px ${labelFont}`;
@@ -385,7 +408,8 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const w = Math.max(0, ...mainLines.map(measureMain));
     const noteLines = note ? wrapLines(note, NOTE_MAX_PX, measureNote) : [];
     const nw = Math.max(0, ...noteLines.map(measureNote));
-    const lineH = LABEL_PX * 1.35;
+    // A wrapped label (phone) sets its lines tighter, so it fits the 10 cm between the 4 and 8 inch lines.
+    const lineH = LABEL_PX * (mainLines.length > 1 ? 1.2 : 1.35);
     const noteH = NOTE_PX * 1.35;
     l.wPx = Math.ceil(Math.max(w, nw) + pad * 2);
     l.hPx = Math.ceil(mainLines.length * lineH + noteLines.length * noteH + pad * 2);
@@ -423,7 +447,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     const { w, h } = size();
     const shownLabels = labels.filter((l) => l.mesh.visible);
     const anchors = shownLabels.map((l) => toPx(l.anchor, w, h));
-    const tallest = Math.max(0, ...shownLabels.map((l) => l.hPx));
+    const tallest = Math.max(0, ...shownLabels.map((l) => l.hPx - 2 * LABEL_PAD_PX));
     const ys = dodgeLabels(
       anchors.map((a) => a.y),
       tallest,
@@ -453,6 +477,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     hudCam.updateProjectionMatrix();
 
     showNotes = w >= NOTES_MIN_W && h >= 360;
+    applyLineVisibility();
     for (const l of labels) drawLabel(l);
     const labelW = Math.max(...labels.map((l) => l.wPx)) + LEADER_PX + PAD_PX;
     framing = fitCamera(camera, { w, h, labelW, pad: PAD_PX, extent, block: BLOCK_SIZE, view: VIEW, spare: FIT_SPARE });
@@ -538,14 +563,21 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     u.iceThick.value = solidCm;
     u.floor.value = extent.waterBottom;
 
-    // With no ice anywhere in the estimate the lines are measured from the water surface.
-    const hasIce = rs.solid !== null || rs.range !== null;
+    // With no ice anywhere in the estimate the top line is the water surface.
+    // On open water the depth lines and their labels are hidden, so they cannot read as ice.
+    const hasIce = depthLinesShown(s);
     const topText = hasIce ? TOP_LABEL : WATER_LABEL;
+    let relayout = false;
     if (topLabel.text !== topText) {
       topLabel.text = topText;
       drawLabel(topLabel);
-      layoutLabels();
+      relayout = true;
     }
+    if (linesShown !== hasIce) {
+      linesShown = hasIce;
+      relayout = applyLineVisibility() || relayout;
+    }
+    if (relayout) layoutLabels();
     // The top of the water is pale new ice when the estimate reaches down from it.
     u.surface.value = rs.underWater ? 1 : 0;
 

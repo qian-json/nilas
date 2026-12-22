@@ -366,6 +366,28 @@ export const COMPACT_LABELS_BELOW_PX = 560;
 export const COMPACT_LABEL_MAX_PX = 52;
 
 /**
+ * Whether the depth lines and their labels show. They measure ice, so they
+ * show only when the estimate has ice somewhere between its low and high
+ * ends. On open water only the water surface line shows, so a reader cannot
+ * take the lines for ice.
+ */
+export function depthLinesShown(s: IceSample): boolean {
+  const r = rangeSpans(s);
+  return r.solid !== null || r.range !== null;
+}
+
+/**
+ * Whether the label of the line at `cm` shows on a canvas `canvasW` px wide.
+ * On a phone the 4, 5 and 6 inch lines are about 10 px apart, closer than a
+ * label is tall, so only the lines with a published minimum (4 and 8 inches)
+ * keep their labels there; the 5 and 6 inch lines show without one. Wide
+ * canvases label every line.
+ */
+export function depthLabelShown(cm: number, canvasW: number): boolean {
+  return canvasW >= COMPACT_LABELS_BELOW_PX || thresholdNote(cm) !== null;
+}
+
+/**
  * The lines of a reference label for a canvas `canvasW` px wide. Wide
  * canvases get one line ("4 inches (10 cm)"); narrow ones wrap the same words
  * at spaces ("4 inches" over "(10 cm)"). The words never change.
