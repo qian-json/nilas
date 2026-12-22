@@ -1,7 +1,7 @@
 {
  "today": "2026-12-21",
  "sykeSeasons": "capped",
- "smhiSeasonsPerLake": 0,
+ "smhiSeasonsPerLake": 4,
  "parts": [
   [
    "SYKE",
@@ -27,18 +27,23 @@
    "NSIDC LIAG",
    0,
    27
+  ],
+  [
+   "SMHI (4 seasons a lake)",
+   1650,
+   78
   ]
  ],
- "thicknessRows": 4474,
+ "thicknessRows": 6124,
  "thicknessWithoutFeatures": 0,
- "thicknessLakes": 47,
- "thicknessLakeSeasons": 388,
- "iceOnRows": 522,
- "iceOnWithoutFeatures": 9,
- "iceOnLakes": 84,
- "runs": 670,
+ "thicknessLakes": 79,
+ "thicknessLakeSeasons": 512,
+ "iceOnRows": 600,
+ "iceOnWithoutFeatures": 10,
+ "iceOnLakes": 111,
+ "runs": 794,
  "failedRuns": 0,
  "weatherFromCache": 671,
- "weatherFetched": 0,
- "weatherRequestsInLedger": 0
+ "weatherFetched": 124,
+ "weatherRequestsInLedger": 124
 }
