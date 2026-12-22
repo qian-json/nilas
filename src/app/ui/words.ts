@@ -195,7 +195,7 @@ export const HOW_WORDS = {
     intro: `${NAME} works from the weather and never sees the ice. In these places the ice can be thinner than any number on this page.`,
     items: [
       ['The ice hides the currents and the underground springs that still feed a lake (', { text: 'Wisconsin DNR', href: HOW_LINKS.wiscEarlyIce }, ').'],
-      ['Ice heaves, or pressure ridges, are dangers to watch for (', { text: 'Wisconsin DNR', href: HOW_LINKS.wiscEarlyIce }, ').'],
+      ['Pressure cracks and pressure ridges, or ice heaves, are dangers to watch for (', { text: 'Wisconsin DNR', href: HOW_LINKS.wiscEarlyIce }, ').'],
       ['Early ice grows out from the shore, so it is thinner toward the middle of the lake (', { text: 'Minnesota DNR', href: HOW_LINKS.dnrEarlyIce }, ').'],
       ['Ice near the shore, inlets and outlets is a danger too (', { text: 'Wisconsin DNR', href: HOW_LINKS.wiscEarlyIce }, ').'],
     ] satisfies HowLine[],
