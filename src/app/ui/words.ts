@@ -135,6 +135,15 @@ export const WORDS = {
   offline: `${NAME} could not reach the weather service. Check that your device is online and try again.`,
   busy: 'The weather service has too many requests right now. Try again in one minute.',
   failed: `${NAME} could not finish the estimate because of an error. Try again.`,
+  // The lake lookup (Nominatim, Photon and Overpass, all OpenStreetMap data) failed: lookup-failed in screenState.
+  // A lookup timeout can be one request (6 s) or the whole lookup (LAKE_DEADLINE_MS, 12 s), so these name no seconds.
+  lookupOffline: `${NAME} could not reach OpenStreetMap to look up this lake. Check that your device is online and try again.`,
+  lookupBusy: `The OpenStreetMap services that ${NAME} uses to find lakes have too many requests. Try again in one minute.`,
+  lookupTimeout: `The OpenStreetMap services that ${NAME} uses to find lakes did not answer in time, so ${NAME} stopped waiting. Try again in one minute.`,
+  /** The place search (Photon, then Nominatim) ran out of time: SEARCH_DEADLINE_MS, or one request's limit. */
+  searchTimeout: `The place search did not answer in time, so ${NAME} stopped waiting. Search again in one minute.`,
+  /** The weather download ran out of time (WeatherError kind 'timeout'). */
+  weatherTimeout: `The weather service did not answer in time, so ${NAME} stopped waiting. Try again in one minute.`,
   retry: 'Try again',
   showSample: 'Show the sample lake',
 
@@ -164,6 +173,42 @@ function lowEndLine(low: string | undefined, atOrAbove: boolean): string {
     ? `The low end of this estimate, ${low}, is ${where} the 4-inch (10 cm) minimum.`
     : `The low end of this estimate is ${where} 4 inches (10 cm).`;
 }
+
+/**
+ * OpenStreetMap values of moving water (FLOWING_WATER in src/core/lake/water.ts) as words.
+ * Any other value reads "a waterway".
+ */
+const WATER_NOUN: Record<string, string> = {
+  river: 'a river',
+  riverbank: 'a river',
+  rapids: 'a river',
+  canal: 'a canal',
+  lock: 'a canal lock',
+  stream: 'a stream',
+  brook: 'a stream',
+  ditch: 'a ditch',
+  drain: 'a ditch',
+  fish_pass: 'a fish pass',
+};
+
+/**
+ * "the Rideau Canal, a canal," (the comma closes the aside before the rest of the sentence),
+ * or "a canal" when the water has no name.
+ */
+function movingWater(name: string | null, type: string): string {
+  const noun = WATER_NOUN[type] ?? 'a waterway';
+  const n = name?.trim();
+  if (!n) return noun;
+  return `${/^the\s/i.test(n) ? n : `the ${n}`}, ${noun},`;
+}
+
+/**
+ * Minnesota DNR, Ice safety (https://www.dnr.state.mn.us/safety/ice/, read 22 Dec 2026): "Ice formed
+ * over flowing water and currents is often dangerous." Shortened to "moving water" for the grade 7
+ * check (the full wording scored 7.57). DNR spelled out: the river answer has no other mention of it.
+ */
+const MOVING_WATER_RULE =
+  'The Minnesota DNR (Department of Natural Resources) says that ice over moving water is often dangerous.';
 
 /** Sentence builders. Arguments arrive as whole numbers or as dates already written out ("14 December"). */
 export const SAY = {
@@ -220,6 +265,23 @@ export const SAY = {
     return `${NAME} could not reach the weather service, so it used a copy of the weather that it saved on ${savedOn}. ` +
       `This estimate is for ${estimateFor}. The ice today can be thinner.`;
   },
+  /**
+   * A tap on moving water (OtherWaterError, water.sure not false). name and type are the
+   * FlowingWater's: name may be null, type is the OpenStreetMap value (river, canal, stream).
+   * No retry: the lookup worked, and the answer is that this water is not a lake.
+   */
+  riverHere: (name: string | null, type: string) =>
+    `OpenStreetMap shows ${movingWater(name, type)} at this point. ` +
+    `${NAME} estimates ice on lakes only, so it gives no ice estimate here. ${MOVING_WATER_RULE}`,
+  /**
+   * As riverHere, when the water was found as a line near the point and Overpass, the service
+   * that lists every lake at a point, did not answer (water.sure === false): a lake is not ruled out.
+   */
+  riverMaybe: (name: string | null, type: string) =>
+    `OpenStreetMap shows ${movingWater(name, type)} near this point. ` +
+    `${NAME} could not check for a lake at this point, because the service that lists lakes did not answer. ` +
+    `${NAME} estimates ice on lakes only. ${MOVING_WATER_RULE} ` +
+    'If you meant a lake, search for it by name.',
   /** The scrubber's aria-valuetext. amount is null when the day has no ice. */
   dayAria(kind: DayKind, date: string, amount: string | null): string {
     const ice = amount ? `an estimated ${amount} of ice` : 'no ice';
