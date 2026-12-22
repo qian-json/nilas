@@ -177,6 +177,23 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   'heavy-snow':
     'New snow of 15 cm (6 in) or more fell over today and the day before. The weather for today comes from the forecast. ' +
     'The US Army cold regions lab says heavy new snow can push ice under the water. Water then floods the snow and turns it to slush.',
+  // Water-body reasons (case 10, src/core/safety/water.ts). The lake model does not apply, so these
+  // replace the whole answer, with no amount and no "on this lake". The action is sentence 2.
+  // Source: Environment and Climate Change Canada, Ice strength overview,
+  // https://www.canada.ca/en/environment-climate-change/services/ice-forecasts-observations/latest-conditions/educational-resources/sea/strength-overview.html
+  'salt-water':
+    'On OpenStreetMap, the name or the tags of this water say that it is salt water, sea or tidal water. Do not walk on this ice. ' +
+    `${NAME} estimates the ice on fresh lakes, and its numbers are not for this water. ` +
+    'The Canadian government says that salt water ice is not as strong as fresh water ice. It compares ice of the same thickness.',
+  'sea-bay':
+    `On OpenStreetMap, this water is a bay, gulf, strait, fjord or sea, and ${NAME} could not show that it is a fresh lake. Do not walk on this ice. ` +
+    `It may be salt water or tidal water. ${NAME} estimates the ice on fresh lakes, and its numbers are not for this water.`,
+  // Source: Minnesota DNR, Ice safety, https://www.dnr.state.mn.us/safety/ice/index.html
+  // ("Ice formed over flowing water and currents is often dangerous.")
+  'flowing-water':
+    'On OpenStreetMap, the name or the tags of this water say that it is a river, canal or stream. Do not walk on this ice. ' +
+    `${NAME} estimates the ice on lakes, and its numbers are not for this water. ` +
+    'The Minnesota DNR says that ice over a current is often dangerous.',
 };
 
 /** One sentence per caution the safety review can attach to an answer. */
@@ -193,6 +210,10 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
     `${NAME} estimates that this lake had ice at the start of today and that this ice melts during today. ` +
     'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. Honeycomb ice forms when ice thaws. ' +
     'Do not walk on any ice that is left.',
+  // A lake with no outline: src/core/safety/review.ts reviewForLake.
+  'no-outline':
+    `OpenStreetMap has no shore outline for this lake, so ${NAME} does not know its size. ` +
+    `${NAME} tried 3 lake sizes and shows the size that gives the most careful answer.`,
 };
 
 export const SAFETY_SAY = {
@@ -205,13 +226,17 @@ export const SAFETY_SAY = {
  * Every sentence of today's answer, in the order to show them: the answer first,
  * then one sentence per caution the safety review attached, open water included.
  * The screen calls this once in place of verdictText, so a held-back answer never
- * shows the "under 4 inches" sentence. amount: today's band written out
+ * shows the "under 4 inches" sentence. On salt, sea or flowing water (case 10) the
+ * answer is the water-body sentence alone, with no amount. amount: today's band written out
  * (iceAmountText(story.today.ice) in format.ts), or null when today has no band.
  * Words here import nothing from format.ts, so the caller passes the amount.
  */
 export function answerSentences(story: Pick<IceStory, 'verdict' | 'heldBack' | 'cautions'>, amount: string | null): string[] {
   let answer: string;
-  if (story.verdict === 'open-water') answer = SAY.verdictOpenWater;
+  const reason = story.heldBack?.reason;
+  // A water-body reason is the whole answer: the lake model does not apply there, amount or not.
+  if (reason === 'salt-water' || reason === 'sea-bay' || reason === 'flowing-water') answer = HELD_BACK_WORDS[reason];
+  else if (story.verdict === 'open-water') answer = SAY.verdictOpenWater;
   else if (!amount) answer = SAY.verdictNoData;
   else if (story.heldBack) answer = SAFETY_SAY.verdictHeldBack(amount, story.heldBack.reason);
   else answer = story.verdict === 'maybe-drill' ? SAY.verdictMaybe(amount) : SAY.verdictNotYet(amount);

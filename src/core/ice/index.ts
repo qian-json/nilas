@@ -3,7 +3,7 @@
 import type { Band, DayWeather, IceDay, IceStory, Lake } from '../types';
 import { coolingStep, iceCm, newTrack, trackStep, type DayInput, type TrackState } from './model';
 import { FREEZE_UP, TRACKS } from './params';
-import { reviewStory, verdictFor } from '../safety';
+import { reviewForLake, verdictFor } from '../safety';
 
 export { THRESHOLDS_CM } from './params';
 export { FREEZE_UP, TRACKS, ICE } from './params';
@@ -83,5 +83,6 @@ export function growIce(weather: DayWeather[], lake: LakeInput, today: string): 
 
   // A learned correction of the bands, if any, goes here, before the review.
   // ---- Verdict section (safety track): the safety review stays the last step. ----
-  return reviewStory(story, today, sorted);
+  // It reads the lake for the water-body gate; a lake with no outline is run once per size class.
+  return reviewForLake(story, today, sorted, lake, (l) => growIce(weather, l, today));
 }

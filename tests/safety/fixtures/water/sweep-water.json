@@ -1,0 +1,1692 @@
+{
+ "source": "OpenStreetMap data (ODbL 1.0, https://osm.org/copyright) as Nominatim answered the lake lookup sweep of 22 December 2026 (scripts/sweep on the reliability track, notes/reliability.md, saved answers in scripts/backtest/cache/sweep). Lake points: the water body the lookup returned. Sea and river points: the water body Nominatim named at the point; the 7 marked returnedAsLake were returned as lakes before the lookup checked for salt water. salt: what the lookup knows, read from the tags in the order of saltTags in src/core/lake/water.ts (reliability track).",
+ "points": [
+  {
+   "slug": "gsl-ykbay",
+   "expect": "lake",
+   "name": "Yellowknife Bay",
+   "osm": "relation/13105320",
+   "waterTag": "natural=bay",
+   "tags": {},
+   "salt": "fresh",
+   "saltFrom": "ground height above sea level (lakeAt returned this bay as a lake after its height check)",
+   "areaKm2": 103,
+   "outline": true
+  },
+  {
+   "slug": "gsl-west",
+   "expect": "lake",
+   "name": "Great Slave Lake",
+   "osm": "relation/1834172",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "156",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 26246,
+   "outline": true
+  },
+  {
+   "slug": "great-bear",
+   "expect": "lake",
+   "name": "Sahtú / Great Bear Lake",
+   "osm": "relation/2791372",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "156",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 30524,
+   "outline": true
+  },
+  {
+   "slug": "athabasca",
+   "expect": "lake",
+   "name": "Lake Athabasca",
+   "osm": "relation/2791738",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "213",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 7615,
+   "outline": true
+  },
+  {
+   "slug": "winnipeg-n",
+   "expect": "lake",
+   "name": "Lake Winnipeg",
+   "osm": "relation/1259563",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "217",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 23738,
+   "outline": true
+  },
+  {
+   "slug": "simcoe",
+   "expect": "lake",
+   "name": "Lake Simcoe",
+   "osm": "relation/9984807",
+   "waterTag": "water=lake",
+   "tags": {
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 721,
+   "outline": true
+  },
+  {
+   "slug": "nipissing",
+   "expect": "lake",
+   "name": "Lake Nipissing",
+   "osm": "relation/2990885",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "196",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 867,
+   "outline": true
+  },
+  {
+   "slug": "st-jean",
+   "expect": "lake",
+   "name": "Lac Saint-Jean",
+   "osm": "relation/58214",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "99.6",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 1035,
+   "outline": true
+  },
+  {
+   "slug": "frame",
+   "expect": "lake",
+   "name": "Frame Lake",
+   "osm": "relation/1475713",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "187"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 0.88,
+   "outline": true
+  },
+  {
+   "slug": "louise",
+   "expect": "lake",
+   "name": "Lake Louise",
+   "osm": "relation/18238904",
+   "waterTag": "water=lake",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0.8,
+   "outline": true
+  },
+  {
+   "slug": "stlaw-quebec",
+   "expect": "river",
+   "name": "Fleuve Saint-Laurent",
+   "osm": "relation/6122656",
+   "waterTag": "waterway=river",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "red-winnipeg",
+   "expect": "river",
+   "name": "Red River Floodway",
+   "osm": "relation/19162573",
+   "waterTag": "waterway=canal",
+   "tags": {
+    "destination": "Red River"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "mackenzie",
+   "expect": "river",
+   "name": "Deh-Cho - Mackenzie River",
+   "osm": "relation/2824475",
+   "waterTag": "waterway=river",
+   "tags": {
+    "destination": "Arctic Ocean"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "yukon-dawson",
+   "expect": "river",
+   "name": "Yukon River",
+   "osm": "relation/3319121",
+   "waterTag": "waterway=river",
+   "tags": {
+    "destination": "Bering Sea"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "rideau",
+   "expect": "river",
+   "name": "Rideau Canal Waterway",
+   "osm": "relation/299120",
+   "waterTag": "waterway=canal",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "hudson-bay",
+   "expect": "sea",
+   "none": "Nominatim named no water body at this point (Unable to geocode or a hang); no lake can reach the estimate"
+  },
+  {
+   "slug": "james-bay",
+   "expect": "sea",
+   "none": "Nominatim named no water body at this point (Unable to geocode or a hang); no lake can reach the estimate"
+  },
+  {
+   "slug": "fundy",
+   "expect": "sea",
+   "name": "Bay of Fundy",
+   "osm": "relation/9486906",
+   "waterTag": "natural=bay",
+   "tags": {
+    "ocean": "yes"
+   },
+   "salt": "ocean",
+   "saltFrom": "tags",
+   "areaKm2": 9968,
+   "outline": true,
+   "returnedAsLake": true
+  },
+  {
+   "slug": "gulf-stlaw",
+   "expect": "sea",
+   "name": "Golfe du Saint-Laurent",
+   "osm": "relation/9428957",
+   "waterTag": "natural=bay",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 144427,
+   "outline": true,
+   "returnedAsLake": true
+  },
+  {
+   "slug": "superior",
+   "expect": "lake",
+   "name": "Lake Superior",
+   "osm": "relation/4039486",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "184",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 81862,
+   "outline": true
+  },
+  {
+   "slug": "superior-tbay",
+   "expect": "lake",
+   "name": "Lake Superior",
+   "osm": "relation/4039486",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "184",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 81862,
+   "outline": true
+  },
+  {
+   "slug": "superior-whitefish",
+   "expect": "lake",
+   "name": "Whitefish Bay",
+   "osm": "relation/22778446",
+   "waterTag": "natural=bay",
+   "tags": {
+    "ele": "185"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 1823,
+   "outline": true
+  },
+  {
+   "slug": "michigan",
+   "expect": "lake",
+   "name": "Lake Michigan",
+   "osm": "relation/1205149",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "176",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 57703,
+   "outline": true
+  },
+  {
+   "slug": "green-bay",
+   "expect": "lake",
+   "name": "Lake Michigan",
+   "osm": "relation/1205149",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "176",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 57703,
+   "outline": true
+  },
+  {
+   "slug": "saginaw",
+   "expect": "lake",
+   "name": "Saginaw Bay",
+   "osm": "relation/20574484",
+   "waterTag": "natural=bay",
+   "tags": {
+    "ele": "177"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 2876,
+   "outline": true
+  },
+  {
+   "slug": "erie",
+   "expect": "lake",
+   "name": "Lake Erie",
+   "osm": "relation/4039900",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "173",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 25707,
+   "outline": true
+  },
+  {
+   "slug": "ontario",
+   "expect": "lake",
+   "name": "Lake Ontario",
+   "osm": "relation/1206310",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "75",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 19070,
+   "outline": true
+  },
+  {
+   "slug": "detroit-river",
+   "expect": "river",
+   "name": "Detroit River",
+   "osm": "relation/7730524",
+   "waterTag": "waterway=river",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "mendota",
+   "expect": "lake",
+   "name": "Lake Mendota",
+   "osm": "relation/3361036",
+   "waterTag": "water=lake",
+   "tags": {
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 40,
+   "outline": true
+  },
+  {
+   "slug": "monona",
+   "expect": "lake",
+   "name": "Lake Monona",
+   "osm": "relation/1997948",
+   "waterTag": "water=lake",
+   "tags": {
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 14,
+   "outline": true
+  },
+  {
+   "slug": "wingra",
+   "expect": "lake",
+   "name": "Lake Wingra",
+   "osm": "relation/4231143",
+   "waterTag": "water=lake",
+   "tags": {
+    "salt": "no",
+    "tidal": "no",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 1.31,
+   "outline": true
+  },
+  {
+   "slug": "winnebago",
+   "expect": "lake",
+   "name": "Lake Winnebago",
+   "osm": "relation/1125230",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "227.32",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 533,
+   "outline": true
+  },
+  {
+   "slug": "mille-lacs",
+   "expect": "lake",
+   "name": "Mille Lacs Lake",
+   "osm": "relation/1965404",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "381",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 517,
+   "outline": true
+  },
+  {
+   "slug": "bemidji",
+   "expect": "lake",
+   "name": "Lake Bemidji",
+   "osm": "way/57947531",
+   "waterTag": "water=lake",
+   "tags": {
+    "natural": "water"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 26,
+   "outline": true
+  },
+  {
+   "slug": "itasca",
+   "expect": "lake",
+   "name": "Lake Itasca",
+   "osm": "relation/899441",
+   "waterTag": "water=lake",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 4.2,
+   "outline": true
+  },
+  {
+   "slug": "powderhorn",
+   "expect": "lake",
+   "name": "Powderhorn Lake",
+   "osm": "relation/384601",
+   "waterTag": "natural=water",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0.04,
+   "outline": true
+  },
+  {
+   "slug": "harriet",
+   "expect": "lake",
+   "name": "Lake Harriet",
+   "osm": "way/22928094",
+   "waterTag": "water=lake",
+   "tags": {
+    "salt": "no",
+    "tidal": "no",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 1.34,
+   "outline": true
+  },
+  {
+   "slug": "lake-of-woods",
+   "expect": "lake",
+   "name": "Lake of the Woods",
+   "osm": "relation/1414848",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "323",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 3591,
+   "outline": true
+  },
+  {
+   "slug": "pepin",
+   "expect": "lake",
+   "name": "Lake Pepin",
+   "osm": "relation/232860",
+   "waterTag": "water=lake",
+   "tags": {
+    "natural": "water"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 104,
+   "outline": true
+  },
+  {
+   "slug": "champlain",
+   "expect": "lake",
+   "name": "Lake Champlain",
+   "osm": "relation/132216",
+   "waterTag": "water=lake",
+   "tags": {
+    "salt": "no",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 1118,
+   "outline": true
+  },
+  {
+   "slug": "memphremagog",
+   "expect": "lake",
+   "name": "Lac Memphrémagog",
+   "osm": "relation/185488",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "200",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 97,
+   "outline": true
+  },
+  {
+   "slug": "lake-george",
+   "expect": "lake",
+   "name": "Lake George",
+   "osm": "relation/179635",
+   "waterTag": "water=lake",
+   "tags": {
+    "salt": "no",
+    "tidal": "no",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 115,
+   "outline": true
+  },
+  {
+   "slug": "walden",
+   "expect": "lake",
+   "name": "Walden Pond",
+   "osm": "relation/20458980",
+   "waterTag": "water=pond",
+   "tags": {
+    "natural": "water"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0.24,
+   "outline": true
+  },
+  {
+   "slug": "quabbin",
+   "expect": "lake",
+   "name": "Quabbin Reservoir",
+   "osm": "relation/280128",
+   "waterTag": "water=reservoir",
+   "tags": {
+    "ele": "144",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 97,
+   "outline": true
+  },
+  {
+   "slug": "jko-reservoir",
+   "expect": "lake",
+   "name": "Jacqueline Kennedy Onassis Reservoir",
+   "osm": "way/6678417",
+   "waterTag": "water=reservoir",
+   "tags": {
+    "ele": "37",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 0.39,
+   "outline": true
+  },
+  {
+   "slug": "flathead",
+   "expect": "lake",
+   "name": "Flathead Lake",
+   "osm": "relation/1206321",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "884",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 497,
+   "outline": true
+  },
+  {
+   "slug": "yellowstone",
+   "expect": "lake",
+   "name": "Yellowstone Lake",
+   "osm": "relation/207316",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "2357",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 344,
+   "outline": true
+  },
+  {
+   "slug": "tahoe",
+   "expect": "lake",
+   "name": "Lake Tahoe",
+   "osm": "relation/1823287",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "1897",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 497,
+   "outline": true
+  },
+  {
+   "slug": "great-salt",
+   "expect": "sea",
+   "name": "Great Salt Lake",
+   "osm": "relation/1206317",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "1279",
+    "salt": "yes"
+   },
+   "salt": "salt",
+   "saltFrom": "tags",
+   "areaKm2": 2433,
+   "outline": true,
+   "returnedAsLake": true
+  },
+  {
+   "slug": "okeechobee",
+   "expect": "lake",
+   "name": "Lake Okeechobee",
+   "osm": "relation/1240556",
+   "waterTag": "water=lake",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 1458,
+   "outline": true
+  },
+  {
+   "slug": "iliamna",
+   "expect": "lake",
+   "name": "Iliamna Lake",
+   "osm": "relation/2793605",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "14",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 2642,
+   "outline": true
+  },
+  {
+   "slug": "lake-hood",
+   "expect": "lake",
+   "name": "Lake Hood",
+   "osm": "relation/2314121",
+   "waterTag": "water=lake",
+   "tags": {
+    "natural": "water"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0.48,
+   "outline": true
+  },
+  {
+   "slug": "chesapeake",
+   "expect": "sea",
+   "name": "Chesapeake Bay",
+   "osm": "relation/11884052",
+   "waterTag": "natural=bay",
+   "tags": {
+    "tidal": "yes"
+   },
+   "salt": "tidal",
+   "saltFrom": "tags",
+   "areaKm2": 5926,
+   "outline": true,
+   "returnedAsLake": true
+  },
+  {
+   "slug": "cape-cod-bay",
+   "expect": "sea",
+   "name": "Gulf of Maine",
+   "osm": "relation/13663366",
+   "waterTag": "natural=bay",
+   "tags": {
+    "ele": "0",
+    "ocean": "yes"
+   },
+   "salt": "ocean",
+   "saltFrom": "tags",
+   "areaKm2": 77580,
+   "outline": true,
+   "returnedAsLake": true
+  },
+  {
+   "slug": "puget",
+   "expect": "sea",
+   "name": "Puget Sound",
+   "osm": "relation/13316229",
+   "waterTag": "natural=strait",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": null,
+   "outline": true,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "oulujarvi",
+   "expect": "lake",
+   "name": "Oulujärvi",
+   "osm": "relation/444013",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "122.7",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 911,
+   "outline": true
+  },
+  {
+   "slug": "nasijarvi",
+   "expect": "lake",
+   "name": "Näsijärvi",
+   "osm": "relation/445107",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "95",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 254,
+   "outline": true
+  },
+  {
+   "slug": "gulf-finland",
+   "expect": "sea",
+   "none": "Nominatim named no water body at this point (Unable to geocode or a hang); no lake can reach the estimate"
+  },
+  {
+   "slug": "kemijoki",
+   "expect": "river",
+   "name": "Kemijoki",
+   "osm": "relation/8544985",
+   "waterTag": "waterway=river",
+   "tags": {
+    "destination": "Baltic Sea"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "vanern",
+   "expect": "lake",
+   "name": "Vänern",
+   "osm": "relation/1239458",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "44",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 5408,
+   "outline": true
+  },
+  {
+   "slug": "vattern",
+   "expect": "lake",
+   "name": "Vättern",
+   "osm": "relation/253599",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "88.6",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 1870,
+   "outline": true
+  },
+  {
+   "slug": "siljan",
+   "expect": "lake",
+   "name": "Siljan",
+   "osm": "relation/5336",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "161",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 292,
+   "outline": true
+  },
+  {
+   "slug": "tornetrask",
+   "expect": "lake",
+   "name": "Torneträsk",
+   "osm": "relation/60173",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "341",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 331,
+   "outline": true
+  },
+  {
+   "slug": "bothnia",
+   "expect": "sea",
+   "name": "Pohjanlahti - Bottniska viken",
+   "osm": "relation/9048256",
+   "waterTag": "natural=bay",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 85692,
+   "outline": true,
+   "returnedAsLake": true
+  },
+  {
+   "slug": "femunden",
+   "expect": "lake",
+   "name": "Femunden",
+   "osm": "relation/22884",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "662",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 203,
+   "outline": true
+  },
+  {
+   "slug": "prestvannet",
+   "expect": "lake",
+   "name": "Prestvannet - Báhpajávri",
+   "osm": "way/3962980",
+   "waterTag": "water=reservoir",
+   "tags": {
+    "ele": "95",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 0.06,
+   "outline": true
+  },
+  {
+   "slug": "oslofjord",
+   "expect": "sea",
+   "name": "Oslofjorden",
+   "osm": "way/1327258366",
+   "waterTag": "natural=bay",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": null,
+   "outline": true,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "trondheimsfjord",
+   "expect": "sea",
+   "name": "Strindfjorden",
+   "osm": "way/544760725",
+   "waterTag": "natural=bay",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": null,
+   "outline": true,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "baikal-south",
+   "expect": "lake",
+   "name": "озеро Байкал",
+   "osm": "relation/555716",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "455.5",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 31695,
+   "outline": true
+  },
+  {
+   "slug": "baikal-north",
+   "expect": "lake",
+   "name": "озеро Байкал",
+   "osm": "relation/555716",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "455.5",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 31695,
+   "outline": true
+  },
+  {
+   "slug": "ladoga",
+   "expect": "lake",
+   "name": "Ладожское озеро",
+   "osm": "relation/21149039",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "4.84",
+    "salt": "no",
+    "tidal": "yes",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 17498,
+   "outline": true
+  },
+  {
+   "slug": "onega",
+   "expect": "lake",
+   "name": "Онежское озеро",
+   "osm": "relation/1308279",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "33",
+    "salt": "no",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 9650,
+   "outline": true
+  },
+  {
+   "slug": "rybinsk",
+   "expect": "lake",
+   "name": "Рыбинское водохранилище",
+   "osm": "relation/1521563",
+   "waterTag": "water=reservoir",
+   "tags": {
+    "ele": "102",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 3902,
+   "outline": true
+  },
+  {
+   "slug": "neva",
+   "expect": "river",
+   "name": "Зимняя канавка",
+   "osm": "relation/17881361",
+   "waterTag": "waterway=canal",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "yenisei",
+   "expect": "river",
+   "name": "Абаканская протока",
+   "osm": "way/251316164",
+   "waterTag": "waterway=river",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "amur",
+   "expect": "river",
+   "name": "Амур 黑龙江",
+   "osm": "relation/197653",
+   "waterTag": "waterway=river",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "peipus",
+   "expect": "lake",
+   "name": "Peipsi-Pihkva järv - Псковско-Чудское озеро",
+   "osm": "relation/1318060",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "30",
+    "salt": "no",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 3501,
+   "outline": true
+  },
+  {
+   "slug": "curonian",
+   "expect": "lake",
+   "name": "Kuršių marios - Куршский залив",
+   "osm": "relation/7546467",
+   "waterTag": "natural=bay",
+   "tags": {
+    "water": "lagoon"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 1562,
+   "outline": true
+  },
+  {
+   "slug": "elgygytgyn",
+   "expect": "lake",
+   "name": "озеро Эльгыгытгын",
+   "osm": "way/28518727",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "492",
+    "salt": "no",
+    "tidal": "no",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 119,
+   "outline": true
+  },
+  {
+   "slug": "kronotsky",
+   "expect": "lake",
+   "name": "Кроноцкое озеро",
+   "osm": "relation/1756575",
+   "waterTag": "water=lake",
+   "tags": {
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 248,
+   "outline": true
+  },
+  {
+   "slug": "taymyr",
+   "expect": "lake",
+   "name": "Таймыр",
+   "osm": "relation/188230",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "6",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 4102,
+   "outline": true
+  },
+  {
+   "slug": "caspian",
+   "expect": "sea",
+   "none": "Nominatim named no water body at this point (Unable to geocode or a hang); no lake can reach the estimate"
+  },
+  {
+   "slug": "biwa",
+   "expect": "lake",
+   "name": "琵琶湖",
+   "osm": "relation/63499",
+   "waterTag": "water=lake",
+   "tags": {
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "water_type": "fresh",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 669,
+   "outline": true
+  },
+  {
+   "slug": "suwa",
+   "expect": "lake",
+   "name": "諏訪湖",
+   "osm": "relation/2314068",
+   "waterTag": "water=lake",
+   "tags": {
+    "natural": "water",
+    "water_type": "fresh"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 13,
+   "outline": true
+  },
+  {
+   "slug": "toya",
+   "expect": "lake",
+   "name": "洞爺湖",
+   "osm": "relation/7658552",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "84",
+    "natural": "water",
+    "water_type": "fresh"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 71,
+   "outline": true
+  },
+  {
+   "slug": "akan",
+   "expect": "lake",
+   "name": "阿寒湖",
+   "osm": "relation/282182",
+   "waterTag": "water=lake",
+   "tags": {
+    "natural": "water",
+    "water_type": "fresh"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 13,
+   "outline": true
+  },
+  {
+   "slug": "kussharo",
+   "expect": "lake",
+   "name": "屈斜路湖",
+   "osm": "relation/284148",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "121",
+    "water_type": "fresh"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 79,
+   "outline": true
+  },
+  {
+   "slug": "inawashiro",
+   "expect": "lake",
+   "name": "猪苗代湖",
+   "osm": "relation/253753",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "514",
+    "natural": "water",
+    "water_type": "fresh"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 103,
+   "outline": true
+  },
+  {
+   "slug": "tokyo-bay",
+   "expect": "sea",
+   "name": "東京湾",
+   "osm": "relation/13904308",
+   "waterTag": "natural=bay",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 914,
+   "outline": true,
+   "returnedAsLake": true
+  },
+  {
+   "slug": "geneva",
+   "expect": "lake",
+   "name": "Le Léman",
+   "osm": "relation/332617",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "372",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 577,
+   "outline": true
+  },
+  {
+   "slug": "constance",
+   "expect": "lake",
+   "name": "Bodensee",
+   "osm": "relation/1156846",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "395.23",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 530,
+   "outline": true
+  },
+  {
+   "slug": "zurich",
+   "expect": "lake",
+   "name": "Zürichsee",
+   "osm": "relation/32362",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "406",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 87,
+   "outline": true
+  },
+  {
+   "slug": "maggiore",
+   "expect": "lake",
+   "name": "Lago Maggiore",
+   "osm": "relation/11758",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "193",
+    "salt": "no",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 213,
+   "outline": true
+  },
+  {
+   "slug": "garda",
+   "expect": "lake",
+   "name": "Lago di Garda",
+   "osm": "relation/8569",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "65",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 366,
+   "outline": true
+  },
+  {
+   "slug": "st-moritz",
+   "expect": "lake",
+   "name": "St. Moritzersee/Lej da San Murezzan",
+   "osm": "way/140549286",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "1768",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 0.76,
+   "outline": true
+  },
+  {
+   "slug": "sils",
+   "expect": "lake",
+   "name": "Lej da Segl",
+   "osm": "relation/4112376",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "1797",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 4.06,
+   "outline": true
+  },
+  {
+   "slug": "annecy",
+   "expect": "lake",
+   "name": "Lac d'Annecy",
+   "osm": "relation/2390533",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "447",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 27,
+   "outline": true
+  },
+  {
+   "slug": "bled",
+   "expect": "lake",
+   "name": "Blejsko jezero",
+   "osm": "relation/646",
+   "waterTag": "water=lake",
+   "tags": {
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 1.4,
+   "outline": true
+  },
+  {
+   "slug": "hallstatt",
+   "expect": "lake",
+   "name": "Hallstätter See",
+   "osm": "relation/21485",
+   "waterTag": "water=lake",
+   "tags": {
+    "salt": "no",
+    "tidal": "no",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 8.39,
+   "outline": true
+  },
+  {
+   "slug": "rhine-basel",
+   "expect": "river",
+   "name": "Rhein",
+   "osm": "relation/123924",
+   "waterTag": "waterway=river",
+   "tags": {
+    "destination": "North Sea"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "danube-budapest",
+   "expect": "river",
+   "name": "Danube",
+   "osm": "relation/89652",
+   "waterTag": "waterway=river",
+   "tags": {
+    "destination": "Black Sea"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "serpentine",
+   "expect": "lake",
+   "name": "The Serpentine",
+   "osm": "relation/5392",
+   "waterTag": "water=lake",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0.12,
+   "outline": true
+  },
+  {
+   "slug": "prespa",
+   "expect": "lake",
+   "name": "Преспанско Езеро / Λίμνες Πρέσπες / Liqeni i Prespës",
+   "osm": "relation/2905510",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "853",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 262,
+   "outline": true
+  },
+  {
+   "slug": "taupo",
+   "expect": "lake",
+   "name": "Lake Taupō",
+   "osm": "relation/1130806",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "356",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 612,
+   "outline": true
+  },
+  {
+   "slug": "tekapo",
+   "expect": "lake",
+   "name": "Lake Tekapo / Takapō",
+   "osm": "relation/5232747",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "710.0",
+    "salt": "no",
+    "tidal": "no",
+    "natural": "water",
+    "intermittent": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 96,
+   "outline": true
+  },
+  {
+   "slug": "te-anau",
+   "expect": "lake",
+   "name": "Lake Te Anau",
+   "osm": "relation/2872839",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "204.0",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 342,
+   "outline": true
+  },
+  {
+   "slug": "general-carrera",
+   "expect": "lake",
+   "name": "Lago General Carrera / Lago Buenos Aires",
+   "osm": "relation/4842705",
+   "waterTag": "water=lake",
+   "tags": {
+    "natural": "water"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 1783,
+   "outline": true
+  },
+  {
+   "slug": "argentino",
+   "expect": "lake",
+   "name": "Lago Argentino",
+   "osm": "relation/2426420",
+   "waterTag": "water=lake",
+   "tags": {
+    "salt": "no",
+    "tidal": "no"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 1474,
+   "outline": true
+  },
+  {
+   "slug": "fagnano",
+   "expect": "lake",
+   "name": "Lago Fagnano",
+   "osm": "relation/4868539",
+   "waterTag": "water=lake",
+   "tags": {
+    "natural": "water"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 590,
+   "outline": true
+  },
+  {
+   "slug": "titicaca",
+   "expect": "lake",
+   "name": "Lago Titicaca",
+   "osm": "relation/3000330",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "3812",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 6855,
+   "outline": true
+  },
+  {
+   "slug": "victoria",
+   "expect": "lake",
+   "name": "Lake Victoria",
+   "osm": "relation/2606941",
+   "waterTag": "water=lake",
+   "tags": {
+    "ele": "1134",
+    "natural": "water"
+   },
+   "salt": "fresh",
+   "saltFrom": "tags",
+   "areaKm2": 67239,
+   "outline": true
+  },
+  {
+   "slug": "plata",
+   "expect": "sea",
+   "name": "Río de la Plata",
+   "osm": "relation/3347405",
+   "waterTag": "waterway=river",
+   "tags": {
+    "destination": "Atlantic Ocean"
+   },
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 0,
+   "outline": false,
+   "returnedAsLake": false
+  },
+  {
+   "slug": "hazen",
+   "expect": "lake",
+   "name": "Lake Hazen",
+   "osm": "relation/18767527",
+   "waterTag": "natural=water",
+   "tags": {},
+   "salt": null,
+   "saltFrom": "tags",
+   "areaKm2": 549,
+   "outline": true
+  }
+ ]
+}

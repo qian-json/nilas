@@ -13,8 +13,10 @@ const all = [
 ];
 
 test('every held-back reason and caution has a sentence', () => {
-  expect(reasons.sort()).toEqual(['decaying-ice', 'grows-today', 'heavy-snow', 'new-ice', 'rain', 'slush', 'thaw', 'white-ice']);
-  expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted', 'cold-drop', 'melts-today']);
+  expect(reasons.sort()).toEqual([
+    'decaying-ice', 'flowing-water', 'grows-today', 'heavy-snow', 'new-ice', 'rain', 'salt-water', 'sea-bay', 'slush', 'thaw', 'white-ice',
+  ]);
+  expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted', 'cold-drop', 'melts-today', 'no-outline']);
 });
 
 test('no safety sentence calls ice safe or says it will hold', () => {
@@ -63,4 +65,16 @@ test('the melts-today caution says the ice melts during today and tells the pers
   expect(CAUTION_WORDS['melts-today']).toMatch(/had ice at the start of today/);
   expect(CAUTION_WORDS['melts-today']).toMatch(/Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice/);
   expect(CAUTION_WORDS['melts-today']).toMatch(/Do not walk on any ice that is left\.$/);
+});
+
+test('the water-body sentences give the action second, name their source and do not call the water a lake', () => {
+  for (const r of ['salt-water', 'sea-bay', 'flowing-water'] as const) {
+    const s = HELD_BACK_WORDS[r];
+    expect(s, r).toMatch(/^On OpenStreetMap, [^.]+\. Do not walk on this ice\. /);
+    expect(s, r).toMatch(/its numbers are not for this water\./);
+    expect(s, r).not.toMatch(/this lake/);
+  }
+  expect(HELD_BACK_WORDS['salt-water']).toMatch(/salt water ice is not as strong as fresh water ice/);
+  expect(HELD_BACK_WORDS['flowing-water']).toMatch(/Minnesota DNR says that ice over a current is often dangerous/);
+  expect(CAUTION_WORDS['no-outline']).toMatch(/no shore outline for this lake/);
 });
