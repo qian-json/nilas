@@ -85,7 +85,7 @@ export function result(r: RowResult): string {
     if (s.direction === 'cautious') return `miss, cautious: froze ${plural(s.daysOutside!, 'day')} before the early date`;
     return `miss, dangerous: froze ${plural(s.daysOutside!, 'day')} after the late date`;
   }
-  if (s.check === 'open') return `miss, dangerous: ${plural(s.estimatesWithIce, 'estimate')} show ice on an open lake`;
+  if (s.check === 'open') return `miss, dangerous: ${plural(s.estimatesWithIce, 'estimate')} ${s.estimatesWithIce === 1 ? 'shows' : 'show'} ice on an open lake`;
   if (s.place === 'above-high') return `miss, cautious: ${cm(s.measuredCm - s.band.high)} above the high edge`;
   return `miss, dangerous: ${cm(s.band.low - s.measuredCm)} below the low edge`;
 }
@@ -155,6 +155,8 @@ export interface ReportOptions {
   notes?: string;
   /** Markdown lines comparing model versions (renderVersions in versions.ts), placed after the counts. */
   versions?: string[];
+  /** Whole markdown sections (each starting with a "## " heading), placed after Every miss and before the notes on the sources. */
+  sections?: string[];
 }
 
 /** True if the row reports ice on the lake: a freeze-up date or a measurement above 0 cm. */
@@ -331,6 +333,11 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
     L.push(`- ${lakeTitle(r.lakeId, r.lakeName)}, ${day(r.date)}: ${observed(r)}. ${cap(answerResult(r.verdictScore))}.${held}`);
   }
   L.push('');
+
+  for (const sec of opts.sections ?? []) {
+    L.push(sec.trim());
+    L.push('');
+  }
 
   if (opts.notes) {
     L.push('## Notes on the sources');

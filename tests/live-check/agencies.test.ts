@@ -168,7 +168,7 @@ describe('hand rows outside Finland and Wisconsin', () => {
   test('each has an agency URL, a retrieval date, a region and the size class its area gives', () => {
     expect(rows.length).toBeGreaterThanOrEqual(12);
     for (const o of rows) {
-      expect(o.sourceUrl, o.id).toMatch(/^https:\/\/www\.(yellowknife\.ca|dnr\.state\.mn\.us)\//);
+      expect(o.sourceUrl, o.id).toMatch(/^https:\/\/(www\.yellowknife\.ca|www\.dnr\.state\.mn\.us|cabinradio\.ca)\//);
       expect(o.retrieved).toBe('2026-12-22');
       expect(o.lake.region).toMatch(/^(Northwest Territories|Minnesota)$/);
       expect(o.lake.depthClass, o.id).toBe(depthClassFor(o.lake.areaKm2));

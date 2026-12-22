@@ -6,7 +6,8 @@
 // oldest first, every result run on the same observations and saved weather.
 // PATH is relative to FILE's folder. --versions-text FILE puts a hand-written
 // markdown section in the same place instead, for a run whose observations no
-// version table covers yet.
+// version table covers yet. --section FILE (may be given more than once) adds a
+// whole markdown section, such as the Yellowknife diagnosis, before the notes.
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -46,9 +47,15 @@ async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     args: process.argv.slice(2).filter((a) => a !== '--'),
     allowPositionals: true,
-    options: { out: { type: 'string' }, notes: { type: 'string' }, versions: { type: 'string' }, 'versions-text': { type: 'string' } },
+    options: {
+      out: { type: 'string' },
+      notes: { type: 'string' },
+      versions: { type: 'string' },
+      'versions-text': { type: 'string' },
+      section: { type: 'string', multiple: true },
+    },
   });
-  if (positionals.length !== 1) throw new Error('usage: write-report.ts RESULT.json [--out FILE] [--notes FILE] [--versions FILE | --versions-text FILE]');
+  if (positionals.length !== 1) throw new Error('usage: write-report.ts RESULT.json [--out FILE] [--notes FILE] [--versions FILE | --versions-text FILE] [--section FILE ...]');
   const path = positionals[0];
   const res = JSON.parse(await readFile(path, 'utf-8')) as ResultFile;
   const notes = values.notes ? await readFile(values.notes, 'utf-8') : undefined;
@@ -63,6 +70,7 @@ async function main(): Promise<void> {
     modelNote: roughNote(ROOT, res.stamp.commit),
     notes,
     versions,
+    sections: await Promise.all((values.section ?? []).map((f) => readFile(f, 'utf-8'))),
   });
   const out = values.out ?? join(ROOT, 'notes', 'live-check.md');
   await writeFile(out, `${text}\n`);

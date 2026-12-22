@@ -48,7 +48,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Niven Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Niven Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -69,7 +70,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Fault Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Fault Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -90,7 +92,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.25 in: Long Lake (Float Plan Launch): 7.5 in, 210 metres from shore; Long Lake (Boat Launch): 7 in, 270 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.25 in: Long Lake (Float Plan Launch): 7.5 in, 210 metres from shore; Long Lake (Boat Launch): 7 in, 270 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -111,7 +114,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Stock Lake (Jackfish) bottom of sliding hill: 6 in, 150 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Stock Lake (Jackfish) bottom of sliding hill: 6 in, 150 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -132,7 +136,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 6.75 in: Frame Lake (City Hall): 7 in, 250 metres from shore; Frame Lake (Co-op): 6.5 in, 200 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 6.75 in: Frame Lake (City Hall): 7 in, 250 metres from shore; Frame Lake (Co-op): 6.5 in, 200 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -153,7 +158,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.75 in: Kam Lake (City Garage): 7.5 in, 300 metres from shore; Kam Lake (Curry Drive): 8 in, 300 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.75 in: Kam Lake (City Garage): 7.5 in, 300 metres from shore; Kam Lake (Curry Drive): 8 in, 300 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -174,7 +180,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 10.5 in: Grace Lake (180 Kam Lake Rd.): 10.5 in, 400 metres from shore; Grace Lake (209 Grace Lake Blvd): 10.5 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 10.5 in: Grace Lake (180 Kam Lake Rd.): 10.5 in, 400 metres from shore; Grace Lake (209 Grace Lake Blvd): 10.5 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -195,7 +202,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.25 in: Range Lake (Shell-Gas Station): 8 in, 250 metres from shore; Range Lake (Parker Field): 6.5 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.25 in: Range Lake (Shell-Gas Station): 8 in, 250 metres from shore; Range Lake (Parker Field): 6.5 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -216,7 +224,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Rat Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Rat Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -237,7 +246,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7 in: 34 Morrison Dr. (Back Bay): 7 in, 150 metres from shore; Wardair Dock (Back Bay): 7 in, 180 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7 in: 34 Morrison Dr. (Back Bay): 7 in, 150 metres from shore; Wardair Dock (Back Bay): 7 in, 180 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -258,7 +268,8 @@
       "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
       "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
       "retrieved": "2026-12-22",
-      "note": "Table \"Recorded as of December 07, 2026\". Mean of 4 sites, 7.625 in: Dettah Ice Road (School Draw): 6 in, 400 metres from shore; Yellowknife Bay (Boat Launch): 8 in, 210 metres from shore; Yellowknife Bay (Air Tindi): 8.5 in, 180 metres from shore; Yellowknife Bay (Gov. Dock): 8 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 4 sites, 7.625 in: Dettah Ice Road (School Draw): 6 in, 400 metres from shore; Yellowknife Bay (Boat Launch): 8 in, 210 metres from shore; Yellowknife Bay (Air Tindi): 8.5 in, 180 metres from shore; Yellowknife Bay (Gov. Dock): 8 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date.",
+      "unscored": "the city page dates every reading with its \"as of\" day (7 Dec 2026), not the day the site was measured; the same readings are scored on the day the Great Slave Snowmobile Association measured them"
     },
     {
       "lake": {
@@ -279,6 +290,618 @@
       "sourceUrl": "https://www.dnr.state.mn.us/climate/journal/late-lake-ice-2026.html",
       "retrieved": "2026-12-22",
       "note": "Photo caption: Lake Itasca in the early stages of freezing over, December 7, 2026. The lake had ice in places and had not frozen over, so the row is scored as a lake not yet frozen over; Nilas shows a whole-lake estimate, so any ice in its band that day counts against it."
+    },
+    {
+      "lake": {
+        "id": "yk:back-bay",
+        "name": "Back Bay (Great Slave Lake)",
+        "center": {
+          "lat": 62.473458,
+          "lon": -114.351736
+        },
+        "depthClass": "small",
+        "areaKm2": 1.468,
+        "region": "Northwest Territories",
+        "note": "area 1.468 km² of OpenStreetMap osm:relation/13105340 (https://www.openstreetmap.org/relation/13105340), the bay outline (natural=bay) that holds the Wikidata point of Back Bay (Q22469840); the app's first lookup gives this bay, and the app then looks for a lake around the point, which was not run here, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "open",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. The table writes open water beside this site: 34 Morrison Dr. (Back Bay): 1 in, 0 m from shore (open water)."
+    },
+    {
+      "lake": {
+        "id": "yk:back-bay",
+        "name": "Back Bay (Great Slave Lake)",
+        "center": {
+          "lat": 62.473458,
+          "lon": -114.351736
+        },
+        "depthClass": "small",
+        "areaKm2": 1.468,
+        "region": "Northwest Territories",
+        "note": "area 1.468 km² of OpenStreetMap osm:relation/13105340 (https://www.openstreetmap.org/relation/13105340), the bay outline (natural=bay) that holds the Wikidata point of Back Bay (Q22469840); the app's first lookup gives this bay, and the app then looks for a lake around the point, which was not run here, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 7.62,
+      "unscored": "measured under 100 m from shore; the association reports six inches \"in the middle or at distances over 100 metres from shore\", and the model's band is for the lake away from shore",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. Site: Wardair Dock (Back Bay): 3 in, 0 m from shore (overflow). Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:back-bay",
+        "name": "Back Bay (Great Slave Lake)",
+        "center": {
+          "lat": 62.473458,
+          "lon": -114.351736
+        },
+        "depthClass": "small",
+        "areaKm2": 1.468,
+        "region": "Northwest Territories",
+        "note": "area 1.468 km² of OpenStreetMap osm:relation/13105340 (https://www.openstreetmap.org/relation/13105340), the bay outline (natural=bay) that holds the Wikidata point of Back Bay (Q22469840); the app's first lookup gives this bay, and the app then looks for a lake around the point, which was not run here, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-29",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 17.78,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. The table of 2026-12-06 repeats them. Mean of 2 sites, 7 in: 34 Morrison Dr. (Back Bay): 7 in, 150 m from shore; Wardair Dock (Back Bay): 7 in, 180 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:fault",
+        "name": "Fault Lake",
+        "center": {
+          "lat": 62.479736,
+          "lon": -114.364264
+        },
+        "depthClass": "pond",
+        "areaKm2": 0.066,
+        "region": "Northwest Territories",
+        "note": "area 0.066 km² of OpenStreetMap osm:way/104226372 (https://www.openstreetmap.org/way/104226372), found by the name \"Fault Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 12.7,
+      "unscored": "measured under 100 m from shore; the association reports six inches \"in the middle or at distances over 100 metres from shore\", and the model's band is for the lake away from shore",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. Site: Fault Lake: 5 in, 10 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:fault",
+        "name": "Fault Lake",
+        "center": {
+          "lat": 62.479736,
+          "lon": -114.364264
+        },
+        "depthClass": "pond",
+        "areaKm2": 0.066,
+        "region": "Northwest Territories",
+        "note": "area 0.066 km² of OpenStreetMap osm:way/104226372 (https://www.openstreetmap.org/way/104226372), found by the name \"Fault Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-29",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 15.24,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. The table of 2026-12-06 repeats it. Site: Fault Lake: 6 in, middle. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:frame",
+        "name": "Frame Lake",
+        "center": {
+          "lat": 62.454958,
+          "lon": -114.390623
+        },
+        "depthClass": "small",
+        "areaKm2": 0.879,
+        "region": "Northwest Territories",
+        "note": "area 0.879 km² of OpenStreetMap osm:relation/1475713 (https://www.openstreetmap.org/relation/1475713), the outline of the app's Frame Lake demo lake, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 12.7,
+      "unscored": "measured under 100 m from shore; the association reports six inches \"in the middle or at distances over 100 metres from shore\", and the model's band is for the lake away from shore",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. Mean of 2 sites, 5 in: Frame Lake (by Cityhall): 5.5 in, 30 m from shore (distance written as 30 over a struck-out 100); Frame Lake (by Co-op): 4.5 in, 15 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:frame",
+        "name": "Frame Lake",
+        "center": {
+          "lat": 62.454958,
+          "lon": -114.390623
+        },
+        "depthClass": "small",
+        "areaKm2": 0.879,
+        "region": "Northwest Territories",
+        "note": "area 0.879 km² of OpenStreetMap osm:relation/1475713 (https://www.openstreetmap.org/relation/1475713), the outline of the app's Frame Lake demo lake, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-29",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 17.15,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. The table of 2026-12-06 repeats them. Mean of 2 sites, 6.75 in: Frame Lake (by Cityhall): 7 in, 250 m from shore; Frame Lake (by Co-op): 6.5 in, 200 m from shore (overflow). Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:grace",
+        "name": "Grace Lake",
+        "center": {
+          "lat": 62.418771,
+          "lon": -114.447428
+        },
+        "depthClass": "small",
+        "areaKm2": 0.613,
+        "region": "Northwest Territories",
+        "note": "area 0.613 km² of OpenStreetMap osm:relation/13034830 (https://www.openstreetmap.org/relation/13034830), the outline that holds the Wikidata point of Grace Lake (Q22397861), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-07",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "open",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. The table writes open water beside this site: Grace Lake (203 Grace Lake blvd): 1.5 in, 0 m from shore (open water visible at a distance from shore)."
+    },
+    {
+      "lake": {
+        "id": "yk:grace",
+        "name": "Grace Lake",
+        "center": {
+          "lat": 62.418771,
+          "lon": -114.447428
+        },
+        "depthClass": "small",
+        "areaKm2": 0.613,
+        "region": "Northwest Territories",
+        "note": "area 0.613 km² of OpenStreetMap osm:relation/13034830 (https://www.openstreetmap.org/relation/13034830), the outline that holds the Wikidata point of Grace Lake (Q22397861), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "open",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. The table writes open water beside this site: Grace Lake (Off 180 Kam Lake Rd.): 2.5 in, 0 m from shore (open water visible at a distance from shore)."
+    },
+    {
+      "lake": {
+        "id": "yk:grace",
+        "name": "Grace Lake",
+        "center": {
+          "lat": 62.418771,
+          "lon": -114.447428
+        },
+        "depthClass": "small",
+        "areaKm2": 0.613,
+        "region": "Northwest Territories",
+        "note": "area 0.613 km² of OpenStreetMap osm:relation/13034830 (https://www.openstreetmap.org/relation/13034830), the outline that holds the Wikidata point of Grace Lake (Q22397861), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-29",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 17.78,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. Mean of 2 sites, 7 in: Grace Lake (Off 180 Kam Lake Rd.): 7 in, 250 m from shore; Grace Lake (209 Grace Lake blvd): 7 in, middle. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:grace",
+        "name": "Grace Lake",
+        "center": {
+          "lat": 62.418771,
+          "lon": -114.447428
+        },
+        "depthClass": "small",
+        "areaKm2": 0.613,
+        "region": "Northwest Territories",
+        "note": "area 0.613 km² of OpenStreetMap osm:relation/13034830 (https://www.openstreetmap.org/relation/13034830), the outline that holds the Wikidata point of Grace Lake (Q22397861), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-12-06",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/325245/news/yellowknife/final-yellowknife-lakes-reach-six-inch-thickness-in-tests/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 26.67,
+      "note": "Table sent out 2026-12-06, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/12/Screenshot-2026-12-06-at-8.35.12-PM.png, archived article https://web.archive.org/web/20261208142329/https://cabinradio.ca/325245/news/yellowknife/final-yellowknife-lakes-reach-six-inch-thickness-in-tests/. Mean of 2 sites, 10.5 in: Grace Lake (Off 180 Kam Lake Rd.): 10.5 in, 400 m from shore (Poor White Ice); Grace Lake (209 Grace Lake blvd): 10.5 in, middle (Poor white Ice). Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:jackfish",
+        "name": "Jackfish Lake",
+        "center": {
+          "lat": 62.467578,
+          "lon": -114.390818
+        },
+        "depthClass": "small",
+        "areaKm2": 0.51,
+        "region": "Northwest Territories",
+        "note": "area 0.510 km² of OpenStreetMap osm:relation/13034824 (https://www.openstreetmap.org/relation/13034824), the outline that holds the Wikidata point of Jackfish Lake (Q22465664); the city names the site \"Stock Lake (Jackfish)\", read here as Jackfish Lake, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 7.62,
+      "unscored": "measured under 100 m from shore; the association reports six inches \"in the middle or at distances over 100 metres from shore\", and the model's band is for the lake away from shore",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. Site: Stock Lake (Jackfish) bottom of sliding hill: 3 in, 5 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:jackfish",
+        "name": "Jackfish Lake",
+        "center": {
+          "lat": 62.467578,
+          "lon": -114.390818
+        },
+        "depthClass": "small",
+        "areaKm2": 0.51,
+        "region": "Northwest Territories",
+        "note": "area 0.510 km² of OpenStreetMap osm:relation/13034824 (https://www.openstreetmap.org/relation/13034824), the outline that holds the Wikidata point of Jackfish Lake (Q22465664); the city names the site \"Stock Lake (Jackfish)\", read here as Jackfish Lake, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-29",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 12.7,
+      "unscored": "measured under 100 m from shore; the association reports six inches \"in the middle or at distances over 100 metres from shore\", and the model's band is for the lake away from shore",
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. Site: Stock Lake (Jackfish) bottom of sliding hill: 5 in, 30 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:jackfish",
+        "name": "Jackfish Lake",
+        "center": {
+          "lat": 62.467578,
+          "lon": -114.390818
+        },
+        "depthClass": "small",
+        "areaKm2": 0.51,
+        "region": "Northwest Territories",
+        "note": "area 0.510 km² of OpenStreetMap osm:relation/13034824 (https://www.openstreetmap.org/relation/13034824), the outline that holds the Wikidata point of Jackfish Lake (Q22465664); the city names the site \"Stock Lake (Jackfish)\", read here as Jackfish Lake, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-12-06",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/325245/news/yellowknife/final-yellowknife-lakes-reach-six-inch-thickness-in-tests/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 15.24,
+      "note": "Table sent out 2026-12-06, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/12/Screenshot-2026-12-06-at-8.35.12-PM.png, archived article https://web.archive.org/web/20261208142329/https://cabinradio.ca/325245/news/yellowknife/final-yellowknife-lakes-reach-six-inch-thickness-in-tests/. Site: Stock Lake (Jackfish) bottom of sliding hill: 6 in, 150 m from shore (Poor white ice). Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:kam",
+        "name": "Kam Lake",
+        "center": {
+          "lat": 62.421293,
+          "lon": -114.405463
+        },
+        "depthClass": "small",
+        "areaKm2": 2.161,
+        "region": "Northwest Territories",
+        "note": "area 2.161 km² of OpenStreetMap osm:relation/1475883 (https://www.openstreetmap.org/relation/1475883), the outline that holds the Wikidata point of Kam Lake (Q22514507), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "open",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. The table writes open water beside this site: Kam Lake (off of Curry Drive): 5 in, 30 m from shore (open water visible at a distance from shore)."
+    },
+    {
+      "lake": {
+        "id": "yk:kam",
+        "name": "Kam Lake",
+        "center": {
+          "lat": 62.421293,
+          "lon": -114.405463
+        },
+        "depthClass": "small",
+        "areaKm2": 2.161,
+        "region": "Northwest Territories",
+        "note": "area 2.161 km² of OpenStreetMap osm:relation/1475883 (https://www.openstreetmap.org/relation/1475883), the outline that holds the Wikidata point of Kam Lake (Q22514507), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 7.62,
+      "unscored": "measured under 100 m from shore; the association reports six inches \"in the middle or at distances over 100 metres from shore\", and the model's band is for the lake away from shore",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. Site: Kam Lake (by City Garage): 3 in, 7.5 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:kam",
+        "name": "Kam Lake",
+        "center": {
+          "lat": 62.421293,
+          "lon": -114.405463
+        },
+        "depthClass": "small",
+        "areaKm2": 2.161,
+        "region": "Northwest Territories",
+        "note": "area 2.161 km² of OpenStreetMap osm:relation/1475883 (https://www.openstreetmap.org/relation/1475883), the outline that holds the Wikidata point of Kam Lake (Q22514507), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-29",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 17.15,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. Mean of 2 sites, 6.75 in: Kam Lake (by City Garage): 5.5 in, 100 m from shore; Kam Lake (off of Curry Drive): 8 in, 300 m from shore (overflow). Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:kam",
+        "name": "Kam Lake",
+        "center": {
+          "lat": 62.421293,
+          "lon": -114.405463
+        },
+        "depthClass": "small",
+        "areaKm2": 2.161,
+        "region": "Northwest Territories",
+        "note": "area 2.161 km² of OpenStreetMap osm:relation/1475883 (https://www.openstreetmap.org/relation/1475883), the outline that holds the Wikidata point of Kam Lake (Q22514507), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-12-06",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/325245/news/yellowknife/final-yellowknife-lakes-reach-six-inch-thickness-in-tests/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 19.05,
+      "note": "Table sent out 2026-12-06, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/12/Screenshot-2026-12-06-at-8.35.12-PM.png, archived article https://web.archive.org/web/20261208142329/https://cabinradio.ca/325245/news/yellowknife/final-yellowknife-lakes-reach-six-inch-thickness-in-tests/. Site: Kam Lake (by City Garage): 7.5 in, 300 m from shore (overflow and Poor White Ice, written between this row and the one above). Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:long",
+        "name": "Long Lake",
+        "center": {
+          "lat": 62.477157,
+          "lon": -114.442073
+        },
+        "depthClass": "small",
+        "areaKm2": 1.118,
+        "region": "Northwest Territories",
+        "note": "area 1.118 km² of OpenStreetMap osm:relation/1475718 (https://www.openstreetmap.org/relation/1475718), the outline that holds the Wikidata point of Long Lake (Q22652506), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "open",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. The table writes open water beside these sites: Long Lake (Float Plane Launch): 4 in, 0 m from shore (open water); Long Lake (Boat Launch): 5 in, 0 m from shore (open water)."
+    },
+    {
+      "lake": {
+        "id": "yk:long",
+        "name": "Long Lake",
+        "center": {
+          "lat": 62.477157,
+          "lon": -114.442073
+        },
+        "depthClass": "small",
+        "areaKm2": 1.118,
+        "region": "Northwest Territories",
+        "note": "area 1.118 km² of OpenStreetMap osm:relation/1475718 (https://www.openstreetmap.org/relation/1475718), the outline that holds the Wikidata point of Long Lake (Q22652506), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-29",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 18.42,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. The table of 2026-12-06 repeats them. Mean of 2 sites, 7.25 in: Long Lake (Float Plane Launch): 7.5 in, 210 m from shore; Long Lake (Boat Launch): 7 in, 270 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:niven",
+        "name": "Niven Lake",
+        "center": {
+          "lat": 62.461796,
+          "lon": -114.369548
+        },
+        "depthClass": "small",
+        "areaKm2": 0.103,
+        "region": "Northwest Territories",
+        "note": "area 0.103 km² of OpenStreetMap osm:way/104226515 (https://www.openstreetmap.org/way/104226515), found by the name \"Niven Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 12.7,
+      "unscored": "measured under 100 m from shore; the association reports six inches \"in the middle or at distances over 100 metres from shore\", and the model's band is for the lake away from shore",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. Site: Niven Lake: 5 in, 5 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:niven",
+        "name": "Niven Lake",
+        "center": {
+          "lat": 62.461796,
+          "lon": -114.369548
+        },
+        "depthClass": "small",
+        "areaKm2": 0.103,
+        "region": "Northwest Territories",
+        "note": "area 0.103 km² of OpenStreetMap osm:way/104226515 (https://www.openstreetmap.org/way/104226515), found by the name \"Niven Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-22",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 15.24,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. The table of 2026-12-06 repeats it. Site: Niven Lake: 6 in, middle. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:range",
+        "name": "Range Lake",
+        "center": {
+          "lat": 62.447896,
+          "lon": -114.422058
+        },
+        "depthClass": "small",
+        "areaKm2": 0.213,
+        "region": "Northwest Territories",
+        "note": "area 0.213 km² of OpenStreetMap osm:relation/1475717 (https://www.openstreetmap.org/relation/1475717), the outline that holds the Wikidata point of Range Lake (Q22654082), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 12.07,
+      "unscored": "measured under 100 m from shore; the association reports six inches \"in the middle or at distances over 100 metres from shore\", and the model's band is for the lake away from shore",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. Mean of 2 sites, 4.75 in: Range Lake (behind Shell): 4.5 in, 15 m from shore; Range Lake (by Parker Field): 5 in, 30 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:range",
+        "name": "Range Lake",
+        "center": {
+          "lat": 62.447896,
+          "lon": -114.422058
+        },
+        "depthClass": "small",
+        "areaKm2": 0.213,
+        "region": "Northwest Territories",
+        "note": "area 0.213 km² of OpenStreetMap osm:relation/1475717 (https://www.openstreetmap.org/relation/1475717), the outline that holds the Wikidata point of Range Lake (Q22654082), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-29",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 18.42,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. The table of 2026-12-06 repeats them. Mean of 2 sites, 7.25 in: Range Lake (behind Shell): 8 in, 250 m from shore; Range Lake (by Parker Field): 6.5 in, middle. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:rat",
+        "name": "Rat Lake",
+        "center": {
+          "lat": 62.444617,
+          "lon": -114.364646
+        },
+        "depthClass": "pond",
+        "areaKm2": 0.037,
+        "region": "Northwest Territories",
+        "note": "area 0.037 km² of OpenStreetMap osm:way/104226016 (https://www.openstreetmap.org/way/104226016), found by the name \"Rat Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 12.7,
+      "unscored": "measured under 100 m from shore; the association reports six inches \"in the middle or at distances over 100 metres from shore\", and the model's band is for the lake away from shore",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. Site: Rat Lake: 5 in, 30 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:rat",
+        "name": "Rat Lake",
+        "center": {
+          "lat": 62.444617,
+          "lon": -114.364646
+        },
+        "depthClass": "pond",
+        "areaKm2": 0.037,
+        "region": "Northwest Territories",
+        "note": "area 0.037 km² of OpenStreetMap osm:way/104226016 (https://www.openstreetmap.org/way/104226016), found by the name \"Rat Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-22",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 15.24,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. The table of 2026-12-06 repeats it. Site: Rat Lake: 6 in, middle. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:yellowknife-bay",
+        "name": "Yellowknife Bay (Great Slave Lake)",
+        "center": {
+          "lat": 62.463,
+          "lon": -114.34
+        },
+        "depthClass": "large",
+        "areaKm2": 103.291,
+        "region": "Northwest Territories",
+        "note": "area 103.291 km² of OpenStreetMap osm:relation/13105320 (https://www.openstreetmap.org/relation/13105320), the bay outline (natural=bay) that holds a point off Old Town (62.4630, -114.3400) picked by hand; the app's first lookup gives this bay, and the app then looks for a lake around the point, which was not run here, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-08",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/",
+      "retrieved": "2026-12-22",
+      "kind": "open",
+      "note": "Table sent out 2026-11-09, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-09-at-4.45.11-PM.png, archived article https://web.archive.org/web/20261113015543/https://cabinradio.ca/319384/news/yellowknife/yellowknife-here-are-your-first-ice-measurements-for-fall-2026/. The table writes open water beside these sites: Dettah Ice Road (School Draw): 0 in, 0 m from shore (open water); Yellowknife Bay (Boat Launch): 0 in, 0 m from shore (open water); Yellowknife Bay (by Air Tindi): 0 in, 0 m from shore (open water); Yellowknife Bay (Gov Dock): 0 in, 0 m from shore (open water)."
+    },
+    {
+      "lake": {
+        "id": "yk:yellowknife-bay",
+        "name": "Yellowknife Bay (Great Slave Lake)",
+        "center": {
+          "lat": 62.463,
+          "lon": -114.34
+        },
+        "depthClass": "large",
+        "areaKm2": 103.291,
+        "region": "Northwest Territories",
+        "note": "area 103.291 km² of OpenStreetMap osm:relation/13105320 (https://www.openstreetmap.org/relation/13105320), the bay outline (natural=bay) that holds a point off Old Town (62.4630, -114.3400) picked by hand; the app's first lookup gives this bay, and the app then looks for a lake around the point, which was not run here, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-22",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 15.24,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. The table of 2026-12-06 repeats it. Site: Dettah Ice Road (School Draw): 6 in, 400 m from shore. Readings are given to half an inch (1.27 cm)."
+    },
+    {
+      "lake": {
+        "id": "yk:yellowknife-bay",
+        "name": "Yellowknife Bay (Great Slave Lake)",
+        "center": {
+          "lat": 62.463,
+          "lon": -114.34
+        },
+        "depthClass": "large",
+        "areaKm2": 103.291,
+        "region": "Northwest Territories",
+        "note": "area 103.291 km² of OpenStreetMap osm:relation/13105320 (https://www.openstreetmap.org/relation/13105320), the bay outline (natural=bay) that holds a point off Old Town (62.4630, -114.3400) picked by hand; the app's first lookup gives this bay, and the app then looks for a lake around the point, which was not run here, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "date": "2026-11-29",
+      "sourceName": "Great Slave Snowmobile Association, ice assessment table (published by Cabin Radio)",
+      "sourceUrl": "https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/",
+      "retrieved": "2026-12-22",
+      "kind": "thickness",
+      "iceCm": 20.74,
+      "note": "Table sent out 2026-11-30, image https://i0.wp.com/cabinradio.ca/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-12.07.55-PM.png, archived article https://web.archive.org/web/20261202054534/https://cabinradio.ca/323870/news/yellowknife/most-yellowknife-lakes-reach-six-inch-safe-ice-thickness/. The table of 2026-12-06 repeats them. Mean of 3 sites, 8.17 in: Yellowknife Bay (Boat Launch): 8 in, 210 m from shore; Yellowknife Bay (by Air Tindi): 8.5 in, 180 m from shore; Yellowknife Bay (Gov Dock): 8 in, middle. Readings are given to half an inch (1.27 cm)."
     }
   ]
 }
