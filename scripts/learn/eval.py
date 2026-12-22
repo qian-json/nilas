@@ -34,6 +34,8 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
+# The 8-SYKE-lake sample of notes/baseline.md, frozen, for --expect-baseline.
+BASELINE_DATA = DATA / "baseline"
 REPO = HERE.parent.parent
 
 WALK_CM = 10.0  # THRESHOLDS_CM.walk in src/core/ice/params.ts
@@ -775,6 +777,8 @@ def main(argv: list[str] | None = None) -> int:
         args.json.write_text(json.dumps(result, indent=1), encoding="utf-8")
     if args.expect_baseline:
         bad = check_baseline(result["rows"][0])
+        if args.thickness.resolve() != (BASELINE_DATA / "thickness.csv").resolve():
+            bad = [f"--expect-baseline needs --thickness {BASELINE_DATA / 'thickness.csv'}"] + bad
         if args.tuning_held_out is not None:
             bad = ["--expect-baseline needs the full sample, not --tuning-held-out"]
         if bad:

@@ -211,12 +211,24 @@ class TuningSplit(unittest.TestCase):
         self.assertEqual(ev._hash32("190:Kuivajärvi"), 215177694)
 
 
-@unittest.skipUnless((ev.DATA / "thickness.csv").exists(), "no dataset")
-class RealData(unittest.TestCase):
+@unittest.skipUnless((ev.BASELINE_DATA / "thickness.csv").exists(), "no baseline dataset")
+class BaselineData(unittest.TestCase):
     def test_physics_row_reproduces_baseline(self):
         with redirect_stdout(io.StringIO()):
-            rc = ev.main(["--models", "", "--expect-baseline"])
+            rc = ev.main(["--models", "", "--expect-baseline",
+                          "--thickness", str(ev.BASELINE_DATA / "thickness.csv"),
+                          "--iceon", str(ev.BASELINE_DATA / "iceon.csv")])
         self.assertEqual(rc, 0)
+
+    def test_expect_baseline_refuses_another_dataset(self):
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            rc = ev.main(["--models", "", "--expect-baseline", "--folds", "3",
+                          "--thickness", str(ev.DATA / "thickness.csv")])
+        self.assertEqual(rc, 4)
+
+
+@unittest.skipUnless((ev.DATA / "thickness.csv").exists(), "no dataset")
+class RealData(unittest.TestCase):
 
     def test_reference_models_run_on_every_row(self):
         t, o = ev.load_thickness(), ev.load_iceon()
