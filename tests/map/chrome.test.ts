@@ -1,31 +1,23 @@
 // The zoom buttons and the OpenStreetMap credit: dark colours, 44 px buttons,
-// an orange focus ring and readable credit text.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+// an orange focus ring and readable credit text. map.css names tokens from tokens.css,
+// so each value is resolved through that file before it is checked.
 import { describe, expect, test } from 'vitest';
 import { MAP_CLASSES, ZOOM_BUTTONS } from '../../src/app/map/index';
+import { colour, readRepo, resolve, rule as ruleIn, type Rgba } from '../ui/css';
 
-const CSS = readFileSync(fileURLToPath(new URL('../../src/app/map/map.css', import.meta.url)), 'utf8')
-  .replace(/\/\*[\s\S]*?\*\//g, '');
-const SOURCE = readFileSync(fileURLToPath(new URL('../../src/app/map/index.ts', import.meta.url)), 'utf8');
+const CSS = readRepo('src/app/map/map.css');
+const SOURCE = readRepo('src/app/map/index.ts');
 
-/** The declarations of the rule whose selector is exactly `selector`, as a property map. */
+/** The declarations of the rule whose selector is exactly `selector`, with tokens resolved. */
 function rule(selector: string): Record<string, string> {
-  const re = /([^{}]+)\{([^{}]*)\}/g;
-  for (let m = re.exec(CSS); m; m = re.exec(CSS)) {
-    if (m[1].trim() !== selector) continue;
-    const out: Record<string, string> = {};
-    for (const d of m[2].split(';')) {
-      const i = d.indexOf(':');
-      if (i > 0) out[d.slice(0, i).trim()] = d.slice(i + 1).trim().replace(/\s+/g, ' ');
-    }
-    return out;
-  }
-  throw new Error(`no rule for ${selector}`);
+  const out = ruleIn(CSS, selector);
+  for (const k of Object.keys(out)) out[k] = resolve(out[k]);
+  return out;
 }
 
 type Rgb = [number, number, number];
-const hex = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
+const rgb = (c: Rgba): Rgb => [c[0], c[1], c[2]];
+const hex = (h: string): Rgb => rgb(colour(h));
 const over = (top: Rgb, alpha: number, under: Rgb): Rgb =>
   top.map((c, i) => c * alpha + under[i] * (1 - alpha)) as Rgb;
 function luminance([r, g, b]: Rgb): number {
@@ -39,10 +31,19 @@ function contrast(a: Rgb, b: Rgb): number {
 
 const BUTTON = `.${MAP_CLASSES.controls} .${MAP_CLASSES.zoom}`;
 const CREDIT = `.${MAP_CLASSES.credit}`;
-const DEEP_85 = 'rgba(10, 23, 33, 0.85)';
-const SNOW = '#f2f6f8';
-const RIME_35 = '1px solid rgba(147, 169, 181, 0.35)';
-const RING = '2px solid #ff7a33';
+const DEEP: Rgba = [10, 23, 33, 1];
+const DEEP_85: Rgba = [10, 23, 33, 0.85];
+const SNOW: Rgba = [242, 246, 248, 1];
+const RIME_40: Rgba = [147, 169, 181, 0.4];
+const FLARE = '#ff7a33';
+const RING = `2px solid ${FLARE}`;
+
+const close = (a: Rgba, b: Rgba) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 5));
+/** A border shorthand such as "1px solid color-mix(...)": width, style, colour. */
+function border(value: string): [string, string, Rgba] {
+  const [w, s, ...c] = value.split(' ');
+  return [w, s, colour(c.join(' '))];
+}
 
 describe('zoom buttons', () => {
   test('there are two, named "Zoom in" and "Zoom out" for screen readers', () => {
@@ -57,11 +58,13 @@ describe('zoom buttons', () => {
     expect(SOURCE).not.toMatch(/#fff\b|#222\b|#333\b|rgba\(255,\s*255,\s*255,\s*0\.8\)/);
   });
 
-  test('dark background at 85% opacity, snow text, a 1 px rime border', () => {
+  test('dark background at 85% opacity, snow text, a 1 px rime border at 40%', () => {
     const r = rule(BUTTON);
-    expect(r.background).toBe(DEEP_85);
-    expect(r.color).toBe(SNOW);
-    expect(r.border).toBe(RIME_35);
+    close(colour(r.background), DEEP_85);
+    close(colour(r.color), SNOW);
+    const [w, style, c] = border(r.border);
+    expect([w, style]).toEqual(['1px', 'solid']);
+    close(c, RIME_40);
   });
 
   test('each button is a 44 by 44 px touch target', () => {
@@ -94,18 +97,20 @@ describe('OpenStreetMap credit', () => {
 
   test('dark box, snow text, rime border, text at least 12 px', () => {
     const r = rule(CREDIT);
-    expect(r.background).toBe(DEEP_85);
-    expect(r.color).toBe(SNOW);
-    expect(r.border).toBe(RIME_35);
-    expect(Number(/(\d+)px/.exec(r.font)![1])).toBeGreaterThanOrEqual(12);
-    expect(rule(`${CREDIT} a`).color).toBe(SNOW);
+    close(colour(r.background), DEEP_85);
+    close(colour(r.color), SNOW);
+    close(border(r.border)[2], RIME_40);
+    // The font shorthand resolves to "450 0.8125rem / 1.4 ..."; 1 rem is 16 px.
+    const size = /([\d.]+)rem/.exec(r.font)!;
+    expect(Number(size[1]) * 16).toBeGreaterThanOrEqual(12);
+    close(colour(rule(`${CREDIT} a`).color), SNOW);
     expect(rule(`${CREDIT} a:focus-visible`).outline).toBe(RING);
   });
 
   test('snow text on the 85% box passes WCAG AA (4.5 to 1) over a white or black map', () => {
     for (const under of [hex('#ffffff'), hex('#000000'), hex('#e9eef0')]) {
-      const box = over(hex('#0a1721'), 0.85, under);
-      expect(contrast(hex(SNOW), box)).toBeGreaterThan(4.5);
+      const box = over(rgb(DEEP), DEEP_85[3], under);
+      expect(contrast(rgb(SNOW), box)).toBeGreaterThan(4.5);
     }
   });
 });
@@ -113,7 +118,7 @@ describe('OpenStreetMap credit', () => {
 describe('map canvas focus', () => {
   test('a ring element after the canvas shows keyboard focus in orange', () => {
     expect(rule(`.${MAP_CLASSES.canvas}:focus-visible + .${MAP_CLASSES.focusRing}`)['box-shadow'])
-      .toBe('inset 0 0 0 2px #ff7a33');
+      .toBe(`inset 0 0 0 2px ${FLARE}`);
     expect(rule(`.${MAP_CLASSES.focusRing}`)['pointer-events']).toBe('none');
     // The ring must come straight after the canvas for the + selector to match.
     expect(SOURCE.indexOf('el.appendChild(canvas)')).toBeLessThan(SOURCE.indexOf('el.appendChild(focusRing)'));

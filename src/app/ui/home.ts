@@ -82,7 +82,7 @@ function growLanding(cut: HTMLElement): () => void {
       if (stopped) return;
       const nights = snap ? landingNights(growIce(snap.weather, snap.lake, snap.savedOn)) : [];
       if (nights.length < 2) return release();
-      clear.style.transition = 'clip-path 180ms var(--ease)';
+      clear.style.transition = 'clip-path var(--dur-mid) var(--ease)';
       let shown = -1;
       let t0: number | null = null;
       const step = (t: number) => {

@@ -1,45 +1,18 @@
-/* Design concept A (notes/research/08-design-a.md): night field, one cold palette, one warm accent. */
+/*
+ * Shared components for every layout: night field, one cold palette, one warm accent.
+ * Values come from tokens.css. Layout lives in desktop.css (960 px and wider) and mobile.css
+ * (under 960 px); this file holds what looks the same on both.
+ */
 @import '@fontsource-variable/schibsted-grotesk/wght.css';
 
-/* ---------- Tokens ---------- */
 :root {
-  /* Colour: six values. Tints come from opacity only. */
-  --deep: #0a1721;
-  --black-ice: #2f5a6a;
-  --white-ice: #c7d5dc;
-  --snow: #f2f6f8;
-  --rime: #93a9b5;
-  --flare: #ff7a33; /* threshold lines, the "not yet" verdict, focus rings. Never a fill. */
-
-  --rime-40: color-mix(in srgb, var(--rime) 40%, transparent);
-  --rime-20: color-mix(in srgb, var(--rime) 20%, transparent);
-  --ice-25: color-mix(in srgb, var(--black-ice) 25%, transparent);
-  --ice-50: color-mix(in srgb, var(--black-ice) 50%, transparent);
-
-  /* Type: six steps. */
-  --font: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --t-verdict: clamp(3.5rem, 14vw, 8rem); /* the name on the home screen */
-  --t-statement: 1.0625rem; /* the verdict sentences on the lake screen */
-  --t-range: clamp(1.375rem, 4.5vw, 1.75rem);
-  --t-lake: 1.25rem;
-  --t-body: 1rem;
-  --t-small: 0.8125rem;
-
-  /* Space: 4 px base. */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 40px; --s7: 64px;
-  --radius: 12px;
-  --tap: 44px;
-  --foot: 40px;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-
-  color-scheme: dark;
-  font: 450 var(--t-body) / 1.4 var(--font);
+  font: var(--w-body) var(--t-body) / var(--lh-body) var(--font);
   -webkit-text-size-adjust: 100%;
 }
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: var(--deep); color: var(--snow); }
+html, body { margin: 0; min-height: 100%; background: var(--c-deep); color: var(--c-snow); }
 body { -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
 h1, h2, p { margin: 0; }
@@ -48,38 +21,42 @@ button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 button {
   min-height: var(--tap);
   padding: 0 var(--s4);
-  border: 1px solid var(--rime-40);
-  border-radius: var(--radius);
+  border: var(--line) solid var(--c-rime-40);
+  border-radius: var(--r-l);
   background: transparent;
   cursor: pointer;
-  font-weight: 500;
-  transition: border-color 120ms var(--ease), background-color 120ms var(--ease);
+  font-weight: var(--w-ui);
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
-button:hover { border-color: var(--rime); background: var(--ice-25); }
+button:hover { border-color: var(--c-rime); background: var(--c-ice-25); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.link {
   min-height: var(--tap); padding: 0; border: 0; background: none;
-  color: var(--rime); text-decoration: underline; text-underline-offset: 3px;
+  color: var(--c-rime); text-decoration: underline; text-underline-offset: 3px;
 }
-button.link:hover { color: var(--snow); }
+button.link:hover { color: var(--c-snow); }
 
 /* Visible keyboard focus everywhere. */
-:focus-visible { outline: 2px solid var(--flare); outline-offset: 2px; }
+:focus-visible { outline: var(--line-strong) solid var(--c-flare); outline-offset: var(--s0); }
 :focus:not(:focus-visible) { outline: none; }
 
 #app { min-height: 100dvh; display: flex; flex-direction: column; }
-.screen { flex: 1; display: flex; flex-direction: column; padding-bottom: calc(var(--foot) + env(safe-area-inset-bottom)); }
+/* --foot is the measured height of the fixed bar at the bottom, safe area included (foot.ts). */
+.screen { flex: 1; display: flex; flex-direction: column; padding-bottom: var(--foot); }
 .screen > main { flex: 1; }
 
 /* Always visible: the estimate notice. */
 .estimate {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  min-height: calc(var(--foot) + env(safe-area-inset-bottom));
-  padding: 0 var(--s4) env(safe-area-inset-bottom);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-foot);
+  min-height: calc(40px + env(safe-area-inset-bottom));
+  padding: var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom));
   display: flex; align-items: center; justify-content: center; text-align: center;
-  background: var(--deep); border-top: 1px solid var(--rime-20);
-  font-size: var(--t-small); font-weight: 500; color: var(--snow);
+  background: var(--c-deep); border-top: var(--line) solid var(--c-rime-20);
+  font-size: var(--t-small); font-weight: var(--w-ui); color: var(--c-snow);
 }
+
+/* The one-line notice on the lake screen; mobile.css shows it, wider screens keep the footer. */
+.notice { display: none; }
 
 /* ---------- Home ---------- */
 .home {
@@ -89,318 +66,230 @@ button.link:hover { color: var(--snow); }
 }
 .intro { display: grid; gap: var(--s3); }
 .home h1 {
-  font-size: var(--t-verdict); font-weight: 850; line-height: 0.9; letter-spacing: -0.03em;
+  font-size: var(--t-display); font-weight: var(--w-display); line-height: 0.9; letter-spacing: -0.03em;
 }
-.tagline { color: var(--rime); max-width: 34ch; }
+.tagline { color: var(--c-rime); max-width: 34ch; }
 
 /* Decorative cut through the ice: snow, white ice, black ice growing down, the 4 in line. */
 .cut {
   --surf: 34%;
   position: relative; height: 132px; overflow: hidden;
-  border-bottom: 1px solid var(--rime-20);
+  border-bottom: var(--line) solid var(--c-rime-20);
 }
 .cut > span { position: absolute; left: 0; right: 0; }
 .c-snow {
   bottom: calc(100% - var(--surf)); height: 12%;
-  background: var(--snow); border-radius: 40% 60% 0 0 / 100% 100% 0 0; opacity: 0.9;
+  background: var(--c-snow); border-radius: 40% 60% 0 0 / 100% 100% 0 0; opacity: 0.9;
 }
-.c-white { top: var(--surf); height: 9%; background: var(--white-ice); }
+.c-white { top: var(--surf); height: 9%; background: var(--c-white-ice); }
 .c-clear {
   top: calc(var(--surf) + 9%); height: 30%;
   background:
-    repeating-linear-gradient(to bottom, transparent 0 5px, var(--rime-20) 5px 6px),
-    color-mix(in srgb, var(--black-ice) 80%, transparent);
-  transform-origin: top; animation: grow 3.6s var(--ease) 0.3s both;
+    repeating-linear-gradient(to bottom, transparent 0 5px, var(--c-rime-20) 5px 6px),
+    var(--c-ice-80);
+  transform-origin: top; animation: grow var(--dur-grow) var(--ease) var(--delay-grow) both;
 }
-.c-line { top: calc(var(--surf) + 9% + 34%); border-top: 2px solid var(--flare); }
+.c-line { top: calc(var(--surf) + 9% + 34%); border-top: var(--line-strong) solid var(--c-flare); }
 @keyframes grow { from { transform: scaleY(0.08); } to { transform: scaleY(1); } }
 
+/* ---------- Search ---------- */
 .find, .try { display: grid; gap: var(--s3); }
 .search { display: flex; gap: var(--s2); }
 .search input {
-  flex: 1; min-width: 0; min-height: 52px; padding: 0 var(--s4);
-  border: 1px solid var(--rime-40); border-radius: var(--radius);
-  background: var(--ice-25); font-size: 1.0625rem;
+  flex: 1; min-width: 0; min-height: var(--field); padding: 0 var(--s4);
+  border: var(--line) solid var(--c-rime-40); border-radius: var(--r-l);
+  background: var(--c-ice-25); font-size: var(--t-body);
 }
-.search input::placeholder { color: var(--rime); opacity: 1; }
-.search input:hover { border-color: var(--rime); }
-.search .go { min-height: 52px; background: var(--snow); color: var(--deep); border-color: var(--snow); font-weight: 650; }
-.search .go:hover { background: var(--white-ice); }
-.find .status { min-height: 1.4em; color: var(--rime); font-size: var(--t-small); }
+.search input::placeholder { color: var(--c-rime); opacity: 1; }
+.search input:hover { border-color: var(--c-rime); }
+.search .go {
+  min-height: var(--field); background: var(--c-snow); color: var(--c-deep);
+  border-color: var(--c-snow); font-weight: var(--w-strong);
+}
+.search .go:hover { background: var(--c-white-ice); }
+.find .status { min-height: 1.4em; color: var(--c-rime); font-size: var(--t-small); }
 .find .status:empty { display: none; }
 .results, .demos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .results button, .demos button {
   width: 100%; padding: var(--s2) var(--s4); text-align: left;
   display: flex; justify-content: space-between; align-items: center; gap: var(--s3);
 }
-.demos .name { font-weight: 600; }
-.where { color: var(--rime); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.demos .name { font-weight: var(--w-strong); }
+.where { color: var(--c-rime); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
 .locate { justify-self: start; }
-.try { padding-top: var(--s4); border-top: 1px solid var(--rime-20); }
-.or { font-size: var(--t-small); font-weight: 500; color: var(--rime); }
+.try { padding-top: var(--s4); border-top: var(--line) solid var(--c-rime-20); }
+.or { font-size: var(--t-small); font-weight: var(--w-ui); color: var(--c-rime); }
 .try .link { justify-self: start; }
 
-/* ---------- Lake view ---------- */
+/* ---------- Lake view: shared pieces (desktop.css and mobile.css place them) ---------- */
 .lake { display: grid; grid-template-columns: minmax(0, 1fr); }
 
 /*
- * Both buttons stay on one line. Widths at 14px (weight 500, Schibsted Grotesk):
- * "Back to search" about 100px + 44px of padding, arrow and border = 144px;
- * "Copy a link to this lake" about 151px + 26px = 177px; with the 8px gap, 329px.
- * Room: 375 - 2 x 12 = 351px on a 375px phone, 400 - 2 x 16 = 368px in the wide left column.
- * Under about 353px of screen width they wrap rather than clip.
+ * Both buttons stay on one line. Widths at 13 px (weight 500, Schibsted Grotesk):
+ * "Back to search" about 93 px + 44 px of padding, arrow and border = 137 px;
+ * "Copy a link to this lake" about 140 px + 26 px = 166 px; with the 8 px gap, 311 px.
+ * Room: 375 - 2 x 12 = 351 px on a 375 px phone, 400 - 2 x 16 = 368 px in the wide left column.
+ * Under about 335 px of screen width they wrap rather than clip.
  */
 .bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2);
   padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s3) var(--s2);
 }
-.bar button { padding: 0 var(--s3); font-size: 0.875rem; white-space: nowrap; }
-.bar .copied { flex-basis: 100%; font-size: var(--t-small); color: var(--rime); }
+.bar button { padding: 0 var(--s3); font-size: var(--t-small); white-space: nowrap; }
+.bar .copied { flex-basis: 100%; font-size: var(--t-small); color: var(--c-rime); }
 .bar .copied:empty { display: none; }
 .back { display: inline-flex; align-items: center; gap: var(--s2); }
 .back::before {
-  content: ''; width: 8px; height: 8px; margin-left: 2px;
-  border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
+  content: ''; width: var(--s2); height: var(--s2); margin-left: var(--s0);
+  border-left: var(--line-strong) solid currentColor; border-bottom: var(--line-strong) solid currentColor;
+  transform: rotate(45deg);
 }
 .badge {
-  margin: 0 var(--s4); padding: var(--s2) var(--s3); border-radius: var(--radius);
-  border: 1px dashed var(--rime); color: var(--snow); font-size: var(--t-small); font-weight: 600;
+  margin: 0 var(--s4); padding: var(--s2) var(--s3); border-radius: var(--r-l);
+  border: var(--line) dashed var(--c-rime); color: var(--c-snow);
+  font-size: var(--t-small); font-weight: var(--w-strong);
 }
 
 /* Lake name, the verdict sentences, the range for the shown night, the night, the freeze-up dates. */
 .readout {
   padding: var(--s3) var(--s4) var(--s4); display: grid; gap: var(--s2); align-content: start;
 }
-.title { font-size: var(--t-lake); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.title { font-size: var(--t-title); font-weight: var(--w-strong); line-height: 1.2; overflow-wrap: anywhere; }
 .verdict {
   max-width: 60ch;
-  font-size: var(--t-statement); font-weight: 600; line-height: 1.35;
-  color: var(--snow); transition: color 160ms var(--ease);
+  font-size: var(--t-body); font-weight: var(--w-strong); line-height: 1.35;
+  color: var(--c-snow); transition: color var(--dur-mid) var(--ease);
 }
-.verdict[data-verdict='not-yet'], .short[data-verdict='not-yet'] { color: var(--flare); }
+.verdict[data-verdict='not-yet'], .short[data-verdict='not-yet'] { color: var(--c-flare); }
 /* Held back while the ice grows; lakeView.ts removes both classes on a timer in case the animation never runs. */
 .verdict.hold, .short.hold { opacity: 0; }
-.verdict.land, .short.land { animation: land 240ms var(--ease) var(--settle, 0s) both; }
-@keyframes land { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.verdict.land, .short.land { animation: land var(--dur-land) var(--ease) var(--settle, 0s) both; }
+@keyframes land { from { opacity: 0; transform: translateY(var(--s2)); } to { opacity: 1; transform: none; } }
 /* Scrubbed away from today: the verdict (which is about today) steps back. */
-.readout.away .verdict, .readout.away .short { color: var(--rime); }
-/* The one-sentence verdict under the range: phones only (see the phone layout below). */
+.readout.away .verdict, .readout.away .short { color: var(--c-rime); }
+/* The one-sentence verdict under the range: phones only (mobile.css shows it). */
 .short {
   display: none;
-  font-size: var(--t-statement); font-weight: 600; line-height: 1.35;
-  color: var(--snow); transition: color 160ms var(--ease);
+  font-size: var(--t-body); font-weight: var(--w-strong); line-height: 1.35;
+  color: var(--c-snow); transition: color var(--dur-mid) var(--ease);
 }
-.range { margin-top: var(--s1); font-size: var(--t-range); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.range {
+  margin-top: var(--s1); font-size: var(--t-figure); font-weight: var(--w-strong);
+  line-height: var(--lh-tight); font-variant-numeric: tabular-nums;
+}
 .range .in { font-weight: inherit; }
-.range .cm { font-size: var(--t-body); font-weight: 450; color: var(--rime); }
-.when, .freeze { font-size: var(--t-small); color: var(--rime); }
+.range .cm { font-size: var(--t-body); font-weight: var(--w-body); color: var(--c-rime); }
+.when, .freeze { font-size: var(--t-small); color: var(--c-rime); }
 .when { margin-top: calc(-1 * var(--s1)); }
-.when.fc { color: var(--snow); }
+.when.fc { color: var(--c-snow); }
 
+/* ---------- The ice ---------- */
 .stage {
   position: relative; height: clamp(240px, 44dvh, 560px);
-  background: var(--deep); touch-action: pan-y; cursor: ew-resize; user-select: none;
+  background: var(--c-deep); touch-action: pan-y; cursor: ew-resize; user-select: none;
 }
 .stage.dragging { cursor: grabbing; }
 /* Out of flow, so the canvas size never feeds back into the grid. */
 .stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .stage .status {
   position: absolute; left: var(--s4); right: var(--s4); bottom: var(--s4);
-  padding: var(--s3) var(--s4); border-radius: var(--radius);
-  background: color-mix(in srgb, var(--deep) 88%, transparent); border: 1px solid var(--rime-20);
+  padding: var(--s3) var(--s4); border-radius: var(--r-l);
+  background: var(--c-deep-85); border: var(--line) solid var(--c-rime-20);
   display: grid; gap: var(--s3); cursor: default; overflow: hidden;
 }
 .stage .status .acts { display: flex; gap: var(--s2); flex-wrap: wrap; }
 .stage .status .acts:empty { display: none; }
 .stage .status.busy::after {
-  content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 30%;
-  background: var(--rime); animation: busy 1.4s var(--ease) infinite;
+  content: ''; position: absolute; left: 0; bottom: 0; height: var(--line-strong); width: 30%;
+  background: var(--c-rime); animation: busy var(--dur-busy) var(--ease) infinite;
 }
 @keyframes busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
 /* What the orange lines in the cut mean. */
 .lines-note {
   margin: var(--s2) var(--s4) 0; padding-left: var(--s3);
-  border-left: 2px solid var(--flare);
-  font-size: var(--t-small); color: var(--snow);
+  border-left: var(--line-strong) solid var(--c-flare);
+  font-size: var(--t-small); color: var(--c-snow);
 }
 
 /* Flat cut, shown only without WebGL. Lengths are fractions of the depth drawn below the surface. */
 .flat { --surf: 30%; --k: 0.66; position: absolute; inset: 0; overflow: hidden; }
 .flat > span { position: absolute; left: 0; right: 0; }
-.f-surface { top: var(--surf); border-top: 1px solid var(--rime); }
-.f-snow { bottom: calc(100% - var(--surf)); height: calc(var(--snow) * var(--k)); background: var(--snow); }
-.f-white { top: var(--surf); height: calc(var(--white) * var(--k)); background: var(--white-ice); }
+.f-surface { top: var(--surf); border-top: var(--line) solid var(--c-rime); }
+.f-snow { bottom: calc(100% - var(--surf)); height: calc(var(--snow) * var(--k)); background: var(--c-snow); }
+.f-white { top: var(--surf); height: calc(var(--white) * var(--k)); background: var(--c-white-ice); }
 .f-clear {
   top: calc(var(--surf) + var(--white) * var(--k)); height: calc(var(--clear) * var(--k));
-  background: color-mix(in srgb, var(--black-ice) 80%, transparent);
+  background: var(--c-ice-80);
 }
 .f-haze {
   top: calc(var(--surf) + var(--lo) * var(--k)); height: calc((var(--hi) - var(--lo)) * var(--k));
-  background: linear-gradient(to bottom, var(--ice-50), transparent);
+  background: linear-gradient(to bottom, var(--c-ice-50), transparent);
 }
-.f-walk { top: calc(var(--surf) + var(--walk) * var(--k)); border-top: 2px solid var(--flare); }
+.f-walk { top: calc(var(--surf) + var(--walk) * var(--k)); border-top: var(--line-strong) solid var(--c-flare); }
 .f-walk > span {
   position: absolute; left: var(--s4); top: var(--s1); padding: 0 var(--s1);
-  background: var(--deep); color: var(--snow); font-size: var(--t-small);
+  background: var(--c-deep); color: var(--c-snow); font-size: var(--t-small);
 }
-.flat.fc .f-white, .flat.fc .f-clear { opacity: 0.3; outline: 1px dashed var(--rime); outline-offset: -1px; }
+.flat.fc .f-white, .flat.fc .f-clear { opacity: 0.3; outline: var(--line) dashed var(--c-rime); outline-offset: -1px; }
 
-/* Night strip: bars hang from the surface line like the ice does; the range input sits on top. */
-.strip { --thumb: 20px; position: relative; height: 92px; margin: var(--s2) var(--s4) 0; }
+/* ---------- Night strip: bars hang from the surface line like the ice does; the range input sits on top ---------- */
+.strip { --thumb: 20px; --track: 62px; position: relative; height: 92px; margin: var(--s2) var(--s4) 0; }
 .nights, .marks { position: absolute; left: calc(var(--thumb) / 2); right: calc(var(--thumb) / 2); pointer-events: none; }
-.nights { top: 22px; height: 46px; border-top: 1px solid var(--rime); }
+.nights { top: 22px; height: 46px; border-top: var(--line) solid var(--c-rime); }
 .nights .n {
   position: absolute; top: 0; left: var(--x); width: max(1px, var(--bar)); height: var(--hi);
   transform: translateX(-50%);
-  background: linear-gradient(to bottom, var(--rime) 0 var(--lo), var(--rime-40) var(--lo));
+  background: linear-gradient(to bottom, var(--c-rime) 0 var(--lo), var(--c-rime-40) var(--lo));
 }
 .nights .n.fc { opacity: 0.35; }
 .nights .n.on { opacity: 1; }
-.nights .n.now { background: linear-gradient(to bottom, var(--snow) 0 var(--lo), var(--rime-40) var(--lo)); }
+.nights .n.now { background: linear-gradient(to bottom, var(--c-snow) 0 var(--lo), var(--c-rime-40) var(--lo)); }
 .nights .n.now::before {
-  content: ''; position: absolute; left: 50%; top: -4px; width: 7px; height: 7px;
-  border-radius: 50%; background: var(--snow); transform: translateX(-50%);
+  content: ''; position: absolute; left: 50%; top: calc(-1 * var(--s1)); width: 7px; height: 7px;
+  border-radius: var(--r-round); background: var(--c-snow); transform: translateX(-50%);
 }
-.nights .walk { position: absolute; left: 0; right: 0; top: var(--walk); border-top: 1px solid var(--flare); }
+.nights .walk { position: absolute; left: 0; right: 0; top: var(--walk); border-top: var(--line) solid var(--c-flare); }
 .nights .fc-zone {
   position: absolute; left: var(--from); right: 0; top: -1px; bottom: 0;
-  border-top: 1px dashed var(--rime);
-  background: linear-gradient(var(--deep), var(--deep)) top / 100% 1px no-repeat border-box;
+  border-top: var(--line) dashed var(--c-rime);
+  background: linear-gradient(var(--c-deep), var(--c-deep)) top / 100% 1px no-repeat border-box;
 }
-.marks { top: 0; bottom: 0; font-size: var(--t-small); color: var(--rime); font-variant-numeric: tabular-nums; line-height: 1; }
+.marks {
+  top: 0; bottom: 0; font-size: var(--t-small); color: var(--c-rime);
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
 .marks > span { position: absolute; white-space: nowrap; }
-.m-today { bottom: 0; left: var(--x); transform: translateX(-50%); color: var(--snow); font-weight: 600; }
+.m-today { bottom: 0; left: var(--x); transform: translateX(-50%); color: var(--c-snow); font-weight: var(--w-strong); }
 .m-first { bottom: 0; left: 0; }
-.m-fc { top: 2px; right: 0; }
+.m-fc { top: var(--s0); right: 0; }
 
 .strip input[type='range'] {
-  position: absolute; left: 0; right: 0; top: 12px; width: 100%; height: 62px; margin: 0;
-  -webkit-appearance: none; appearance: none; background: transparent; cursor: ew-resize; border-radius: 4px;
+  position: absolute; left: 0; right: 0; top: var(--s3); width: 100%; height: var(--track); margin: 0;
+  -webkit-appearance: none; appearance: none; background: transparent; cursor: ew-resize; border-radius: var(--r-s);
 }
 .strip input[type='range']:disabled { cursor: default; }
-.strip input[type='range']::-webkit-slider-runnable-track { height: 62px; background: transparent; }
-.strip input[type='range']::-moz-range-track { height: 62px; background: transparent; }
+.strip input[type='range']::-webkit-slider-runnable-track { height: var(--track); background: transparent; }
+.strip input[type='range']::-moz-range-track { height: var(--track); background: transparent; }
 .strip input[type='range']::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: var(--thumb); height: 62px; border: 0; border-radius: 0;
+  -webkit-appearance: none; appearance: none; width: var(--thumb); height: var(--track); border: 0; border-radius: 0;
   background:
-    radial-gradient(circle at 50% 10px, var(--snow) 0 5px, transparent 5.5px),
-    linear-gradient(to right, transparent calc(50% - 1px), var(--snow) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+    radial-gradient(circle at 50% 10px, var(--c-snow) 0 5px, transparent 5.5px),
+    linear-gradient(to right, transparent calc(50% - 1px), var(--c-snow) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
 }
 .strip input[type='range']::-moz-range-thumb {
-  width: var(--thumb); height: 62px; border: 0; border-radius: 0;
+  width: var(--thumb); height: var(--track); border: 0; border-radius: 0;
   background:
-    radial-gradient(circle at 50% 10px, var(--snow) 0 5px, transparent 5.5px),
-    linear-gradient(to right, transparent calc(50% - 1px), var(--snow) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+    radial-gradient(circle at 50% 10px, var(--c-snow) 0 5px, transparent 5.5px),
+    linear-gradient(to right, transparent calc(50% - 1px), var(--c-snow) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
 }
 .strip input[type='range']:disabled::-webkit-slider-thumb { opacity: 0; }
 .strip input[type='range']:disabled::-moz-range-thumb { opacity: 0; }
 
-.map { position: relative; height: 40dvh; min-height: 240px; margin-top: var(--s4); background: var(--ice-25); }
+/* ---------- Map ---------- */
+.map { position: relative; height: 40dvh; min-height: 240px; margin-top: var(--s4); background: var(--c-ice-25); }
 /* OpenStreetMap tiles are drawn light; turn them to night without changing their hues much. */
 .map > canvas { filter: invert(0.9) hue-rotate(180deg) saturate(0.55) brightness(0.95); }
-
-/*
- * ---------- Phones and narrow screens held upright ----------
- * Order: bar, badge, lake name, range, the short verdict, the ice, the night strip, the night line,
- * then the full verdict, the freeze-up line, the lines note and the map. The readout box dissolves
- * (display: contents) so its lines can sit on both sides of the ice; the DOM order, and so the
- * screen reader order, stays name, full verdict, range, short verdict, night, freeze-up.
- *
- * Arithmetic at 375 x 812 (no sample badge, Schibsted Grotesk widths measured from the font file):
- *   bar 8 + 44 + 8 = 60; name 12 + 24 = 36 (to 96); range 8 + 24 = 32 (to 128);
- *   short verdict 4 + 23 + 16 = 43 (to 171); ice 44dvh = 357 (to 528); strip 8 + 92 = 100 (to 628);
- *   night line 4 + 18 = 22 (to 650). The notice bar starts at 812 - 44 = 768, so the ice, the strip and
- *   the night line are all on the first screen and the full verdict starts at 666.
- *   With Safari's bars (about 635 px visible), the ice is 279 px and the night line ends at 572,
- *   above the notice at 591. At 390 x 844 the ice is 371 px and the night line ends at 664.
- * Widths: 343 px of text at 375 px, 358 px at 390 px. The range is at most about 190 px
- * ("10 to 16 in 25 to 41 cm"), the short verdicts 187 to 260 px, so the statement is two lines.
- * Landscape phones (height 500 px or less) keep the side-by-side layout further down.
- */
-@media (max-width: 959px) and (orientation: portrait), (max-width: 959px) and (min-height: 500.02px) {
-  .readout { display: contents; }
-  .title { order: 1; margin: var(--s3) var(--s4) 0; }
-  .range { order: 2; margin: var(--s2) var(--s4) 0; }
-  .short { order: 3; display: block; margin: var(--s1) var(--s4) var(--s4); }
-  .stage { order: 4; }
-  .strip { order: 5; }
-  .when { order: 6; margin: var(--s1) var(--s4) 0; }
-  .verdict { order: 7; margin: var(--s4) var(--s4) 0; }
-  .freeze { order: 8; margin: var(--s2) var(--s4) 0; }
-  .lines-note { order: 9; margin-top: var(--s3); }
-  .map { order: 10; }
-}
-
-/*
- * ---------- The estimate notice under 960 px ----------
- * The app's footer takes four lines (about 75 px plus the safe area) at 375 px. On the lake screen
- * it gives way to one line, "Nilas estimates the ice and does not measure it." (291 px of the
- * 375 - 32 - 20 = 323 px beside the arrow), which opens the full notice on a tap and stays fixed
- * at the bottom. Its bar is 13 + 18 + 13 = 44 px. Browsers without :has keep the footer on top.
- */
-.notice { display: none; }
-@media (max-width: 959px) {
-  .screen:has(> .notice) { padding-bottom: calc(var(--tap) + env(safe-area-inset-bottom)); }
-  .screen:has(> .notice) + .estimate { display: none; }
-  .notice {
-    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-    padding: 0 var(--s4) env(safe-area-inset-bottom);
-    background: var(--deep); border-top: 1px solid var(--rime-20);
-    font-size: var(--t-small); font-weight: 500; line-height: 18px; color: var(--snow);
-  }
-  .notice summary {
-    position: relative; display: block; list-style: none; cursor: pointer;
-    min-height: var(--tap); padding: 13px calc(var(--s2) + 12px) 13px 0;
-  }
-  .notice summary::-webkit-details-marker { display: none; }
-  /* An arrow that points up while closed (the notice opens upward) and down while open. */
-  .notice summary::after {
-    content: ''; position: absolute; right: 2px; top: 50%; width: 8px; height: 8px;
-    border-left: 2px solid currentColor; border-top: 2px solid currentColor;
-    transform: translateY(-25%) rotate(45deg); transition: transform 160ms var(--ease);
-  }
-  .notice[open] summary::after { transform: translateY(-75%) rotate(225deg); }
-  .notice > p { max-width: 60ch; padding-bottom: var(--s3); }
-}
-
-/*
- * ---------- Wide screens: readout and map on the left, the ice fills the rest ----------
- * Left column rows: bar, badge, readout (as tall as its text, scrolls if the screen is short),
- * then the map takes every pixel left, so the column has no empty band.
- * Right column rows: the ice, the line note, the night strip.
- */
-@media (min-width: 960px) {
-  .lake {
-    height: calc(100dvh - var(--foot) - env(safe-area-inset-bottom));
-    grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, auto) minmax(160px, 1fr) auto auto;
-    grid-template-areas: 'bar stage' 'badge stage' 'readout stage' 'map stage' 'map note' 'map strip';
-  }
-  .bar { grid-area: bar; padding-left: var(--s4); padding-right: var(--s4); }
-  .badge { grid-area: badge; }
-  .readout { grid-area: readout; min-height: 0; overflow-y: auto; padding-top: var(--s2); }
-  .stage { grid-area: stage; height: auto; min-height: 0; border-left: 1px solid var(--rime-20); }
-  .lines-note { grid-area: note; margin: var(--s3) var(--s6) 0; }
-  .strip { grid-area: strip; margin: var(--s3) var(--s6) var(--s4); }
-  .map { grid-area: map; height: auto; min-height: 0; margin: 0; border-top: 1px solid var(--rime-20); }
-  .home { padding-top: var(--s7); }
-}
-
-/* Landscape phones: readout beside the ice. */
-@media (max-width: 959px) and (orientation: landscape) and (max-height: 500px) {
-  .lake {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-areas: 'bar stage' 'badge stage' 'readout stage' 'readout note' 'readout strip' 'map map';
-  }
-  .bar { grid-area: bar; }
-  .badge { grid-area: badge; }
-  .readout { grid-area: readout; }
-  .stage { grid-area: stage; height: 70dvh; }
-  .lines-note { grid-area: note; }
-  .strip { grid-area: strip; }
-  .map { grid-area: map; }
-}
 
 /* ---------- Less motion ---------- */
 @media (prefers-reduced-motion: reduce) {

@@ -4,6 +4,7 @@ import { lakeAt, searchPlaces } from '../../core/lake/index';
 import type { LatLon } from '../../core/types';
 import { fetchWeather, seasonStart } from '../../core/weather/index';
 import { h } from './dom';
+import { trackFoot } from './foot';
 import type { StoryDeps } from './flow';
 import { todayISO } from './format';
 import { renderHome, type Place } from './home';
@@ -23,10 +24,16 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   const screen = h('div', { class: 'screen' });
   const foot = h('footer', { class: 'estimate' }, WORDS.estimate);
   root.replaceChildren(screen, foot);
+  // The layout keeps room for whichever bar is fixed at the bottom; see foot.ts.
+  const feet = trackFoot(document.documentElement);
+  feet.watch(foot);
   let cleanup: (() => void) | null = null;
+  let unwatchNotice: (() => void) | null = null;
 
   function render(route: Route, exact = true, osmId?: string): void {
     cleanup?.();
+    unwatchNotice?.();
+    unwatchNotice = null;
     screen.replaceChildren();
     window.scrollTo(0, 0);
     if (route.kind === 'home') {
@@ -46,6 +53,9 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
       onRoute: (r, shownOsmId) =>
         history.replaceState(stateAfterShow(history.state, shownOsmId), '', routeQuery(r) || location.pathname),
     });
+    // On phones the lake screen's one-line notice stands in for the footer.
+    const notice = screen.querySelector(':scope > .notice');
+    if (notice) unwatchNotice = feet.watch(notice);
   }
 
   function go(route: Route): void {
@@ -71,6 +81,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   return () => {
     window.removeEventListener('popstate', fromLocation);
     cleanup?.();
+    feet.dispose();
     root.replaceChildren();
   };
 }

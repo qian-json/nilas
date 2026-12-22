@@ -100,7 +100,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
 
   const mapEl = h('div', { class: 'map' });
 
-  // On phones this one-line notice replaces the app's estimate footer (base.css hides that one);
+  // On phones this one-line notice replaces the app's estimate footer (mobile.css hides that one);
   // a tap opens the full notice. Wide screens keep the footer and never show this.
   const notice = h('details', { class: 'notice' },
     h('summary', null, WORDS.estimateShort),
