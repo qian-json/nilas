@@ -200,8 +200,11 @@ export function solidSpans(layers: GrowthLayer[], s: IceSample): Span[] {
   return spansFor(layers, s).map((sp) => ({ ...sp, top: sp.top * k, bottom: sp.bottom * k }));
 }
 
+/** Water drawn under the deepest line or estimate, in cm: enough to read as water, no more. */
+export const WATER_BELOW_CM = 8;
+
 /** How tall the block is over a season: room for the snow, the deepest guess and every reference line. */
-export function extentFor(story: IceStory, thresholdsCm: readonly number[], waterBelow = 16): Extent {
+export function extentFor(story: IceStory, thresholdsCm: readonly number[], waterBelow = WATER_BELOW_CM): Extent {
   let maxIce = 0;
   let maxSnow = 0;
   for (const d of story.days) {
@@ -265,6 +268,20 @@ export function thresholdNote(cm: number): string | null {
 }
 
 export const TOP_LABEL = 'Top of the ice';
+
+/** Canvases narrower than this (CSS px) get labels wrapped onto short lines, so the block keeps the width. */
+export const COMPACT_LABELS_BELOW_PX = 560;
+/** Widest line of a wrapped label, in CSS px. */
+export const COMPACT_LABEL_MAX_PX = 52;
+
+/**
+ * The lines of a reference label for a canvas `canvasW` px wide. Wide
+ * canvases get one line ("4 inches (10 cm)"); narrow ones wrap the same words
+ * at spaces ("4 inches" over "(10 cm)"). The words never change.
+ */
+export function labelLines(text: string, canvasW: number, measure: (s: string) => number): string[] {
+  return canvasW < COMPACT_LABELS_BELOW_PX ? wrapLines(text, COMPACT_LABEL_MAX_PX, measure) : [text];
+}
 
 /**
  * Break text into lines no wider than `maxWidth`, at spaces. A single word

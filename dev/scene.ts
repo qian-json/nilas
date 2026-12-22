@@ -74,3 +74,6 @@ again.addEventListener('click', () => {
 
 window.addEventListener('resize', () => ice.resize());
 window.addEventListener('pagehide', () => ice.dispose());
+
+// For layout checks from the console: window.nilasScene.metrics().
+(window as unknown as { nilasScene: typeof ice }).nilasScene = ice;
