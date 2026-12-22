@@ -283,5 +283,195 @@ class RealData(unittest.TestCase):
             self.assertEqual(row["iceOn"]["n"], o.n)
 
 
+def gate_table(n_lakes=4, per_lake=10, region="Finland"):
+    """n_lakes far-apart lakes with per_lake readings of 20 cm each; physics band 10/15/25."""
+    ids = [f"g:{k}" for k in range(n_lakes) for _ in range(per_lake)]
+    t = table(
+        lakeId=ids,
+        lakeName=[i for i in ids],
+        region=[region] * len(ids),
+        lat=[50 + 2 * int(i[2:]) for i in ids],
+        lon=[10.0] * len(ids),
+        measuredCm=[20.0] * len(ids),
+        physLow=[10.0] * len(ids),
+        physMid=[15.0] * len(ids),
+        physHigh=[25.0] * len(ids),
+        daysSinceFreezeUp=[10.0] * len(ids),
+    )
+    t.cols["month"] = np.array([12] * len(ids))
+    return t
+
+
+def preds(name, low, mid, high):
+    n = len(low)
+    nan = np.full(0, math.nan)
+    return ev.Predictions(name, name, np.asarray(low, float), np.asarray(mid, float), np.asarray(high, float), nan, nan, nan)
+
+
+class Gate(unittest.TestCase):
+    def setUp(self):
+        self.t = gate_table()
+        self.groups = ev.lake_groups(ev.lakes_of(self.t))
+        n = self.t.n
+        self.phys = preds("physics", [10] * n, [15] * n, [25] * n)
+        self.scope = np.ones(n, dtype=bool)
+        self.v = np.array(["maybe-drill"] * n, dtype=object)
+
+    def cells(self, cand, v_cand=None):
+        return ev.gate_cells(self.t, self.phys, cand, self.v, self.v if v_cand is None else v_cand, self.scope, self.groups)
+
+    def test_region_of(self):
+        self.assertEqual([ev.region_of(r) for r in ("Finland", "Sweden", "Ontario", "Manitoba (Churchill)", "Northwest Territories", "Wisconsin", "Alaska")],
+                         ["Finland", "Sweden", "Canada", "Canada", "Canada", "other", "other"])
+
+    def test_better_middle_passes_every_criterion(self):
+        n = self.t.n
+        # Middle 19 cm on every lake: MAE 1 cm against 5 cm, on every resample.
+        per = ev.gate_verdict(self.cells(preds("m", [10] * n, [19] * n, [25] * n)))
+        self.assertEqual(per, {1: True, 2: True, 3: True, 4: True, 5: True})
+
+    def test_physics_against_itself_fails_only_the_gain(self):
+        cells = self.cells(self.phys)
+        c1 = [c for c in cells if c["criterion"] == 1 and c["region"] == "all"][0]
+        self.assertEqual((c1["change"], c1["ci95"], c1["pass"]), (0.0, [0.0, 0.0], False))
+        self.assertEqual(ev.gate_verdict(cells), {1: False, 2: True, 3: True, 4: True, 5: True})
+
+    def test_low_edge_above_more_readings_fails(self):
+        n = self.t.n
+        low = [10] * n
+        low[0] = 21  # one reading of 20 cm now under the low edge: 1 of 40 is 2.5%, but physics had 0
+        per = ev.gate_verdict(self.cells(preds("m", low, [19] * n, [25] * n)))
+        self.assertFalse(per[2])
+        self.assertFalse(per[3])  # first 30 days and Dec hold the same reading
+
+    def test_more_maybe_fails_misses_and_zero_cm(self):
+        n = self.t.n
+        self.t.cols["measuredCm"][:3] = [5.0, 0.0, 0.0]
+        self.v = np.array(["not-yet"] * n, dtype=object)
+        v_cand = self.v.copy()
+        v_cand[:2] = "maybe-drill"
+        per = ev.gate_verdict(self.cells(self.phys, v_cand))
+        self.assertFalse(per[4])  # the 5 cm and the 0 cm reading get "maybe"
+        self.assertFalse(per[5])
+
+    def test_small_region_is_shown_not_judged(self):
+        t2 = gate_table(n_lakes=1, per_lake=5, region="Ontario")
+        t2.cols["lakeId"] = np.array(["c:0"] * 5, dtype=object)
+        t2.cols["lat"] = np.array([70.0] * 5)
+        self.t = ev.Table({k: np.concatenate([self.t.cols[k], t2.cols[k]]) for k in self.t.cols})
+        self.groups = ev.lake_groups(ev.lakes_of(self.t))
+        n = self.t.n
+        self.phys = preds("physics", [10] * n, [15] * n, [25] * n)
+        self.scope = np.ones(n, dtype=bool)
+        self.v = np.array(["maybe-drill"] * n, dtype=object)
+        mid = [19] * n
+        mid[-1] = 60  # Canada worse (MAE 8.8 cm against 5 cm), on 5 readings
+        cells = self.cells(preds("m", [10] * n, mid, [65] * n))
+        canada = [c for c in cells if c["criterion"] == 1 and c["region"] == "Canada"][0]
+        self.assertEqual((canada["n"], canada["judged"], canada["pass"]), (5, False, False))
+        self.assertTrue(ev.gate_verdict(cells)[1])
+
+    def test_scope_follows_the_physics(self):
+        self.assertIsNone(ev.gate_scope(ev.ROUGH_PHYSICS_HASH, None))
+        self.assertEqual(ev.gate_scope("0123456789ab", None), "split")
+        self.assertEqual(ev.gate_scope("0123456789ab", "190"), "190")
+
+    def test_day_bands_must_match_rows_and_create_no_ice(self):
+        t = gate_table(n_lakes=1, per_lake=2)
+        t.features = ["physLow", "physMid", "physHigh"]
+        t.cols["date"] = np.array(["2020-12-01", "2020-12-02"], dtype=object)
+        t.cols["physHigh"][1] = 0.0
+        t.cols["physLow"][1] = t.cols["physMid"][1] = 0.0
+        days = ev.Table({"runKey": np.array(["r"], dtype=object), "date": np.array(["2020-12-01"], dtype=object),
+                         "physLow": np.array([10.0]), "physMid": np.array([15.0]), "physHigh": np.array([25.0])},
+                        ["physLow", "physMid", "physHigh"])
+        ok = preds("m", [9, 0], [16, 0], [26, 0])
+        ok.days = (np.array([9.0]), np.array([16.0]), np.array([26.0]))
+        ev.check_day_bands(ok, t, days, ["r", "r"])
+        bad_day = preds("m", [9, 0], [16, 0], [26, 0])
+        bad_day.days = (np.array([9.0]), np.array([17.0]), np.array([26.0]))
+        with self.assertRaisesRegex(ev.GateError, "differs"):
+            ev.check_day_bands(bad_day, t, days, ["r", "r"])
+        made_ice = preds("m", [9, 0], [16, 1], [26, 2])
+        made_ice.days = ok.days
+        with self.assertRaisesRegex(ev.GateError, "no physics ice"):
+            ev.check_day_bands(made_ice, t, days, ["r", "r"])
+        unordered = preds("m", [9, 0], [16, 0], [26, 0])
+        unordered.days = (np.array([17.0]), np.array([16.0]), np.array([26.0]))
+        with self.assertRaisesRegex(ev.GateError, "low <= mid"):
+            ev.check_day_bands(unordered, t, days, ["r", "r"])
+
+    def test_gate_refuses_other_folds(self):
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(ev.main(["--gate", "physics", "--folds", "5", "--looks", ""]), 2)
+            self.assertEqual(ev.main(["--gate", "nope", "--looks", ""]), 2)
+
+    def test_record_look(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "looks.md"
+            g = {"model": "m", "readingsInScope": 7, "physicsParamsHash": "abc", "criteria": {1: True, 2: False}, "pass": False}
+            ev.record_look(path, g, Path("data"))
+            ev.record_look(path, g, Path("data"))
+            lines = [x for x in path.read_text().splitlines() if x.startswith("- ")]
+            self.assertEqual(len(lines), 2)
+            self.assertIn("model m", lines[0])
+            self.assertIn("(2) FAIL", lines[0])
+            self.assertIn("gate FAIL", lines[0])
+
+
+@unittest.skipUnless((ev.DATA / "summary.json").exists(), "no dataset")
+class GateOnRealData(unittest.TestCase):
+    """Physics scored against itself through the whole gate: the verdict export runs the
+    app's code (node), every check runs, and the result is the one physics must give."""
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        cls.tmp = tempfile.TemporaryDirectory(prefix="nilas-gate-test-")
+        t, o = ev.load_thickness(), ev.load_iceon()
+        cls.t = t
+        cls.g = ev.run_gate("physics", t, o, ev.DATA, Path(cls.tmp.name))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_gain_fails_and_answers_pass(self):
+        per = self.g["criteria"]
+        self.assertFalse(per[1])
+        self.assertTrue(per[4])
+        self.assertTrue(per[5])
+        self.assertFalse(self.g["pass"])
+
+    def test_every_cell_compares_physics_with_itself(self):
+        for c in self.g["cells"]:
+            self.assertEqual(c.get("physics"), c.get("model"), c)
+            if c["criterion"] == 1 and c["n"]:
+                self.assertEqual((c["change"], c["ci95"]), (0.0, [0.0, 0.0]))
+            if c["criterion"] in (2, 3) and c["n"]:
+                # With equal counts only the 5% cap can fail a cell.
+                self.assertEqual(c["pass"], c["physics"] / c["n"] <= ev.GATE_MAX_BELOW_SHARE, c)
+
+    def test_scope_is_every_row_with_the_rough_physics(self):
+        if self.g["physicsParamsHash"] != ev.ROUGH_PHYSICS_HASH:
+            self.skipTest("the rows use other physics; the scope is the tuning held-out lakes")
+        self.assertEqual(self.g["readingsInScope"], self.t.n)
+        pooled = [c for c in self.g["cells"] if c["criterion"] == 2 and c["region"] == "all"][0]
+        self.assertEqual(pooled["n"], self.t.n)
+
+    def test_exported_answers_match_the_band_rule_without_the_review(self):
+        if "src/core/safety" in self.g["rule"] and "not in this tree" not in self.g["rule"]:
+            self.skipTest("the safety review is in this tree; it can only be more cautious than the band rule")
+        self.assertEqual(self.g["physicsAgreesWithBandRule"], self.t.n)
+
+    def test_regions_cover_the_rows(self):
+        n = {c["region"]: c["n"] for c in self.g["cells"] if c["criterion"] == 2}
+        self.assertGreater(n["Finland"], 0)
+        self.assertGreater(n["Sweden"], 0)
+        self.assertGreater(n["Canada"], 0)
+        self.assertLessEqual(n["Finland"] + n["Sweden"] + n["Canada"], n["all"])
+
+
 if __name__ == "__main__":
     unittest.main()

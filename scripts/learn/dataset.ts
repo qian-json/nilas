@@ -16,13 +16,12 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { growIce } from '../../src/core/ice';
 import { runBacktest } from '../backtest/harness';
-import type { GrowFn, LakeRef } from '../backtest/types';
 import { DEFAULT_CACHE_DIR, openMeteoWeather } from '../backtest/weather';
 import { budgetedFetch, checkLedger, readLedger } from './budget';
 import { learnRecords, SMHI_SEASONS_PER_LAKE } from './records';
-import { buildRows, iceOnCsv, runKey, thicknessCsv, type SeasonRun } from './rows';
+import { buildRows, iceOnCsv, thicknessCsv, type SeasonRun } from './rows';
+import { recordingGrow } from './runs';
 
 /** The day scripts/backtest/cache/baseline-results.json was made. */
 export const BASELINE_TODAY = '2026-12-21';
@@ -55,15 +54,7 @@ async function main(): Promise<void> {
   for (const [name, t, o] of parts) console.error(`${name}: ${t} thickness, ${o} ice-on`);
 
   const runs = new Map<string, SeasonRun>();
-  const grow: GrowFn = (weather, lake, to) => {
-    const story = growIce(weather, lake, to);
-    if (weather.length) {
-      const ref = lake as LakeRef;
-      const first = weather.reduce((a, b) => (a.date < b.date ? a : b)).date;
-      runs.set(runKey(ref, first), { lake: ref, weather, story });
-    }
-    return story;
-  };
+  const grow = recordingGrow(runs);
 
   // The 2 s gap is kept by the budgeted fetch, so calls it refuses cost no time.
   const net = budgetedFetch({
