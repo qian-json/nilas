@@ -1,5 +1,7 @@
 // A block cut out of the lake, seen from above at three quarters: snow on top,
-// the night layers of ice on the cut faces, dark water below. Every reference
+// the night layers of ice on the cut faces, dark water below. The ice is solid
+// down to the low (cautious) estimate; from there to the high estimate it is a
+// see-through range with the middle estimate as a dashed line. Every reference
 // line, and the snow, is measured from the top surface of the ice, to the same
 // scale as the ice. When a story loads, the ice grows from freeze-up to today,
 // night by night. Forecast nights are drawn at 30% opacity. Renders only when
@@ -25,10 +27,11 @@ import {
   growthStartIndex,
   iceTotal,
   LABEL_FONT,
+  rangeSpans,
   sampleAt,
   sampleDay,
   snowSpan,
-  spansFor,
+  solidSpans,
   startDayIndex,
   thresholdLabel,
   thresholdNote,
@@ -85,6 +88,8 @@ const NOTE_PX = 11;
 const LEADER_PX = 10;
 const NOTES_MIN_W = 820;
 const NOTE_MAX_PX = 250; // notes wrap onto lines no wider than this
+
+const RANGE_EDGE_CM = 3; // the range overlay runs this far past the high estimate, room for its edge line at any zoom
 
 const COLOR = { deep: CLEAR_COLOR, flare: 0xff7a33, rime: 0x93a9b5 };
 
@@ -225,7 +230,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     whiteGhost: layerMaterial(glsl.whiteFragment, FORECAST_OPACITY),
   };
 
-  // Overlays on the two cut faces: the estimate's spread, and the forecast ghost.
+  // Overlays on the two cut faces: the range of the estimate, and the forecast ghost.
   function overlay(mode: number, out: number) {
     const uniforms = { uMode: { value: mode }, uLow: { value: 0 }, uMid: { value: 0 }, uHigh: { value: 0 }, uOpacity: { value: FORECAST_OPACITY } };
     const mat = keep(
@@ -246,10 +251,10 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     front.renderOrder = side.renderOrder = 3;
     group.visible = false;
     scene.add(group);
-    /** Covers depths low..high (cm below the top of the ice) on both cut faces. */
-    const place = (low: number, high: number) => {
-      const h = Math.max(high - low, 1e-3);
-      const y = depthY((low + high) / 2);
+    /** Covers depths low..high (cm below the top of the ice) on both cut faces, plus `below` cm under high for an edge line. */
+    const place = (low: number, high: number, below = 0) => {
+      const h = Math.max(high + below - low, 1e-3);
+      const y = depthY((low + high + below) / 2);
       front.scale.set(W, h, 1);
       front.position.set(0, y, HD + out);
       side.scale.set(D, h, 1);
@@ -257,7 +262,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     };
     return { group, uniforms, place };
   }
-  const haze = overlay(0, 0.1);
+  const range = overlay(0, 0.1);
   const ghost = overlay(1, 0.06);
 
   // Reference lines, measured down from the top of the ice. Each is a dark
@@ -545,20 +550,23 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
   function draw(s: IceSample): void {
     const total = iceTotal(s);
-    u.iceBottom.value = depthY(total);
-    u.iceThick.value = total;
+    const rs = rangeSpans(s);
+    // The solid ice ends at the low estimate; the water starts there.
+    const solidCm = rs.solid ? -rs.solid.bottom : 0;
+    u.iceBottom.value = depthY(solidCm);
+    u.iceThick.value = solidCm;
     u.floor.value = extent.waterBottom;
 
-    // With no ice there is no top surface to point at.
-    const hasIce = total > 0.05;
+    // With no ice anywhere in the estimate there is no top surface to point at.
+    const hasIce = rs.solid !== null || rs.range !== null;
     if (topLine.visible !== hasIce) {
       topLine.visible = hasIce;
       topLabel.mesh.visible = hasIce;
       layoutLabels();
     }
 
-    // Snow: the same cm as the ice, from the top of the ice up.
-    const sn = snowSpan(s);
+    // Snow: the same cm as the ice, from the top of the ice up. Snow needs solid ice to lie on.
+    const sn = rs.solid ? snowSpan(s) : null;
     snow.visible = sn !== null;
     if (sn) {
       snow.scale.set(W, sn.top - sn.bottom, D);
@@ -566,33 +574,35 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       u.snowTop.value = sn.top;
     }
 
-    const waterTop = depthY(total);
+    const waterTop = depthY(solidCm);
     water.scale.set(W, Math.max(waterTop - extent.waterBottom, 0.01), D);
     water.position.set(0, (waterTop + extent.waterBottom) / 2, 0);
 
-    haze.group.visible = total > 0.05 && s.high - s.low > 0.3;
-    if (haze.group.visible) {
-      const low = Math.min(s.low, total - 0.05);
-      const high = Math.max(s.high, total + 0.05);
-      haze.uniforms.uLow.value = low;
-      haze.uniforms.uMid.value = total;
-      haze.uniforms.uHigh.value = high;
-      haze.place(low, high);
+    range.group.visible = rs.range !== null;
+    if (rs.range) {
+      const low = -rs.range.top;
+      const high = -rs.range.bottom;
+      range.uniforms.uLow.value = low;
+      range.uniforms.uMid.value = rs.mid === null ? -1 : -rs.mid;
+      range.uniforms.uHigh.value = high;
+      range.place(low, high, RANGE_EDGE_CM);
     }
 
+    // The forecast ghost starts under the range, so the two never overlap.
+    const ghostTop = Math.max(total, rs.range ? -rs.range.bottom : 0);
     const reach = story ? forecastReach(story, shown) : 0;
-    ghost.group.visible = reach > total + 0.05;
+    ghost.group.visible = reach > ghostTop + 0.05;
     if (ghost.group.visible) {
-      ghost.uniforms.uLow.value = total;
+      ghost.uniforms.uLow.value = ghostTop;
       ghost.uniforms.uHigh.value = reach;
-      ghost.place(total, reach);
+      ghost.place(ghostTop, reach);
     }
 
     if (!meshes) return;
-    // Layers come in night order and spansFor keeps a prefix of each kind,
+    // Layers come in night order and solidSpans keeps a prefix of each kind,
     // so the visible nights fill each mesh from instance 0.
     const count: Record<Bucket, number> = { clear: 0, white: 0, clearGhost: 0, whiteGhost: 0 };
-    for (const sp of spansFor(layers, s)) {
+    for (const sp of solidSpans(layers, s)) {
       const h = Math.max(sp.top - sp.bottom, 1e-4);
       m4.makeScale(W, h, D);
       m4.setPosition(0, (sp.top + sp.bottom) / 2, 0);

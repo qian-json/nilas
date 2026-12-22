@@ -149,6 +149,57 @@ export function spansFor(layers: GrowthLayer[], s: IceSample): Span[] {
   return out;
 }
 
+/** A range thinner than this (cm) is not drawn. */
+export const RANGE_MIN_CM = 0.3;
+/** Solid ice or a middle line thinner than this (cm) is not drawn. */
+const DRAW_MIN_CM = 0.05;
+
+/**
+ * How the estimate is drawn, in world y. The cautious (low) estimate is solid
+ * ice, because the verdict reads the low end. From the low to the high
+ * estimate is a see-through range. The middle estimate is a dashed line
+ * inside the range. When the low estimate is 0 and the high is not, there is
+ * no solid ice: the range hangs under a water surface.
+ */
+export interface RangeSpans {
+  /** Solid ice from the top surface down to the low estimate. Null when the low estimate is (about) 0. */
+  solid: { top: number; bottom: number } | null;
+  /** The see-through range from the low (or the water surface) down to the high estimate. Null when too thin. */
+  range: { top: number; bottom: number } | null;
+  /** World y of the middle estimate's dashed line. Null when there is no range to draw it in. */
+  mid: number | null;
+  /** True when there is a range but no solid ice: the top of the block is water. */
+  underWater: boolean;
+  /**
+   * low / middle. The night layers belong to the middle estimate; they are
+   * scaled by this factor so they fill the solid ice and keep their order.
+   */
+  scale: number;
+}
+
+export function rangeSpans(s: IceSample): RangeSpans {
+  const mid = iceTotal(s);
+  const low = Math.max(0, Math.min(s.low, mid));
+  const high = Math.max(s.high, mid);
+  const solid = low > DRAW_MIN_CM ? { top: 0, bottom: -low } : null;
+  const rangeTop = solid ? low : 0;
+  const range = high - rangeTop >= RANGE_MIN_CM ? { top: rangeTop === 0 ? 0 : -rangeTop, bottom: -high } : null;
+  return {
+    solid,
+    range,
+    mid: range && mid > DRAW_MIN_CM ? -mid : null,
+    underWater: !solid && range !== null,
+    scale: solid && mid > EPS ? low / mid : 0,
+  };
+}
+
+/** The night layers placed in the solid ice: spansFor, scaled from the middle estimate down to the low one. */
+export function solidSpans(layers: GrowthLayer[], s: IceSample): Span[] {
+  const k = rangeSpans(s).scale;
+  if (k <= 0) return [];
+  return spansFor(layers, s).map((sp) => ({ ...sp, top: sp.top * k, bottom: sp.bottom * k }));
+}
+
 /** How tall the block is over a season: room for the snow, the deepest guess and every reference line. */
 export function extentFor(story: IceStory, thresholdsCm: readonly number[], waterBelow = 16): Extent {
   let maxIce = 0;

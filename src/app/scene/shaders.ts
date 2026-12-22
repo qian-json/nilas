@@ -200,10 +200,12 @@ export const backgroundFragment = /* glsl */ `
 `;
 
 /**
- * Overlays on the two cut faces. Mode 0: the spread between the cautious and
- * the generous estimate, as a faint mist peaking at the drawn ice. Mode 1:
- * the ice the forecast nights would add, as black ice at uOpacity (0.3) with
- * a dashed lower edge.
+ * Overlays on the two cut faces. Mode 0: the range of the estimate, from the
+ * low estimate (uLow, the bottom of the solid ice, or 0 under open water) to
+ * the high estimate (uHigh), as a see-through volume with a solid edge at the
+ * high estimate and the middle estimate (uMid, < 0 for none) as a dashed
+ * line. Mode 1: the ice the forecast nights would add, as black ice at
+ * uOpacity (0.3) with a dashed lower edge.
  */
 export const overlayFragment = /* glsl */ `
   ${common}
@@ -215,9 +217,22 @@ export const overlayFragment = /* glsl */ `
   void main() {
     float d = -vWorld.y; // depth below the top of the ice
     if (uMode < 0.5) {
-      float a = d < uMid ? smoothstep(uLow, uMid, d) : 1.0 - smoothstep(uMid, uHigh, d);
-      float fine = 0.75 + 0.25 * step(0.5, fract(gl_FragCoord.y / 3.0));
-      gl_FragColor = vec4(vec3(0.80, 0.88, 0.93), a * 0.16 * fine);
+      // Screen-space widths, so the edge and the dashes stay about 2 px at any zoom.
+      float px = max(fwidth(d), 1e-4);
+      if (d < uLow - px * 0.5 || d > uHigh + px * 2.5) discard;
+      // The volume: pale frosted ice, a little denser near the low estimate, with a fine
+      // diagonal hatch (in screen pixels) so it reads as a range of ice, not as water or solid ice.
+      float t = clamp((d - uLow) / max(uHigh - uLow, 0.001), 0.0, 1.0);
+      vec3 col = mix(vec3(0.74, 0.85, 0.91), vec3(0.62, 0.76, 0.84), t) * light();
+      float hatch = 1.0 - smoothstep(0.6, 1.4, abs(mod(gl_FragCoord.x + gl_FragCoord.y, 9.0) - 4.5) * 2.0);
+      float a = (mix(0.40, 0.28, t) + 0.14 * hatch) * step(d, uHigh);
+      // The high estimate: a solid edge round both cut faces.
+      float edge = 1.0 - smoothstep(px * 1.0, px * 2.0, abs(d - uHigh));
+      // The middle estimate: a dashed line.
+      float dash = step(0.45, fract(along() / 3.0));
+      float midLine = uMid >= 0.0 ? (1.0 - smoothstep(px * 0.8, px * 1.8, abs(d - uMid))) * dash : 0.0;
+      float line = max(edge, midLine);
+      gl_FragColor = vec4(mix(col, vec3(0.93, 0.96, 0.97), line), max(a, line * 0.95));
     } else {
       float w = max(fwidth(d) * 1.5, 1e-4);
       float edge = (1.0 - smoothstep(0.0, w, uHigh - d)) * step(0.5, fract(along() / 2.2));

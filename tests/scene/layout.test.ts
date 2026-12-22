@@ -57,8 +57,8 @@ describe('scale: everything is measured down from the top of the ice', () => {
     expect(depthY(0)).toBe(-0);
   });
 
-  test('a 3 to 7 inch estimate draws ice past the 4 inch line', () => {
-    // 3 to 7 in is about 7.6 to 17.8 cm; the drawn ice is the middle estimate.
+  test('the middle of a 3 to 7 inch estimate lies past the 4 inch line', () => {
+    // 3 to 7 in is about 7.6 to 17.8 cm. The solid ice ends at the low estimate (range.test.ts).
     const d: IceDay = { date: 'x', frozen: true, ice: { low: 7.6, mid: 12.7, high: 17.8 }, whiteIceCm: 3, snowOnTopCm: 6, forecast: false };
     const s = sampleDay(d);
     expect(iceBottomY(s)).toBeCloseTo(-12.7);
