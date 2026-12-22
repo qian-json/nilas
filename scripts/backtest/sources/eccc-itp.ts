@@ -103,7 +103,7 @@ export const ECCC_ITP_LAKES: Record<string, ItpLake> = {
     point: kml('Yellowknife', '2002'),
     cited:
       'Back Bay near Yellowknife: Ménard et al. (2002, https://doi.org/10.1002/hyp.1230) for 1960-91; Kang (2012, University of Waterloo PhD thesis) for the Canadian Ice Service readings of 1958-2010',
-    doubt: 'The KML point is the airport, 4.5 km west of Back Bay; it is kept for the weather. No source read names the site for 2011 to 2016. Back Bay is scored by its own outline, not the whole lake, because a sheltered bay freezes weeks before the open lake.',
+    doubt: 'The KML point is the airport, 4.9 km west of the centre of the bay; it is kept for the weather. No source read names the site for 2011 to 2016. Back Bay is scored by its own outline, not the whole lake, because a sheltered bay freezes weeks before the open lake.',
   },
   YGM: { station: 'GIMLI YGM', lake: 'Lake Winnipeg', water: 'inferred', areaKm2: 24400, areaSource: 'Wikidata Q3272', region: 'Manitoba', group: 'inland', point: kml('Gimli') },
   YIV: { station: 'ISLAND LAKE YIV', lake: 'Island Lake', water: 'named', areaKm2: 1043, areaSource: 'Wikidata Q179505', region: 'Manitoba', group: 'inland', point: kml('Island Lake') },
