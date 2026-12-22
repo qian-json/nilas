@@ -29,21 +29,26 @@
    27
   ],
   [
+   "ECCC Ice Thickness Program",
+   1253,
+   0
+  ],
+  [
    "SMHI (4 seasons a lake)",
-   1650,
-   78
+   1489,
+   72
   ]
  ],
- "thicknessRows": 6124,
+ "thicknessRows": 7216,
  "thicknessWithoutFeatures": 0,
- "thicknessLakes": 79,
- "thicknessLakeSeasons": 512,
- "iceOnRows": 600,
+ "thicknessLakes": 110,
+ "thicknessLakeSeasons": 632,
+ "iceOnRows": 594,
  "iceOnWithoutFeatures": 10,
- "iceOnLakes": 111,
- "runs": 794,
+ "iceOnLakes": 109,
+ "runs": 914,
  "failedRuns": 0,
- "weatherFromCache": 671,
- "weatherFetched": 124,
+ "weatherFromCache": 915,
+ "weatherFetched": 0,
  "weatherRequestsInLedger": 124
 }

@@ -42,9 +42,9 @@ export const ICE_ON_FEATURES = [
   'absLat',
   'log10AreaKm2',
   'sizeClass',
-  'earlyDay', // day of season of the physics early freeze-up, -1 if none
+  'earlyDay', // day of season of the physics early freeze-up, -1 if none by the likely date
   'likelyDay', // day of season of the physics likely freeze-up
-  'lateDay', // day of season of the physics late freeze-up, -1 if none
+  'lateDay', // day of season of the physics late freeze-up, -1 if none by the likely date
   'fddAtLikely', // freezing degree-days from the season start to the likely date, °C·days
   'meanT30BeforeLikely', // mean daily temperature over the 30 days before the likely date, °C
   'meanT7BeforeLikely', // the same over 7 days, °C
@@ -187,7 +187,9 @@ export function featuresOn(
 
 /**
  * Freeze-up features, or null when the physics model has no likely freeze-up.
- * They use the weather up to the likely date only.
+ * They use the weather up to the likely date only. The early and late dates count only
+ * if they fall on or before the likely date: a late date after it comes from later
+ * weather, which the app does not have on the likely date.
  */
 export function iceOnFeatures(weather: DayWeather[], lake: LakeInput, story: IceStory): IceOnFeatures | null {
   const { early, likely, late } = story.freezeUp;
@@ -195,7 +197,7 @@ export function iceOnFeatures(weather: DayWeather[], lake: LakeInput, story: Ice
   const days = sortedWeather(weather);
   if (days.length === 0) return null;
   const start = seasonStart(lake.center, likely);
-  const dayOf = (d: string | null) => (d === null ? -1 : daysBetween(start, d));
+  const dayOf = (d: string | null) => (d === null || d > likely ? -1 : daysBetween(start, d));
 
   let fdd = 0;
   let snow = 0;

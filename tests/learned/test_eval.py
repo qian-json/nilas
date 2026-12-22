@@ -89,12 +89,17 @@ class LakeGroups(unittest.TestCase):
         g = ev.lake_groups({"syke:402": ("Saimaa", 61.2, 28.1), "syke:412": ("Pyhäselkä", 62.5, 29.7)})
         self.assertEqual(g["syke:402"], g["syke:412"])
 
-    def test_water_bodies_match_split_ts(self):
-        text = (REPO / "scripts" / "backtest" / "split.ts").read_text()
-        block = text[text.index("SPLIT_GROUPS"):]
-        block = block[: block.index("};")]
-        pairs = dict(re.findall(r"'(syke:\d+)': '([a-z]+)'", block))
-        self.assertEqual(pairs, ev.WATER_BODIES)
+    def test_split_ts_is_read(self):
+        self.assertEqual(ev.SPLIT_GROUPS["syke:412"], "saimaa")
+        self.assertEqual(ev.SPLIT_GROUPS["eccc-itp:YZF"], ev.SPLIT_GROUPS["eccc-itp:YFL"])
+        self.assertGreater(len(ev.SPLIT_GROUPS), 40)
+        self.assertIsInstance(ev.SPLIT_SEED, int)
+        self.assertIn("eccc-itp", ev.SOURCE_SEEDS)
+
+    def test_split_groups_merge_lakes_far_apart(self):
+        # Fort Reliance and Yellowknife are about 300 km apart on Great Slave Lake.
+        g = ev.lake_groups({"eccc-itp:YFL": ("Great Slave Lake", 62.7, -109.1), "eccc-itp:YZF": ("Back Bay", 62.47, -114.4)})
+        self.assertEqual(g["eccc-itp:YFL"], g["eccc-itp:YZF"])
 
     def test_normalize_name(self):
         self.assertEqual(ev.normalize_name("Lake Torneträsk"), "tornetrask")
@@ -233,6 +238,16 @@ class Metrics(unittest.TestCase):
 
 
 class TuningSplit(unittest.TestCase):
+    def test_sides_match_split_ts(self):
+        # sideOf(id) from scripts/backtest/split.ts at SPLIT_SEED 279, SOURCE_SEEDS {eccc-itp: 12}.
+        if ev.SPLIT_SEED != 279 or ev.SOURCE_SEEDS != {"eccc-itp": 12}:
+            self.skipTest("split.ts seeds changed; recompute the expected sides")
+        expected = {"syke:458": False, "syke:402": True, "syke:412": True, "wisc:monona": False,
+                    "wisc:mendota": False, "eccc-itp:YFL": False, "eccc-itp:YZF": False, "eccc-itp:T02": True,
+                    "eccc-itp:WIQ": True, "mndnr:27013300": False, "smhi:70595": True, "eccc:lake-239": False,
+                    "liag:RA1": False, "syke:528": False}
+        self.assertEqual({i: ev.tuning_held_out(i) for i in expected}, expected)
+
     def test_hash_matches_split_ts(self):
         # Values computed with the TypeScript hash32 in scripts/backtest/split.ts.
         self.assertEqual(ev._hash32("190:syke:458"), 1068518014)
