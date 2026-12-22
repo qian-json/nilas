@@ -87,13 +87,16 @@ describe('ECCC Ice Thickness Program sample', () => {
     expect(itpMinReadings('eccc-itp:T07')).toBe(1);
     expect(itpGroupOf('eccc-itp:YQT')).toBe('great-lakes');
     expect(itpGroupOf('syke:458')).toBeNull();
+    expect(itpGroupOf('eccc-itp:great-slave-lake')).toBe('inland');
+    expect(itpGroupOf('eccc-itp:lake-huron')).toBe('great-lakes');
   });
 
   test('Great Lakes shore stations are left out; inland and survey stations stay, with their snow depth', () => {
     const s = itpSample(raw());
     const ids = new Set(s.thickness.map((t) => t.lake.id));
     expect(ids.has('eccc-itp:YQT')).toBe(false);
-    expect([...ids].sort()).toEqual(['eccc-itp:YGM', 'eccc-itp:YZF']);
+    // YZF sits on Great Slave Lake, whose stations share one lake id (research b651791).
+    expect([...ids].sort()).toEqual(['eccc-itp:YGM', 'eccc-itp:great-slave-lake']);
     const first = s.thickness.find((t) => t.lake.id === 'eccc-itp:YGM' && t.date === '1984-12-14')!;
     expect(first.iceCm).toBe(42);
     expect(first.snowCm).toBe(1);

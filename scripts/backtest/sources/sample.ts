@@ -293,11 +293,20 @@ export const ITP_SEASONS_PER_LAKE = 4;
  * a picked winter has a growth curve; 1 at an Ontario survey lake, which was measured once a year.
  */
 export const itpMinReadings = (lakeId: string): number =>
-  ECCC_ITP_LAKES[lakeId.slice('eccc-itp:'.length)]?.group === 'ontario-survey' ? 1 : 3;
+  itpLakeOf(lakeId)?.group === 'ontario-survey' ? 1 : 3;
+
+/**
+ * The station entry behind an eccc-itp lake id. The id is the station code, or the lakeKey
+ * that stations on one lake share (eccc-itp:great-slave-lake); those stations share a group.
+ */
+const itpLakeOf = (lakeId: string) => {
+  if (!lakeId.startsWith('eccc-itp:')) return undefined;
+  const key = lakeId.slice('eccc-itp:'.length);
+  return ECCC_ITP_LAKES[key] ?? Object.values(ECCC_ITP_LAKES).find((l) => l.lakeKey === key);
+};
 
 /** The station group of an eccc-itp lake id, or null. */
-export const itpGroupOf = (lakeId: string): ItpGroup | null =>
-  lakeId.startsWith('eccc-itp:') ? (ECCC_ITP_LAKES[lakeId.slice('eccc-itp:'.length)]?.group ?? null) : null;
+export const itpGroupOf = (lakeId: string): ItpGroup | null => itpLakeOf(lakeId)?.group ?? null;
 
 /** The strata the eccc-itp source seed is balanced on: station group by size class. */
 export const itpStratum = (lake: Pick<LakeRef, 'id' | 'depthClass'>): string => `${itpGroupOf(lake.id) ?? 'other'}/${lake.depthClass}`;
