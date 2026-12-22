@@ -15,18 +15,32 @@ import {
 } from '../backtest/sources/sample';
 import type { RecordSet } from '../backtest/types';
 
+/**
+ * Which SYKE thickness lakes: "baseline" is the 8 the backtest baseline picked; "all" is
+ * every lake that passes the same eligibility rule, with every season of the window.
+ */
+export type SykeLakes = 'baseline' | 'all';
+
 export interface LoadOptions {
   /** Never touch the network; a missing source file is an error. */
   offline?: boolean;
+  syke?: SykeLakes;
 }
 
-/** Builds the baseline record set. Keep in step with scripts/backtest/baseline.ts. */
+/** No cap: `spread` keeps every item when asked for at least as many as there are. */
+const EVERY = { minSeasons: 10, small: Number.MAX_SAFE_INTEGER, large: Number.MAX_SAFE_INTEGER };
+
+/**
+ * Builds the record set: the baseline sample (keep in step with scripts/backtest/baseline.ts),
+ * or with `syke: "all"` the same sample with every eligible SYKE thickness lake.
+ */
 export async function baselineRecords(opts: LoadOptions = {}): Promise<{ records: RecordSet; parts: [string, number, number][] }> {
   const w: SampleWindow = { firstSeason: FIRST_SEASON, lastSeason: LAST_SEASON };
   const dl = downloader({ offline: opts.offline });
   const raw = await fetchAllSources(dl);
 
-  const syke = sykeSample(raw.syke, w, pickSykeSites(raw.syke, w));
+  const pick = opts.syke === 'all' ? pickSykeSites(raw.syke, w, EVERY) : pickSykeSites(raw.syke, w);
+  const syke = sykeSample(raw.syke, w, pick);
   const eccc = ecccSample(raw.eccc, w);
   const dnrEligible = eligibleDnrLakes(raw.dnr, w);
   const dnrInfo = await fetchDnrLakeInfo(dl, dnrEligible.map((x) => x.id));
