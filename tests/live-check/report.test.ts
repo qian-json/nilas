@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { LakeResult, RowResult } from '../../scripts/live-check/check';
-import { answerResult, band, cm, day, listWords, lowEdge, regionTable, renderReport, result } from '../../scripts/live-check/report';
+import { answerResult, band, cm, day, listWords, lowEdge, openOnFrozen, regionTable, renderReport, result } from '../../scripts/live-check/report';
 import type { ResultFile } from '../../scripts/live-check/run';
 import { scoreIceOn, scoreOpen, scoreThickness, scoreVerdict, summarize } from '../../scripts/live-check/score';
 
@@ -185,5 +185,23 @@ describe('closing lines', () => {
     expect(t).toMatch(/Its answer matched the measurement in \d+ of \d+ scored observations/);
     expect(t).not.toMatch(/of \d+ days/);
     expect(t).not.toContain('Notes on the sources');
+  });
+});
+
+describe('open water on a lake reported frozen', () => {
+  test('counts scored rows that report ice and show 0 cm that day, and lake sites answered open water on the run date', () => {
+    // Rows with ice: a-on, b-on, w-on (ice-on) and a-t1, a-t2, b-t (thickness above 0 cm). b-on and w-on show 0 cm.
+    expect(openOnFrozen(res)).toEqual({ rowsWithIce: 6, shownOpen: 2, shownOpenLakes: 2, lakeSitesOpenOnRunDate: 0, openOnRunDateNames: [] });
+    const open = (l: LakeResult): LakeResult => (l.lakeId.startsWith('wisc') ? { ...l, verdictOnRunDate: 'open-water' } : l);
+    const o = openOnFrozen({ ...res, lakes: res.lakes.map(open) });
+    expect(o.lakeSitesOpenOnRunDate).toBe(1);
+    expect(o.openOnRunDateNames).toEqual(['Lake Wingra']);
+  });
+
+  test('has its own line in the counts table, its own rule and its own line in the summary', () => {
+    expect(text).toContain('| Open water on a lake reported frozen: rows that report ice, ice shown that day (hit) or open water shown (miss); these rows are also in the ice-on and thickness lines | 6 | 4 | 2 | 0 | 2 |');
+    expect(text).toContain('- Open water on a lake reported frozen: a scored row that reports ice');
+    const summary = text.slice(text.indexOf('## Summary'));
+    expect(summary).toContain('Open water on a lake reported frozen, counted as its own class: Nilas showed open water on the day of the report on 2 of 6 scored observations that report ice (2 lake sites).');
   });
 });
