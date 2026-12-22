@@ -2,6 +2,7 @@ import { NAME, TAGLINE } from '../../brand';
 import { growIce } from '../../core/ice/index';
 import type { IceStory, LatLon } from '../../core/types';
 import { loadSnapshot } from '../../data';
+import { creditsBlock, type Credits } from './credits';
 import { DEMO_LAKES, LANDING_LAKE } from './demo';
 import { h, prefersStill } from './dom';
 import { nightWindow } from './flow';
@@ -19,6 +20,8 @@ export interface HomeOpts {
    */
   onOpen(at: LatLon, exact: boolean, osmId?: string): void;
   onSample(): void;
+  /** The data credits, drawn at the end of the screen. None: nothing is drawn. */
+  credits?: Credits | null;
 }
 
 /** A cut through lake ice, drawn in CSS. Decoration only: no numbers, no claims. */
@@ -150,6 +153,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
         demos,
         sample,
       ),
+      creditsBlock(opts.credits),
     ),
   );
   const unLayout = layoutHome({ root, search: search.input });

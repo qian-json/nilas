@@ -1,6 +1,7 @@
 // The lake screen. It composes the components and runs the load; the parts live in their own files.
 import type { IceStory, Lake, LatLon } from '../../core/types';
 import { createBandReadout } from './bandReadout';
+import { creditsBlock, type Credits } from './credits';
 import { createDayStrip } from './dayStrip';
 import { h, setText } from './dom';
 import { loadLakeStory, nightWindow, type NightWindow, type Step, type StoryDeps } from './flow';
@@ -32,6 +33,8 @@ export interface LakeViewOpts {
   onBack(): void;
   /** Called when the shown place changes, so the address bar can follow. osmId: the search result's OSM id, if any. */
   onRoute(r: Route, osmId?: string): void;
+  /** The data credits, drawn at the end of the readout (after the map on phones). None: nothing is drawn. */
+  credits?: Credits | null;
 }
 
 const PICK_ZOOM = 12;
@@ -50,6 +53,9 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   const badge = h('p', { class: 'badge', hidden: '' });
   const band = createBandReadout();
   const panel = createVerdictPanel(band);
+  // At the end of the readout: below the answer on wide screens, after the map on phones (mobile.css).
+  const credits = creditsBlock(opts.credits);
+  if (credits) panel.el.append(credits);
   const status = createStatusPanel((a) => (a === 'sample' ? showSample() : last && void load(last.at, last.exact, last.osmId)));
   // The 3D cut (or the flat one without WebGL) with the status box on top. When it is ready the growth can play.
   const stage = createIceStage(status.el, () => reveal());

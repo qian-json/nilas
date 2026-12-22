@@ -182,3 +182,32 @@ describe('the readout (UB3)', () => {
     expect(/\.band-cells dd \{([^}]*)\}/.exec(base)?.[1]).toContain('font-variant-numeric: tabular-nums');
   });
 });
+
+describe('room for the full answer and the credits (UB-integrate-wiring)', () => {
+  const sheets = STYLE_FILES.map((f) => stripComments(SHEETS[f])).join('\n');
+  const mobile = stripComments(SHEETS['mobile.css']);
+  const order = (sel: string) => Number(new RegExp(`\\${sel} \\{ order: (\\d+);`).exec(mobile)?.[1]);
+
+  test('no sheet limits the height of the full answer or clamps its lines', () => {
+    const rules = [...sheets.matchAll(/([^{}]*\.verdict[^{}]*)\{([^}]*)\}/g)].map((m) => m[2]);
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) {
+      expect(r).not.toMatch(/(^|[;\s])(max-)?height:/);
+      expect(r).not.toMatch(/line-clamp|overflow:\s*hidden|text-overflow|white-space:\s*nowrap/);
+    }
+  });
+
+  test('on phones the full answer spans the text column', () => {
+    expect(/\.verdict \{ order: 7;([^}]*)\}/.exec(mobile)?.[1]).toContain('max-width: none');
+  });
+
+  test('on phones the credits come last, after the map', () => {
+    expect(order('.credits')).toBeGreaterThan(order('.map'));
+  });
+
+  test('credit links stay underlined and the credits use the small size', () => {
+    const base = stripComments(SHEETS['base.css']);
+    expect(/\n\.credits a \{([^}]*)\}/.exec(base)?.[1]).toContain('text-decoration: underline');
+    expect(/\n\.credits \{([^}]*)\}/.exec(base)?.[1]).toContain('font-size: var(--t-small)');
+  });
+});

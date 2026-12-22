@@ -204,6 +204,19 @@ button.link:hover { color: var(--c-snow); }
 .when, .freeze { font-size: var(--t-small); color: var(--c-rime); }
 .when.fc { color: var(--c-snow); }
 
+/*
+ * The data credits (OpenStreetMap, Open-Meteo, the search services), at the end of the home screen
+ * and of the readout. The licenses ask for a visible credit with links; the links stay underlined.
+ */
+.credits {
+  display: grid; gap: var(--s2); max-width: 60ch;
+  padding-top: var(--s3); border-top: var(--line) solid var(--c-rime-20);
+  font-size: var(--t-small); line-height: var(--lh-body); color: var(--c-rime);
+}
+.credits-heading { font-size: var(--t-small); font-weight: var(--w-strong); color: var(--c-snow); }
+.credits a { color: var(--c-snow); text-decoration: underline; text-underline-offset: var(--s0); }
+.credits a:hover { color: var(--c-white-ice); }
+
 /* Text for screen readers only. */
 .sr-only {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
