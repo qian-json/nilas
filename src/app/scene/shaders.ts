@@ -221,12 +221,12 @@ export const overlayFragment = /* glsl */ `
       float px = max(fwidth(d), 1e-4);
       if (d < uLow - px * 0.5 || d > uHigh + px * 2.5) discard;
       // The volume: pale frosted ice, a little denser near the low estimate, with a fine
-      // diagonal hatch (in screen pixels) so it reads as a range of ice, not as water or solid ice.
+      // diagonal hatch (in screen pixels) so it reads as a range of ice, not as water or as the opaque ice above it.
       float t = clamp((d - uLow) / max(uHigh - uLow, 0.001), 0.0, 1.0);
       vec3 col = mix(vec3(0.74, 0.85, 0.91), vec3(0.62, 0.76, 0.84), t) * light();
       float hatch = 1.0 - smoothstep(0.6, 1.4, abs(mod(gl_FragCoord.x + gl_FragCoord.y, 9.0) - 4.5) * 2.0);
       float a = (mix(0.40, 0.28, t) + 0.14 * hatch) * step(d, uHigh);
-      // The high estimate: a solid edge round both cut faces.
+      // The high estimate: an opaque edge round both cut faces.
       float edge = 1.0 - smoothstep(px * 1.0, px * 2.0, abs(d - uHigh));
       // The middle estimate: a dashed line.
       float dash = step(0.45, fract(along() / 3.0));

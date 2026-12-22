@@ -33,8 +33,8 @@ describe('model numbers as an argument', () => {
     expect(growIce(weather(), lake, today, MODEL)).toEqual(growIce(weather(), lake, today));
   });
 
-  test('runSeason is growIce without the verdict', () => {
-    const { verdict: _v, ...story } = growIce(weather(), lake, today);
+  test('runSeason is growIce without the verdict and the safety review', () => {
+    const { verdict: _v, heldBack: _h, cautions: _c, ...story } = growIce(weather(), lake, today);
     expect(runSeason(weather(), lake, today)).toEqual(story);
   });
 
