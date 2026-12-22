@@ -81,11 +81,19 @@ describe('type scale', () => {
 });
 
 describe('every var() has a definition', () => {
-  // Custom properties set from TypeScript with setVars or style.setProperty.
+  // Custom properties set from TypeScript with setVars: the keys of its object, in every file under src/app/ui.
+  const uiDir = fileURLToPath(new URL('../../src/app/ui/', import.meta.url));
+  const uiFiles = readdirSync(uiDir).filter((f) => f.endsWith('.ts'));
   const fromTs = new Set<string>();
-  for (const file of ['src/app/ui/lakeView.ts', 'src/app/ui/home.ts']) {
-    for (const m of readRepo(file).matchAll(/'(--[\w-]+)'/g)) fromTs.add(m[1]);
+  for (const file of uiFiles) {
+    for (const m of readRepo(`src/app/ui/${file}`).matchAll(/'(--[\w-]+)'\s*:/g)) fromTs.add(m[1]);
   }
+
+  test('the TypeScript scan finds the properties the components set', () => {
+    for (const name of ['--bar', '--walk', '--x', '--hi', '--lo', '--from', '--settle', '--snow', '--white', '--clear']) {
+      expect(fromTs.has(name), name).toBe(true);
+    }
+  });
   const all = [...Object.values(SHEETS), MAP_CSS].map(stripComments);
   const declared = new Set<string>(fromTs);
   for (const css of all) for (const m of css.matchAll(/(--[\w-]+)\s*:/g)) declared.add(m[1]);
