@@ -1,7 +1,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { CREDIT_LINKS, DNR_RULE, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText, type CreditPart } from '../../src/app/ui/words';
+import {
+  BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, DNR_RULE, HELD_BACK_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
+  type CreditPart,
+} from '../../src/app/ui/words';
+import type { HeldBackReason } from '../../src/core/types';
 import { FREEZE_UP, THRESHOLDS_CM, TRACKS } from '../../src/core/ice/params';
 import { FORECAST_DAYS } from '../../src/app/ui/flow';
 import { NAME, TAGLINE } from '../../src/brand';
@@ -12,6 +16,23 @@ function strings(o: unknown): string[] {
   return [];
 }
 
+const HELD_BACK_REASONS = Object.keys(HELD_BACK_WORDS) as HeldBackReason[];
+
+/** Every full answer Nilas can give about the ice today, with the sentence builders filled in. */
+function answers(): string[] {
+  const thin = SAY.iceAmount(3, 7, 9, 18);
+  const thick = SAY.iceAmount(10, 16, 26, 40);
+  return [
+    SAY.verdictNotYet(thin, SAY.iceLow(3, 9)),
+    SAY.verdictNotYet(thin),
+    SAY.verdictNotYet(SAY.iceTrace, SAY.iceLow(0, 0)),
+    SAY.verdictMaybe(thick, SAY.iceLow(10, 26)),
+    SAY.verdictMaybe(thick),
+    SAY.verdictNoData,
+    ...HELD_BACK_REASONS.map((r) => SAFETY_SAY.verdictHeldBack(SAY.iceAmount(4, 8, 12, 20), r)),
+  ];
+}
+
 /** Every string the app can show, with the sentence builders filled in. */
 function allShown(): string[] {
   const amount = SAY.iceAmount(3, 7, 9, 18);
@@ -20,13 +41,17 @@ function allShown(): string[] {
     ...strings(VERDICT_WORDS),
     ...strings(VERDICT_SHORT),
     ...strings(SAY),
+    ...strings(HELD_BACK_WORDS),
+    ...strings(CAUTION_WORDS),
     DNR_RULE,
     amount,
-    SAY.verdictNotYet(amount),
-    SAY.verdictMaybe(amount),
+    SAY.iceLow(3, 9),
+    ...answers(),
     SAY.froze(SAY.betweenDates('12', '19 December')),
     SAY.frozeOrWill(SAY.onDate('14 December')),
+    SAY.frozeOrWill(SAY.betweenDates('12', '19 December')),
     SAY.willFreeze(SAY.onDate('14 December')),
+    SAY.willFreeze(SAY.betweenDates('12', '19 December')),
     SAY.day('past', '14 December'),
     SAY.day('today', '21 December'),
     SAY.day('forecast', '25 December'),
@@ -34,6 +59,10 @@ function allShown(): string[] {
     SAY.dayAria('past', '1 December', null),
     SAY.savedWeather('21 December 2026'),
     SAY.savedWeather('21 December 2026', '20 December 2026'),
+    ...strings(BAND_WORDS),
+    BAND_WORDS.label('today', '21 December'),
+    BAND_WORDS.label('forecast', '25 December'),
+    BAND_WORDS.aria({ low: { inches: 1, cm: 3 }, mid: { inches: 3, cm: 8 }, high: { inches: 5, cm: 13 } }),
     ...creditLines().map(creditText),
   ];
 }
@@ -89,7 +118,7 @@ const HOLD_WORDS = /safe|\bsolid\b|good to go|\btrust|guarantee/i;
 
 /** Known names and months count as one syllable each in the reading-level check: a reader takes them as given. */
 const ONE_SYLLABLE = new Set([
-  NAME.toLowerCase(), 'minnesota', 'dnr', 'openstreetmap', 'open-meteo', 'open-meteo.com', 'nominatim', 'photon',
+  NAME.toLowerCase(), 'minnesota', 'dnr', 'departmentname', 'openstreetmap', 'open-meteo', 'open-meteo.com', 'nominatim', 'photon',
   'overpass', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october',
   'november', 'december',
 ]);
@@ -264,7 +293,8 @@ function syllables(word: string): number {
 
 /** Flesch-Kincaid grade of one sentence: 0.39 words per sentence + 11.8 syllables per word - 15.59. */
 function gradeLevel(sentence: string): number {
-  const words = sentence.match(/[A-Za-z0-9][A-Za-z0-9.'-]*/g) ?? [];
+  // The DNR's full name is a proper name, read as one word like "OpenStreetMap".
+  const words = sentence.replace(/Department of Natural Resources/g, 'DepartmentName').match(/[A-Za-z0-9][A-Za-z0-9.'-]*/g) ?? [];
   const syl = words.reduce((a, w) => a + syllables(w.replace(/\.$/, '')), 0);
   return 0.39 * words.length + (11.8 * syl) / words.length - 15.59;
 }
@@ -361,8 +391,79 @@ test('the estimate notice says it is an estimate and not a measurement', () => {
 });
 
 test('the 4-inch rule names its source wherever it appears', () => {
-  expect(DNR_RULE).toBe('Minnesota DNR: stay off ice thinner than 4 inches (10 cm).');
+  expect(DNR_RULE).toBe(
+    'The Minnesota DNR (Department of Natural Resources) says to stay off ice thinner than 4 inches (10 cm). ' +
+      'Nilas uses this number for lakes in every state and country.',
+  );
   for (const s of allShown()) if (/4 inches/.test(s)) expect(s, s).toMatch(/Minnesota DNR/);
+});
+
+test('the 4-inch rule is full sentences with no colon', () => {
+  expect(DNR_RULE).not.toMatch(/:/);
+  for (const s of sentencesOf(DNR_RULE)) expect(s, s).toMatch(/^[A-Z].* (says|uses) .*\.$/);
+});
+
+test('every answer spells out DNR once, at its first mention, and says Nilas uses the Minnesota number for every lake', () => {
+  for (const s of answers().filter((a) => /DNR/.test(a))) {
+    expect(s.match(/Department of Natural Resources/g)?.length, s).toBe(1);
+    expect(s.indexOf('DNR (Department of Natural Resources)'), s).toBe(s.indexOf('DNR'));
+    expect(s, s).toContain('Nilas uses this number for lakes in every state and country.');
+  }
+});
+
+/** The sentence that tells the person what to do. */
+const ACTION = /^(Do not walk on this ice\b|Drill a hole and measure the ice before you walk on it\.)/;
+
+test('every answer puts the action in sentence 1 or 2, before any detail', () => {
+  const checked = answers();
+  expect(checked).toContain(SAY.verdictNoData);
+  for (const s of checked) {
+    const at = sentencesOf(s).findIndex((t) => ACTION.test(t));
+    expect(at, s).toBeGreaterThanOrEqual(0);
+    expect(at, s).toBeLessThanOrEqual(1);
+  }
+  for (const s of Object.values(VERDICT_WORDS).filter((v) => v !== VERDICT_WORDS['open-water'])) {
+    expect(sentencesOf(s).findIndex((t) => ACTION.test(t)), s).toBe(1);
+  }
+});
+
+test('the low end appears with its number and its side of the 4-inch minimum', () => {
+  const thin = SAY.iceAmount(3, 7, 9, 18);
+  expect(SAY.verdictNotYet(thin, SAY.iceLow(3, 9))).toContain(
+    'The low end of this estimate, 3 inches (9 cm), is below the 4-inch (10 cm) minimum.',
+  );
+  expect(SAY.verdictMaybe(SAY.iceAmount(10, 16, 26, 40), SAY.iceLow(10, 26))).toContain(
+    'The low end of this estimate, 10 inches (26 cm), is at or above the 4-inch (10 cm) minimum.',
+  );
+  expect(SAY.verdictMaybe(SAY.iceAmount(4, 8, 10, 20), SAY.iceLow(4, 10))).toContain(
+    'The low end of this estimate, 4 inches (10 cm), is at or above the 4-inch (10 cm) minimum.',
+  );
+  expect(SAY.iceLow(1, 2)).toBe('1 inch (2 cm)');
+  // Without the low end's number the sentence still says which side of 4 inches it is on.
+  expect(SAY.verdictNotYet(thin)).toContain('The low end of this estimate is below 4 inches (10 cm).');
+  expect(SAY.verdictMaybe(thin)).toContain('The low end of this estimate is at or above 4 inches (10 cm).');
+});
+
+test('the "maybe" answer explains white ice and the ice Nilas cannot see in plain words', () => {
+  const s = SAY.verdictMaybe(SAY.iceAmount(10, 16, 26, 40), SAY.iceLow(10, 26));
+  expect(s).toContain('White ice is cloudy ice that forms when wet snow on the lake freezes.');
+  expect(s).toContain('8 inches (20 cm) for white ice');
+  expect(s).toContain('Nilas cannot see springs, moving water, or cracks and ridges in the ice.');
+  expect(s).not.toMatch(/pressure ridge|current/);
+});
+
+test('a one-day freeze-up range says "This date", a longer range "These dates" or "The dates after today"', () => {
+  expect(SAY.willFreeze(SAY.onDate('27 December'))).toBe(
+    'Nilas estimates that this lake will freeze over on 27 December. This date comes from the weather forecast.',
+  );
+  expect(SAY.willFreeze(SAY.betweenDates('20', '27 December'))).toBe(
+    'Nilas estimates that this lake will freeze over between 20 and 27 December. These dates come from the weather forecast.',
+  );
+  expect(SAY.frozeOrWill(SAY.onDate('27 December'))).toMatch(/This date comes from the weather forecast\.$/);
+  expect(SAY.frozeOrWill(SAY.betweenDates('20', '27 December'))).toBe(
+    'Nilas estimates that this lake froze over, or will freeze over, between 20 and 27 December. ' +
+      'The dates after today come from the weather forecast.',
+  );
 });
 
 test('ice amounts read as numbers with both units', () => {
@@ -370,15 +471,36 @@ test('ice amounts read as numbers with both units', () => {
   expect(SAY.iceAmount(0, 1, 0, 2)).toBe('0 to 1 inch (0 to 2 cm)');
   expect(SAY.iceAmount(4, 4, 10, 11)).toBe('4 inches (10 to 11 cm)');
   expect(SAY.iceAmount(4, 4, 10, 10)).toBe('4 inches (10 cm)');
+  // Inches first, as in every other amount.
+  expect(SAY.iceTrace).toBe('less than half an inch (less than 1 cm)');
 });
 
 test('verdict sentences carry the numbers and say what to do', () => {
   const amount = SAY.iceAmount(3, 7, 9, 18);
-  expect(SAY.verdictNotYet(amount)).toBe(
-    'Nilas estimates 3 to 7 inches (9 to 18 cm) of ice on this lake today. The low end of this estimate is under 4 inches (10 cm). Minnesota DNR: stay off ice thinner than 4 inches (10 cm). Do not walk on this ice.',
+  expect(SAY.verdictNotYet(amount, SAY.iceLow(3, 9))).toBe(
+    'Nilas estimates 3 to 7 inches (9 to 18 cm) of ice on this lake today. Do not walk on this ice. ' +
+      'The Minnesota DNR (Department of Natural Resources) says to stay off ice thinner than 4 inches (10 cm). ' +
+      'Nilas uses this number for lakes in every state and country. ' +
+      'The low end of this estimate, 3 inches (9 cm), is below the 4-inch (10 cm) minimum.',
   );
   expect(SAY.verdictMaybe(SAY.iceAmount(4, 8, 11, 20))).toMatch(/^Nilas estimates 4 to 8 inches \(11 to 20 cm\) of ice/);
-  expect(SAY.verdictMaybe(amount)).toMatch(/Drill a hole and measure the ice before you walk on it\.$/);
+  expect(SAY.verdictMaybe(amount)).toMatch(/^Nilas estimates [^.]+\. Drill a hole and measure the ice before you walk on it\. /);
+  expect(SAY.verdictNoData).toMatch(/^Nilas has no weather data for today[^.]*\. Do not walk on this ice until you drill a hole and measure it\.$/);
+});
+
+test('a held-back answer gives the estimate, then the action, then the rule and the reason', () => {
+  const amount = SAY.iceAmount(4, 8, 12, 20);
+  for (const r of HELD_BACK_REASONS) {
+    const s = SAFETY_SAY.verdictHeldBack(amount, r);
+    expect(s, r).toMatch(/^Nilas estimates 4 to 8 inches \(12 to 20 cm\) of ice on this lake today\. Do not walk on this ice\. /);
+    expect(s, r).toContain(DNR_RULE);
+    expect(s.endsWith(` ${HELD_BACK_WORDS[r]}`), r).toBe(true);
+    expect(s, r).not.toMatch(/is below the 4-inch \(10 cm\) minimum/);
+  }
+  expect(HELD_BACK_WORDS['new-ice']).toContain('formed 7 days ago or less');
+  expect(HELD_BACK_WORDS['decaying-ice']).toContain('on at least 1 of the last 7 days');
+  expect(HELD_BACK_WORDS['decaying-ice']).toContain('Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice');
+  expect(HELD_BACK_WORDS['white-ice']).toContain('White ice is cloudy ice');
 });
 
 // Widths measured from Schibsted Grotesk: 17 px weight 600 averages about 7.9 px a character, 13 px weight 500

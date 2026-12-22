@@ -5,8 +5,17 @@
 import { NAME } from '../../brand';
 import type { CautionId, HeldBackReason, Verdict } from '../../core/types';
 
-/** The 4-inch rule, with its source. Shown wherever the 4-inch line appears. */
-export const DNR_RULE = 'Minnesota DNR: stay off ice thinner than 4 inches (10 cm).';
+/**
+ * The 4-inch rule, with its source, as two full sentences. It spells out DNR, so every answer
+ * shows it before any other mention of the DNR. The second sentence says that Nilas uses the
+ * Minnesota figure for lakes outside Minnesota too (Frame Lake is in Canada).
+ */
+export const DNR_RULE =
+  'The Minnesota DNR (Department of Natural Resources) says to stay off ice thinner than 4 inches (10 cm). ' +
+  `${NAME} uses this number for lakes in every state and country.`;
+
+/** White ice in one sentence a 12-year-old can follow. */
+const WHITE_ICE = 'White ice is cloudy ice that forms when wet snow on the lake freezes.';
 
 /**
  * Verdicts without numbers, for places that have no band to hand.
@@ -14,8 +23,8 @@ export const DNR_RULE = 'Minnesota DNR: stay off ice thinner than 4 inches (10 c
  */
 export const VERDICT_WORDS: Record<Verdict, string> = {
   'open-water': `${NAME} estimates that this lake has no ice today.`,
-  'not-yet': `${NAME} estimates less than 4 inches (10 cm) of ice at the low end. ${DNR_RULE} Do not walk on this ice.`,
-  'maybe-drill': `${NAME} estimates 4 inches (10 cm) of ice or more at the low end. ${DNR_RULE} Drill a hole and measure the ice before you walk on it.`,
+  'not-yet': `${NAME} estimates that the low end of the ice on this lake is below 4 inches (10 cm). Do not walk on this ice. ${DNR_RULE}`,
+  'maybe-drill': `${NAME} estimates that the low end of the ice on this lake is 4 inches (10 cm) or more. Drill a hole and measure the ice before you walk on it. ${DNR_RULE}`,
 };
 
 /**
@@ -145,6 +154,17 @@ export type DayKind = 'past' | 'today' | 'forecast';
 
 const inchWord = (n: number) => (n === 1 ? 'inch' : 'inches');
 
+/** True when a "when" phrase from SAY.onDate names one day, not a range. */
+const isOneDay = (when: string) => when.startsWith('on ');
+
+/** The sentence that compares the low end with 4 inches. low: SAY.iceLow output, or undefined when the caller has no number. */
+function lowEndLine(low: string | undefined, atOrAbove: boolean): string {
+  const where = atOrAbove ? 'at or above' : 'below';
+  return low
+    ? `The low end of this estimate, ${low}, is ${where} the 4-inch (10 cm) minimum.`
+    : `The low end of this estimate is ${where} 4 inches (10 cm).`;
+}
+
 /** Sentence builders. Arguments arrive as whole numbers or as dates already written out ("14 December"). */
 export const SAY = {
   /** "3 to 7 inches (9 to 18 cm)". Low ends round down and high ends round up before they get here. */
@@ -153,25 +173,35 @@ export const SAY = {
     const cm = cmLo === cmHi ? `${cmHi}` : `${cmLo} to ${cmHi}`;
     return `${inches} ${inchWord(inHi)} (${cm} cm)`;
   },
-  /** For a band whose high end is under half a centimetre. */
-  iceTrace: 'less than 1 cm (less than half an inch)',
+  /** One amount for the low end of a band: "3 inches (9 cm)". */
+  iceLow(inches: number, cm: number): string {
+    return `${inches} ${inchWord(inches)} (${cm} cm)`;
+  },
+  /** For a band whose high end is under half a centimetre. Inches first, like every other amount. */
+  iceTrace: 'less than half an inch (less than 1 cm)',
 
+  // Each answer gives the estimate first and the action second, so a person reads what to do
+  // before the detail. Then the 4-inch rule with its source, then the low end with its number.
   verdictOpenWater: VERDICT_WORDS['open-water'],
   verdictNoData: `${NAME} has no weather data for today, so it cannot estimate the ice on this lake. Do not walk on this ice until you drill a hole and measure it.`,
-  verdictNotYet: (amount: string) =>
-    `${NAME} estimates ${amount} of ice on this lake today. The low end of this estimate is under 4 inches (10 cm). ${DNR_RULE} Do not walk on this ice.`,
-  verdictMaybe: (amount: string) =>
-    `${NAME} estimates ${amount} of ice on this lake today. The low end of this estimate is 4 inches (10 cm) or more. ` +
-    'The Minnesota DNR minimum for one person walking on new, clear ice is 4 inches (10 cm). ' +
-    'The Minnesota DNR doubles that minimum to 8 inches (20 cm) for white ice. ' +
-    `${NAME} cannot see springs, currents or pressure ridges, and the ice near them can be thinner. Drill a hole and measure the ice before you walk on it.`,
+  /** amount: SAY.iceAmount output. low: SAY.iceLow output for the low end of the same band. */
+  verdictNotYet: (amount: string, low?: string) =>
+    `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${DNR_RULE} ${lowEndLine(low, false)}`,
+  /** amount: SAY.iceAmount output. low: SAY.iceLow output for the low end of the same band. */
+  verdictMaybe: (amount: string, low?: string) =>
+    `${NAME} estimates ${amount} of ice on this lake today. Drill a hole and measure the ice before you walk on it. ` +
+    `${DNR_RULE} ${lowEndLine(low, true)} ` +
+    `The Minnesota DNR doubles the minimum to 8 inches (20 cm) for white ice. ${WHITE_ICE} ` +
+    `${NAME} cannot see springs, moving water, or cracks and ridges in the ice. The ice near them can be thinner.`,
 
-  /** when: "on 14 December" or "between 12 and 19 December". */
+  /** when: "on 14 December" (SAY.onDate) or "between 12 and 19 December" (SAY.betweenDates). */
   froze: (when: string) => `${NAME} estimates that this lake froze over ${when}.`,
   frozeOrWill: (when: string) =>
-    `${NAME} estimates that this lake froze over, or will freeze over, ${when}. The later dates come from the weather forecast.`,
+    `${NAME} estimates that this lake froze over, or will freeze over, ${when}. ` +
+    `${isOneDay(when) ? 'This date comes' : 'The dates after today come'} from the weather forecast.`,
   willFreeze: (when: string) =>
-    `${NAME} estimates that this lake will freeze over ${when}. These dates come from the weather forecast.`,
+    `${NAME} estimates that this lake will freeze over ${when}. ` +
+    `${isOneDay(when) ? 'This date comes' : 'These dates come'} from the weather forecast.`,
   onDate: (date: string) => `on ${date}`,
   betweenDates: (a: string, b: string) => `between ${a} and ${b}`,
 
@@ -197,67 +227,113 @@ export const SAY = {
   },
 } as const;
 
+// ---------- ui-base: the band readout (copy may rewrite these) ----------
+
+/** One end or the middle of the band, already rounded: whole inches and whole cm. */
+interface BandEnd { inches: number; cm: number }
+
+/** Words for the band readout: the low, middle and high estimate for the shown day. */
+export const BAND_WORDS = {
+  low: 'Low',
+  mid: 'Middle',
+  high: 'High',
+  /**
+   * The label over the three numbers. date arrives written out ("14 December"). It names the date
+   * even for today, because with a saved copy of the weather the estimate's day is the day the copy
+   * was saved.
+   */
+  label(kind: DayKind, date: string): string {
+    if (kind === 'forecast') return `Estimated ice thickness on ${date}, from the forecast`;
+    return `Estimated ice thickness on ${date}`;
+  },
+  /** For screen readers, which hear these sentences in place of the three columns. */
+  aria(p: { low: BandEnd; mid: BandEnd; high: BandEnd }): string {
+    const one = (which: string, e: BandEnd) => `The ${which} estimate is ${e.inches} ${inchWord(e.inches)} (${e.cm} cm).`;
+    return `${one('low', p.low)} ${one('middle', p.mid)} ${one('high', p.high)}`;
+  },
+} as const;
+
 // ---- safety track ----
 // A separate type import, so the import line above (copy's) stays as it is.
 import type { IceStory } from '../../core/types';
 // Sentences for answers the safety review (src/core/safety) holds back or qualifies.
 // When story.heldBack is set, the screen shows SAFETY_SAY.verdictHeldBack in place of
 // SAY.verdictNotYet: the low end of total ice reaches 4 inches there, so the
-// not-yet sentence ("The low end of this estimate is under 4 inches") would be false.
+// not-yet sentence ("The low end of this estimate ... is below the 4-inch minimum") would be false.
+// notes/safety-cases.md says when each one shows. Wording rewritten by the copy track.
 
 /** Why the answer is "not yet" although the low end of total ice reaches 4 inches. */
 export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   'white-ice':
-    `The Minnesota DNR says white ice is about half as strong as clear ice, so ${NAME} counts each inch of white ice as half an inch of clear ice. ` +
-    'Counted that way, the low end of this estimate is under 4 inches (10 cm) at the start of today.',
+    `${WHITE_ICE} The Minnesota DNR says white ice is about half as strong as clear ice. ` +
+    `${NAME} counts each inch of white ice as half an inch of clear ice. ` +
+    'Counted that way, the low end of this estimate is below 4 inches (10 cm) at the start of today.',
   'grows-today':
-    `${NAME} estimates that the low end of the ice is under the Minnesota DNR minimum of 4 inches (10 cm) at the start of today and reaches it by the end of today. ` +
-    `The growth during today comes from the weather forecast, and ${NAME} gives its answer for the start of today.`,
+    'The low end of this estimate is below 4 inches (10 cm) at the start of today. ' +
+    'By the end of today, the low end reaches the Minnesota DNR minimum. ' +
+    'That growth comes from the weather forecast. ' +
+    `${NAME} gives its answer for the start of today.`,
   // Source: Minnesota DNR, 17 Dec 2026, https://www.dnr.state.mn.us/news/2026/12/17/ice-begins-form-minnesota-dnr-urges-extreme-caution
   // The 7 days are NEW_ICE_DAYS in src/core/safety/rules.ts.
   'new-ice':
-    `${NAME} estimates that this ice formed 7 days ago or less, and the Minnesota DNR says that early in the season ice grows out from the shore, is thinner toward the middle of the lake and varies from place to place on the same lake.`,
+    `${NAME} estimates that this ice formed 7 days ago or less. ` +
+    'The Minnesota DNR says that new ice grows out from the shore and is thinner toward the middle of the lake. ' +
+    'The DNR also says that the thickness of new ice changes from place to place.',
   // Source: Minnesota DNR, Ice formations and conditions, https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html
   // The 7 days are THAW_WINDOW_DAYS in src/core/safety/rules.ts.
   'decaying-ice':
-    `${NAME} estimates that this ice is thinner than at its thickest this season and that the daily mean air temperature was above 0 °C (32 °F) on at least 1 of the last 7 days, and the Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice, which forms when ice thaws.`,
+    `${NAME} estimates that this ice is thinner than it was at its thickest this season. ` +
+    'Some ice melted or the air was above 0 °C (32 °F) on at least 1 of the last 7 days. ' +
+    'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. ' +
+    'Honeycomb ice forms when ice starts to melt.',
   // Recent weather, src/core/safety/recent.ts. "The US Army cold regions lab" is CRREL (US Army Corps of Engineers):
   // https://webarchive.library.unt.edu/eot2008/20080922173326/http://www.crrel.usace.army.mil/ierd/ice_safety/safety.html
   // The weather for today comes from the forecast, so each of these sentences says so.
   thaw:
-    'The air stayed above 0 °C (32 °F) for a whole day, today or the day before. The weather for today comes from the forecast. ' +
+    'The air stayed above 0 °C (32 °F) for a whole day, today or the day before. ' +
+    'The weather for today comes from the forecast. ' +
     'The US Army cold regions lab says ice loses strength when the air stays above 0 °C for 24 hours or more.',
   // Source: Wisconsin DNR, 23 Jan 2024, https://dnr.wisconsin.gov/newsroom/release/87386 . The 1 mm is RAIN_MM.
   rain:
-    'Rain of 1 mm (0.04 in) or more fell today or the day before. The weather for today comes from the forecast. ' +
-    'The Wisconsin DNR names swings in temperature and mixed rain and snow as causes of weak ice.',
+    'Rain of 1 mm (0.04 in) or more fell today or the day before. ' +
+    'The weather for today comes from the forecast. ' +
+    'The Wisconsin DNR says that big swings in temperature and a mix of rain and snow can make ice weak.',
   slush:
-    `${NAME} estimates that snow pushed the ice below the water line, and the snow on the ice turned to slush. ` +
+    `${NAME} estimates that snow pushed the ice below the water line. ` +
+    'Water flooded the snow on the ice and turned it to slush. ' +
     'The US Army cold regions lab says to stay off the ice until this slush has frozen through.',
   // Source: US National Weather Service, https://forecast.weather.gov/glossary.php?word=HEAVY+SNOW . The 15 cm is HEAVY_SNOW_CM.
   'heavy-snow':
-    'New snow of 15 cm (6 in) or more fell over today and the day before. The weather for today comes from the forecast. ' +
-    'The US Army cold regions lab says heavy new snow can push ice under the water. Water then floods the snow and turns it to slush.',
+    'New snow of 15 cm (6 in) or more fell over today and the day before. ' +
+    'The weather for today comes from the forecast. ' +
+    'The US Army cold regions lab says heavy new snow can push ice under the water. ' +
+    'Water then floods the snow and turns it to slush.',
 };
 
-/** One sentence per caution the safety review can attach to an answer. */
+/** The sentences for each caution the safety review can attach to an answer. */
 export const CAUTION_WORDS: Record<CautionId, string> = {
   'white-ice-counted':
-    `${NAME} counted each inch of white ice in this estimate as half an inch of clear ice, because the Minnesota DNR says white ice is about half as strong.`,
+    'The Minnesota DNR says white ice is about half as strong as clear ice. ' +
+    `${NAME} counted each inch of white ice in this estimate as half an inch of clear ice.`,
   // The 10 °C is COLD_DROP_C in src/core/safety/rules.ts. Source: CRREL, link above.
   'cold-drop':
-    'The mean air temperature fell by 10 °C (18 °F) or more in one day, today or the day before. ' +
+    'The average air temperature fell by 10 °C (18 °F) or more in one day. ' +
+    'This drop came today or the day before. ' +
     'The US Army cold regions lab says ice turns brittle when the air cools a lot in a short time. ' +
     'The ice can stay brittle for 24 hours or more.',
   // Source: Minnesota DNR, Ice formations and conditions, https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html
   'melts-today':
     `${NAME} estimates that this lake had ice at the start of today and that this ice melts during today. ` +
-    'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. Honeycomb ice forms when ice thaws. ' +
+    'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. ' +
+    'Honeycomb ice forms when ice starts to melt. ' +
     'Do not walk on any ice that is left.',
 };
 
 export const SAFETY_SAY = {
-  /** The "not yet" answer when the safety review held back a "maybe". amount: SAY.iceAmount output. */
+  /**
+   * The "not yet" answer when the safety review held back a "maybe". amount: SAY.iceAmount output.
+   * The estimate first, the action second, then the 4-inch rule and the reason.
+   */
   verdictHeldBack: (amount: string, reason: HeldBackReason) =>
     `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${DNR_RULE} ${HELD_BACK_WORDS[reason]}`,
 } as const;
