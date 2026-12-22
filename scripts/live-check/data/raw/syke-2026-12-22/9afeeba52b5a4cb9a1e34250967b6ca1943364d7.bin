@@ -1,0 +1,25 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/jarvirajapinta/1.0/odata/$metadata#Jarvi&$select=Nro,Nimi,Vesiala,SyvyysKeski,KoordErLat,KoordErLong","value":[
+    {
+      "Nro":"35.312.1.001","Nimi":"N\u00e4sij\u00e4rvi (N60 95.40)x2","Vesiala":4592.84,"SyvyysKeski":8.67,"KoordErLat":"61.83197  ","KoordErLong":"23.81611  "
+    },{
+      "Nro":"35.931.1.007","Nimi":"Kuivaj\u00e4rvi","Vesiala":823.987,"SyvyysKeski":2.2283,"KoordErLat":"60.78553  ","KoordErLong":"23.85964  "
+    },{
+      "Nro":"47.031.1.001","Nimi":"Lappaj\u00e4rvi","Vesiala":14549.0,"SyvyysKeski":6.88,"KoordErLat":"63.14795  ","KoordErLong":"23.67058  "
+    },{
+      "Nro":"51.041.1.001","Nimi":"Lestij\u00e4rvi","Vesiala":6473.99,"SyvyysKeski":3.56785,"KoordErLat":"63.52496  ","KoordErLong":"24.77938  "
+    },{
+      "Nro":"54.051.1.001","Nimi":"Pyh\u00e4j\u00e4rvi","Vesiala":12178.5,"SyvyysKeski":6.27,"KoordErLat":"63.58804  ","KoordErLong":"25.93544  "
+    },{
+      "Nro":"59.311.1.001","Nimi":"Ouluj\u00e4rvi (N43 122.20)x1","Vesiala":32898.102,"SyvyysKeski":null,"KoordErLat":"64.45078  ","KoordErLong":"26.96539  "
+    },{
+      "Nro":"59.331.1.001","Nimi":"Ouluj\u00e4rvi (N43 122.20)x3","Vesiala":16966.5,"SyvyysKeski":null,"KoordErLat":"64.34099  ","KoordErLong":"27.69075  "
+    },{
+      "Nro":"59.912.1.001","Nimi":"Lammasj\u00e4rvi","Vesiala":4681.57,"SyvyysKeski":4.32,"KoordErLat":"64.11833  ","KoordErLong":"29.61082  "
+    },{
+      "Nro":"59.952.1.001","Nimi":"Kallioj\u00e4rvi","Vesiala":537.393,"SyvyysKeski":null,"KoordErLat":"64.25619  ","KoordErLong":"29.94934  "
+    },{
+      "Nro":"63.021.1.001","Nimi":"Oij\u00e4rvi","Vesiala":2104.92,"SyvyysKeski":1.11149,"KoordErLat":"65.63343  ","KoordErLong":"25.91432  "
+    }
+  ]
+}

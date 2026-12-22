@@ -1,0 +1,2 @@
+https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=(Lippu_id%20eq%2029%20or%20Lippu_id%20eq%2030)%20and%20Arvo%20ge%20datetime%272026-09-01T00%3A00%3A00%27%20and%20Arvo%20lt%20datetime%272026-12-23T00%3A00%3A00%27&$orderby=Paikka_Id%2CArvo
+2026-12-22T08:22:06.771Z

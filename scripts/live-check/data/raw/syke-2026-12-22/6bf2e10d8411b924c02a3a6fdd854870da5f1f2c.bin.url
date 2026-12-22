@@ -1,0 +1,2 @@
+https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Jaanpaksuus?$filter=Lippu_Id%20eq%2041%20and%20Aika%20ge%20datetime%272026-09-01T00%3A00%3A00%27%20and%20Aika%20lt%20datetime%272026-12-23T00%3A00%3A00%27&$orderby=Paikka_Id%2CAika
+2026-12-22T08:22:06.307Z

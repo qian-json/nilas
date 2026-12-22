@@ -1,0 +1,33 @@
+{
+  "about": "Lake ice observations for winter 2026-27 entered by hand from agency web pages, one row per observation. Each row names the page it was read from and the day it was read. kind: thickness (iceCm), ice-on (event), or open (the agency said the lake had not frozen over as of date). lakeId names a lake known to scripts/live-check/observations.ts; other rows write the lake out in full.",
+  "observations": [
+    {
+      "lakeId": "wisc:wingra",
+      "kind": "ice-on",
+      "event": "freeze-over",
+      "date": "2026-12-16",
+      "sourceName": "Wisconsin State Climatology Office",
+      "sourceUrl": "https://climatology.nelson.wisc.edu/first-order-station-climate-data/madison-climate/lake-ice/history-of-ice-freezing-and-thawing-on-lake-wingra/",
+      "retrieved": "2026-12-22",
+      "note": "Table row 2026-27, freeze-over December 16; page last modified 2026-12-17. The status page https://climatology.nelson.wisc.edu/are-madisons-lakes-frozen/ says: Lake Wingra frozen as of December 16."
+    },
+    {
+      "lakeId": "wisc:mendota",
+      "kind": "open",
+      "date": "2026-12-17",
+      "sourceName": "Wisconsin State Climatology Office",
+      "sourceUrl": "https://climatology.nelson.wisc.edu/are-madisons-lakes-frozen/",
+      "retrieved": "2026-12-22",
+      "note": "Status page (2026-2027 edition) reads: Lake Mendota: Open. The page does not say on which day the status was checked; the date here is the page's last-modified date, 2026-12-17. The history table has no 2026-27 row on 2026-12-22."
+    },
+    {
+      "lakeId": "wisc:monona",
+      "kind": "open",
+      "date": "2026-12-17",
+      "sourceName": "Wisconsin State Climatology Office",
+      "sourceUrl": "https://climatology.nelson.wisc.edu/are-madisons-lakes-frozen/",
+      "retrieved": "2026-12-22",
+      "note": "Status page (2026-2027 edition) reads: Lake Monona: Open. The page does not say on which day the status was checked; the date here is the page's last-modified date, 2026-12-17. The history table has no 2026-27 row on 2026-12-22."
+    }
+  ]
+}

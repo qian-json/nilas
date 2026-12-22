@@ -1,0 +1,25 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/jarvirajapinta/1.0/odata/$metadata#Jarvi&$select=Nro,Nimi,Vesiala,SyvyysKeski,KoordErLat,KoordErLong","value":[
+    {
+      "Nro":"04.211.1.001","Nimi":"Haukivesi (Saimaa N60+75.80)","Vesiala":56042.898,"SyvyysKeski":9.13,"KoordErLat":"62.10826  ","KoordErLong":"28.38868  "
+    },{
+      "Nro":"04.272.1.001","Nimi":"Kallavesi (N60 81.70)","Vesiala":31605.64,"SyvyysKeski":9.71,"KoordErLat":"62.76160  ","KoordErLong":"27.78259  "
+    },{
+      "Nro":"14.181.1.001","Nimi":"Lappalanj\u00e4rvi","Vesiala":1285.665,"SyvyysKeski":4.57,"KoordErLat":"60.93982  ","KoordErLong":"26.73850  "
+    },{
+      "Nro":"14.221.1.001","Nimi":"P\u00e4ij\u00e4nne (kesk. N60+78.10)","Vesiala":86486.6,"SyvyysKeski":14.1369,"KoordErLat":"61.61394  ","KoordErLong":"25.48204  "
+    },{
+      "Nro":"14.631.1.001","Nimi":"P\u00e4\u00e4j\u00e4rvi","Vesiala":2950.12,"SyvyysKeski":3.81,"KoordErLat":"62.86382  ","KoordErLong":"24.78940  "
+    },{
+      "Nro":"14.711.1.001","Nimi":"Konnevesi","Vesiala":18917.9,"SyvyysKeski":10.61,"KoordErLat":"62.63260  ","KoordErLong":"26.60459  "
+    },{
+      "Nro":"14.731.1.001","Nimi":"Nilakka","Vesiala":16897.9,"SyvyysKeski":4.85582,"KoordErLat":"63.11458  ","KoordErLong":"26.52683  "
+    },{
+      "Nro":"14.932.1.001","Nimi":"Kyyvesi","Vesiala":12994.8,"SyvyysKeski":4.39,"KoordErLat":"61.99879  ","KoordErLong":"27.07957  "
+    },{
+      "Nro":"34.031.1.001","Nimi":"Pyh\u00e4j\u00e4rvi","Vesiala":15518.932,"SyvyysKeski":5.47,"KoordErLat":"61.00108  ","KoordErLong":"22.29133  "
+    },{
+      "Nro":"35.152.1.001","Nimi":"S\u00e4\u00e4ksj\u00e4rvi","Vesiala":3318.166,"SyvyysKeski":3.72,"KoordErLat":"61.40742  ","KoordErLong":"22.37682  "
+    }
+  ]
+}
