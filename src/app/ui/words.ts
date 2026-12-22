@@ -263,7 +263,8 @@ export const BAND_WORDS = {
 /** Why the answer is "not yet" although the low end of total ice reaches 4 inches. */
 export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   'white-ice':
-    `${WHITE_ICE} The Minnesota DNR says white ice is about half as strong as clear ice. ` +
+    `${NAME} estimates that part of this ice is white ice. ${WHITE_ICE} ` +
+    'The Minnesota DNR says white ice is about half as strong as clear ice. ' +
     `${NAME} counts each inch of white ice as half an inch of clear ice. ` +
     'Counted that way, the low end of this estimate is below 4 inches (10 cm) at the start of today.',
   'grows-today':
@@ -281,7 +282,9 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   // The 7 days are THAW_WINDOW_DAYS in src/core/safety/rules.ts.
   'decaying-ice':
     `${NAME} estimates that this ice is thinner than it was at its thickest this season. ` +
-    'Some ice melted or the air was above 0 °C (32 °F) on at least 1 of the last 7 days. ' +
+    `A thaw day is a day when ${NAME} estimates that some ice melts. ` +
+    'A day when the air is above 0 °C (32 °F) on average is a thaw day too. ' +
+    'There was a thaw day on at least 1 of the last 7 days, today included. ' +
     'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. ' +
     'Honeycomb ice forms when ice starts to melt.',
   // Recent weather, src/core/safety/recent.ts. "The US Army cold regions lab" is CRREL (US Army Corps of Engineers):
@@ -297,12 +300,12 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
     'The weather for today comes from the forecast. ' +
     'The Wisconsin DNR says that big swings in temperature and a mix of rain and snow can make ice weak.',
   slush:
-    `${NAME} estimates that snow pushed the ice below the water line. ` +
-    'Water flooded the snow on the ice and turned it to slush. ' +
+    `${NAME} estimates that there is slush on this ice today. ` +
+    'Slush forms when snow pushes the ice below the water line and water floods the snow. ' +
     'The US Army cold regions lab says to stay off the ice until this slush has frozen through.',
   // Source: US National Weather Service, https://forecast.weather.gov/glossary.php?word=HEAVY+SNOW . The 15 cm is HEAVY_SNOW_CM.
   'heavy-snow':
-    'New snow of 15 cm (6 in) or more fell over today and the day before. ' +
+    'New snow of 15 cm (6 in) or more fell today and the day before, added together. ' +
     'The weather for today comes from the forecast. ' +
     'The US Army cold regions lab says heavy new snow can push ice under the water. ' +
     'Water then floods the snow and turns it to slush.',
@@ -317,6 +320,7 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
   'cold-drop':
     'The average air temperature fell by 10 °C (18 °F) or more in one day. ' +
     'This drop came today or the day before. ' +
+    'The weather for today comes from the forecast. ' +
     'The US Army cold regions lab says ice turns brittle when the air cools a lot in a short time. ' +
     'The ice can stay brittle for 24 hours or more.',
   // Source: Minnesota DNR, Ice formations and conditions, https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html
