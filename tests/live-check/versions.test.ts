@@ -105,7 +105,7 @@ describe('comparing model versions', () => {
     expect(c[0]).toMatchObject({ bandChanged: false, answerChanged: false, reasonChanged: true });
     expect(versionRows([entries[1], { label: 'Slush', result: slush }])[1]).toMatchObject({ bandsChanged: 0, answersChanged: 0 });
     expect(renderVersions([entries[1], { label: 'Slush', result: slush }]).join('\n')).toContain(
-      'answer stays not yet, held back now because slush on the ice (before: the ice formed 7 days ago or less).',
+      'answer stays not yet, held back now because the model shows slush on the ice (before: the ice formed 7 days ago or less).',
     );
     // An older file with no reason recorded is not a reason change.
     expect(rowChanges(result('fffffff', { band: bA, verdict: 'not-yet', forecastWeather: false }, 'not-yet'), slush)).toEqual([]);

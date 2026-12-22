@@ -33,11 +33,11 @@ export const HELD_BACK: Record<HeldBackReason, string> = {
   'white-ice': 'with white ice counted at half, the low end is under 10 cm at the start of the day',
   'grows-today': 'the low end reaches 10 cm only by the end of the day',
   'new-ice': 'the ice formed 7 days ago or less',
-  'decaying-ice': 'the ice is thinner than at its thickest, with a day above 0 °C in the last 7',
-  thaw: 'a whole day above 0 °C on the day or the day before',
-  rain: 'rain of 1 mm or more on the day or the day before',
-  slush: 'slush on the ice',
-  'heavy-snow': 'heavy new snow on the day or the day before',
+  'decaying-ice': 'the ice is thinner than at its thickest and a day in the last 7 had a mean above 0 °C',
+  thaw: 'the air stayed above 0 °C for a whole day, on the day or the day before',
+  rain: 'rain of 1 mm or more fell on the day or the day before',
+  slush: 'the model shows slush on the ice',
+  'heavy-snow': 'heavy new snow fell on the day or the day before',
 };
 
 export function band(b: Band): string {
