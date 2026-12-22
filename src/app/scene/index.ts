@@ -13,6 +13,7 @@ import { THRESHOLDS_CM } from '../../core/ice';
 import {
   CLEAR_COLOR,
   clampDay,
+  COMPACT_LABELS_BELOW_PX,
   depthY,
   dodgeLabels,
   driftAngles,
@@ -27,6 +28,7 @@ import {
   growthStartIndex,
   iceTotal,
   LABEL_FONT,
+  labelLines,
   rangeSpans,
   sampleAt,
   sampleDay,
@@ -39,10 +41,12 @@ import {
   tweenSeconds,
   wrapLines,
   type Extent,
+  WATER_BELOW_CM,
   type GrowthLayer,
   type IceSample,
 } from './layout';
 import * as glsl from './shaders';
+import { BLOCK_SIZE, FIT_SPARE, fitCamera, measureFrame, placeCamera, VIEW, type FrameMetrics, type Framing } from './frame';
 
 export interface SetDayOptions {
   /**
@@ -59,19 +63,20 @@ export interface IceScene {
   setDay(i: number, opts?: SetDayOptions): void;
   resize(): void;
   dispose(): void;
+  /**
+   * How much of the canvas the block takes in the resting camera position
+   * (no drift), in CSS px. For layout checks and the film stills.
+   */
+  metrics(): FrameMetrics;
 }
 
-// Block size in cm. y = 0 is the top surface of the ice.
-const W = 80;
-const D = 90;
+// Block size in cm (y = 0 is the top surface of the ice) and the camera: see frame.ts.
+const W = BLOCK_SIZE.w;
+const D = BLOCK_SIZE.d;
 const HW = W / 2;
 const HD = D / 2;
-const EXT = 9; // how far the reference lines run out past the left edge of the block
-
-// Camera: three-quarter view from the front right, above.
-const FOV = 30;
-const AZ = 34;
-const EL = 25;
+const EXT = BLOCK_SIZE.ext;
+const { fov: FOV, az: AZ, el: EL } = VIEW;
 const DEG = Math.PI / 180;
 
 // Motion
@@ -313,7 +318,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let story: IceStory | null = null;
   let layers: GrowthLayer[] = [];
   let meshes: LayerMeshes | null = null;
-  let extent: Extent = { snowTop: 0, deepest: Math.max(...thresholds), waterBottom: depthY(Math.max(...thresholds) + 16) };
+  let extent: Extent = { snowTop: 0, deepest: Math.max(...thresholds), waterBottom: depthY(Math.max(...thresholds) + WATER_BELOW_CM) };
   let shown = 0;
   let drawn = NaN;
   let pendingDay: number | null = null;
@@ -329,9 +334,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   let disposed = false;
   let showNotes = false;
 
-  const center = new THREE.Vector3();
-  let dist = 400;
-  const shift = new THREE.Matrix4();
+  let framing: Framing = { center: new THREE.Vector3(), dist: 400, sx: 0, sy: 0 };
   const m4 = new THREE.Matrix4();
   const v = new THREE.Vector3();
 
@@ -344,7 +347,9 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   function drawLabel(l: Label): void {
     const dpr = renderer.getPixelRatio();
     const note = showNotes ? l.note : null;
-    const key = `${dpr}|${note ?? ''}`;
+    const canvasW = size().w;
+    const compact = canvasW < COMPACT_LABELS_BELOW_PX;
+    const key = `${dpr}|${compact}|${note ?? ''}`;
     if (key === l.key) return;
     l.key = key;
     const pad = 3;
@@ -357,14 +362,16 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       ctx.font = font;
       return ctx.measureText(t).width;
     };
+    const measureMain = measure(mainFont, LABEL_PX * 0.56);
     const measureNote = measure(noteFont, NOTE_PX * 0.52);
-    const w = measure(mainFont, LABEL_PX * 0.56)(l.text);
+    const mainLines = labelLines(l.text, canvasW, measureMain);
+    const w = Math.max(0, ...mainLines.map(measureMain));
     const noteLines = note ? wrapLines(note, NOTE_MAX_PX, measureNote) : [];
     const nw = Math.max(0, ...noteLines.map(measureNote));
     const lineH = LABEL_PX * 1.35;
     const noteH = NOTE_PX * 1.35;
     l.wPx = Math.ceil(Math.max(w, nw) + pad * 2);
-    l.hPx = Math.ceil(lineH + noteLines.length * noteH + pad * 2);
+    l.hPx = Math.ceil(mainLines.length * lineH + noteLines.length * noteH + pad * 2);
     c.width = Math.ceil(l.wPx * dpr);
     c.height = Math.ceil(l.hPx * dpr);
     if (ctx) {
@@ -374,10 +381,11 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       const isTop = l.text === TOP_LABEL;
       ctx.font = mainFont;
       ctx.fillStyle = isTop ? 'rgba(147, 169, 181, 0.95)' : l.primary ? '#ffb48a' : 'rgba(242, 246, 248, 0.88)';
-      ctx.fillText(l.text, l.wPx - pad, pad + lineH / 2);
+      mainLines.forEach((line, k) => ctx.fillText(line, l.wPx - pad, pad + k * lineH + lineH / 2));
+      const notesTop = pad + mainLines.length * lineH;
       ctx.font = noteFont;
       ctx.fillStyle = 'rgba(147, 169, 181, 0.95)';
-      noteLines.forEach((line, k) => ctx.fillText(line, l.wPx - pad, pad + lineH + k * noteH + noteH / 2));
+      noteLines.forEach((line, k) => ctx.fillText(line, l.wPx - pad, notesTop + k * noteH + noteH / 2));
     }
     const mat = l.mesh.material as THREE.MeshBasicMaterial;
     mat.map?.dispose();
@@ -418,23 +426,6 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
 
   // Camera
 
-  function placeCamera(az: number, el: number): void {
-    const a = az * DEG;
-    const e = el * DEG;
-    camera.position.set(center.x + dist * Math.cos(e) * Math.sin(a), center.y + dist * Math.sin(e), center.z + dist * Math.cos(e) * Math.cos(a));
-    camera.lookAt(center);
-    camera.updateMatrixWorld();
-  }
-
-  function setProjection(sx: number, sy: number): void {
-    camera.near = Math.max(5, dist - 250);
-    camera.far = dist + 400;
-    camera.updateProjectionMatrix();
-    shift.makeTranslation(sx, sy, 0);
-    camera.projectionMatrix.premultiply(shift);
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-  }
-
   /** Fit the block and its lines in the canvas, leaving room on the left for the labels. */
   function fit(): void {
     const { w, h } = size();
@@ -447,58 +438,17 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
     showNotes = w >= NOTES_MIN_W && h >= 360;
     for (const l of labels) drawLabel(l);
     const labelW = Math.max(...labels.map((l) => l.wPx)) + LEADER_PX + PAD_PX;
-
-    const top = extent.snowTop + 0.5;
-    const bottom = extent.waterBottom;
-    center.set(0, (top + bottom) / 2, 0);
-    const pts: THREE.Vector3[] = [];
-    for (const x of [-HW, HW]) for (const y of [top, bottom]) for (const z of [-HD, HD]) pts.push(new THREE.Vector3(x, y, z));
-    pts.push(new THREE.Vector3(-HW - EXT, 0, HD), new THREE.Vector3(-HW - EXT, depthY(extent.deepest), HD));
-
-    const x0 = Math.min(-1 + (2 * labelW) / w, 0.2);
-    const x1 = 1 - (2 * PAD_PX) / w;
-    const y0 = -1 + (2 * PAD_PX) / h;
-    const y1 = 1 - (2 * PAD_PX) / h;
-
-    const bounds = () => {
-      let bx0 = Infinity;
-      let bx1 = -Infinity;
-      let by0 = Infinity;
-      let by1 = -Infinity;
-      for (const p of pts) {
-        v.copy(p).project(camera);
-        bx0 = Math.min(bx0, v.x);
-        bx1 = Math.max(bx1, v.x);
-        by0 = Math.min(by0, v.y);
-        by1 = Math.max(by1, v.y);
-      }
-      return { bx0, bx1, by0, by1 };
-    };
-
-    dist = 400;
-    for (let k = 0; k < 6; k++) {
-      setProjection(0, 0);
-      placeCamera(AZ, EL);
-      const b = bounds();
-      // 5% to spare, so the drift never pushes an edge out of the canvas.
-      const need = 1.05 * Math.max((b.bx1 - b.bx0) / (x1 - x0), (b.by1 - b.by0) / (y1 - y0));
-      if (!Number.isFinite(need) || need <= 0) break;
-      dist = Math.min(4000, Math.max(60, dist * need));
-    }
-    setProjection(0, 0);
-    placeCamera(AZ, EL);
-    const b = bounds();
-    setProjection((x0 + x1) / 2 - (b.bx0 + b.bx1) / 2, (y0 + y1) / 2 - (b.by0 + b.by1) / 2);
+    framing = fitCamera(camera, { w, h, labelW, pad: PAD_PX, extent, block: BLOCK_SIZE, view: VIEW, spare: FIT_SPARE });
     placeDrift();
   }
 
   function placeDrift(): void {
     const d = driftAngles(phase);
-    placeCamera(AZ + d.az, EL + d.el);
+    placeCamera(camera, framing, AZ + d.az, EL + d.el);
     layoutLabels();
     // Lines keep about 2 px on screen (outline about 4 px) at the distance of the block.
     const { h } = size();
-    const unitsPerPx = (2 * dist * Math.tan((FOV * DEG) / 2)) / h;
+    const unitsPerPx = (2 * framing.dist * Math.tan((FOV * DEG) / 2)) / h;
     for (const l of lines) {
       l.stroke.scale.y = (l.primary ? 2 : 1.5) * unitsPerPx;
       l.outline.scale.y = (l.primary ? 4 : 3.5) * unitsPerPx;
@@ -814,5 +764,12 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
   if (!canvas.clientWidth || !canvas.clientHeight) fit();
   schedule();
 
-  return { setStory, setDay, resize, dispose };
+  function metrics(): FrameMetrics {
+    const { w, h } = size();
+    const rest = camera.clone();
+    placeCamera(rest, framing, AZ, EL);
+    return measureFrame(rest, w, h, extent, BLOCK_SIZE);
+  }
+
+  return { setStory, setDay, resize, dispose, metrics };
 }
