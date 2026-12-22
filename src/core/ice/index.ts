@@ -57,16 +57,13 @@ export function growIce(weather: DayWeather[], lake: LakeInput, today: string): 
     mid = trackStep(mid, w.date, input, cooling, th.likely, fp, TRACKS.mid);
     high = trackStep(high, w.date, input, cooling, th.early, fp, TRACKS.high);
 
-    const runs = [low, mid, high]
-      .map((t) => ({ total: round1(iceCm(t)), white: t.whiteCm }))
-      .sort((x, y) => x.total - y.total);
-    const ice: Band = { low: runs[0]!.total, mid: runs[1]!.total, high: runs[2]!.total };
+    const [a, b, c] = [iceCm(low), iceCm(mid), iceCm(high)].map(round1).sort((x, y) => x - y);
+    const ice: Band = { low: a, mid: b, high: c };
     days.push({
       date: w.date,
       frozen: ice.high > 0,
       ice,
       whiteIceCm: round1(Math.min(mid.whiteCm, ice.mid)),
-      whiteIceLowCm: round1(Math.min(runs[0]!.white, ice.low)),
       snowOnTopCm: round1(mid.snowCm),
       forecast: w.date > today,
     });
