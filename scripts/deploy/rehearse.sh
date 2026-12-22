@@ -79,7 +79,11 @@ repo="$work/repo"
 logs="$work/logs"
 mkdir -p "$logs"
 
-git clone --quiet --branch "$branch" --single-branch "$source_dir" "$repo"
+if ! git clone --quiet --branch "$branch" --single-branch "$source_dir" "$repo"; then
+  echo "FAIL: could not clone branch $branch from $source_dir" >&2
+  rm -rf "$work"
+  exit 1
+fi
 commit="$(git -C "$repo" rev-parse --short HEAD)"
 echo "clone: $repo at $commit"
 
