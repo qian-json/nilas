@@ -62,7 +62,7 @@ describe('pickSmhi', () => {
 describe('smhiPartStations', () => {
   const station = (id: number, name: string, catchment = '--'): SmhiStation =>
     ({ id, name, catchment, lat: 59, lon: 13, from: '1980-01-01', to: '2010-01-01', active: false, network: 'CORE' });
-  const lakeOf = (name: string, areaKm2: number): SmhiLake => ({ qid: 'Q1', name, areaKm2, gapKm: 1 });
+  const lakeOf = (name: string, areaKm2: number): SmhiLake => ({ qid: 'Q1', name, areaKm2, gapKm: 1, part: null });
 
   it('finds stations on a named part of a lake and keeps stations on the lake itself', () => {
     const thicknessStations = [
