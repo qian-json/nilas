@@ -1,6 +1,8 @@
 // Replays the safety review on the cached backtest sample: for every measured
 // thickness reading, the answer Nilas would have given if that date were today.
-//   npx vite-node scripts/safety/replay.ts -- [--fixtures <dir>] [--list]
+//   npx vite-node scripts/safety/replay.ts -- [--fixtures <dir>] [--list] [--options]
+// --options also prints the counts under each slush option (scripts/safety/options.ts),
+// overall and by source (the lake id before the colon).
 // Offline only: it reads the source and weather files that scripts/backtest/baseline.ts cached.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -11,6 +13,7 @@ import type { DayWeather, IceStory, Verdict } from '../../src/core/types';
 import { planRuns } from '../backtest/harness';
 import type { ThicknessRecord } from '../backtest/types';
 import { records } from './sample';
+import { SLUSH_OPTIONS, applySlushOption, tallyAnswers, type ReplayAnswer, type SlushOption } from './options';
 import { DEFAULT_CACHE_DIR, openMeteoWeather } from '../backtest/weather';
 
 /** The four baseline readings where the first model said "maybe" over measured ice under 10 cm. */
@@ -32,7 +35,7 @@ function firstRule(story: IceStory, date: string): Verdict {
 async function main(): Promise<void> {
   const { values } = parseArgs({
     args: process.argv.slice(2).filter((a) => a !== '--'),
-    options: { fixtures: { type: 'string' }, list: { type: 'boolean' } },
+    options: { fixtures: { type: 'string' }, list: { type: 'boolean' }, options: { type: 'boolean' } },
   });
   const weather = openMeteoWeather({ dir: DEFAULT_CACHE_DIR, offline: true });
   const runs = planRuns(await records());
@@ -40,6 +43,7 @@ async function main(): Promise<void> {
   const count = { readings: 0, firstMaybe: 0, maybe: 0, firstMaybeUnder10: 0, maybeUnder10: 0, heldOver10: 0, heldUnder10: 0, openWater: 0, openWaterMeasuredIce: 0, openWaterMeasured10: 0, openWaterWithStayOff: 0 };
   const byReason = new Map<string, number>();
   const lines: string[] = [];
+  const byOption = new Map<SlushOption, { source: string; a: ReplayAnswer }[]>(SLUSH_OPTIONS.map((o) => [o, []]));
 
   for (const run of runs) {
     if (!run.thickness.length) continue;
@@ -56,6 +60,18 @@ async function main(): Promise<void> {
       count.readings++;
       const first = firstRule(story, rec.date);
       const s = verdictOnDay(story, rec.date, w);
+      if (values.options) {
+        const source = run.lake.id.split(':')[0] ?? run.lake.id;
+        const slushHeldNow = s.heldBack?.reason === 'slush';
+        for (const o of SLUSH_OPTIONS) {
+          const v = o === 'hold' ? s : verdictOnDay(applySlushOption(story, o), rec.date, w);
+          byOption.get(o)!.push({ source, a: { measuredCm: rec.iceCm, verdict: v.verdict, heldBack: v.heldBack?.reason ?? null, slushHeldNow } });
+          if (values.list && v.verdict === 'maybe-drill' && rec.iceCm < THRESHOLDS_CM.walk) {
+            const d = v.today!;
+            lines.push(`maybe under 10 cm [${o}] ${run.lake.name} ${rec.date} measured ${rec.iceCm} cm, band ${d.ice.low}/${d.ice.mid}/${d.ice.high}`);
+          }
+        }
+      }
       const under = rec.iceCm < THRESHOLDS_CM.walk;
       if (first === 'maybe-drill') count.firstMaybe++;
       if (first === 'maybe-drill' && under) count.firstMaybeUnder10++;
@@ -94,6 +110,22 @@ async function main(): Promise<void> {
     }
   }
   console.log(JSON.stringify({ ...count, heldBackBy: Object.fromEntries(byReason) }, null, 1));
+  if (values.options) {
+    const out: Record<string, unknown> = {};
+    for (const [o, rows] of byOption) {
+      const sources = [...new Set(rows.map((r) => r.source))].sort();
+      out[o] = {
+        all: tallyAnswers(rows.map((r) => r.a), THRESHOLDS_CM.walk),
+        bySource: Object.fromEntries(
+          sources.map((src) => {
+            const t = tallyAnswers(rows.filter((r) => r.source === src).map((r) => r.a), THRESHOLDS_CM.walk);
+            return [src, { readings: t.readings, maybe: t.maybe, maybeUnder10: t.maybeUnder10, held: t.held, held10Plus: t.held10Plus, heldBy: t.heldBy }];
+          }),
+        ),
+      };
+    }
+    console.log(JSON.stringify({ options: out }, null, 1));
+  }
   for (const l of lines) console.log(l);
 }
 
