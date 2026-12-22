@@ -15,6 +15,7 @@ numpy and scikit-learn (python3 -m venv venv && venv/bin/pip install numpy sciki
     python scripts/learn/eval.py --expect-baseline     # also check the physics row
     python scripts/learn/eval.py --folds 5 --json out.json --out out.md
     python scripts/learn/eval.py --tuning-held-out     # score only lakes the physics tuning holds out
+    python scripts/learn/eval.py --model qlinear       # physics and the quantile linear candidate, same folds
     python scripts/learn/eval.py --gate MODEL          # the fixed ship gate (notes/learned.md), PASS or FAIL
 """
 from __future__ import annotations
@@ -363,10 +364,19 @@ class ScaleModel(_ResidualReference):
         return mid * self.lo, mid, mid * self.hi
 
 
+def _qlinear():
+    """Candidate: quantile linear model with nested conformal calibration (scripts/learn/qlinear.py)."""
+    sys.path.insert(0, str(HERE))
+    from qlinear import QLinearModel
+
+    return QLinearModel()
+
+
 MODELS: dict[str, Callable[[], object]] = {
     "physics": PhysicsModel,
     "shift": ShiftModel,
     "scale": ScaleModel,
+    "qlinear": _qlinear,
 }
 
 
@@ -1082,7 +1092,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--thickness", type=Path, default=DATA / "thickness.csv")
     ap.add_argument("--iceon", type=Path, default=DATA / "iceon.csv")
-    ap.add_argument("--models", default="shift,scale", help="comma list from: " + ", ".join(MODELS))
+    ap.add_argument("--models", "--model", dest="models", default="shift,scale", help="comma list from: " + ", ".join(MODELS))
     ap.add_argument("--folds", type=int, default=None, help="number of folds; default one per lake group")
     ap.add_argument("--tuning-held-out", nargs="?", const="split", default=None, metavar="SEED",
                     help="score only the lakes scripts/backtest/split.ts holds out from physics tuning: with no value, "

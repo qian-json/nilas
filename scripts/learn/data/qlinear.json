@@ -1,0 +1,264 @@
+{
+ "model": "qlinear",
+ "taus": [
+  0.05,
+  0.5,
+  0.95
+ ],
+ "thickness": {
+  "inputs": [
+   {
+    "name": "physLow",
+    "meaning": "physics low edge (cm)",
+    "min": 0.0,
+    "max": 119.8
+   },
+   {
+    "name": "physMid",
+    "meaning": "physics middle (cm)",
+    "min": 0.0,
+    "max": 146.4
+   },
+   {
+    "name": "physHigh",
+    "meaning": "physics high edge (cm)",
+    "min": 0.5,
+    "max": 172.5
+   },
+   {
+    "name": "sqrtFddSinceFreezeUp",
+    "meaning": "square root of freezing degree-days since freeze-up (sqrt of degC day)",
+    "min": 0.0,
+    "max": 72.2488754237739
+   },
+   {
+    "name": "daysSinceFreezeUp0",
+    "meaning": "days since freeze-up, 0 before it",
+    "min": 0.0,
+    "max": 251.0
+   },
+   {
+    "name": "notFrozenYet",
+    "meaning": "1 if the middle track has not frozen yet, else 0",
+    "min": 0.0,
+    "max": 1.0
+   },
+   {
+    "name": "absLat",
+    "meaning": "latitude (degrees, absolute)",
+    "min": 44.17,
+    "max": 69.76
+   },
+   {
+    "name": "log10AreaKm2",
+    "meaning": "log10 of lake area (km2)",
+    "min": -1.3,
+    "max": 4.0
+   },
+   {
+    "name": "snowDepthCm",
+    "meaning": "last reported snow depth (cm)",
+    "min": 0.0,
+    "max": 201.0
+   },
+   {
+    "name": "snowfallSinceFreezeUpCm",
+    "meaning": "snowfall since freeze-up (cm)",
+    "min": 0.0,
+    "max": 266.63
+   },
+   {
+    "name": "tddSinceFreezeUp",
+    "meaning": "thawing degree-days since freeze-up (degC day)",
+    "min": 0.0,
+    "max": 229.0
+   },
+   {
+    "name": "thawDays14",
+    "meaning": "days above 0 degC in the last 14 days",
+    "min": 0.0,
+    "max": 14.0
+   },
+   {
+    "name": "dayOfSeason",
+    "meaning": "day of season (days since 1 September)",
+    "min": 41.0,
+    "max": 302.0
+   }
+  ],
+  "lines": {
+   "q05": {
+    "intercept": 4.804312146267364,
+    "coef": {
+     "physLow": 0.3846093565136324,
+     "physMid": 0.2108205941349568,
+     "physHigh": -0.0016632888898542098,
+     "sqrtFddSinceFreezeUp": 0.2940592684587192,
+     "daysSinceFreezeUp0": 0.049943675946822495,
+     "notFrozenYet": 2.514939732208133,
+     "absLat": -0.16997934834670897,
+     "log10AreaKm2": -1.7580300736032999,
+     "snowDepthCm": 0.16507197880933863,
+     "snowfallSinceFreezeUpCm": 0.016532045357045336,
+     "tddSinceFreezeUp": -0.17449589776587449,
+     "thawDays14": -0.5291061547820279,
+     "dayOfSeason": 0.0406395908707706
+    }
+   },
+   "q50": {
+    "intercept": 20.31484496095863,
+    "coef": {
+     "physLow": -0.14647963149574172,
+     "physMid": 0.2770089140387725,
+     "physHigh": 0.41474199168784026,
+     "sqrtFddSinceFreezeUp": 0.15359130747231126,
+     "daysSinceFreezeUp0": 0.11632859528390524,
+     "notFrozenYet": 3.5099433418247354,
+     "absLat": -0.32382057798423486,
+     "log10AreaKm2": 0.6210633351672976,
+     "snowDepthCm": 0.1160416062720148,
+     "snowfallSinceFreezeUpCm": 0.03882580736617779,
+     "tddSinceFreezeUp": -0.19081595042209468,
+     "thawDays14": 0.03451040031821432,
+     "dayOfSeason": 0.007275156802146668
+    }
+   },
+   "q95": {
+    "intercept": -2.089853990982789,
+    "coef": {
+     "physLow": -0.12020894348487908,
+     "physMid": 0.20859921477795587,
+     "physHigh": 0.783080921792022,
+     "sqrtFddSinceFreezeUp": 0.9088753265340977,
+     "daysSinceFreezeUp0": 0.03248575975095586,
+     "notFrozenYet": 13.105380503355711,
+     "absLat": -0.004743371952669735,
+     "log10AreaKm2": 0.4471396536583268,
+     "snowDepthCm": -0.014503311142553044,
+     "snowfallSinceFreezeUpCm": -0.03132878306660563,
+     "tddSinceFreezeUp": -0.08295921337782249,
+     "thawDays14": 0.15412782060958538,
+     "dayOfSeason": 0.03915532805417187
+    }
+   }
+  },
+  "calibration": {
+   "pooled": {
+    "lowCm": 4.416153267246514,
+    "highCm": 4.0462225764295
+   },
+   "early": {
+    "lowCm": 6.187167312933786,
+    "highCm": 3.226472529471792
+   },
+   "later": {
+    "lowCm": 4.070955668483151,
+    "highCm": 3.2801966341676234
+   }
+  },
+  "earlyDays": 30,
+  "readings": 6729,
+  "lakes": 110,
+  "lakeGroups": 90,
+  "lakeSeasons": 627,
+  "readingsByRegion": {
+   "Finland": 4198,
+   "other": 4,
+   "Canada": 1302,
+   "Sweden": 1225
+  }
+ },
+ "iceOn": {
+  "inputs": [
+   {
+    "name": "likelyDay",
+    "meaning": "physics likely freeze-up, day of season",
+    "min": 48.0,
+    "max": 195.0
+   },
+   {
+    "name": "absLat",
+    "meaning": "latitude (degrees, absolute)",
+    "min": 42.4,
+    "max": 69.76
+   },
+   {
+    "name": "log10AreaKm2",
+    "meaning": "log10 of lake area (km2)",
+    "min": -1.31,
+    "max": 3.14
+   },
+   {
+    "name": "fddAtLikely",
+    "meaning": "freezing degree-days of the season up to the likely date (degC day)",
+    "min": 6.1,
+    "max": 169.9
+   },
+   {
+    "name": "meanT30BeforeLikely",
+    "meaning": "mean air temperature over the 30 days before the likely date (degC)",
+    "min": -2.66,
+    "max": 8.49
+   },
+   {
+    "name": "meanT7BeforeLikely",
+    "meaning": "mean air temperature over the 7 days before the likely date (degC)",
+    "min": -10.74,
+    "max": 5.3
+   },
+   {
+    "name": "snowfallBeforeLikelyCm",
+    "meaning": "snowfall of the season up to the likely date (cm)",
+    "min": 0.42,
+    "max": 124.25
+   }
+  ],
+  "lines": {
+   "q05": {
+    "intercept": 82.76850621933582,
+    "coef": {
+     "likelyDay": 0.4508961681115017,
+     "absLat": -0.8749854068175669,
+     "log10AreaKm2": 2.4597696027701104,
+     "fddAtLikely": -0.10118710661402087,
+     "meanT30BeforeLikely": -1.09477641785559,
+     "meanT7BeforeLikely": -1.6664198580153313,
+     "snowfallBeforeLikelyCm": -0.3080161582751944
+    }
+   },
+   "q50": {
+    "intercept": 60.013446532110486,
+    "coef": {
+     "likelyDay": 0.7098652284528401,
+     "absLat": -0.5967496564088786,
+     "log10AreaKm2": 3.740759181492429,
+     "fddAtLikely": -0.10101939995949252,
+     "meanT30BeforeLikely": 0.3219996898769177,
+     "meanT7BeforeLikely": -0.4600324784332787,
+     "snowfallBeforeLikelyCm": -0.07386933282349319
+    }
+   },
+   "q95": {
+    "intercept": 79.572383660114,
+    "coef": {
+     "likelyDay": 0.658159636087537,
+     "absLat": -0.23722847811878053,
+     "log10AreaKm2": 3.910467699337742,
+     "fddAtLikely": -0.11186084516560499,
+     "meanT30BeforeLikely": 0.8509369902071687,
+     "meanT7BeforeLikely": -0.31187110403935847,
+     "snowfallBeforeLikelyCm": -0.29004601030112764
+    }
+   }
+  },
+  "calibration": {
+   "lowDays": 1.5307893156756904,
+   "highDays": 20.034187844859815
+  },
+  "dates": 584
+ },
+ "smoothCm": 0.25,
+ "ridge": 0.0001,
+ "innerFolds": 5,
+ "coverage": 0.95
+}
