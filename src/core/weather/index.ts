@@ -4,9 +4,11 @@ import type { DayWeather, LatLon } from '../types';
 import { WeatherCache, defaultStorage, type StorageLike } from './cache';
 import { addDays, daysBetween, isIsoDate, isoDay, maxDate, minDate } from './dates';
 import { WeatherError } from './errors';
+import { deadline } from '../lake/retry';
 import {
   MAX_FORECAST_DAYS,
   MAX_PAST_DAYS,
+  REQUEST_TIMEOUT_MS,
   archiveUrl,
   forecastUrl,
   getJson,
@@ -32,7 +34,25 @@ export interface WeatherDeps {
   now?: () => number;
   /** null turns off the persistent cache. */
   storage?: StorageLike | null;
+  /** Per request, in ms. Default: no limit. The app uses APP_WEATHER (10 s). */
+  timeoutMs?: number;
+  /** For the whole fetchWeather call, retries included, in ms. Default: no limit. The app uses APP_WEATHER (20 s). */
+  deadlineMs?: number;
+  /**
+   * Retry after HTTP 429, 5xx or a timeout (see retryPolicy in src/core/lake/retry.ts).
+   * Default false, so bulk callers such as the backtest keep their own retry rules. The app uses APP_WEATHER (true).
+   */
+  retry?: boolean;
 }
+
+/**
+ * fetchWeather in the app gives up after this long (ms) and says it timed
+ * out: room for one request that times out (10 s) and most of one retry.
+ */
+export const WEATHER_DEADLINE_MS = 20_000;
+
+/** The limits the app's weather client uses. Pass them to createWeather to behave as the app does. */
+export const APP_WEATHER = { timeoutMs: REQUEST_TIMEOUT_MS, deadlineMs: WEATHER_DEADLINE_MS, retry: true } as const;
 
 export interface WeatherClient {
   fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]>;
@@ -43,6 +63,8 @@ export function createWeather(deps: WeatherDeps = {}): WeatherClient {
   const fetchFn: FetchLike = deps.fetch ?? ((url, init) => globalThis.fetch(url, init));
   const now = deps.now ?? Date.now;
   const cache = new WeatherCache(deps.storage === undefined ? defaultStorage() : deps.storage);
+  const { timeoutMs, retry = false } = deps;
+  const deadlineMs = deps.deadlineMs ?? Number.POSITIVE_INFINITY;
 
   async function fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]> {
     validate(at, from, to);
@@ -56,12 +78,14 @@ export function createWeather(deps: WeatherDeps = {}): WeatherClient {
     const hit = cache.get(key, nowMs, ttl);
     if (hit) return hit;
 
+    const dl = deadline(deadlineMs, signal);
+    const get = (url: string) => getJson(fetchFn, url, dl.signal, { timeoutMs, retry });
     const archiveEnd = minDate(to, addDays(today, -1));
     const wantArchive = from <= archiveEnd;
     const pending: Promise<Map<string, DayWeather>>[] = [];
 
     if (wantArchive) {
-      pending.push(getJson(fetchFn, archiveUrl(at, from, archiveEnd), signal).then((b) => parseDaily(b, 'archive')));
+      pending.push(get(archiveUrl(at, from, archiveEnd)).then((b) => parseDaily(b, 'archive')));
     } else {
       pending.push(Promise.resolve(new Map()));
     }
@@ -69,7 +93,7 @@ export function createWeather(deps: WeatherDeps = {}): WeatherClient {
       const start = maxDate(from, addDays(today, -MAX_PAST_DAYS));
       const pastDays = clamp(daysBetween(start, today), 0, MAX_PAST_DAYS);
       const forecastDays = clamp(daysBetween(today, to) + 1, 1, MAX_FORECAST_DAYS);
-      pending.push(getJson(fetchFn, forecastUrl(at, pastDays, forecastDays), signal).then((b) => parseDaily(b, 'forecast')));
+      pending.push(get(forecastUrl(at, pastDays, forecastDays)).then((b) => parseDaily(b, 'forecast')));
     } else {
       pending.push(Promise.resolve(new Map()));
     }
@@ -80,7 +104,12 @@ export function createWeather(deps: WeatherDeps = {}): WeatherClient {
       [archive, forecast] = await Promise.all(pending);
     } catch (e) {
       if (signal?.aborted) throw new WeatherError('aborted', { cause: e });
+      if (dl.expired()) {
+        throw new WeatherError('timeout', { detail: `no full answer after ${deadlineMs} ms`, cause: e });
+      }
       throw e;
+    } finally {
+      dl.done();
     }
 
     const days = stitch(archive, forecast, from, to, today);
@@ -168,7 +197,7 @@ function validate(at: LatLon, from: string, to: string): void {
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
-const defaultClient = createWeather();
+const defaultClient = createWeather(APP_WEATHER);
 
 export function fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]> {
   return defaultClient.fetchWeather(at, from, to, signal);

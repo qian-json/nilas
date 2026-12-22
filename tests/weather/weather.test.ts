@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { DayWeather } from '../../src/core/types';
 import {
   WeatherError,
@@ -11,6 +11,15 @@ import {
   type StorageLike,
 } from '../../src/core/weather';
 import { addDays, daysBetween } from '../../src/core/weather/dates';
+import { retryPolicy } from '../../src/core/lake/retry';
+
+// These tests read one HTTP error as the final answer; retries have their own tests in retry.test.ts.
+beforeEach(() => {
+  retryPolicy.retries = 0;
+});
+afterEach(() => {
+  retryPolicy.retries = 2;
+});
 
 // Captured from Open-Meteo on 2026-12-21 for Lake Mendota.
 const load = (name: string): Record<string, unknown> =>

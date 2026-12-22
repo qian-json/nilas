@@ -1,18 +1,72 @@
-// Fetch helpers: timeouts that respect the caller's signal, and a hedged race.
+// Fetch helpers: timeouts that respect the caller's signal, retries with
+// backoff, and a hedged race. Every failure is a LakeError that says what
+// went wrong (kind) and which service it was (service).
+import { abortError, parseRetryAfter, serviceOf, withRetries, type Service } from './retry';
 
-export class LakeError extends Error {
-  constructor(message: string, readonly cause?: unknown) {
-    super(message);
-    this.name = 'LakeError';
-  }
+export { abortError } from './retry';
+export type { Service } from './retry';
+
+/**
+ * What went wrong with a request.
+ * - offline: the request never reached the service (no connection, DNS, CORS)
+ * - timeout: no answer in time, or the lookup ran out of time overall
+ * - rate-limited: HTTP 429
+ * - http: any other non-2xx answer
+ * - bad-response: an answer that cannot be read
+ */
+export type LakeErrorKind = 'offline' | 'timeout' | 'rate-limited' | 'http' | 'bad-response';
+
+export interface LakeErrorInfo {
+  kind?: LakeErrorKind;
+  service?: Service;
+  status?: number;
+  /** From a 429 answer's Retry-After header. */
+  retryAfterMs?: number;
 }
 
-export function abortError(): DOMException {
-  return new DOMException('Aborted', 'AbortError');
+export class LakeError extends Error {
+  readonly kind: LakeErrorKind;
+  readonly service?: Service;
+  readonly status?: number;
+  readonly retryAfterMs?: number;
+
+  /** `message` is technical detail for logs; the UI picks its words from `kind` and `service`. */
+  constructor(message: string, readonly cause?: unknown, info: LakeErrorInfo = {}) {
+    super(message);
+    this.name = 'LakeError';
+    this.kind = info.kind ?? 'bad-response';
+    this.service = info.service;
+    this.status = info.status;
+    this.retryAfterMs = info.retryAfterMs;
+  }
 }
 
 export function isAbort(e: unknown): boolean {
   return e instanceof DOMException && e.name === 'AbortError';
+}
+
+/** Order used to pick the error that best explains several failures. */
+const RANK: Record<LakeErrorKind, number> = { 'rate-limited': 0, timeout: 1, http: 2, 'bad-response': 3, offline: 4 };
+
+/**
+ * One LakeError for several failures. If every request failed to connect the
+ * kind is 'offline'; otherwise the most telling failure wins: rate-limited,
+ * then timeout, then http, then bad-response. Errors that are not LakeErrors
+ * count as bad-response.
+ */
+export function mainError(errors: unknown[]): LakeError {
+  const lake = errors.map((e) =>
+    e instanceof LakeError ? e : new LakeError(e instanceof Error ? e.message : String(e), e),
+  );
+  if (lake.length === 0) return new LakeError('No request was made', undefined, { kind: 'bad-response' });
+  if (lake.length === 1) return lake[0];
+  const best = [...lake].sort((a, b) => RANK[a.kind] - RANK[b.kind])[0];
+  return new LakeError(lake.map((e) => e.message).join('; '), errors, {
+    kind: best.kind,
+    service: best.service,
+    status: best.status,
+    retryAfterMs: best.retryAfterMs,
+  });
 }
 
 /** A controller that aborts when `parent` does. Call `done()` to detach. */
@@ -28,14 +82,11 @@ function childController(parent?: AbortSignal): { ctl: AbortController; done: ()
   return { ctl, done: () => parent.removeEventListener('abort', on) };
 }
 
-/** fetch + JSON with a hard timeout. Throws AbortError only if `signal` aborted. */
-export async function fetchJson<T>(
-  url: string,
-  init: RequestInit,
-  timeoutMs: number,
-  signal?: AbortSignal,
-): Promise<T> {
+/** One request: fetch + JSON with a hard timeout. Throws AbortError only if `signal` aborted. */
+async function fetchJsonOnce<T>(url: string, init: RequestInit, timeoutMs: number, signal?: AbortSignal): Promise<T> {
   if (signal?.aborted) throw abortError();
+  const host = new URL(url).host;
+  const service = serviceOf(url);
   const { ctl, done } = childController(signal);
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -44,21 +95,53 @@ export async function fetchJson<T>(
   }, timeoutMs);
   try {
     const res = await fetch(url, { ...init, signal: ctl.signal });
-    if (!res.ok) throw new LakeError(`HTTP ${res.status} from ${new URL(url).host}`);
+    if (!res.ok) {
+      const rateLimited = res.status === 429;
+      throw new LakeError(`HTTP ${res.status} from ${host}`, undefined, {
+        kind: rateLimited ? 'rate-limited' : 'http',
+        service,
+        status: res.status,
+        retryAfterMs: rateLimited ? parseRetryAfter(res.headers.get('Retry-After')) : undefined,
+      });
+    }
     const text = await res.text();
     try {
       return JSON.parse(text) as T;
     } catch (e) {
-      throw new LakeError(`Bad JSON from ${new URL(url).host}`, e);
+      throw new LakeError(`Bad JSON from ${host}`, e, { kind: 'bad-response', service, status: res.status });
     }
   } catch (e) {
     if (signal?.aborted) throw abortError();
-    if (timedOut) throw new LakeError(`Timed out after ${timeoutMs} ms: ${new URL(url).host}`, e);
-    throw e instanceof LakeError ? e : new LakeError(`Network error: ${new URL(url).host}`, e);
+    if (timedOut) throw new LakeError(`Timed out after ${timeoutMs} ms: ${host}`, e, { kind: 'timeout', service });
+    if (e instanceof LakeError) throw e;
+    throw new LakeError(`Network error: ${host}`, e, { kind: 'offline', service });
   } finally {
     clearTimeout(timer);
     done();
   }
+}
+
+export interface FetchOptions {
+  /** false: one attempt only. Default true. */
+  retry?: boolean;
+  /** Retry after a timeout too. Default true. */
+  retryTimeouts?: boolean;
+}
+
+/**
+ * fetch + JSON with a hard timeout per attempt, retried on HTTP 429, 5xx and
+ * timeouts (see retryPolicy). Throws AbortError only if `signal` aborted.
+ */
+export async function fetchJson<T>(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+  signal?: AbortSignal,
+  opts: FetchOptions = {},
+): Promise<T> {
+  const once = () => fetchJsonOnce<T>(url, init, timeoutMs, signal);
+  if (opts.retry === false) return once();
+  return withRetries(once, signal, { retryTimeouts: opts.retryTimeouts });
 }
 
 /**
@@ -122,9 +205,15 @@ export async function gatedFetchJson<T>(
   init: RequestInit,
   timeoutMs: number,
   signal?: AbortSignal,
+  opts: FetchOptions = {},
 ): Promise<T> {
-  await gate.wait(signal);
-  return fetchJson<T>(url, init, timeoutMs, signal);
+  // Every attempt, retries included, waits for its own turn at the gate.
+  const once = async () => {
+    await gate.wait(signal);
+    return fetchJsonOnce<T>(url, init, timeoutMs, signal);
+  };
+  if (opts.retry === false) return once();
+  return withRetries(once, signal, { retryTimeouts: opts.retryTimeouts });
 }
 
 /**
@@ -173,10 +262,7 @@ export function hedge<T>(
           if (settled) return;
           if (next < tasks.length) launch();
           else if (running === 0) {
-            finish(() => reject(errors.length === 1 ? errors[0] : new LakeError(
-              errors.map((x) => (x instanceof Error ? x.message : String(x))).join('; '),
-              errors,
-            )));
+            finish(() => reject(errors.length === 1 ? errors[0] : mainError(errors)));
           }
         },
       );

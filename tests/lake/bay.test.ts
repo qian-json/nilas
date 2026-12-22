@@ -6,6 +6,7 @@
 //   photon-reverse-ykbay.json     Photon reverse at 62.43, -114.33 (water, natural:water, natural:bay)
 //   nominatim-lookup-ykbay.json   Nominatim lookup of R13105320 (Yellowknife Bay) and R1475883 (Kam Lake)
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { retryPolicy } from '../../src/core/lake/retry';
 import reverseBay from './fixtures/nominatim-reverse-ykbay.json';
 import photonBay from './fixtures/photon-reverse-ykbay.json';
 import lookupBay from './fixtures/nominatim-lookup-ykbay.json';
@@ -60,11 +61,14 @@ function stubFetch(r: Routes) {
 }
 
 beforeEach(() => {
+  // These tests read HTTP 503 as a service being down; retries have their own tests in retry.test.ts.
+  retryPolicy.retries = 0;
   clearLakeCache();
   nominatimGate.reset();
   nominatimGate.gapMs = 0;
 });
 afterEach(() => {
+  retryPolicy.retries = 2;
   vi.unstubAllGlobals();
   nominatimGate.gapMs = APP_GAP_MS;
 });
