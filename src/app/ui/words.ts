@@ -22,6 +22,9 @@ const WHITE_ICE = 'White ice is cloudy ice that forms when wet snow on the lake 
  * Prefer verdictText(verdict, band) in format.ts, which uses the estimate's numbers.
  */
 export const VERDICT_WORDS: Record<Verdict, string> = {
+  // The only sentence on the open-water screen that says there is no ice. The short line gives the
+  // action, the freeze line gives the freeze-up date or says there is none before the forecast ends,
+  // and the band readout shows the label "No ice".
   'open-water': `${NAME} estimates that this lake has no ice today.`,
   'not-yet': `${NAME} estimates that the low end of the ice on this lake is below 4 inches (10 cm). Do not walk on this ice. ${DNR_RULE}`,
   'maybe-drill': `${NAME} estimates that the low end of the ice on this lake is 4 inches (10 cm) or more. Drill a hole and measure the ice before you walk on it. ${DNR_RULE}`,
@@ -33,7 +36,10 @@ export const VERDICT_WORDS: Record<Verdict, string> = {
  * The full sentences from verdictText still follow under the ice.
  */
 export const VERDICT_SHORT: Record<Verdict, string> = {
-  'open-water': `${NAME} estimates no ice today.`,
+  // An action, as on the other two answers, in place of a second "no ice" sentence: the band readout
+  // above it says "No ice" and the full answer below it says "has no ice today". Ice near the shore
+  // can form before the estimate gives the lake any ice.
+  'open-water': 'Do not walk on any ice on this lake.',
   'not-yet': 'Do not walk on this ice.',
   'maybe-drill': 'Drill a hole and measure the ice.',
 };
@@ -162,7 +168,11 @@ export const WORDS = {
   today: 'today',
   forecast: 'forecast',
   night: 'Choose the day to show',
-  noFreeze: `${NAME} estimates that this lake has not frozen over yet.`,
+  /**
+   * The freeze line when no track has a freeze-up date. The season run covers the weather forecast
+   * too, so this says when Nilas looked, and leaves "no ice today" to the answer above it.
+   */
+  noFreeze: `${NAME} estimates that this lake does not freeze over before the forecast ends.`,
 
   // Data credits, on the home screen and the lake screen
   credits: CREDITS,
@@ -175,8 +185,15 @@ const inchWord = (n: number) => (n === 1 ? 'inch' : 'inches');
 /** True when a "when" phrase from SAY.onDate names one day, not a range. */
 const isOneDay = (when: string) => when.startsWith('on ');
 
+/** SAY.iceLow for a low end of 0 cm: the low end has no ice. */
+const LOW_NO_ICE = 'no ice';
+/** SAY.iceLow for a low end that rounds down to 0 cm but is above 0: under 1 cm of ice. */
+const LOW_TRACE = 'less than half an inch (less than 1 cm) of ice';
+
 /** The sentence that compares the low end with 4 inches. low: SAY.iceLow output, or undefined when the caller has no number. */
 function lowEndLine(low: string | undefined, atOrAbove: boolean): string {
+  // No ice, or under 1 cm, is below 4 inches without saying so: the sentence gives the amount only.
+  if (low === LOW_NO_ICE || low === LOW_TRACE) return `At the low end of this estimate, this lake has ${low}.`;
   const where = atOrAbove ? 'at or above' : 'below';
   return low
     ? `The low end of this estimate, ${low}, is ${where} the 4-inch (10 cm) minimum.`
@@ -227,8 +244,15 @@ export const SAY = {
     const cm = cmLo === cmHi ? `${cmHi}` : `${cmLo} to ${cmHi}`;
     return `${inches} ${inchWord(inHi)} (${cm} cm)`;
   },
-  /** One amount for the low end of a band: "3 inches (9 cm)". */
-  iceLow(inches: number, cm: number): string {
+  /**
+   * One amount for the low end of a band: "3 inches (9 cm)". Whole numbers rounded down, as rangeParts
+   * gives them. A low end of 0 cm reads "no ice", so the answer says "this lake has no ice" and never
+   * "0 inches (0 cm)". lowCm, the unrounded low end, tells 0 apart from a trace that rounds down to
+   * 0 cm. Under 1 inch reads "less than 1 inch (2 cm)", not "0 inches (2 cm)".
+   */
+  iceLow(inches: number, cm: number, lowCm?: number): string {
+    if (!(cm > 0)) return lowCm !== undefined && lowCm > 0 ? LOW_TRACE : LOW_NO_ICE;
+    if (!(inches > 0)) return `less than 1 inch (${cm} cm)`;
     return `${inches} ${inchWord(inches)} (${cm} cm)`;
   },
   /** For a band whose high end is under half a centimetre. Inches first, like every other amount. */
@@ -318,6 +342,23 @@ export const BAND_WORDS = {
   low: 'Low',
   mid: 'Middle',
   high: 'High',
+  /**
+   * In place of the three numbers on a day with a trace of ice: day.frozen (the high end is above 0)
+   * but the high end is under 0.5 cm, so rangeParts gives no numbers. It agrees with SAY.iceTrace.
+   * WORDS.noIce stays for days with no ice at all.
+   */
+  trace: 'Under ½ in (under 1 cm)',
+  /** What a screen reader hears in place of BAND_WORDS.trace. */
+  traceAria: `${NAME} estimates less than half an inch (less than 1 cm) of ice.`,
+  /**
+   * The label and the screen reader sentence in place of the three numbers. trace: the day has ice
+   * (day.frozen) and bandText gave no numbers. Otherwise the day has no ice.
+   */
+  empty(trace: boolean): { label: string; aria: string } {
+    return trace
+      ? { label: BAND_WORDS.trace, aria: BAND_WORDS.traceAria }
+      : { label: WORDS.noIce, aria: WORDS.noIce };
+  },
   /**
    * The label over the three numbers. date arrives written out ("14 December"). It names the date
    * even for today, because with a saved copy of the weather the estimate's day is the day the copy
@@ -432,10 +473,14 @@ export const SAFETY_SAY = {
  * format.ts, so the caller passes both.
  */
 export function answerSentences(
-  story: Pick<IceStory, 'verdict' | 'heldBack' | 'cautions'>,
+  story: Pick<IceStory, 'verdict' | 'heldBack' | 'cautions'> & Partial<Pick<IceStory, 'today'>>,
   amount: string | null,
   low?: string,
 ): string[] {
+  // rangeParts rounds a low end of 0.3 cm down to 0 cm; the story still has the true figure, so the
+  // answer says "less than 1 cm" there and "no ice" only when the low end is 0.
+  const lowCm = story.today?.ice.low;
+  if (low === LOW_NO_ICE && lowCm !== undefined && lowCm > 0) low = LOW_TRACE;
   let answer: string;
   if (story.verdict === 'open-water') answer = SAY.verdictOpenWater;
   else if (!amount) answer = SAY.verdictNoData;
