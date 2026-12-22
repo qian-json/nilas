@@ -82,6 +82,8 @@
   text-align: left; white-space: nowrap; line-height: var(--lh-snug);
 }
 .nilas-map-pins [data-side='left'] .pin-sign { left: auto; right: calc(100% + var(--s2)); }
+.nilas-map-pins [data-side='top'] .pin-sign { top: auto; bottom: calc(100% + var(--s2)); left: 50%; transform: translateX(-50%); }
+.nilas-map-pins [data-side='bottom'] .pin-sign { top: calc(100% + var(--s2)); left: 50%; transform: translateX(-50%); }
 .nilas-map-pins [data-side='none'] .pin-sign { visibility: hidden; }
 .pin-sign .pin-name { font-size: var(--t-small); font-weight: var(--w-ui); }
 .pin-sign .pin-note { font: var(--w-sign) var(--t-body) / 1.15 var(--font-sign); }
@@ -89,6 +91,10 @@
 /* A search result has no estimate yet, so its name leads. */
 [data-tone='none'] .pin-name { font-size: var(--t-body); font-weight: var(--w-strong); }
 [data-tone='none'] .pin-note { font: var(--w-body) var(--t-small) / var(--lh-snug) var(--font); }
+/* A search result has the number of its row. */
+.nilas-map-pins .nilas-map-pin[data-number] { left: -12px; top: -12px; width: 24px; height: 24px; color: var(--c-ink); }
+.nilas-map-pin[data-number]::before { content: attr(data-number); position: absolute; inset: 0; display: grid; place-items: center; font: var(--w-strong) var(--t-small) / 1 var(--font); }
+.nilas-map-pins .nilas-map-pin[data-number].lit { background: var(--c-ink); color: var(--c-page); }
 /* Under the pointer, or under the pointer in the list: the sign turns dark and lies on top. */
 .nilas-map-pins .nilas-map-pin:is(:hover, .lit) { z-index: var(--z-raise); }
 .nilas-map-pins :is(:hover, .lit) > .pin-sign { background: var(--c-ink); color: var(--c-page); }

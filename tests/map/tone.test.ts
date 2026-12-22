@@ -1,6 +1,6 @@
 // The map tiles in quiet colours: water stays blue, land and roads turn to a light grey.
 import { describe, expect, test } from 'vitest';
-import { quietPixels } from '../../src/app/map/tone';
+import { LAND_COLOR, quietPixels } from '../../src/app/map/tone';
 
 function quiet(r: number, g: number, b: number): [number, number, number] {
   const px = new Uint8ClampedArray([r, g, b, 255]);
@@ -23,6 +23,11 @@ describe('quietPixels', () => {
       expect(spread(out), String(c)).toBeLessThan(10);
       expect(Math.min(...out)).toBeGreaterThan(170);
     }
+  });
+
+  test('a tile that has not come yet has the grey of land, so the gap never looks like a lake', () => {
+    expect(LAND_COLOR).toBe(`rgb(${quiet(242, 239, 233).join(', ')})`);
+    expect(spread(quiet(242, 239, 233))).toBeLessThan(6);
   });
 
   test('white stays white and black text stays dark enough to read', () => {

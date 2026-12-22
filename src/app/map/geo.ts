@@ -116,8 +116,8 @@ export function panBy(v: View, dx: number, dy: number): View {
 export const tileZoom = (zoom: number): number => clamp(Math.round(zoom), 0, MAX_ZOOM);
 
 /** Every tile that covers the view, nearest the center first. */
-export function visibleTiles(v: View): TileSpot[] {
-  const z = tileZoom(v.zoom);
+export function visibleTiles(v: View, levelsOut = 0): TileSpot[] {
+  const z = Math.max(0, tileZoom(v.zoom) - levelsOut);
   const scale = 2 ** (v.zoom - z);
   const n = 2 ** z;
   const c = project(v.center, z);
@@ -129,18 +129,18 @@ export function visibleTiles(v: View): TileSpot[] {
   const x1 = Math.ceil(right / TILE) - 1;
   const y0 = Math.max(0, Math.floor(top / TILE));
   const y1 = Math.min(n - 1, Math.ceil(bottom / TILE) - 1);
-  const out: TileSpot[] = [];
+  const spots: TileSpot[] = [];
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
       const sx = Math.round((tx * TILE - left) * scale);
       const sy = Math.round((ty * TILE - top) * scale);
       const ex = Math.round(((tx + 1) * TILE - left) * scale);
-      out.push({ z, x: ((tx % n) + n) % n, y: ty, sx, sy, size: ex - sx });
+      spots.push({ z, x: ((tx % n) + n) % n, y: ty, sx, sy, size: ex - sx });
     }
   }
   const cx = v.width / 2, cy = v.height / 2;
   const d = (t: TileSpot) => (t.sx + t.size / 2 - cx) ** 2 + (t.sy + t.size / 2 - cy) ** 2;
-  return out.sort((a, b) => d(a) - d(b));
+  return spots.sort((a, b) => d(a) - d(b));
 }
 
 /** A ring in screen space, unwrapped so it never jumps across the antimeridian. */

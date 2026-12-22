@@ -169,6 +169,18 @@ describe('tiles', () => {
     expect(first).toMatchObject({ z: 12, x: 1030, y: 1503 });
   });
 
+  test('the tiles some levels out cover the same view with far fewer tiles', () => {
+    const v = view();
+    const out = visibleTiles(v, 3);
+    expect(out.length).toBeLessThanOrEqual(4);
+    expect(out[0].z).toBe(tileZoom(v.zoom) - 3);
+    expect(Math.min(...out.map((t) => t.sx))).toBeLessThanOrEqual(0);
+    expect(Math.min(...out.map((t) => t.sy))).toBeLessThanOrEqual(0);
+    expect(Math.max(...out.map((t) => t.sx + t.size))).toBeGreaterThanOrEqual(v.width);
+    expect(Math.max(...out.map((t) => t.sy + t.size))).toBeGreaterThanOrEqual(v.height);
+    expect(visibleTiles(view({ zoom: 1 }), 3)[0].z).toBe(0);
+  });
+
   test('wraps x and never leaves the world vertically', () => {
     const v = view({ center: { lat: 0, lon: 179.99 }, zoom: 3 });
     const tiles = visibleTiles(v);

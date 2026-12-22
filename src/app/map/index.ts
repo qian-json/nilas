@@ -6,8 +6,9 @@ import {
   centerPlacing, clamp, clampView, fitPoints, isTap, panBy, ringToScreen, tileUrl, toLatLon, toScreen,
   visibleTiles, wheelZoomDelta, zoomAround,
 } from './geo';
-import { placeSigns, type MapPin, type PinTarget } from './pins';
+import { placeSigns, spreadMarks, type MapPin, type PinTarget, type Rect } from './pins';
 import { TileCache, imageLoader } from './tiles';
+import { LAND_COLOR } from './tone';
 import './map.css';
 
 export interface MapOptions {
@@ -43,6 +44,8 @@ const FIT_ZOOM = 9;
 const FIT_PAD = 110;
 /** Room around an outlined lake, px. */
 const LAKE_PAD = 24;
+/** How many zoom levels out the stand-in tiles are: one covers 64 sharp ones. */
+const UNDER_LEVELS = 3;
 /** How long the zoom after a tap takes, ms. The same as --dur-fast. */
 const GLIDE_MS = 120;
 
@@ -90,7 +93,7 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   pinLayer.setAttribute('aria-hidden', 'true');
   el.appendChild(pinLayer);
   const ctx = canvas.getContext('2d', { alpha: false })!;
-  const color = { land: token('--c-frost'), ice: token('--c-ice'), water: token('--c-water'), page: token('--c-page') };
+  const color = { land: LAND_COLOR, ice: token('--c-ice'), water: token('--c-water'), page: token('--c-page') };
 
   const credit = document.createElement('div');
   credit.className = MAP_CLASSES.credit;
@@ -177,14 +180,28 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   /** Moves the marks and their signs to where their lakes are. */
   function drawPins(): void {
     if (!pins.length) return;
-    const spots = pins.map((q) => toScreen(view, q.pin.at));
-    const inside = spots.map((p) => p.x >= 0 && p.y >= 0 && p.x <= view.width && p.y <= view.height);
-    // A mark outside the map takes no room.
-    const sides = placeSigns(pins.map((q, i) => ({ p: inside[i] ? spots[i] : { x: -1e6, y: 0 }, w: q.w, h: q.h })), view.width, lit);
+    const at = pins.map((q) => toScreen(view, q.pin.at));
+    const spots = pins[0].pin.number === undefined ? at : spreadMarks(at);
+    const keepOff = chrome();
+    // A mark outside the map, or under the credit or the buttons, is left out and takes no room.
+    const inside = spots.map((p) => p.x >= 0 && p.y >= 0 && p.x <= view.width && p.y <= view.height &&
+      !keepOff.some((r) => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1));
+    const boxes = pins.map((q, i) => ({ p: inside[i] ? spots[i] : { x: -1e6, y: 0 }, w: q.w, h: q.h, numbered: q.pin.number !== undefined }));
+    const sides = placeSigns(boxes, { width: view.width, height: view.height, keepOff }, lit);
     pins.forEach((q, i) => {
       q.el.hidden = !inside[i];
       q.el.dataset.side = sides[i];
       q.el.style.transform = `translate(${Math.round(spots[i].x)}px, ${Math.round(spots[i].y)}px)`;
+    });
+  }
+
+  /** What lies over the map: the hint beside it in the page, the zoom buttons and the credit. */
+  function chrome(): Rect[] {
+    const o = el.getBoundingClientRect();
+    const hint = el.parentElement?.querySelector('.map-hint') ?? null;
+    return [hint, controls, credit].flatMap((e) => {
+      const r = e?.getBoundingClientRect();
+      return r && r.width > 0 ? [{ x0: r.left - o.left, x1: r.right - o.left, y0: r.top - o.top, y1: r.bottom - o.top }] : [];
     });
   }
 
@@ -202,6 +219,7 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
     b.tabIndex = -1;
     b.className = MAP_CLASSES.pin;
     b.dataset.tone = pin.tone;
+    if (pin.number !== undefined) b.dataset.number = String(pin.number);
     const sign = document.createElement('span');
     const name = document.createElement('span');
     const note = document.createElement('span');
@@ -213,7 +231,17 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
     sign.append(name, note);
     b.append(sign);
     b.addEventListener('click', () => pin.onOpen());
+    b.addEventListener('pointerenter', () => light(pins.findIndex((q) => q.el === b)));
+    b.addEventListener('pointerleave', () => light(null));
     return b;
+  }
+
+  /** Turns one pin's sign dark and places it before the others. */
+  function light(i: number | null): void {
+    if (lit !== null) pins[lit]?.el.classList.remove('lit');
+    lit = i !== null && pins[i] ? i : null;
+    if (lit !== null) pins[lit].el.classList.add('lit');
+    redraw();
   }
 
   function zoomBy(dz: number, at: Pt): void {
@@ -262,12 +290,17 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
     ctx.imageSmoothingEnabled = true;
 
     const tiles = visibleTiles(view);
+    let missing = false;
     for (const t of tiles) {
       const img = cache.get(t.z, t.x, t.y);
       if (img) ctx.drawImage(img, t.sx, t.sy, t.size, t.size);
-      else drawFallback(t.z, t.x, t.y, t.sx, t.sy, t.size);
+      else {
+        missing = true;
+        drawFallback(t.z, t.x, t.y, t.sx, t.sy, t.size);
+      }
     }
-    cache.want(tiles);
+    // A few tiles from further out cover the whole view, so they come first and stand in for the rest.
+    cache.want(missing ? [...visibleTiles(view, UNDER_LEVELS), ...tiles] : tiles);
 
     if (lake) drawLake(lake);
     else if (target) drawTarget(toScreen(view, target));
@@ -459,12 +492,7 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
       if (fit && list.length) setViewState(fitPoints(view, list.map((p) => p.at), FIT_PAD, FIT_ZOOM));
       redraw();
     },
-    lightPin(i) {
-      if (lit !== null) pins[lit]?.el.classList.remove('lit');
-      lit = i;
-      if (i !== null) pins[i]?.el.classList.add('lit');
-      redraw();
-    },
+    lightPin: light,
     showLake(l) {
       lake = l;
       redraw();

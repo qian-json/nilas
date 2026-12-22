@@ -9,13 +9,13 @@ import { loadSnapshot } from '../../data';
 import type { Credits } from './credits';
 import { HOME_LAKES } from './demo';
 import { h, setText } from './dom';
+import { createFinder } from './finder';
 import { dayLabel, dayLabelWithYear } from './format';
-import { icon } from './icons';
 import { lakeRow, rowRange, sharedScale, type RowResult } from './lakeRow';
 import { layoutHome } from './layout';
 import { createMore } from './more';
 import { loadRecent } from './recent';
-import { createSearch, MAX_RESULTS, type Place } from './search';
+import { MAX_RESULTS, type Place } from './search';
 import { HOME_WORDS, WORDS } from './words';
 
 export type { Place } from './search';
@@ -48,55 +48,33 @@ export function lakePin(l: { name: string; at: LatLon; result: RowResult | null 
   return { at: l.at, name: l.name, note: l.result ? rowRange(l.result) : '', tone: l.result ? TONE[l.result.verdict] : 'none', onOpen };
 }
 
-/** The results of a search as marks: the name, then the first part of the place, which tells equal names apart. */
+/**
+ * The results of a search as marks with the number of their row (desktop.css numbers the rows). The sign
+ * has the name, then the first part of the place, which tells equal names apart.
+ */
 export function placePins(found: readonly Place[], onPick: (p: Place) => void): MapPin[] {
-  return found.slice(0, MAX_RESULTS).map((p) => {
+  return found.slice(0, MAX_RESULTS).map((p, i) => {
     const [name, place = ''] = p.label.split(', ');
-    return { at: p.center, name, note: place, tone: 'none', onOpen: () => onPick(p) };
+    return { at: p.center, name, note: place, tone: 'none', number: i + 1, onOpen: () => onPick(p) };
   });
 }
-
-/** The places of the last search, for the way back from a lake: the list keeps them too (search.ts). */
-let lastFound: Place[] = [];
 
 /** Renders the home screen into root and returns its cleanup. */
 export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   let disposed = false;
-  const pickPlace = (p: Place) => opts.onOpen(p.center, false, p.osmId, p.osmId ? p.label.split(',')[0] : undefined);
-  const search = createSearch({
-    async searchPlaces(q, signal) {
-      const found = await opts.searchPlaces(q, signal);
-      if (!disposed && !signal?.aborted) {
-        lastFound = found;
-        markPlaces();
-      }
-      return found;
-    },
-    onPick: pickPlace,
-  });
-  search.form.addEventListener('reset', () => {
-    lastFound = [];
-    homePins.set(lakePins);
-  });
-  const locate = h('button', { type: 'button', class: 'locate' }, icon('locate'), h('span', null, WORDS.locate));
-  locate.addEventListener('click', () => {
-    if (!('geolocation' in navigator)) return search.say({ kind: 'no-location' });
-    search.say({ kind: 'locating' });
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (!disposed) opts.onOpen({ lat: pos.coords.latitude, lon: pos.coords.longitude }, false);
-      },
-      () => search.say({ kind: 'no-location' }),
-      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 },
-    );
-  });
+  const finder = createFinder({ searchPlaces: opts.searchPlaces, onOpen: opts.onOpen, onFound: () => markPlaces() });
+  const { search, locate } = finder;
 
   const opened = loadRecent();
   // An example lake that is already in the list above is not listed twice.
   const shownLakes = HOME_LAKES.filter((d) => !opened.some((l) => l.name === d.name));
+  // The key to the bars comes once, over the first bar on the screen.
+  const gaugeKey = () => h('p', { class: 'key' }, HOME_WORDS.gaugeKey);
   const recentList = h('ul', { class: 'lake-list' });
+  const recentDay = opened[0]?.date;
   const recent = opened.length
-    ? h('section', { class: 'recent', 'aria-labelledby': 'recent-heading' }, h('h2', { id: 'recent-heading' }, HOME_WORDS.recent), recentList)
+    ? h('section', { class: 'recent', 'aria-labelledby': 'recent-heading' }, h('h2', { id: 'recent-heading' }, HOME_WORDS.recent), gaugeKey(),
+      recentList, h('p', { class: 'key' }, `${HOME_WORDS.recentDate(dayLabel(recentDay))}.`))
     : null;
 
   const exampleList = h('ul', { class: 'lake-list' });
@@ -104,13 +82,13 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   const sample = h('button', { type: 'button', class: 'link' }, WORDS.sample);
   sample.addEventListener('click', () => opts.onSample());
   const examples = h('section', { class: 'examples', 'aria-labelledby': 'examples-heading' },
-    h('h2', { id: 'examples-heading' }, WORDS.demos), exampleList, examplesDate);
+    h('h2', { id: 'examples-heading' }, WORDS.demos), opened.length ? null : gaugeKey(), exampleList, examplesDate);
   examples.hidden = !shownLakes.length;
 
   let lakePins: MapPin[] = [];
   /** Marks the results on the map and moves the map to them. */
   function markPlaces(): void {
-    if (lastFound.length) homePins.set(placePins(lastFound, pickPlace), true);
+    if (finder.found().length) homePins.set(placePins(finder.found(), finder.pick), true);
     else homePins.set(lakePins);
   }
 
@@ -128,7 +106,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   /** Draws both lists on one scale, so every bar on the screen compares. */
   function drawRows(results: (RowResult | null)[]): void {
     const mine = opened.map((l) => ({
-      name: l.name, where: HOME_WORDS.openedOn(dayLabel(l.date)), result: { verdict: l.verdict, low: l.low, high: l.high },
+      name: l.name, where: l.place && l.date === recentDay ? l.place : HOME_WORDS.openedOn(dayLabel(l.date)), result: { verdict: l.verdict, low: l.low, high: l.high },
     }));
     const theirs = shownLakes.map((d, i) => ({ name: d.name, where: d.place, result: results[i] }));
     const scale = sharedScale([...mine, ...theirs]);
@@ -159,7 +137,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       h('div', { class: 'home-col' },
         h('header', { class: 'intro' }, h('p', { class: 'wordmark' }, NAME), h('h1', null, HOME_WORDS.title)),
         h('section', { class: 'find' }, search.form, locate, search.status, search.results),
-        h('div', { class: 'lists' }, recent, examples, h('p', { class: 'key' }, HOME_WORDS.gaugeKey)),
+        h('div', { class: 'lists' }, recent, examples),
         h('section', { class: 'about', 'aria-labelledby': 'about-heading' },
           h('h2', { id: 'about-heading' }, HOME_WORDS.aboutHeading),
           h('p', null, WORDS.homeIntro), h('p', null, WORDS.estimate), sample),
@@ -172,7 +150,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
 
   return () => {
     disposed = true;
-    search.dispose();
+    finder.dispose();
     unLayout();
   };
 }

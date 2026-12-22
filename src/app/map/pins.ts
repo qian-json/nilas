@@ -11,11 +11,13 @@ export interface MapPin {
   note: string;
   /** stop, drill and water are the colours of the answers; none for a place without one. */
   tone: 'stop' | 'drill' | 'water' | 'none';
+  /** The number of its row in the list. The mark shows it, and the sign shows only under the pointer. */
+  number?: number;
   onOpen(): void;
 }
 
 /** The side of the mark the sign is on; none leaves the mark alone. */
-export type Side = 'right' | 'left' | 'none';
+export type Side = 'top' | 'right' | 'left' | 'bottom' | 'none';
 
 export interface SignBox {
   /** The mark, in map pixels. */
@@ -23,35 +25,69 @@ export interface SignBox {
   /** The size of the sign. */
   w: number;
   h: number;
+  /** The mark has a number: it is larger, and its sign shows only when it is asked for. */
+  numbered?: boolean;
 }
+
+/** A box on the map, in map pixels. */
+export interface Rect { x0: number; x1: number; y0: number; y1: number }
+
+/** Where signs may go: on the map, off the boxes of its hint, its buttons and its credit. */
+export interface SignRoom { width: number; height: number; keepOff?: readonly Rect[] }
 
 /** From the middle of a mark to its sign, px. */
 export const SIGN_GAP = 14;
 
 /** Half the size of a mark with its white edge, px. */
 const MARK_R = 10;
+const NUMBER_R = 14;
 
-interface Rect { x0: number; x1: number; y0: number; y1: number }
 const meet = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 
 /**
- * Puts each sign right of its mark, else left of it, where it stays on the map and off the other marks
- * and the signs before it. A sign with no room is left out. first: the index to place before the others;
- * its sign may cover a mark, because the person asked for it.
+ * Numbered marks that would lie on each other stand side by side: a lake and the town named after it are
+ * one point on a map of a large area. The first keeps its place, and the next goes to the right of it.
  */
-export function placeSigns(boxes: readonly SignBox[], width: number, first: number | null = null): Side[] {
-  const signs: Rect[] = [];
-  const marks = boxes.map(({ p }): Rect => ({ x0: p.x - MARK_R, x1: p.x + MARK_R, y0: p.y - MARK_R, y1: p.y + MARK_R }));
+export function spreadMarks(points: readonly Pt[]): Pt[] {
+  const out: Pt[] = [];
+  for (const p of points) {
+    let x = p.x;
+    for (;;) {
+      const hit = out.find((q) => Math.hypot(q.x - x, q.y - p.y) < 2 * NUMBER_R - 2);
+      if (!hit) break;
+      x = hit.x + 2 * NUMBER_R;
+    }
+    out.push({ x, y: p.y });
+  }
+  return out;
+}
+
+/**
+ * Puts each sign over its mark, like a sign on a post: the map writes a town's name beside or under it.
+ * Where that has no room, the sign goes right, left or under. It stays whole on the map and off the other
+ * marks and the signs before it. A sign with no room is left out. first: the index to place before the
+ * others; its sign may cover a mark, because the person asked for it.
+ */
+export function placeSigns(boxes: readonly SignBox[], room: SignRoom, first: number | null = null): Side[] {
+  const taken: Rect[] = [...(room.keepOff ?? [])];
+  const marks = boxes.map(({ p, numbered }): Rect => {
+    const r = numbered ? NUMBER_R : MARK_R;
+    return { x0: p.x - r, x1: p.x + r, y0: p.y - r, y1: p.y + r };
+  });
   const out: Side[] = boxes.map(() => 'none');
 
   function place(i: number, coverMarks: boolean): boolean {
-    const { p, w, h } = boxes[i];
-    for (const side of ['right', 'left'] as const) {
-      const x0 = side === 'right' ? p.x + SIGN_GAP : p.x - SIGN_GAP - w;
-      const r: Rect = { x0, x1: x0 + w, y0: p.y - h / 2, y1: p.y + h / 2 };
-      if (r.x0 < 0 || r.x1 > width || signs.some((s) => meet(r, s))) continue;
+    const { p, w, h, numbered } = boxes[i];
+    const gap = SIGN_GAP + (numbered ? NUMBER_R - MARK_R : 0);
+    const mid = { x0: p.x - w / 2, y0: p.y - h / 2 };
+    const at: [Side, number, number][] = [
+      ['top', mid.x0, p.y - gap - h], ['right', p.x + gap, mid.y0], ['left', p.x - gap - w, mid.y0], ['bottom', mid.x0, p.y + gap],
+    ];
+    for (const [side, x0, y0] of at) {
+      const r: Rect = { x0, x1: x0 + w, y0, y1: y0 + h };
+      if (r.x0 < 0 || r.y0 < 0 || r.x1 > room.width || r.y1 > room.height || taken.some((s) => meet(r, s))) continue;
       if (!coverMarks && marks.some((m, k) => k !== i && meet(r, m))) continue;
-      signs.push(r);
+      taken.push(r);
       out[i] = side;
       return true;
     }
@@ -59,8 +95,8 @@ export function placeSigns(boxes: readonly SignBox[], width: number, first: numb
   }
 
   if (first !== null && boxes[first] && !place(first, false)) place(first, true);
-  boxes.forEach((_, i) => {
-    if (i !== first) place(i, false);
+  boxes.forEach((b, i) => {
+    if (i !== first && !b.numbered) place(i, false);
   });
   return out;
 }

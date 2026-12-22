@@ -24,6 +24,13 @@ export function quietPixels(px: Uint8ClampedArray): void {
   }
 }
 
+/** OpenStreetMap's land, #f2efe9, as the tiles show it: under a tile that has not come yet, so the gap never looks like water. */
+export const LAND_COLOR = ((): string => {
+  const px = new Uint8ClampedArray([242, 239, 233, 255]);
+  quietPixels(px);
+  return `rgb(${px[0]}, ${px[1]}, ${px[2]})`;
+})();
+
 /** The tile in quiet colours. If the browser does not let the page read the pixels, the tile as it came. */
 export function quietTile(img: HTMLImageElement): HTMLImageElement | HTMLCanvasElement {
   try {
