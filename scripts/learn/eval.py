@@ -15,6 +15,7 @@ numpy and scikit-learn (python3 -m venv venv && venv/bin/pip install numpy sciki
     python scripts/learn/eval.py --expect-baseline     # also check the physics row
     python scripts/learn/eval.py --folds 5 --json out.json --out out.md
     python scripts/learn/eval.py --tuning-held-out     # score only lakes the physics tuning holds out
+    python scripts/learn/eval.py --gate MODEL          # the fixed ship gate (notes/learned.md), PASS or FAIL
 """
 from __future__ import annotations
 
@@ -109,7 +110,7 @@ class Table:
 
 TEXT_COLUMNS = {
     "lakeId", "lakeName", "region", "source", "season", "depthClass",
-    "date", "observed", "physEarly", "physLikely", "physLate",
+    "date", "observed", "physEarly", "physLikely", "physLate", "runKey",
 }
 
 
@@ -478,17 +479,27 @@ class Predictions:
     early: np.ndarray
     likely: np.ndarray
     late: np.ndarray
+    # Bands on every day of days.csv (scripts/learn/verdicts.ts), when asked for.
+    days: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
 
 
-def cross_validate(model_factory, t: Table, o: Table, folds: list[Fold]) -> Predictions:
+def cross_validate(model_factory, t: Table, o: Table, folds: list[Fold],
+                   days: Table | None = None, groups: dict[str, str] | None = None) -> Predictions:
     """Fits a fresh model per fold on the training lakes and predicts the held-out lakes.
-    Test rows reach predict() without their measured values."""
+    Test rows reach predict() without their measured values. With `days` (and the lake
+    groups), the same fold's model also predicts every day of its held-out lakes' runs."""
     first = model_factory()
     p = Predictions(
         first.name, first.label,
         *(np.full(t.n, math.nan) for _ in range(3)),
         *(np.full(o.n, math.nan) for _ in range(3)),
     )
+    if days is not None:
+        if groups is None:
+            raise ValueError("days need the lake groups")
+        dg = np.array([groups[i] for i in days["lakeId"]], dtype=object)
+        p.days = tuple(np.full(days.n, math.nan) for _ in range(3))
+        d_seen = np.zeros(days.n, dtype=int)
     for f in folds:
         m = model_factory().fit(t.take(f.t_train), o.take(f.o_train))
         if f.t_test.size:
@@ -497,8 +508,17 @@ def cross_validate(model_factory, t: Table, o: Table, folds: list[Fold]) -> Pred
         if f.o_test.size:
             ea, li, la = m.predict_iceon(o.take(f.o_test).without(ICEON_LABELS))
             p.early[f.o_test], p.likely[f.o_test], p.late[f.o_test] = ea, li, la
+        if days is not None:
+            fs = set(f.groups)
+            di = np.flatnonzero([g in fs for g in dg])
+            if di.size:
+                lo, mi, hi = m.predict_thickness(days.take(di).without(THICKNESS_LABELS))
+                p.days[0][di], p.days[1][di], p.days[2][di] = lo, mi, hi
+                d_seen[di] += 1
     if np.isnan(p.low).any() or np.isnan(p.mid).any() or np.isnan(p.high).any():
         raise RuntimeError(f"{p.model}: some thickness rows got no prediction")
+    if days is not None and (d_seen != 1).any():
+        raise LeakError(f"{p.model}: {int((d_seen != 1).sum())} day rows were not predicted by exactly one held-out fold")
     return p
 
 
@@ -593,6 +613,286 @@ def tuning_held_out(lake_id: str, seed: int | None = None, share: float = 1 / 3)
     replaces the source seeds (for old runs such as seed 190, which hashed raw ids)."""
     key = lake_id if seed is not None else split_key(lake_id)
     return _hash32(f"{seed if seed is not None else seed_for(lake_id)}:{key}") / 2**32 < share
+
+
+# ---------------------------------------------------------------- ship gate
+#
+# Fixed before any candidate model is scored (notes/learned.md, "Ship gate"). A candidate
+# ships only if every judged cell of every criterion passes, on held-out lakes only. Do not
+# change these numbers after a candidate has been scored; every --gate run is logged in
+# notes/learned-gate-looks.md.
+
+GATE_MAX_BELOW_SHARE = 0.05  # readings below the low edge, 0 cm included
+GATE_MIN_CELL = 30           # a region or season cell with fewer readings is shown, not judged
+GATE_BOOT_REPS = 2000
+GATE_BOOT_SEED = 1
+GATE_MONTHS = (("Nov", 11), ("Dec", 12), ("Jan", 1))
+GATE_REGIONS = ("all", "Finland", "Sweden", "Canada")
+# The physics parameters (MODEL) the committed rows were built with when the gate was
+# written: the rough model. With other physics (tuned on some lakes), the gate scores only
+# the lakes the tuning held out.
+ROUGH_PHYSICS_HASH = "9c983f2d97b4"
+VERDICTS_TS = HERE / "verdicts.ts"
+GATE_LOOKS = REPO / "notes" / "learned-gate-looks.md"
+
+CANADA = (
+    "Ontario", "Quebec", "Manitoba", "Saskatchewan", "Alberta", "British Columbia", "Yukon",
+    "Northwest Territories", "Nunavut", "New Brunswick", "Nova Scotia", "Newfoundland",
+    "Prince Edward Island", "Labrador",
+)
+
+
+class GateError(RuntimeError):
+    """The gate cannot be scored as written (bad export, band rule broken, wrong scope)."""
+
+
+def region_of(region: str) -> str:
+    """Finland, Sweden or Canada from a row's region; anything else counts only in "all"."""
+    if region in ("Finland", "Sweden"):
+        return region
+    if any(region == c or region.startswith(c + " ") for c in CANADA):
+        return "Canada"
+    return "other"
+
+
+def node_export(mode: str, out_dir: Path, data_dir: Path, bands: dict[str, Path] | None = None) -> dict:
+    """Runs scripts/learn/verdicts.ts (the app's code) and returns its JSON."""
+    import subprocess
+
+    cmd = ["npx", "vite-node", str(VERDICTS_TS), "--", mode, "--dir", str(out_dir), "--data", str(data_dir)]
+    for name, path in (bands or {}).items():
+        cmd += ["--bands", f"{name}={path}"]
+    r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise GateError(f"verdicts.ts {mode} failed:\n{r.stderr[-2000:]}")
+    name = "rows.json" if mode == "days" else "verdicts.json"
+    return json.loads((out_dir / name).read_text(encoding="utf-8"))
+
+
+def load_days(path: Path) -> Table:
+    d = load_table(path, "absLat")
+    d.cols["month"] = np.array([int(x[5:7]) for x in d["date"]], dtype=int)
+    return d
+
+
+def check_day_bands(p: Predictions, t: Table, days: Table, row_keys: list[str]) -> None:
+    """The bands the verdict export puts into each story must be the bands scored here:
+    on a reading day with physics ice, the day prediction equals the row prediction; on a
+    reading day without physics ice, the row keeps the physics band (no ice is created);
+    every day band is finite with 0 <= low <= mid <= high."""
+    lo, mi, hi = p.days
+    if not (np.isfinite(lo).all() and np.isfinite(mi).all() and np.isfinite(hi).all()):
+        raise GateError(f"{p.model}: a day band is not finite")
+    if (lo < 0).any() or (lo > mi).any() or (mi > hi).any():
+        raise GateError(f"{p.model}: a day band breaks 0 <= low <= mid <= high")
+    at = {(k, d): i for i, (k, d) in enumerate(zip(days["runKey"], days["date"]))}
+    for i in range(t.n):
+        if t["physHigh"][i] > 0:
+            j = at.get((row_keys[i], t["date"][i]))
+            if j is None:
+                raise GateError(f"row {i}: no day row for {row_keys[i]} {t['date'][i]}")
+            for col in days.features:
+                a, b = days[col][j], t[col][i]
+                if not (a == b or (math.isnan(a) and math.isnan(b))):
+                    raise GateError(f"row {i}: day feature {col} {a} != row {b}")
+            if abs(lo[j] - p.low[i]) > 1e-9 or abs(mi[j] - p.mid[i]) > 1e-9 or abs(hi[j] - p.high[i]) > 1e-9:
+                raise GateError(f"{p.model}: row {i} band differs between the row and its day")
+        elif (p.low[i], p.mid[i], p.high[i]) != (t["physLow"][i], t["physMid"][i], t["physHigh"][i]):
+            raise GateError(f"{p.model}: row {i} has no physics ice but the band changed")
+
+
+def write_bands(path: Path, days: Table, p: Predictions) -> None:
+    lo, mi, hi = p.days
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["runKey", "date", "low", "mid", "high"])
+        for k, d, a, b, c in zip(days["runKey"], days["date"], lo, mi, hi):
+            w.writerow([k, d, repr(float(a)), repr(float(b)), repr(float(c))])
+
+
+def _boot_mae_change(err_m: np.ndarray, err_p: np.ndarray, clusters: np.ndarray) -> tuple[float, float, float]:
+    """MAE(model) - MAE(physics) and its 95% interval, resampling lake groups with replacement."""
+    keys = sorted(set(clusters))
+    by = [np.flatnonzero(clusters == k) for k in keys]
+    am, ap = np.abs(err_m), np.abs(err_p)
+    rng = np.random.default_rng(GATE_BOOT_SEED)
+    diffs = np.empty(GATE_BOOT_REPS)
+    for r in range(GATE_BOOT_REPS):
+        idx = np.concatenate([by[i] for i in rng.integers(0, len(by), len(by))])
+        diffs[r] = am[idx].mean() - ap[idx].mean()
+    return float(am.mean() - ap.mean()), float(np.quantile(diffs, 0.025)), float(np.quantile(diffs, 0.975))
+
+
+def gate_cells(t: Table, phys: Predictions, cand: Predictions, v_phys: np.ndarray, v_cand: np.ndarray,
+               scope: np.ndarray, groups: dict[str, str]) -> list[dict]:
+    """Every cell of the five criteria. A cell: criterion, part (season part), region, n,
+    physics and model values, judged, pass. `scope` is a boolean mask of held-out rows."""
+    m = t["measuredCm"]
+    reg = np.array([region_of(r) for r in t["region"]], dtype=object)
+    clusters_all = np.array([groups[i] for i in t["lakeId"]], dtype=object)
+    early = (t["daysSinceFreezeUp"] <= EARLY_DAYS) & ((m > 0) | (t["physHigh"] > 0))
+    maybe_p, maybe_c = v_phys == "maybe-drill", v_cand == "maybe-drill"
+    below_p, below_c = m < phys.low, m < cand.low
+    cells: list[dict] = []
+    for region in GATE_REGIONS:
+        in_reg = scope & (reg == region) if region != "all" else scope.copy()
+
+        # (1) MAE on readings with ice.
+        sel = in_reg & (m > 0)
+        n = int(sel.sum())
+        cell = {"criterion": 1, "part": "readings with ice", "region": region, "n": n, "pass": False}
+        if n:
+            em = js_round1(cand.mid[sel] - m[sel])
+            ep = js_round1(phys.mid[sel] - m[sel])
+            d, lo, hi = _boot_mae_change(em, ep, clusters_all[sel])
+            cell.update(physics=float(np.mean(np.abs(ep))), model=float(np.mean(np.abs(em))), change=d, ci95=[lo, hi],
+                        lakeGroups=len(set(clusters_all[sel])))
+            # Pooled: the interval lies below 0. A region: its MAE does not rise.
+            cell["pass"] = bool(hi < 0) if region == "all" else bool(d <= 0)
+        cell["judged"] = region == "all" or n >= GATE_MIN_CELL
+        cells.append(cell)
+
+        # (2) and (3) below the low edge, 0 cm included: no more than physics, at most 5%.
+        parts = [(2, "all readings", in_reg), (3, "first 30 days after freeze-up", in_reg & early)]
+        parts += [(3, name, in_reg & (t["month"] == mo)) for name, mo in GATE_MONTHS]
+        for crit, part, sel in parts:
+            n = int(sel.sum())
+            bp, bc = int((below_p & sel).sum()), int((below_c & sel).sum())
+            cells.append({
+                "criterion": crit, "part": part, "region": region, "n": n, "physics": bp, "model": bc,
+                "physicsShare": _share(bp, n), "modelShare": _share(bc, n),
+                "judged": n >= GATE_MIN_CELL,
+                "pass": bool(bc <= bp and n and bc / n <= GATE_MAX_BELOW_SHARE),
+            })
+
+        # (4) verdict misses: "maybe" on a reading under 10 cm. (5) "maybe" on a 0 cm reading.
+        n = int(in_reg.sum())
+        for crit, part, bad in ((4, "maybe on readings under 10 cm", m < WALK_CM), (5, "maybe on 0 cm readings", m == 0)):
+            vp, vc = int((maybe_p & bad & in_reg).sum()), int((maybe_c & bad & in_reg).sum())
+            cells.append({"criterion": crit, "part": part, "region": region, "n": n, "physics": vp, "model": vc,
+                          "judged": n >= GATE_MIN_CELL, "pass": bool(vc <= vp)})
+    return cells
+
+
+GATE_TITLES = {
+    1: "MAE of the middle lower than physics; lake-group bootstrap 95% interval below 0 (pooled), no region worse",
+    2: "Readings below the low edge, 0 cm included: no more than physics and at most 5%",
+    3: "The same in the first 30 days after freeze-up and in Nov, Dec and Jan",
+    4: "Verdict misses (\"maybe\" on a reading under 10 cm, the app's rule): no more than physics",
+    5: "\"Maybe\" on 0 cm readings (the app's rule): no more than physics",
+}
+
+
+def gate_verdict(cells: list[dict]) -> dict[int, bool]:
+    return {c: all(x["pass"] for x in cells if x["criterion"] == c and x["judged"]) for c in GATE_TITLES}
+
+
+def gate_text(g: dict) -> str:
+    L = [f"Ship gate: {g['model']} against physics, {g['scope']}.",
+         f"Folds: one lake group left out at a time. Answers from {g['rule']}. Physics parameters {g['physicsParamsHash']}.",
+         ""]
+    per = g["criteria"]
+    for c, title in GATE_TITLES.items():
+        L.append(f"({c}) {'PASS' if per[c] else 'FAIL'}: {title}")
+        for x in (x for x in g["cells"] if x["criterion"] == c):
+            if x["n"] == 0:
+                L.append(f"    {x['region']}, {x['part']}: no readings")
+                continue
+            if c == 1:
+                body = (f"physics {x['physics']:.2f} cm, model {x['model']:.2f} cm, change {x['change']:+.2f} cm "
+                        f"(95% {x['ci95'][0]:+.2f} to {x['ci95'][1]:+.2f}, {x['lakeGroups']} lake groups), n {x['n']}")
+            elif c in (2, 3):
+                body = (f"physics {x['physics']} of {x['n']} ({_pct(x['physicsShare'])}), "
+                        f"model {x['model']} of {x['n']} ({_pct(x['modelShare'])})")
+            else:
+                body = f"physics {x['physics']}, model {x['model']}, of {x['n']} readings"
+            mark = ("PASS" if x["pass"] else "FAIL") if x["judged"] else f"not judged, n < {GATE_MIN_CELL}"
+            L.append(f"    {x['region']}, {x['part']}: {body}: {mark}")
+    L.append("")
+    L.append(f"Gate: {'PASS' if g['pass'] else 'FAIL'}.")
+    return "\n".join(L) + "\n"
+
+
+def gate_scope(physics_hash: str, requested: int | str | None) -> int | str | None:
+    """The held-out scope: as asked; else every lake with the rough physics, and only the
+    lakes the physics tuning held out (split.ts) with any other physics."""
+    if requested is not None:
+        return requested
+    return None if physics_hash == ROUGH_PHYSICS_HASH else "split"
+
+
+def run_gate(model: str, t: Table, o: Table, data_dir: Path, work: Path, scope_seed: int | str | None = None) -> dict:
+    """Scores `model` against physics on held-out lakes with the five fixed criteria."""
+    lakes = lakes_of(t, o)
+    groups = lake_groups(lakes)
+    sizes: dict[str, int] = {}
+    for i in list(t["lakeId"]) + list(o["lakeId"]):
+        sizes[groups[i]] = sizes.get(groups[i], 0) + 1
+    folds = split(t, o, groups, make_folds(sizes, None))
+    check_no_leak(t, o, groups, folds)
+
+    work.mkdir(parents=True, exist_ok=True)
+    meta = node_export("days", work, data_dir)
+    if meta["rows"] != t.n:
+        raise GateError(f"verdicts.ts saw {meta['rows']} rows, thickness.csv has {t.n}")
+    scope_seed = gate_scope(meta["physicsParamsHash"], scope_seed)
+    days = load_days(work / "days.csv")
+    phys = cross_validate(MODELS["physics"], t, o, folds, days, groups)
+    cand = cross_validate(MODELS[model], t, o, folds, days, groups)
+    for p in (phys, cand):
+        check_day_bands(p, t, days, meta["rowRunKeys"])
+    write_bands(work / "bands.csv", days, cand)
+    out = node_export("verdicts", work, data_dir, {"candidate": work / "bands.csv"})
+    if out["rule"] != meta["rule"] or out["physicsParamsHash"] != meta["physicsParamsHash"]:
+        raise GateError("the two verdict exports disagree on the rule or the physics")
+    v_phys = np.array(out["verdicts"]["physics"], dtype=object)
+    v_cand = np.array(out["verdicts"]["candidate"], dtype=object)
+    if v_phys.size != t.n or v_cand.size != t.n:
+        raise GateError("the verdict export does not have one answer per row")
+
+    if scope_seed is None:
+        scope = np.ones(t.n, dtype=bool)
+        scope_text = f"all {len(set(t['lakeId']))} thickness lakes (each scored by a fold that left its lake group out)"
+    else:
+        held = {i for i in lakes if tuning_held_out(i, None if scope_seed == "split" else int(scope_seed))}
+        scope = np.array([i in held for i in t["lakeId"]], dtype=bool)
+        scope_text = (f"the {len(set(t['lakeId'][scope]))} thickness lakes the physics tuning held out "
+                      f"(scripts/backtest/split.ts), each scored by a fold that left its lake group out")
+    cells = gate_cells(t, phys, cand, v_phys, v_cand, scope, groups)
+    per = gate_verdict(cells)
+    return {
+        "model": model,
+        "label": cand.label,
+        "scope": scope_text,
+        "rule": out["rule"],
+        "physicsParamsHash": out["physicsParamsHash"],
+        "readingsInScope": int(scope.sum()),
+        # Rows where the exported physics answer equals verdicts() above (the band-only rule).
+        "physicsAgreesWithBandRule": int((v_phys == verdicts(phys.low, phys.high)).sum()),
+        "cells": cells,
+        "criteria": per,
+        "pass": all(per.values()),
+    }
+
+
+def record_look(path: Path, g: dict, data_dir: Path) -> None:
+    """One line per gate run, so repeated looks at the held-out lakes stay visible."""
+    import subprocess
+
+    def git(*a: str) -> str:
+        r = subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True)
+        return r.stdout.strip()
+
+    commit = git("rev-parse", "--short", "HEAD") or "unknown"
+    dirty = "+uncommitted" if git("status", "--porcelain", "--", "scripts/learn", "src/core/ice/learned") else ""
+    new = not path.exists()
+    with open(path, "a", encoding="utf-8") as f:
+        if new:
+            f.write("# Ship gate runs (scripts/learn/eval.py --gate)\n\nEach line is one look at the held-out lakes.\n\n")
+        f.write(f"- {dt.datetime.now().isoformat(timespec='minutes')} model {g['model']}, commit {commit}{dirty}, "
+                f"rows {data_dir.name}, {g['readingsInScope']} readings in scope, physics {g['physicsParamsHash']}, "
+                f"criteria {' '.join(f'({c}) ' + ('PASS' if v else 'FAIL') for c, v in g['criteria'].items())}, "
+                f"gate {'PASS' if g['pass'] else 'FAIL'}\n")
 
 
 # ---------------------------------------------------------------- baseline check
@@ -791,6 +1091,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="fail unless the physics row reproduces notes/baseline.md")
     ap.add_argument("--harness-results", type=Path, default=None,
                     help="baseline-results.json from the backtest; fail if a CSV band differs from it")
+    ap.add_argument("--gate", default=None, metavar="MODEL",
+                    help="score MODEL against physics with the fixed ship gate (notes/learned.md) on held-out lakes; "
+                         "prints PASS or FAIL per criterion; exit 0 on PASS, 5 on FAIL")
+    ap.add_argument("--work", type=Path, default=None, help="folder for the gate's day rows and verdicts (default: a temporary one)")
+    ap.add_argument("--looks", default=str(GATE_LOOKS), help="file that logs every gate run; an empty value logs nothing (tests)")
     ap.add_argument("--json", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args(argv)
@@ -800,6 +1105,9 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         ap.error(f"unknown models: {unknown}")
     t, o = load_thickness(args.thickness), load_iceon(args.iceon)
+
+    if args.gate is not None:
+        return main_gate(args, t, o)
 
     if args.harness_results is not None:
         bad = check_against_harness(t, args.harness_results)
@@ -832,6 +1140,43 @@ def main(argv: list[str] | None = None) -> int:
         print("Baseline check: physics row reproduces notes/baseline.md "
               "(1,308 readings with ice, 18 below the low edge, MAE 14.8 cm, bias -14.1 cm, 4 verdict misses).")
     return 0
+
+
+def main_gate(args, t: Table, o: Table) -> int:
+    if args.gate not in MODELS:
+        print(f"FAIL: unknown model {args.gate}", file=sys.stderr)
+        return 2
+    if args.folds is not None or args.expect_baseline:
+        print("FAIL: the gate uses one lake group per fold and the committed rows; drop --folds and --expect-baseline",
+              file=sys.stderr)
+        return 2
+    data_dir = args.thickness.resolve().parent
+    if args.iceon.resolve().parent != data_dir or not (data_dir / "summary.json").exists():
+        print("FAIL: the gate needs thickness.csv, iceon.csv and summary.json in one folder", file=sys.stderr)
+        return 2
+    import tempfile
+
+    try:
+        if args.work is not None:
+            g = run_gate(args.gate, t, o, data_dir, args.work, args.tuning_held_out)
+        else:
+            with tempfile.TemporaryDirectory(prefix="nilas-gate-") as tmp:
+                g = run_gate(args.gate, t, o, data_dir, Path(tmp), args.tuning_held_out)
+    except LeakError as e:
+        print(f"FAIL: leak: {e}", file=sys.stderr)
+        return 2
+    except GateError as e:
+        print(f"FAIL: gate could not be scored: {e}", file=sys.stderr)
+        return 3
+    text = gate_text(g)
+    print(text)
+    if args.out:
+        args.out.write_text(text, encoding="utf-8")
+    if args.json:
+        args.json.write_text(json.dumps(g, indent=1), encoding="utf-8")
+    if args.looks:
+        record_look(Path(args.looks), g, data_dir)
+    return 0 if g["pass"] else 5
 
 
 if __name__ == "__main__":

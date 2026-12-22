@@ -49,7 +49,8 @@ export function runKey(lake: LakeRef, seasonStartDate: string): string {
   return `${lake.id}@${lake.center.lat.toFixed(3)},${lake.center.lon.toFixed(3)}/${lake.depthClass}#${seasonStartDate}`;
 }
 
-function metaOf(lake: LakeRef, source: string, season: string) {
+/** The meta columns of a row for `lake` in the season starting `season`. */
+export function metaOf(lake: LakeRef, source: string, season: string) {
   return {
     lakeId: lake.id,
     lakeName: lake.name ?? '',
@@ -120,7 +121,8 @@ function cell(v: string | number | null): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-const line = (cells: (string | number | null)[]) => cells.map(cell).join(',');
+/** One CSV line; cells with a comma, quote or line break are quoted. */
+export const line = (cells: (string | number | null)[]) => cells.map(cell).join(',');
 
 /** CSV with a header. Missing features are empty cells. */
 export function thicknessCsv(rows: ThicknessRow[]): string {
