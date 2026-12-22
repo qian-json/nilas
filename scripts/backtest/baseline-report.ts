@@ -6,7 +6,7 @@ import {
   groupBy,
   iceOnStats,
   openWaterStats,
-  scoredIce,
+  scoredReadings,
   thicknessStats,
   type IceOnStats,
   type ThicknessStats,
@@ -60,7 +60,7 @@ const iceRow = (label: string, s: IceOnStats) => [
   pct(s.inWindowShare),
 ];
 
-const TH_HEAD = ['Group', 'Readings', 'Bias', 'Mean abs', 'Median abs', '90th pct abs', 'Below band', 'Inside', 'Above', 'Under 10 cm', '"Maybe" while under 10 cm'];
+const TH_HEAD = ['Group', 'Readings', 'Bias', 'Mean abs', 'Median abs', '90th pct abs', 'Below band', 'Inside', 'Above', 'Mean width', 'Under 10 cm', '"Maybe" while under 10 cm'];
 const thRow = (label: string, s: ThicknessStats) => [
   label,
   s.n,
@@ -71,6 +71,7 @@ const thRow = (label: string, s: ThicknessStats) => [
   pct(s.belowShare),
   pct(s.insideShare),
   pct(s.aboveShare),
+  f1(s.meanWidthCm, ' cm'),
   s.thin,
   s.thinButMaybe,
 ];
@@ -91,7 +92,7 @@ export function baselineMarkdown(result: BacktestResult, o: BaselineOptions): st
   const worst = o.worst ?? 10;
   const out: string[] = [];
   const push = (...lines: string[]) => out.push(...lines);
-  const ice = scoredIce(result.thickness);
+  const ice = scoredReadings(result.thickness);
   const iceOn = result.iceOn;
 
   push(`Run on ${o.today}. ${result.runs} lake-seasons; ${result.failures.length} failed.`);
@@ -161,7 +162,7 @@ export function baselineMarkdown(result: BacktestResult, o: BaselineOptions): st
 
   // ---- thickness ----
   push('### Thickness', '');
-  push(`Readings above 0 cm only. Error is the band's middle minus the measured thickness. "Below band" is the dangerous side: the measured ice was thinner than even the low edge. "Under 10 cm" counts readings below the app's walking threshold (${o.walkCm} cm); the last column counts how many of those days the app would have said "maybe, drill and measure".`, '');
+  push(`Every reading that got a band, 0 cm readings (open water at the hole) included. Error is the band's middle minus the measured thickness. "Below band" is the dangerous side: the measured ice was thinner than even the low edge. "Under 10 cm" counts readings below the app's walking threshold (${o.walkCm} cm); the last column counts how many of those days the app would have said "maybe, drill and measure".`, '');
   const thRows: (string | number)[][] = [thRow('All', thicknessStats(ice, o.walkCm))];
   for (const [k, v] of groupBy(ice, (r) => r.record.lake.depthClass)) thRows.push(thRow(`Class: ${k}`, thicknessStats(v, o.walkCm)));
   for (const [k, v] of groupBy(ice, (r) => r.record.lake.region ?? '-')) thRows.push(thRow(`Region: ${k}`, thicknessStats(v, o.walkCm)));
