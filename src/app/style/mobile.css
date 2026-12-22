@@ -77,7 +77,10 @@
      * 3 to 6 sentences and up to about 110 words (about 16 lines at 343 px). It has no height
      * limit and no clamp; the page scrolls, and .screen's padding (--foot) keeps it above the notice.
      */
+    /* On other days than today, the line that says the answer is for today sits right above the answer. */
+    .answer-day { order: 7; margin: var(--s4) var(--s4) 0; max-width: none; }
     .verdict { order: 7; margin: var(--s4) var(--s4) 0; max-width: none; overflow-wrap: break-word; }
+    .answer-day:not([hidden]) + .verdict { margin-top: var(--s2); }
     /* The link to the sheet sits right under the full answer (same order, later in the DOM). */
     .how-link { order: 7; margin: 0 var(--s4); }
     .freeze { order: 8; margin: var(--s2) var(--s4) 0; }

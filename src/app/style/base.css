@@ -190,6 +190,11 @@ button.link:hover { color: var(--c-snow); }
 @keyframes land { from { opacity: 0; transform: translateY(var(--s2)); } to { opacity: 1; transform: none; } }
 /* Scrubbed away from today: the answer and the sentences (which are about today) step back. */
 .readout.away .verdict, .readout.away .short { color: var(--c-rime); }
+/* Away from today: the line above the full answer that names the answer's day and the shown day. */
+.answer-day {
+  max-width: 60ch; padding-left: var(--s2); border-left: var(--line-strong) solid var(--c-rime);
+  font-size: var(--t-small); font-weight: var(--w-ui); line-height: var(--lh-body); color: var(--c-snow);
+}
 
 /* The band: a label that says it is an estimate, then three columns of tabular figures. */
 .band { display: grid; gap: var(--s1); }
@@ -298,7 +303,7 @@ html:has(.sheet[open]) { overflow: hidden; }
 /* What the orange lines in the cut mean. */
 .lines-note {
   margin: var(--s2) var(--s4) 0; padding-left: var(--s3);
-  border-left: var(--line-strong) solid var(--c-flare);
+  border-left: var(--line-strong) solid var(--c-rime);
   font-size: var(--t-small); color: var(--c-snow);
 }
 

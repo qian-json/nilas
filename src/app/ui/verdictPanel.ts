@@ -1,7 +1,8 @@
 // The readout, the same on every layout: the lake name, today's answer in one sentence at the large
-// type step, the band (low, middle and high, inches and cm), the full verdict sentences, the line
-// that says which day is shown, and the freeze-up line. On phones mobile.css dissolves the box and
-// puts the ice between the band and the rest; the DOM order (the screen reader order) stays the same.
+// type step, the band (low, middle and high, inches and cm), on other days than today a line that
+// says the answer is for today, the full verdict sentences, the line that says which day is shown,
+// and the freeze-up line. On phones mobile.css dissolves the box and puts the ice between the band
+// and the rest; the DOM order (the screen reader order) stays the same.
 import type { IceStory } from '../../core/types';
 import type { BandReadout } from './bandReadout';
 import { h, setText, setVars } from './dom';
@@ -16,8 +17,12 @@ export interface VerdictPanel {
   el: HTMLElement;
   /** name: the lake's name, or null. today: the day the estimate is for. */
   show(name: string | null, story: IceStory, today: string, state: EstimateName): void;
-  /** Greys the answer while a night other than today is shown. */
-  setAway(away: boolean): void;
+  /**
+   * away: a night other than the answer's day is shown, so the answer steps back to grey. note: the
+   * line above the full answer that names the answer's day and the shown day (answerDayText in
+   * format.ts); shown only while away.
+   */
+  setAway(away: boolean, note?: string | null): void;
   /** Hides the answer until reveal runs. */
   hold(): void;
   /** Lands the answer after settle seconds (the ice growth to today). Does nothing unless held. */
@@ -31,8 +36,10 @@ export function createVerdictPanel(band: BandReadout, how: HTMLElement | null = 
   const title = h('h1', { class: 'title' });
   const short = h('p', { class: 'short' });
   const verdict = h('p', { class: 'verdict' });
+  // Says the full answer is for today while the band shows another day (hidden on today).
+  const answerDay = h('p', { class: 'answer-day', hidden: '' });
   const freeze = h('p', { class: 'freeze' });
-  const el = h('section', { class: 'readout', hidden: '' }, title, short, band.el, verdict, how, band.when, freeze);
+  const el = h('section', { class: 'readout', hidden: '' }, title, short, band.el, answerDay, verdict, how, band.when, freeze);
   /** Both carry today's answer and land together when the ice has grown. */
   const statements = [verdict, short];
   let revealTimer: ReturnType<typeof setTimeout> | null = null;
@@ -56,8 +63,11 @@ export function createVerdictPanel(band: BandReadout, how: HTMLElement | null = 
       setText(freeze, freezeText(story, today));
       el.hidden = false;
     },
-    setAway(away) {
+    setAway(away, note = null) {
+      const line = away && note ? note : '';
       el.classList.toggle('away', away);
+      setText(answerDay, line);
+      answerDay.hidden = !line;
     },
     hold() {
       stopTimer();
@@ -82,6 +92,8 @@ export function createVerdictPanel(band: BandReadout, how: HTMLElement | null = 
     },
     clear() {
       setText(title, '');
+      setText(answerDay, '');
+      answerDay.hidden = true;
       el.hidden = true;
     },
     dispose: stopTimer,

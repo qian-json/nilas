@@ -1,7 +1,7 @@
 // Pure formatting helpers: no DOM, so they can be tested in node.
 // The words come from words.ts; this file works out the numbers and dates.
 import type { Band, IceDay, IceStory, Verdict } from '../../core/types';
-import { BAND_WORDS, SAY, WORDS, type DayKind } from './words';
+import { ANSWER_DAY_WORDS, BAND_WORDS, SAY, WORDS, type DayKind } from './words';
 import { THRESHOLDS_CM } from '../../core/ice';
 
 const CM_PER_IN = 2.54;
@@ -134,6 +134,21 @@ export function dayKind(day: IceDay, today: string): DayKind {
 /** The line under the scrubber for the chosen day. */
 export function dayText(day: IceDay, today: string): string {
   return SAY.day(dayKind(day, today), dayLabel(day.date));
+}
+
+/**
+ * The line above the full answer when the shown day is not the answer's day; null on that day or with no day.
+ * answerDate: the day the answer is for (today, or the saved day). realToday: the viewer's date, so a
+ * saved answer is not called today's.
+ */
+export function answerDayText(day: IceDay | undefined, answerDate: string, realToday: string): string | null {
+  if (!day || day.date === answerDate) return null;
+  return ANSWER_DAY_WORDS.line({
+    answerDate: dayLabel(answerDate),
+    answerIsToday: answerDate === realToday,
+    shownDate: dayLabel(day.date),
+    shownKind: dayKind(day, answerDate) === 'forecast' ? 'forecast' : 'past',
+  });
 }
 
 /** The scrubber's aria-valuetext for the chosen day. */

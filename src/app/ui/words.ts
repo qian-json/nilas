@@ -515,6 +515,19 @@ export const BAND_WORDS = {
   },
 } as const;
 
+/**
+ * The line above the full answer while the scrubber shows a day other than the answer's day. The
+ * answer paragraph describes the estimate's day (today, or the day a saved copy of the weather was
+ * saved); the band above it follows the scrubber. Dates arrive written out ("29 December").
+ */
+export const ANSWER_DAY_WORDS = {
+  line(p: { answerDate: string; answerIsToday: boolean; shownDate: string; shownKind: 'past' | 'forecast' }): string {
+    const answer = p.answerIsToday ? `This answer is for today, ${p.answerDate}.` : `This answer is for ${p.answerDate}.`;
+    const from = p.shownKind === 'forecast' ? 'from the forecast' : 'from the recorded weather';
+    return `${answer} The low, middle and high figures are for ${p.shownDate}, ${from}.`;
+  },
+} as const;
+
 // ---- safety track ----
 // Sentences for answers the safety review (src/core/safety) holds back or qualifies.
 // When story.heldBack is set, the screen shows SAFETY_SAY.verdictHeldBack in place of
