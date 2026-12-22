@@ -228,6 +228,16 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
   'filled-weather':
     'Open-Meteo has no weather for this lake for today or the day before. ' +
     'Snow, rain or a thaw on that day does not show in this estimate.',
+  // Every open-water answer (case 19, src/core/safety/review.ts): shore ice or skim ice beside
+  // "no ice today" must not read as permission. The action is sentence 1.
+  // Source: Minnesota DNR, Ice safety, https://www.dnr.state.mn.us/safety/ice/index.html
+  // ("Also, ice near shore can be weaker than ice that is farther out."), and General ice
+  // thickness guidelines, https://www.dnr.state.mn.us/safety/ice/thickness.html (under 4 inches: "Stay off").
+  'ice-on-open-water':
+    'Do not walk on any ice you can see on this lake. ' +
+    `${NAME} estimates the lake as a whole, so it can miss thin ice near the shore. ` +
+    'The Minnesota DNR says that ice near shore can be weaker than ice farther out. ' +
+    'It says to stay off ice thinner than 4 inches (10 cm).',
 };
 
 /** The stale-weather answer with the date the weather ends: "17 January 2027, 3 days before today". */
@@ -266,7 +276,11 @@ export function answerSentences(story: Pick<IceStory, 'verdict' | 'heldBack' | '
   else if (!amount) answer = SAY.verdictNoData;
   else if (story.heldBack) answer = SAFETY_SAY.verdictHeldBack(amount, story.heldBack.reason);
   else answer = story.verdict === 'maybe-drill' ? SAY.verdictMaybe(amount) : SAY.verdictNotYet(amount);
-  const cautions = (story.cautions ?? []).map((id) => CAUTION_WORDS[id]).filter((s): s is string => typeof s === 'string');
+  let ids = story.cautions ?? [];
+  // The open-water answer is always followed by the stay-off sentence (case 19), even on a story
+  // that did not pass the review, and shows it once.
+  if (answer === SAY.verdictOpenWater) ids = ['ice-on-open-water', ...ids.filter((id) => id !== 'ice-on-open-water')];
+  const cautions = ids.map((id) => CAUTION_WORDS[id]).filter((s): s is string => typeof s === 'string');
   return [answer, ...cautions];
 }
 // ---- end of safety track ----

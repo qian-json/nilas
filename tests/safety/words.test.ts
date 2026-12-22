@@ -16,7 +16,7 @@ test('every held-back reason and caution has a sentence', () => {
   expect(reasons.sort()).toEqual([
     'decaying-ice', 'flowing-water', 'grows-today', 'heavy-snow', 'new-ice', 'rain', 'salt-water', 'sea-bay', 'slush', 'stale-weather', 'thaw', 'white-ice',
   ]);
-  expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted', 'cold-drop', 'melts-today', 'no-outline', 'filled-weather']);
+  expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted', 'cold-drop', 'melts-today', 'no-outline', 'filled-weather', 'ice-on-open-water']);
 });
 
 test('no safety sentence calls ice safe or says it will hold', () => {

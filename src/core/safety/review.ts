@@ -62,8 +62,10 @@ function todayIndex(days: IceDay[], today: string): number {
  *    "Not yet" at any thickness, open water included, with the date the weather
  *    ends; the old row stays the story's today so the screen can date its numbers.
  *    It outranks every reason but a water body.
- * Caution: a sharp cold drop into today or yesterday adds 'cold-drop' to any
- * answer with ice in the band. Open water at the end of today after a row with
+ * Caution: every open-water answer gets 'ice-on-open-water' as its first caution:
+ * shore ice or skim ice beside "no ice today" must not read as permission, so the
+ * person is told to stay off any ice they can see. A sharp cold drop into today
+ * or yesterday adds 'cold-drop' to any answer with ice in the band. Open water at the end of today after a row with
  * ice adds 'melts-today'. A lake with no outline adds 'no-outline'. A filled or
  * missing day of weather today or yesterday adds 'filled-weather' to any answer
  * but a stale one, which already says the weather for today is missing.
@@ -130,6 +132,9 @@ export function reviewStory(story: IceStory, today: string, weather?: readonly D
   if (verdict === 'open-water' && prev !== null && prev.ice.high > 0) cautions.push('melts-today');
   if (lake && lacksOutline(lake)) cautions.push('no-outline');
   if (heldBack?.reason !== 'stale-weather' && gapNearToday(weather, today)) cautions.push('filled-weather');
+
+  // Case 19: open water, first, so the screen shows it right after the open-water sentence.
+  if (verdict === 'open-water') cautions.unshift('ice-on-open-water');
 
   return { ...story, today: day, verdict, heldBack, cautions };
 }

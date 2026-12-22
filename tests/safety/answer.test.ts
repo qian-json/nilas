@@ -46,7 +46,8 @@ describe('answerSentences', () => {
   test('without a held-back reason each verdict gives the sentence verdictText gives', () => {
     expect(answerSentences(story('maybe-drill', null, []), AMOUNT)).toEqual([SAY.verdictMaybe(AMOUNT)]);
     expect(answerSentences(story('not-yet', null, []), AMOUNT)).toEqual([SAY.verdictNotYet(AMOUNT)]);
-    expect(answerSentences(story('open-water', null, []), null)).toEqual([SAY.verdictOpenWater]);
+    // Open water always adds the stay-off sentence (case 19, tests/safety/openwater.test.ts).
+    expect(answerSentences(story('open-water', null, []), null)).toEqual([SAY.verdictOpenWater, CAUTION_WORDS['ice-on-open-water']]);
   });
 
   test('stories from before the review (no heldBack, no cautions fields) still work', () => {
@@ -77,7 +78,7 @@ describe('answerSentences', () => {
 
   test('open water shows its caution too (the last ice melts during today)', () => {
     const out = answerSentences(story('open-water', null, ['melts-today']), null);
-    expect(out).toEqual([SAY.verdictOpenWater, CAUTION_WORDS['melts-today']]);
+    expect(out).toEqual([SAY.verdictOpenWater, CAUTION_WORDS['ice-on-open-water'], CAUTION_WORDS['melts-today']]);
     expect(out.join(' ')).toMatch(/Do not walk on any ice that is left\./);
   });
 

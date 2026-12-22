@@ -131,8 +131,9 @@ export interface HeldBack {
  * melts-today: open water at the end of today, with ice in the band at the end of the row before.
  * no-outline: the lake has no outline, so its size is not known; the answer is the size class with the most cautious answer.
  * filled-weather: the weather for today or yesterday is filled (DayWeather.filled) or missing.
+ * ice-on-open-water: every open-water answer; stay off any ice on the lake (shore ice, skim ice). Always first.
  */
-export type CautionId = 'white-ice-counted' | 'cold-drop' | 'melts-today' | 'no-outline' | 'filled-weather';
+export type CautionId = 'white-ice-counted' | 'cold-drop' | 'melts-today' | 'no-outline' | 'filled-weather' | 'ice-on-open-water';
 
 export interface IceStory {
   freezeUp: { early: string | null; likely: string | null; late: string | null };
