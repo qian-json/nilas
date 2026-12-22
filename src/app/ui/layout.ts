@@ -3,8 +3,7 @@
 //
 // Both layouts' hooks run on every screen, and each part decides for itself where it applies: by its
 // own CSS (desktop.css or mobile.css, split at BREAKPOINT_PX) or by its own media query. So a window
-// resized across the breakpoint changes layout without a re-render. Use currentLayout() only for a
-// choice that must be made once, when a screen renders.
+// resized across the breakpoint changes layout without a re-render.
 import type { Lake, LatLon } from '../../core/types';
 import { desktop } from './layoutDesktop';
 import { mobile } from './layoutMobile';
@@ -12,7 +11,6 @@ import { mobile } from './layoutMobile';
 /** The width where the desktop layout starts. desktop.css and mobile.css split here too. */
 export const BREAKPOINT_PX = 1024;
 
-export type LayoutName = 'desktop' | 'mobile';
 type Cleanup = () => void;
 
 export interface HomeParts {
@@ -35,7 +33,7 @@ export interface LakeParts {
 }
 
 export interface Layout {
-  name: LayoutName;
+  name: 'desktop' | 'mobile';
   /** Runs after the home screen renders. May return a cleanup. */
   home?(p: HomeParts): Cleanup | void;
   /** Runs after the lake screen renders. May append to p.root. */
@@ -43,17 +41,6 @@ export interface Layout {
 }
 
 export const LAYOUTS: readonly Layout[] = [desktop, mobile];
-
-/** The layout for a viewport width in CSS pixels. */
-export function layoutName(widthPx: number): LayoutName {
-  return widthPx >= BREAKPOINT_PX ? 'desktop' : 'mobile';
-}
-
-/** The layout for the window now; 'desktop' outside a browser. */
-export function currentLayout(): LayoutName {
-  if (typeof matchMedia !== 'function') return 'desktop';
-  return matchMedia(`(min-width: ${BREAKPOINT_PX}px)`).matches ? 'desktop' : 'mobile';
-}
 
 function runAll(fn: (l: Layout) => Cleanup | void): Cleanup {
   const done = LAYOUTS.map(fn).filter((c): c is Cleanup => typeof c === 'function');

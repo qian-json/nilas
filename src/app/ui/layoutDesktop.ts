@@ -8,14 +8,12 @@ import { createFinder, type Finder, type OpenPoint } from './finder';
 import type { Layout } from './layout';
 import type { NavState } from './link';
 import { loadRecent } from './recent';
+import { HOME_WORDS } from './words';
 
 /** The view the home map opens on: the upper Midwest and the Great Lakes, where two of the example lakes are. */
 const HOME_VIEW = { center: { lat: 46.4, lon: -91.4 }, zoom: 6 };
 /** Closer in, around a lake the person looked up before. */
 const OWN_ZOOM = 7;
-
-/** Over the home map while it shows a large area, where a click zooms in (PICK_MIN_ZOOM in map/index.ts). */
-export const ZOOM_HINT = 'Choose a place on the map to zoom in.';
 
 /** Opens on the last lake the person looked up. An example lake says nothing about where they are. */
 export function homeView(recent: readonly { at: LatLon }[]): { center: LatLon; zoom: number } {
@@ -57,7 +55,7 @@ export const desktop: Layout = {
           if (disposed) return;
           const m = createMap(el, homeView(loadRecent()));
           m.onPick(onPick);
-          if (hint) m.onReach((picks) => setText(hint, picks ? pickHint : ZOOM_HINT));
+          if (hint) m.onReach((picks) => setText(hint, picks ? pickHint : HOME_WORDS.mapHintZoom));
           leave = homePins.join(m);
           map = m;
         })
@@ -87,7 +85,7 @@ export const desktop: Layout = {
       if (on && !box) {
         finder = createFinder({ searchPlaces, onOpen: openFromHistory });
         const { form, status, results } = finder.search;
-        box = h('section', { class: 'find' }, form, finder.locate, status, results);
+        box = h('section', { class: 'find' }, form, status, results, finder.locate);
         field.after(box);
       }
       if (box) box.hidden = !on;

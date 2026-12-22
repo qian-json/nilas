@@ -55,7 +55,6 @@
   --s4: 16px;
   --s5: 24px;
   --s6: 40px;
-  --s7: 64px;
   --gutter: 16px; /* text to the screen edge; desktop.css widens it */
 
   /* ---------- Shape ---------- */
@@ -73,7 +72,6 @@
   /* ---------- Sizes ---------- */
   --tap: 44px; /* smallest touch target */
   --field: 56px; /* the search box */
-  --chart: 200px; /* the plot of the day chart */
 
   /* ---------- Layers ---------- */
   --z-raise: 1;

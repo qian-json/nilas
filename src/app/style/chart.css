@@ -1,7 +1,7 @@
 /*
  * The day chart (dayChart.ts) and the small bars in the lake lists (gauge.ts). The chart draws full ice
- * blue from the water line to the low estimate and a paler part to the high estimate; a bar draws only
- * the part from the low to the high estimate. Both mark 4 inches in red.
+ * blue from the water line to the low estimate and hatches the part to the high estimate, as the block
+ * does; a bar draws only the part from the low to the high estimate. Both mark 4 inches in red.
  */
 
 /* ---------- Over the plot: heading and the chosen day. Under it: the key and one sentence ---------- */
@@ -20,16 +20,14 @@
 .chart-svg svg { display: block; }
 .chart-svg text { font-family: var(--font); font-size: var(--t-small); font-weight: var(--w-body); fill: var(--c-ink-72); font-variant-numeric: tabular-nums; }
 .chart-svg .c-strong { font-weight: var(--w-strong); fill: var(--c-ink); }
-.chart-svg .c-name { font-weight: var(--w-ui); fill: var(--c-ink); }
 .chart-svg .c-fc-word { fill: var(--c-ink); }
 .c-low { fill: var(--c-ice); }
-.c-range { fill: var(--c-ice); fill-opacity: 0.6; }
-.c-high, .c-mid { fill: none; stroke: var(--c-water); stroke-linejoin: round; }
-.c-high { stroke: var(--c-water-60); stroke-width: 1; }
-.c-mid { stroke-width: 2.5; }
+.c-range { fill: var(--c-frost); }
+.c-line { stroke: var(--c-ice); stroke-width: 3; }
+.c-high { fill: none; stroke: var(--c-water-60); stroke-width: 1.5; stroke-linejoin: round; }
 /* Forecast days: the same marks, lighter, with a broken line. */
-.c-low.c-fc, .c-range.c-fc { opacity: 0.5; }
-.c-mid.c-fc { stroke-width: 2; stroke-dasharray: 5 4; }
+.c-low.c-fc, .c-hatch.c-fc { opacity: 0.5; }
+.c-high.c-fc { stroke-dasharray: 5 4; }
 .c-grid { stroke: var(--c-ink-15); }
 .c-water { stroke: var(--c-water); stroke-width: 2; }
 .c-min { stroke: var(--c-stop); stroke-width: 2.5; }
@@ -49,8 +47,9 @@
 .chart-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin-top: var(--s3); font-size: var(--t-small); color: var(--c-ink-72); }
 .chart-key span { display: inline-flex; align-items: center; gap: var(--s2); }
 .chart-key span::before { content: ''; width: 20px; }
-.chart-key .k-range::before { height: 12px; background: color-mix(in srgb, var(--c-ice) 60%, transparent); border-bottom: var(--line) solid var(--c-water-60); }
-.chart-key .k-mid::before { height: 3px; background: var(--c-water); }
+.chart-key .k-low::before { height: 12px; background: var(--c-ice); }
+.chart-key .k-range::before { height: 12px; background: repeating-linear-gradient(135deg, var(--c-ice) 0 2.5px, var(--c-frost) 2.5px 6px); border-bottom: 1.5px solid var(--c-water-60); }
+.chart-key .k-min::before { height: 2.5px; background: var(--c-stop); }
 
 @media (min-width: 1024px) {
   .readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); margin-top: var(--s2); }

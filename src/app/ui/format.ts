@@ -1,14 +1,25 @@
 // Pure formatting helpers: no DOM, so they can be tested in node.
 // The words come from words.ts; this file works out the numbers and dates.
-import type { Band, IceDay, IceStory, Verdict } from '../../core/types';
-import { BAND_WORDS, SAY, WORDS, type DayKind } from './words';
+import type { Band, IceDay, IceStory } from '../../core/types';
+import { SAY, WORDS, type DayKind } from './words';
 import { THRESHOLDS_CM } from '../../core/ice';
+import { highInches } from '../scene/layout';
 
 const CM_PER_IN = 2.54;
 const DAY_MS = 86_400_000;
 
-/** Whole-number ends of a band. The low end rounds down and the high end up, so the range only widens. */
+/**
+ * The ends of a band. The low end rounds down and the high end up, in whole numbers, so the range only
+ * widens. A high end just under 4 inches (10 cm) keeps one decimal: 9.1 cm is 3.6 inches, never 4.
+ */
 export interface RangeParts { inLo: number; inHi: number; cmLo: number; cmHi: number }
+
+/** The high end in cm, rounded up. Between 9 and 10 cm it has one decimal, so it never reads as the 10 cm minimum. */
+function highCm(cm: number): number {
+  const up = Math.ceil(cm);
+  if (cm >= THRESHOLDS_CM.walk || up < THRESHOLDS_CM.walk) return up;
+  return Math.min(THRESHOLDS_CM.walk - 0.1, Math.ceil(Number((cm * 10).toFixed(6))) / 10);
+}
 
 export function rangeParts(b: Band): RangeParts | null {
   if (!(b.high >= 0.5)) return null;
@@ -16,33 +27,22 @@ export function rangeParts(b: Band): RangeParts | null {
   return {
     // The verdict compares cm with the 10 cm line; keep the inches on the same side of 4.
     inLo: lo >= THRESHOLDS_CM.walk ? Math.max(4, Math.floor(lo / CM_PER_IN)) : Math.min(3, Math.floor(lo / CM_PER_IN)),
-    inHi: Math.max(1, Math.ceil(b.high / CM_PER_IN)),
+    inHi: Number(highInches(b.high)),
     cmLo: Math.floor(lo),
-    cmHi: Math.ceil(b.high),
+    cmHi: highCm(b.high),
   };
-}
-
-function span(lo: number, hi: number): string {
-  return lo === hi ? `${lo}` : `${lo} to ${hi}`;
-}
-
-/** Range for the big readout: { inches: "3 to 6 in", cm: "8 to 13 cm" }. Null when the band has no ice. */
-export function rangeText(b: Band): { inches: string; cm: string } | null {
-  const p = rangeParts(b);
-  if (!p) return null;
-  return { inches: `${span(p.inLo, p.inHi)} in`, cm: `${span(p.cmLo, p.cmHi)} cm` };
 }
 
 /** One end or the middle of a band, in whole inches and whole centimetres. */
 export interface Thickness { inches: number; cm: number }
 
-/** The band readout's three numbers. Null when the band has no ice. */
+/** Low, middle and high. Null when the band has no ice. */
 export interface BandParts { low: Thickness; mid: Thickness; high: Thickness }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
- * Low, middle and high for the band readout. The ends round outward as in rangeParts (so the low
+ * Low, middle and high as written numbers. The ends round outward as in rangeParts (so the low
  * end stays on the same side of 4 inches as the verdict); the middle rounds to the nearest whole
  * number and never falls outside the rounded ends.
  */
@@ -58,38 +58,11 @@ export function bandParts(b: Band): BandParts | null {
   };
 }
 
-/** The band readout as text: { low: { inches: '3 in', cm: '9 cm' }, mid: ..., high: ... }. Null when there is no ice. */
-export function bandText(b: Band): Record<keyof BandParts, { inches: string; cm: string }> | null {
-  const p = bandParts(b);
-  if (!p) return null;
-  const t = (x: Thickness) => ({ inches: `${x.inches} in`, cm: `${x.cm} cm` });
-  return { low: t(p.low), mid: t(p.mid), high: t(p.high) };
-}
-
-/** What a screen reader hears for the band readout: three short sentences, or "No ice". */
-export function bandAriaText(b: Band): string {
-  const p = bandParts(b);
-  return p ? BAND_WORDS.aria(p) : WORDS.noIce;
-}
-
 /** Range for a sentence: "3 to 7 inches (9 to 18 cm)". Null when the band has no ice or no number. */
 export function iceAmountText(b: Band): string | null {
   const p = rangeParts(b);
   if (p) return SAY.iceAmount(p.inLo, p.inHi, p.cmLo, p.cmHi);
   return b.high > 0 ? SAY.iceTrace : null;
-}
-
-/**
- * The verdict as full sentences with the estimate's numbers.
- * Pass today's band (story.today?.ice ?? null), the band the verdict came from.
- */
-export function verdictText(verdict: Verdict, band: Band | null): string {
-  if (verdict === 'open-water') return SAY.verdictOpenWater;
-  const amount = band ? iceAmountText(band) : null;
-  if (!amount) return SAY.verdictNoData;
-  const p = band ? rangeParts(band) : null;
-  const low = p ? SAY.iceLow(p.inLo, p.cmLo) : undefined;
-  return verdict === 'maybe-drill' ? SAY.verdictMaybe(amount, low) : SAY.verdictNotYet(amount, low);
 }
 
 /** "14 December" for a YYYY-MM-DD date, whatever the viewer's time zone. */
@@ -150,26 +123,10 @@ export function dayKind(day: IceDay, today: string): DayKind {
   return day.forecast || day.date > today ? 'forecast' : 'past';
 }
 
-/** The line under the scrubber for the chosen day. */
-export function dayText(day: IceDay, today: string): string {
-  return SAY.day(dayKind(day, today), dayLabel(day.date));
-}
-
 /** The scrubber's aria-valuetext for the chosen day. */
 export function dayAriaText(day: IceDay, today: string): string {
   const amount = day.frozen ? iceAmountText(day.ice) : null;
   return SAY.dayAria(dayKind(day, today), dayLabel(day.date), amount);
-}
-
-/** The day the scrubber starts on: today if present, else the last observed day. */
-export function defaultDayIndex(story: IceStory): number {
-  const { days } = story;
-  if (story.today) {
-    const i = days.findIndex((d) => d.date === story.today!.date);
-    if (i >= 0) return i;
-  }
-  for (let i = days.length - 1; i >= 0; i--) if (!days[i].forecast) return i;
-  return days.length - 1;
 }
 
 /** A map zoom that roughly fits a lake of this area. */

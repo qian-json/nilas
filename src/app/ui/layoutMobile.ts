@@ -18,14 +18,6 @@ const FIRST_VIEW = { center: { lat: 46.4, lon: -91.4 }, zoom: 5 };
 const NEAR_ZOOM = 10;
 const PICK_ZOOM = 12;
 
-/** A folded map, in the style of icons.ts. */
-function mapIcon(): HTMLElement {
-  const el = icon('locate');
-  el.className = 'icon icon-map';
-  el.firstElementChild!.innerHTML = '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>';
-  return el;
-}
-
 /** The browser's own bar takes the colour of the answer field while a lake is open. */
 function followField(field: Element | null): () => void {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -49,16 +41,12 @@ export const mobile: Layout = {
     const home = root.querySelector('.home');
     const form = root.querySelector<HTMLFormElement>('.search');
     const locate = root.querySelector('.locate');
-    const status = root.querySelector('.find .status');
     const results = root.querySelector('.results');
-    if (!home || !form || !locate || !status || !results) return;
-
-    // The message and the results belong to the box, so they come right under it.
-    form.after(status, results);
+    if (!home || !form || !locate || !results) return;
 
     // The same marks as on the map of wide screens: the lakes in the lists, or the results of a search.
     const screen = createMapScreen(onPick, homePins);
-    const choose = h('button', { type: 'button', class: 'locate choose' }, mapIcon(), h('span', null, PHONE_WORDS.chooseOnMap));
+    const choose = h('button', { type: 'button', class: 'locate choose' }, icon('map'), h('span', null, PHONE_WORDS.chooseOnMap));
     choose.addEventListener('click', () => {
       const last = loadRecent().find((l) => !demoLakeFor(l.at));
       screen.open({ ...(last ? { center: last.at, zoom: NEAR_ZOOM } : FIRST_VIEW), lake: null });

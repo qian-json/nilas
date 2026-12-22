@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { BREAKPOINT_PX, currentLayout, LAYOUTS, layoutHome, layoutName } from '../../src/app/ui/layout';
+import { BREAKPOINT_PX, LAYOUTS, layoutHome } from '../../src/app/ui/layout';
 import { DEMO_LAKES } from '../../src/app/ui/demo';
 import { homeView } from '../../src/app/ui/layoutDesktop';
 import { readRepo, stripComments } from './css';
@@ -11,22 +11,6 @@ describe('layout choice', () => {
     expect(BREAKPOINT_PX).toBe(1024);
     expect(stripComments(readRepo('src/app/style/desktop.css'))).toContain(`@media (min-width: ${BREAKPOINT_PX}px)`);
     expect(stripComments(readRepo('src/app/style/mobile.css'))).toContain(`@media (max-width: ${BREAKPOINT_PX - 0.02}px)`);
-  });
-
-  test('widths under the breakpoint are mobile, the rest desktop', () => {
-    expect(layoutName(375)).toBe('mobile');
-    expect(layoutName(1023.98)).toBe('mobile');
-    expect(layoutName(1024)).toBe('desktop');
-    expect(layoutName(1440)).toBe('desktop');
-  });
-
-  test('without a browser the layout is desktop', () => {
-    expect(currentLayout()).toBe('desktop');
-  });
-
-  test('currentLayout follows the media query', () => {
-    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q !== `(min-width: ${BREAKPOINT_PX}px)` }));
-    expect(currentLayout()).toBe('mobile');
   });
 
   test('there is one desktop and one mobile layout', () => {

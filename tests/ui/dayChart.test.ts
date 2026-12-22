@@ -31,15 +31,8 @@ describe('chartGeometry', () => {
           expect(p.x).toBeGreaterThanOrEqual(g.plot.x0);
           expect(p.x).toBeLessThanOrEqual(g.plot.x1 + 0.01);
           expect(p.high).toBeLessThanOrEqual(g.plot.y1);
-          for (const k of ['low', 'mid', 'high'] as const) expect(p[k] - g.plot.y0).toBeCloseTo(d[p.i].ice[k] * perCm, 6);
+          for (const k of ['low', 'high'] as const) expect(p[k] - g.plot.y0).toBeCloseTo(d[p.i].ice[k] * perCm, 6);
         }
-      });
-
-      test(`${n} days in ${w} x ${h}: the name of the 4 inch line is inside the plot, clear of today's line`, () => {
-        const [a, b] = g.name.anchor === 'start' ? [g.name.x, g.name.x + 100] : [g.name.x - 100, g.name.x];
-        expect(a).toBeGreaterThanOrEqual(g.plot.x0);
-        expect(b).toBeLessThanOrEqual(g.plot.x1);
-        expect(g.todayX > a && g.todayX < b).toBe(false);
       });
 
       test(`${n} days in ${w} x ${h}: the 4 inch label is there, and no two dates overlap`, () => {
@@ -68,7 +61,7 @@ describe('chartGeometry', () => {
   test('a day without ice is on the water line, whatever its numbers say', () => {
     const d = [{ ...day(0, 5, 9), frozen: false }, day(1, 5, 9)];
     const g = chartGeometry(d, { first: 0, today: 1, last: 1 }, 343, 250);
-    expect([g.points[0].low, g.points[0].mid, g.points[0].high]).toEqual([g.plot.y0, g.plot.y0, g.plot.y0]);
+    expect([g.points[0].low, g.points[0].high]).toEqual([g.plot.y0, g.plot.y0]);
   });
 
   test('forecast days are drawn apart, lighter, and named; without forecast days there is no such part', () => {
@@ -76,13 +69,19 @@ describe('chartGeometry', () => {
     const win = { first: 0, today: 9, last: 16 };
     const svg = chartSvg(chartGeometry(d, win, 343, 250), d, win, 343, 250);
     expect(svg).toContain('>Forecast<');
-    for (const c of ['c-low', 'c-range', 'c-high', 'c-mid']) {
+    for (const c of ['c-low', 'c-range', 'c-hatch', 'c-high']) {
       expect(svg).toContain(`class="${c}"`);
       expect(svg).toContain(`class="${c} c-fc"`);
     }
-    expect(svg).toContain('>DNR minimum<');
     const all = { first: 0, today: 16, last: 16 };
     expect(chartSvg(chartGeometry(d, all, 343, 250), d, all, 343, 250)).not.toMatch(/Forecast|c-fc/);
+  });
+
+  test('only depths, dates and "Forecast" are written in the chart, so no line runs through a word over the ice', () => {
+    const d = days(40);
+    const win = { first: 0, today: 39, last: 46 };
+    const texts = [...chartSvg(chartGeometry(d, win, 600, 250), d, win, 600, 250).matchAll(/>([^<>]+)<\/text>/g)].map((m) => m[1]);
+    for (const s of texts) expect(s).toMatch(/^(\d+ in|\d+ cm|\d+ [A-Z][a-z]{2}|Today|Forecast)$/);
   });
 
   test('centimetres stand on the right only where there is room', () => {
@@ -128,6 +127,8 @@ describe('words over the chart', () => {
 
   test('the readout gives both units, or says there is no ice', () => {
     expect(readoutText(day(0, 5, 23))).toEqual({ inches: '1 to 10 inches', cm: '(5 to 23 cm)' });
+    // A high end under 10 cm reads under 4 inches, as on the block.
+    expect(readoutText(day(0, 0, 9.02))).toEqual({ inches: '0 to 3.6 inches', cm: '(0 to 9.1 cm)' });
     expect(readoutText(day(0, 0, 0))).toEqual({ inches: 'No ice', cm: '' });
   });
 
@@ -202,10 +203,20 @@ describe('choosing a day', () => {
     expect(chosen).toEqual([11, 3]);
   });
 
+  test('the key names the marks: the full colour only when the low estimate has ice, and the red line always', () => {
+    const chart = createDayChart(() => {});
+    const key = (c: string) => fake(chart.el).find((e) => e.className === c)[0];
+    chart.setStory(story(d), { first: 0, today: 9, last: 16 }, d[9].date);
+    expect([key('k-low').hidden, key('k-range').textContent, key('k-min').textContent]).toEqual([false, 'Low to high', 'DNR minimum']);
+    const none = days(10).map((x) => ({ ...x, ice: { ...x.ice, low: 0 } }));
+    chart.setStory(story(none), { first: 0, today: 9, last: 16 }, d[9].date);
+    expect(key('k-low').hidden).toBe(true);
+  });
+
   test('the slider has a name, a value in words, and moves a week with Page Up and Page Down', () => {
     expect(slider.getAttribute('type')).toBe('range');
     expect(slider.getAttribute('aria-label')).toBe('Choose the day to show');
-    expect(slider.getAttribute('aria-valuetext')).toMatch(/^10 December, today: an estimated \d+ to \d+ inches/);
+    expect(slider.getAttribute('aria-valuetext')).toMatch(/^10 December, today: an estimated \d+ to [\d.]+ inches/);
     expect(send(slider, 'keydown', { key: 'PageUp' })).toBe(true);
     expect(send(slider, 'keydown', { key: 'PageDown' })).toBe(true);
     expect(chosen).toEqual([16, 9]);

@@ -4,10 +4,10 @@ import { LakeError, OtherWaterError } from '../../src/core/lake';
 import { WeatherError } from '../../src/core/weather';
 import { SAMPLE_STORY } from '../../src/app/ui/sample';
 import {
-  estimateState, LAKE_STATE_NAMES, lakeState, lakeStatus, SEARCH_STATE_NAMES, searchMessage, searchState, shortAnswer,
+  estimateState, LAKE_STATE_NAMES, lakeState, lakeStatus, SEARCH_STATE_NAMES, searchMessage, searchState,
   type LakeState, type SearchOutcome, type SearchState,
 } from '../../src/app/ui/screenState';
-import { SAY, SEA_SAY, VERDICT_SHORT, WORDS } from '../../src/app/ui/words';
+import { SAY, SEA_SAY, WORDS } from '../../src/app/ui/words';
 import type { Band, IceDay, IceStory, Verdict } from '../../src/core/types';
 
 /** A story of `past` observed nights ending today with `band`, then `forecast` forecast nights. */
@@ -174,13 +174,6 @@ describe('lake states', () => {
     expect(estimateState(story('not-yet', THIN, 5, 7), 'live').forecastDays).toBe(7);
     expect(estimateState(story('not-yet', THIN, 5, 0), 'live').forecastDays).toBe(0);
     expect(estimateState({ ...story('not-yet', THIN), days: [] }, 'live').forecastDays).toBe(0);
-  });
-
-  test('the one-line answer: no data reads as not yet', () => {
-    expect(shortAnswer('open-water')).toBe(VERDICT_SHORT['open-water']);
-    expect(shortAnswer('not-yet')).toBe(VERDICT_SHORT['not-yet']);
-    expect(shortAnswer('maybe-drill')).toBe(VERDICT_SHORT['maybe-drill']);
-    expect(shortAnswer('no-data')).toBe(VERDICT_SHORT['not-yet']);
   });
 
   test('every lake state name is reachable from a load outcome', () => {

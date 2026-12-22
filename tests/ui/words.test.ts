@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
   ANSWER_WORDS, BLOCK_WORDS, CAUTION_SHORT, CHART_WORDS, CREDIT_LINE, HOME_WORDS, MORE_WORDS, PHONE_WORDS, RESULT_WORDS, ROW_ANSWER, STEP_WORDS,
-  BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_SHORT, HELD_BACK_WORDS, heldBackShort, HOW_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
+  CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_SHORT, HELD_BACK_WORDS, heldBackShort, HOW_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
   type CreditPart, type HeldOutText,
 } from '../../src/app/ui/words';
 import type { HeldBackReason } from '../../src/core/types';
@@ -59,7 +59,6 @@ function allShown(): string[] {
     ...strings(HELD_BACK_WORDS),
     ...strings(CAUTION_WORDS),
     ...strings(HELD_BACK_SHORT),
-    SAY.sampleDay('3 January 2026'),
     DNR_RULE,
     amount,
     SAY.iceLow(3, 9),
@@ -69,29 +68,19 @@ function allShown(): string[] {
     SAY.frozeOrWill(SAY.betweenDates('12', '19 December')),
     SAY.willFreeze(SAY.onDate('14 December')),
     SAY.willFreeze(SAY.betweenDates('12', '19 December')),
-    SAY.day('past', '14 December'),
-    SAY.day('today', '21 December'),
-    SAY.day('forecast', '25 December'),
     SAY.dayAria('forecast', '25 December', amount),
     SAY.dayAria('past', '1 December', null),
     SAY.savedWeather('21 December 2026'),
     SAY.savedWeather('21 December 2026', '20 December 2026'),
     ...riverAnswers(),
-    ...legends(),
-    ...strings(BAND_WORDS),
-    BAND_WORDS.label('today', '21 December'),
-    BAND_WORDS.label('forecast', '25 December'),
-    BAND_WORDS.aria({ low: { inches: 1, cm: 3 }, mid: { inches: 3, cm: 8 }, high: { inches: 5, cm: 13 } }),
-    ...strings(BAND_WORDS.empty(true)),
-    ...strings(BAND_WORDS.empty(false)),
     ...creditLines().map(creditText),
     ...sheetShown(),
-    ...strings(HOME_WORDS), HOME_WORDS.examplesDate('21 December 2026'), HOME_WORDS.openedOn('22 December'), HOME_WORDS.recentDate('22 December'),
+    ...strings(HOME_WORDS), HOME_WORDS.examplesDate('21 December 2026'), HOME_WORDS.openedOn('22 December'),
     ...strings(ROW_ANSWER), ...strings(CAUTION_SHORT), ...strings(STEP_WORDS), ...strings(MORE_WORDS),
     ...strings(ANSWER_WORDS), ANSWER_WORDS.noIce('today'), ANSWER_WORDS.noIce('on 21 December'),
     ANSWER_WORDS.reasonStop(ANSWER_WORDS.low(0, 0)), ANSWER_WORDS.reasonStop(ANSWER_WORDS.low(0, 2)),
     ANSWER_WORDS.reasonDrill(ANSWER_WORDS.low(10, 26)), ANSWER_WORDS.middle(5, 12), ANSWER_WORDS.allNone('today'), SAY.noFreezeBy('29 December'),
-    ...strings(CHART_WORDS), CHART_WORDS.readoutDay('forecast', 'Friday 26 December'), CHART_WORDS.backTo('21 December'),
+    ...strings(CHART_WORDS), CHART_WORDS.readoutDay('forecast', 'Friday 26 December'), CHART_WORDS.backTo('21 December'), CHART_WORDS.firstIce('24 December', '29 December', '0 to 2 inches'),
     ...(['thicker', 'thinner', 'same', 'gone'] as const).map((w) => CHART_WORDS.trend(w, '29 December', '2 to 9 inches')),
     ...strings(BLOCK_WORDS), BLOCK_WORDS.alt('22 December', amount), BLOCK_WORDS.alt('22 December', null),
     creditText(CREDIT_LINE),
@@ -106,7 +95,7 @@ function allShown(): string[] {
  * reads every value from those notes. howSheet.ts HELD_OUT must give the same text.
  */
 const HELD_OUT_LOOK_3: HeldOutText = {
-  look: '3', runDate: '22 December 2026', lakes: '57', readings: '1,681', lowAtOrBelowPct: '98.1', midThinCm: '8.8',
+  look: '3', runDate: '22 December 2026', lakes: '57', readings: '1,681', lowAtOrBelowPct: '98.1', midThinCm: '8.8', midThinIn: '3.5',
   freezeLakes: '32', freezeDates: '184', freezeMissDays: '9.7', neverFroze: '0',
   roughLowAtOrBelowPct: '97.4', roughFreezeMissDays: '11.8', roughNeverFroze: '3',
   finlandReadings: '1,434', finlandLakes: '14', naReadings: '247', naLakes: '21',
@@ -116,22 +105,17 @@ const HELD_OUT_LOOK_3: HeldOutText = {
 /** Every sentence of the sheet "How Nilas estimates the ice, and its limits", links as their text. */
 function sheetShown(): string[] {
   const W = HOW_WORDS;
-  const oneWinter = { ...HELD_OUT_LOOK_3, neverFroze: '1', roughNeverFroze: '2' };
   return [
-    W.title, W.openShort, W.close, W.method.heading, ...W.method.sentences, W.unseen.heading, W.unseen.intro,
+    W.title, W.close, W.method.heading, ...W.method.sentences, W.unseen.heading, W.unseen.intro,
     ...W.unseen.items.map(creditText), W.unseen.action, W.lines.heading, ...W.lines.items.map(creditText),
-    W.tested.heading, ...W.tested.sentences(HELD_OUT_LOOK_3), ...W.tested.caveat(HELD_OUT_LOOK_3),
-    ...W.tested.sentences(oneWinter),
+    W.tested.heading, ...testedShown(HELD_OUT_LOOK_3),
   ];
 }
 
-/** The legend under the 3D block, in each case the lake view can show. */
-function legends(): string[] {
-  return [
-    SAY.legend({ lines: true, band: true }),
-    SAY.legend({ lines: true, band: false }),
-    SAY.legend({ lines: false, band: false }),
-  ];
+/** Every sentence of the sheet's test section; a figure and the text beside it are one sentence. */
+function testedShown(n: HeldOutText): string[] {
+  const T = HOW_WORDS.tested;
+  return [...T.figures(n).map((f) => `${f.value} ${f.rest}`), ...T.limits(n), ...T.run(n)];
 }
 
 const { heading, map, ...longCredits } = WORDS.credits;
@@ -832,7 +816,7 @@ function heldOutFromNotes(): { text: HeldOutText; commit: string; isoDate: strin
     tuned: knobs[1]!.split(',').length,
     text: {
       look: '3', runDate: `${Number(look[3])} ${MONTH_NAMES[Number(look[2]) - 1]} ${look[1]}`,
-      lakes: same[1]!, readings: th[1]!, lowAtOrBelowPct: th[3]!, midThinCm: th[5]!,
+      lakes: same[1]!, readings: th[1]!, lowAtOrBelowPct: th[3]!, midThinCm: th[5]!, midThinIn: (Number(th[5]) / 2.54).toFixed(1),
       freezeLakes: onLakes[2]!, freezeDates: on[1]!, freezeMissDays: on[3]!, neverFroze: on[5]!,
       roughLowAtOrBelowPct: th[2]!, roughFreezeMissDays: on[2]!, roughNeverFroze: on[4]!,
       finlandReadings: syke[2]!, finlandLakes: syke[1]!, naReadings: na[1]!, naLakes: na[2]!,
@@ -862,7 +846,7 @@ describe.skipIf(!hasNotes)('the sheet and the README cite one held-out run, and 
     const [y, m, d] = run!.isoDate.split('-');
     const short = `${Number(d)} ${MONTH_NAMES[Number(m) - 1]!.slice(0, 3)} ${y}`;
     expect(acc).toContain(`Held-out test ${n.look} (${short}, commit ${run!.commit}) compares Nilas with measured ice on ${n.lakes} lakes kept out of tuning.`);
-    expect(HOW_WORDS.tested.sentences(n)).toContain(`This is held-out test ${n.look}, run on ${n.runDate}.`);
+    expect(HOW_WORDS.tested.run(n)).toContain(`This is held-out test ${n.look}, run on ${n.runDate}.`);
     expect(acc).toContain(`The current model tunes ${run!.tuned} numbers in step 3.`);
   });
 
@@ -882,9 +866,9 @@ describe.skipIf(!hasNotes)('the sheet and the README cite one held-out run, and 
       `${n.finlandReadings} readings come from ${n.finlandLakes} lakes in Finland and ${n.naReadings} from ${n.naLakes} lakes in North America, ` +
         `${n.naOldReadings} of those from ${n.naOldLakes} lakes in Canada in ${n.naOldWinters} winters between ${n.naOldFirstWinter} and ${n.naOldLastWinter}.`,
     );
-    const caveat = HOW_WORDS.tested.caveat(n).join(' ');
+    const caveat = HOW_WORDS.tested.limits(n).join(' ');
     expect(caveat).toContain(`North America has ${n.naReadings} readings on ${n.naLakes} lakes.`);
-    expect(caveat).toContain(`${n.naOldReadings} of them come from ${n.naOldLakes} lakes in Canada`);
+    expect(caveat).toContain(`${n.naOldReadings} of them are from ${n.naOldLakes} lakes in Canada`);
     // The count before the ECCC Ice Thickness Program (17 readings on 4 lakes) must not come back.
     expect(`${acc} ${caveat}`).not.toMatch(/\b17 readings\b/);
   });
@@ -899,7 +883,7 @@ describe.skipIf(!hasNotes)('the sheet and the README cite one held-out run, and 
     ]);
     // The commit hash is a name, not a number; "step 3" names a step of "How it works".
     expect(numbersIn(acc.replace(`commit ${run!.commit}`, '')).filter((x) => !allowed.has(x))).toEqual([]);
-    const sheet = [...HOW_WORDS.tested.sentences(n), ...HOW_WORDS.tested.caveat(n)].join(' ');
+    const sheet = testedShown(n).join(' ');
     expect(numbersIn(sheet).filter((x) => !allowed.has(x))).toEqual([]);
   });
 
@@ -917,22 +901,19 @@ describe.skipIf(!hasNotes)('the sheet and the README cite one held-out run, and 
 });
 
 describe('the sheet test section (HOW_WORDS.tested)', () => {
-  test('it names the run, the current model first and the untuned model on the same lakes', () => {
-    const t = HOW_WORDS.tested.sentences(HELD_OUT_LOOK_3);
-    expect(t).toContain('This is held-out test 3, run on 22 December 2026.');
-    expect(t).toContain('In 98.1% of them, the low end of the estimate was at or below the measured ice.');
-    expect(t).toContain('The first version of the model had no tuned numbers. It was tested on the same lakes.');
-    expect(t).toContain('Its low end was at or below the measured ice in 97.4% of the readings.');
-    expect(t.indexOf('The first version of the model had no tuned numbers. It was tested on the same lakes.'))
-      .toBeGreaterThan(t.indexOf('The estimated date was 9.7 days off on average.'));
-  });
-
-  test('0, 1 and more winters with no freeze-over read as full sentences', () => {
-    const say = (a: string, b: string) => HOW_WORDS.tested.sentences({ ...HELD_OUT_LOOK_3, neverFroze: a, roughNeverFroze: b });
-    expect(say('0', '3')).toContain('In each of these winters, Nilas estimated a freeze-over date.');
-    expect(say('0', '3')).toContain('In 3 winters, it estimated no freeze-over while the lake froze.');
-    expect(say('1', '0')).toContain('In 1 winter, Nilas estimated no freeze-over while the lake froze.');
-    expect(say('1', '0')).toContain('In each of these winters, it estimated a freeze-over date.');
+  test('it gives the current model as figures first, then the limits, then the run and the untuned model on the same lakes', () => {
+    const t = testedShown(HELD_OUT_LOOK_3).join(' ');
+    const order = [
+      '57 lakes have 1,681 readings of measured ice in this test. The model was tuned on other lakes.',
+      '98.1% of the readings were at or above the low end of the estimate. In the rest, the ice was thinner than the low end.',
+      '9.7 days is the average error of the freeze-over date, for 184 dates on 32 lakes.',
+      'So the test says little about lakes in Canada and the US today.',
+      'The middle estimate was 3.5 inches (8.8 cm) too thin on average.',
+      'This is held-out test 3, run on 22 December 2026.',
+      'On the same lakes, 97.4% of the readings were at or above its low end. Its dates were 11.8 days off on average.',
+    ].map((s) => t.indexOf(s));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 });
 
@@ -999,45 +980,6 @@ describe('failure and river words (lookup, search and weather failures; a tap on
   });
 });
 
-describe('the legend under the 3D block (estimate band, depth lines, open water)', () => {
-  test('the band sentence says the bottom of the ice is an estimate inside the band and names all three estimates', () => {
-    const b = WORDS.bandNote;
-    expect(b).toMatch(/^Nilas estimates that the bottom of the ice is somewhere in the pale striped band\./);
-    expect(b).toContain('The top of the band is the low estimate.');
-    expect(b).toContain('The white line at the bottom of the band is the high estimate.');
-    expect(b).toContain('The dashed white line is the middle estimate.');
-    // The band's top or bottom alone must not read as the thickness: no single number, no "thick".
-    expect(b).not.toMatch(/\d|thick/);
-  });
-
-  test('the open-water legend names the water surface and says why no depth lines show', () => {
-    const o = WORDS.linesNoteOpen;
-    expect(o).toContain('The top line marks the water surface.');
-    // True on a trace day too (high end above 0 but under 0.3 cm), where the readout shows a trace of ice
-    // and the scene still hides the lines: the sentence must not read as "no lines, so no ice".
-    expect(o).toContain('On this day, Nilas estimates no ice or less than ⅛ inch (0.3 cm) of ice, so it draws no depth lines.');
-    expect(o).not.toMatch(/only on days when it estimates some ice/);
-    expect(o).not.toMatch(/top of the ice|mark depths/);
-  });
-
-  test('legend picks the sentences for the day: band first, then the lines; open water alone', () => {
-    expect(SAY.legend({ lines: true, band: true })).toBe(`${WORDS.bandNote} ${WORDS.linesNote}`);
-    expect(SAY.legend({ lines: true, band: false })).toBe(WORDS.linesNote);
-    expect(SAY.legend({ lines: false, band: false })).toBe(WORDS.linesNoteOpen);
-    // The scene draws no band without depth lines; if it ever did, open water still wins.
-    expect(SAY.legend({ lines: false, band: true })).toBe(WORDS.linesNoteOpen);
-  });
-
-  test('the legend sentences are in allShown, pass the guard and score grade 7 or lower', () => {
-    const shown = allShown();
-    for (const s of [WORDS.bandNote, WORDS.linesNoteOpen, ...legends()]) {
-      expect(shown, s).toContain(s);
-      expect(wordingProblems(s), s).toEqual([]);
-      for (const t of sentencesOf(s)) expect(gradeLevel(t), t).toBeLessThanOrEqual(7);
-    }
-  });
-});
-
 // K3: open water, trace days and a 0 cm low end each say "no ice" once, in words that agree.
 describe('no ice, a trace of ice and a low end of 0 cm', () => {
   /** Sentences that say this lake has no ice, or has not frozen over. */
@@ -1067,21 +1009,17 @@ describe('no ice, a trace of ice and a low end of 0 cm', () => {
     for (const s of shown) expect(wordingProblems(s), s).toEqual([]);
   });
 
-  test('a trace day gets its own label, not "No ice", and the label agrees with SAY.iceTrace', async () => {
+  test('a trace day says how little ice there is, not "No ice"', async () => {
     const { iceAmountText, rangeParts } = await import('../../src/app/ui/format');
+    const { readoutText } = await import('../../src/app/ui/dayChart');
     const trace = { low: 0, mid: 0.1, high: 0.3 };
-    // The readout has no numbers for this band, but the day has ice and the answer says how much.
     expect(rangeParts(trace)).toBeNull();
     expect(iceAmountText(trace)).toBe(SAY.iceTrace);
-    const shown = BAND_WORDS.empty(trace.high > 0);
-    expect(shown.label).not.toBe(WORDS.noIce);
-    expect(shown.aria).not.toBe(WORDS.noIce);
-    expect(shown.label).toBe('Under ½ in (under 1 cm)');
-    expect(shown.aria).toContain(SAY.iceTrace);
     expect(SAY.iceTrace).toContain('less than 1 cm');
+    const day = (frozen: boolean, ice: typeof trace) => ({ date: '2026-12-22', frozen, ice, forecast: false, whiteIceCm: 0, snowOnTopCm: 0 });
+    expect(readoutText(day(true, trace))).toEqual({ inches: 'Under half an inch', cm: '(under 1 cm)' });
     // A day without ice keeps "No ice".
-    expect(BAND_WORDS.empty(false)).toEqual({ label: WORDS.noIce, aria: WORDS.noIce });
-    for (const s of Object.values(shown)) expect(wordingProblems(s), s).toEqual([]);
+    expect(readoutText(day(false, ow))).toEqual({ inches: WORDS.noIce, cm: '' });
   });
 
   test('a low end of 0 cm says the lake has no ice there, never "0 inches (0 cm)"', () => {
@@ -1181,10 +1119,9 @@ describe('presentation: the reason for a held-back answer is above the fold, and
     expect(out[1]).not.toMatch(/below/);
   });
 
-  test('the sample lake names its day without calling it today', () => {
-    const s = SAY.sampleDay('3 January 2026');
-    expect(s).toBe('Nilas made this sample estimate for 3 January 2026 from made-up weather.');
-    expect(s).not.toMatch(/today/);
+  test('the sample lake says its weather is made up, and does not say today', () => {
+    expect(WORDS.sampleBadge).toBe('Nilas made up the weather on this page for a demonstration. The ice numbers do not describe the real lake.');
+    expect(WORDS.sampleBadge).not.toMatch(/today/);
   });
 
   test('melts-today does not claim ice at the start of today when only the high end had it', () => {

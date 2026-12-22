@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { Credits } from '../../src/app/ui/credits';
-import { createHowSheet, heldOutText, HELD_OUT, howButton, lineText, longDate, sheetSections, TEST_WORDS } from '../../src/app/ui/howSheet';
+import { createHowSheet, heldOutText, HELD_OUT, howButton, lineText, longDate, sheetSections } from '../../src/app/ui/howSheet';
 import { createMore } from '../../src/app/ui/more';
 import { HOW_LINKS, HOW_WORDS } from '../../src/app/ui/words';
 import { readRepo, rule } from './css';
@@ -88,7 +88,7 @@ describe('what the sheet says', () => {
     expect(t).toContain('9.7 days is the average error of the freeze-over date, for 184 dates on 32 lakes.');
     expect(t).toContain('The middle estimate was 3.5 inches (8.8 cm) too thin on average.');
     expect(t).toContain('Most of the readings are from Finland: 1,434 of 1,681, on 14 lakes.');
-    expect(t).toContain('North America has 247 readings on 21 lakes, and 178 of them are from 4 lakes in Canada, in 10 winters between 1979-80 and 2015-16.');
+    expect(t).toContain('North America has 247 readings on 21 lakes. 178 of them are from 4 lakes in Canada. They cover 10 winters between 1979-80 and 2015-16.');
     expect(t).toContain('So the test says little about lakes in Canada and the US today.');
     expect(t).toContain('This is held-out test 3, run on 22 December 2026.');
   });
@@ -101,7 +101,7 @@ describe('what the sheet says', () => {
     expect(first).toBeGreaterThan(0);
     for (const old of [n.roughFreezeMissDays, `${n.roughLowAtOrBelowPct}%`]) {
       expect(all.indexOf(old), old).toBeGreaterThan(first);
-      expect(TEST_WORDS.run(n).at(-1)).toContain(old);
+      expect(HOW_WORDS.tested.run(n).slice(2).join(' ')).toContain(old);
     }
   });
 
@@ -123,7 +123,7 @@ describe('what the sheet says', () => {
 
   test('the sheet gives the same text as the run the README cites (look 3, as copy wrote it out)', () => {
     expect(heldOutText()).toEqual({
-      look: '3', runDate: '22 December 2026', lakes: '57', readings: '1,681', lowAtOrBelowPct: '98.1', midThinCm: '8.8',
+      look: '3', runDate: '22 December 2026', lakes: '57', readings: '1,681', lowAtOrBelowPct: '98.1', midThinCm: '8.8', midThinIn: '3.5',
       freezeLakes: '32', freezeDates: '184', freezeMissDays: '9.7', neverFroze: '0',
       roughLowAtOrBelowPct: '97.4', roughFreezeMissDays: '11.8', roughNeverFroze: '3',
       finlandReadings: '1,434', finlandLakes: '14', naReadings: '247', naLakes: '21',
@@ -140,7 +140,7 @@ describe('what the sheet says', () => {
   });
 
   test('every sentence follows the wording rules and none says "safe"', () => {
-    const texts = [HOW_WORDS.title, HOW_WORDS.openShort, HOW_WORDS.close, ...Object.values(sectionText())];
+    const texts = [HOW_WORDS.title, HOW_WORDS.close, ...Object.values(sectionText())];
     for (const t of texts) expect(wordingProblems(t), t).toEqual([]);
     for (const url of Object.values(HOW_LINKS)) expect(url).not.toMatch(/safe/i);
   });

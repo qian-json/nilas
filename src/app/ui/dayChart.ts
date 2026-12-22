@@ -1,9 +1,9 @@
-// The day chart: the ice hangs from the water line and grows down the page, on a scale in inches. Full
-// colour goes down to the low estimate, the pale part from the low to the high one, and a line follows
-// the middle one. The forecast days are lighter and named. A handle under the plot moves through the
-// days by touch, mouse or arrow keys; the readout right over the plot names the day and gives its range.
+// The day chart: the ice hangs from the water line and grows down the page, on a scale in inches. As in
+// the block, full colour goes down to the low estimate and the part from the low to the high one is
+// hatched. The forecast days are lighter and named. A handle under the plot moves through the days by
+// touch, mouse or arrow keys; the readout right over the plot names the day and gives its range. The names
+// of the marks are in the key, so nothing is written over the ice.
 // The sentence about the forecast comes after the plot, so the plot stays close to the block it moves.
-import { NAME } from '../../brand';
 import { THRESHOLDS_CM } from '../../core/ice/params';
 import type { IceDay, IceStory } from '../../core/types';
 import { h, setText } from './dom';
@@ -25,23 +25,12 @@ const CM_AXIS = 52;
 const INSET = 15;
 /** Dates closer than this (px, centre to centre) are left out. */
 const DATE_GAP = 62;
-/** The room the name of the 4 inch line needs, px. */
-const NAME_BOX = { w: 106, h: 20 } as const;
 /** A finger moves this far sideways, px, before it moves the day. A finger that scrolls the page moves nothing. */
 const TOUCH_SLOP = 5;
 /** This many days without ice end one spell of ice; the chart starts at the last spell. */
 const GAP_DAYS = 14;
 /** Days before today on a lake where only the forecast has ice. */
 const LEAD_DAYS = 3;
-
-/** Words that only the chart uses: its key and the name on the red line. */
-export const CHART_KEY = {
-  range: 'Low to high estimate',
-  middle: 'Middle estimate',
-  minimum: 'DNR minimum',
-  /** Under the heading when the ice appears in the forecast. amount: "0 to 2 inches". */
-  firstIce: (first: string, last: string, amount: string) => `${NAME} estimates the first ice on ${first} and ${amount} by ${last}.`,
-} as const;
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
@@ -61,8 +50,8 @@ export function chartWindow(days: readonly IceDay[], win: NightWindow): NightWin
   return { first: clamp(from, 0, win.today), today: win.today, last: win.last };
 }
 
-/** One day: its x and the y of the three estimates. A day without ice has all three on the water line. */
-export interface ChartPoint { i: number; x: number; low: number; mid: number; high: number }
+/** One day: its x and the y of the low and high estimate. A day without ice has both on the water line. */
+export interface ChartPoint { i: number; x: number; low: number; high: number }
 export interface ChartGeometry {
   /** The plot box, px. */
   plot: { x0: number; x1: number; y0: number; y1: number };
@@ -76,8 +65,6 @@ export interface ChartGeometry {
   cmAxis: boolean;
   /** y of the 4 inch line. */
   minimumY: number;
-  /** Where the name of the 4 inch line stands: the end it is at, and its baseline. */
-  name: { x: number; y: number; anchor: 'start' | 'end' };
   todayX: number;
   /** Dates under the plot: the day index, the x and how the text is anchored. */
   dates: { i: number; x: number; anchor: 'start' | 'middle' | 'end'; today: boolean }[];
@@ -99,8 +86,7 @@ export function chartGeometry(days: readonly IceDay[], win: NightWindow, w: numb
   const points = shown.map((d, k): ChartPoint => {
     const low = d.frozen ? Math.max(0, d.ice.low) : 0;
     const high = d.frozen ? Math.max(low, d.ice.high) : 0;
-    const mid = !d.frozen ? 0 : Number.isFinite(d.ice.mid) ? clamp(d.ice.mid, low, high) : (low + high) / 2;
-    return { i: win.first + k, x: x(win.first + k), low: y(low), mid: y(mid), high: y(high) };
+    return { i: win.first + k, x: x(win.first + k), low: y(low), high: y(high) };
   });
 
   const every = deepestIn > 40 ? 12 : deepestIn > 14 ? 8 : 4;
@@ -124,43 +110,7 @@ export function chartGeometry(days: readonly IceDay[], win: NightWindow, w: numb
   add(win.last);
   add(win.first);
 
-  const minimumY = y(THRESHOLDS_CM.walk);
-  const todayX = x(win.today);
-  return { plot, start, step, points, ticks, cmAxis, minimumY, name: nameSpot(points, plot, minimumY, todayX), todayX, dates };
-}
-
-/** The place on the red line (an end, or left of today; over or under it) where the fewest drawn lines run through its name. */
-function nameSpot(points: readonly ChartPoint[], plot: ChartGeometry['plot'], lineY: number, todayX: number): ChartGeometry['name'] {
-  let best: ChartGeometry['name'] | null = null;
-  let least = Infinity;
-  const spots = [
-    { anchor: 'start', xa: plot.x0 + 6 },
-    { anchor: 'end', xa: plot.x1 - 6 - NAME_BOX.w },
-    { anchor: 'end', xa: todayX - 8 - NAME_BOX.w },
-  ] as const;
-  for (const { anchor, xa } of spots) for (const under of [true, false]) {
-    if (xa < plot.x0) continue;
-    const top = under ? lineY + 2 : lineY - 2 - NAME_BOX.h;
-    if (top < plot.y0 || top + NAME_BOX.h > plot.y1) continue;
-    // Today's line would cut the word in two, so that counts most.
-    let hits = todayX > xa && todayX < xa + NAME_BOX.w ? 20 : 0;
-    for (let sx = xa; sx <= xa + NAME_BOX.w; sx += 8) {
-      const n = points.findIndex((p) => p.x >= sx);
-      if (n < 1) continue;
-      const a = points[n - 1];
-      const b = points[n];
-      const f = (sx - a.x) / (b.x - a.x);
-      for (const k of ['mid', 'high'] as const) {
-        const v = a[k] + (b[k] - a[k]) * f;
-        if (v > plot.y0 && v > top && v < top + NAME_BOX.h) hits++;
-      }
-    }
-    if (hits < least) {
-      least = hits;
-      best = { anchor, x: anchor === 'start' ? xa : xa + NAME_BOX.w, y: under ? lineY + 17 : lineY - 7 };
-    }
-  }
-  return best ?? { anchor: 'start', x: plot.x0 + 6, y: lineY + 17 };
+  return { plot, start, step, points, ticks, cmAxis, minimumY: y(THRESHOLDS_CM.walk), todayX: x(win.today), dates };
 }
 
 /** The day nearest to a pointer at x px from the left of the chart. */
@@ -178,7 +128,7 @@ export function trendText(story: IceStory, win: NightWindow): string | null {
   if (!p) return now.frozen ? CHART_WORDS.trend('gone', date, '') : null;
   if (!now.frozen) {
     const first = story.days.slice(win.today, win.last + 1).find((d) => d.frozen) ?? end;
-    return CHART_KEY.firstIce(dayLabel(first.date), date, ANSWER_WORDS.inches(p.inLo, p.inHi));
+    return CHART_WORDS.firstIce(dayLabel(first.date), date, ANSWER_WORDS.inches(p.inLo, p.inHi));
   }
   // The middle of the band moves by half an inch or more, or the ice is about the same.
   const mean = (d: IceDay) => (d.frozen ? (d.ice.low + d.ice.high) / 2 : 0);
@@ -196,15 +146,18 @@ export function readoutText(day: IceDay): { inches: string; cm: string } {
 }
 
 const r = (x: number) => Math.round(x * 10) / 10;
-const line = (ps: readonly ChartPoint[], k: 'low' | 'mid' | 'high') => ps.map((p, n) => `${n ? 'L' : 'M'}${r(p.x)} ${r(p[k])}`).join('');
+const line = (ps: readonly ChartPoint[], k: 'low' | 'high') => ps.map((p, n) => `${n ? 'L' : 'M'}${r(p.x)} ${r(p[k])}`).join('');
 /** The area between two depths, or from the water line down when top is null. */
 const area = (ps: readonly ChartPoint[], top: 'low' | null, bottom: 'low' | 'high', y0: number) =>
   `${line(ps, bottom)}${[...ps].reverse().map((p) => `L${r(p.x)} ${r(top ? p[top] : y0)}`).join('')}Z`;
 
+/** The slanted lines of the range, as on the block. */
+const HATCH = '<defs><pattern id="c-lines" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line class="c-line" x2="0" y2="7"/></pattern></defs>';
+
 /** The chart as SVG markup. Colours come from the classes in chart.css. isToday: the day of the answer is the viewer's today. */
 export function chartSvg(g: ChartGeometry, days: readonly IceDay[], win: NightWindow, w: number, hgt: number, isToday = true): string {
   const { x0, x1, y0, y1 } = g.plot;
-  const out: string[] = [];
+  const out: string[] = [HATCH];
   const across = (cls: string, y: number) => `<line class="${cls}" x1="${x0}" x2="${x1}" y1="${r(y)}" y2="${r(y)}"/>`;
   const cut = win.today - win.first;
 
@@ -213,13 +166,12 @@ export function chartSvg(g: ChartGeometry, days: readonly IceDay[], win: NightWi
   for (const [ps, cls] of [[g.points.slice(0, cut + 1), ''], [g.points.slice(cut), ' c-fc']] as const) {
     if (ps.length < 2 || !ps.some((p) => p.high > y0)) continue;
     out.push(`<path class="c-low${cls}" d="${area(ps, null, 'low', y0)}"/>`);
-    out.push(`<path class="c-range${cls}" d="${area(ps, 'low', 'high', y0)}"/>`);
+    const range = area(ps, 'low', 'high', y0);
+    out.push(`<path class="c-range${cls}" d="${range}"/><path class="c-hatch${cls}" d="${range}" fill="url(#c-lines)"/>`);
     out.push(`<path class="c-high${cls}" d="${line(ps, 'high')}"/>`);
-    out.push(`<path class="c-mid${cls}" d="${line(ps, 'mid')}"/>`);
   }
   out.push(across('c-water', y0));
   out.push(across('c-min', g.minimumY));
-  out.push(`<text class="c-name" x="${r(g.name.x)}" y="${r(g.name.y)}" text-anchor="${g.name.anchor}">${CHART_KEY.minimum}</text>`);
   for (const t of g.ticks) {
     const cls = t.inches === 4 ? 'c-tick c-strong' : 'c-tick';
     out.push(`<text class="${cls}" x="${x0 - 8}" y="${r(t.y + 5)}" text-anchor="end">${t.inches} in</text>`);
@@ -282,8 +234,9 @@ export function createDayChart(onDay: (i: number) => void): DayChart {
   const scrub = h('div', { class: 'scrub', 'aria-hidden': 'true' }, atLow, atHigh, grip);
   const slider = h('input', { type: 'range', min: '0', max: '0', step: '1', value: '0', 'aria-label': CHART_WORDS.control });
   const plot = h('div', { class: 'chart-plot' }, svg, scrub, slider);
+  const keyLow = h('span', { class: 'k-low' }, CHART_WORDS.keyLow);
   const key = h('p', { class: 'chart-key', 'aria-hidden': 'true' },
-    h('span', { class: 'k-range' }, CHART_KEY.range), ' ', h('span', { class: 'k-mid' }, CHART_KEY.middle));
+    keyLow, ' ', h('span', { class: 'k-range' }, CHART_WORDS.keyRange), ' ', h('span', { class: 'k-min' }, CHART_WORDS.keyMinimum));
   const el = h('section', { class: 'days', 'aria-labelledby': id },
     h('div', { class: 'days-head' }, h('h2', { id }, CHART_WORDS.heading), today),
     readout, plot, key, trend,
@@ -382,6 +335,8 @@ export function createDayChart(onDay: (i: number) => void): DayChart {
       slider.min = String(w.first);
       slider.max = String(w.last);
       slider.value = String(w.today);
+      // A low estimate of 0 on every day draws nothing, so the key does not name it.
+      keyLow.hidden = !s.days.slice(w.first, w.last + 1).some((d) => d.frozen && d.ice.low > 0);
       const t = trendText(s, w);
       setText(trend, t ?? '');
       trend.hidden = !t;

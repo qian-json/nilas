@@ -24,7 +24,7 @@ const WHITE_ICE = 'White ice is cloudy ice that forms when wet snow on the lake 
 
 /**
  * Verdicts without numbers, for places that have no band to hand.
- * Prefer verdictText(verdict, band) in format.ts, which uses the estimate's numbers.
+ * SAY.verdictNotYet and SAY.verdictMaybe are the same answers with the estimate's numbers.
  */
 export const VERDICT_WORDS: Record<Verdict, string> = {
   // The only sentence on the open-water screen that says there is no ice. The short line gives the
@@ -35,14 +35,9 @@ export const VERDICT_WORDS: Record<Verdict, string> = {
   'maybe-drill': `${NAME} estimates that the low end of the ice on this lake is 4 inches (10 cm) or more. Drill a hole and measure the ice before you walk on it. ${DNR_RULE}`,
 };
 
-/**
- * One short sentence per verdict, for the line under the range on phones, above the ice.
- * Each fits one line at 375 px (17 px, weight 600: 187 to 260 px of the 343 px there).
- * The full sentences from verdictText still follow under the ice.
- */
+/** The answer as one short sentence per verdict: the largest line on the lake screen. */
 export const VERDICT_SHORT: Record<Verdict, string> = {
-  // An action, as on the other two answers, in place of a second "no ice" sentence: the band readout
-  // above it says "No ice" and the full answer below it says "has no ice today". Ice near the shore
+  // An action, as on the other two answers: the line above it says there is no ice. Ice near the shore
   // can form before the estimate gives the lake any ice.
   'open-water': 'Do not walk on any ice on this lake.',
   'not-yet': 'Do not walk on this ice.',
@@ -108,7 +103,6 @@ export function creditText(parts: readonly CreditPart[]): string {
 
 export const WORDS = {
   // Home
-  homeTitle: NAME,
   homeIntro: `${NAME} estimates how thick the ice on a lake is from the daily weather since the lake froze over.`,
   searchLabel: 'Lake name or nearby town',
   searchPlaceholder: 'Lake name or town',
@@ -134,25 +128,8 @@ export const WORDS = {
   // On every screen, open water and "not yet" included, so it gives no step that sends a person
   // onto the ice: it forbids walking on ice nobody measured, and the answer gives the rest.
   estimate: `${NAME} estimates the ice from weather data and does not measure it. The ice on your lake can be thinner than this estimate. Do not walk on ice that you have not measured.`,
-  /** The one-line estimate notice on phones; tapping it opens WORDS.estimate. 291 px at 13 px, weight 500. */
+  /** The estimate notice right under the answer, on every lake screen. */
   estimateShort: `${NAME} estimates the ice and does not measure it.`,
-  dnrRule: DNR_RULE,
-  linesNote: 'The orange lines mark depths measured down from the top of the ice. The first line is 4 inches (10 cm), the Minnesota DNR minimum for one person walking on new, clear ice.',
-  /**
-   * The legend for the estimate band on the 3D block (scene rangeSpans): ice drawn down to the low
-   * estimate, a pale hatched band from the low to the high estimate with a white edge at the high
-   * estimate, and the middle estimate as a dashed white line. Shown on days the band is drawn.
-   * True when the low estimate is 0 too: the band then starts at the water surface.
-   */
-  bandNote: `${NAME} estimates that the bottom of the ice is somewhere in the pale striped band. The top of the band is the low estimate. The white line at the bottom of the band is the high estimate. The dashed white line is the middle estimate.`,
-  /**
-   * In place of linesNote on days the scene hides the depth lines (depthLinesShown false) and labels
-   * the top line "Water surface". That happens with no ice and on trace days too: no ice is drawn when
-   * the low end is about 0 and the high end is under 0.3 cm (RANGE_MIN_CM in scene layout.ts). So this
-   * says what the estimate is on the shown day, and does not imply "no lines, so no ice" on a trace day
-   * whose readout says "Under ½ in (under 1 cm)". ⅛ inch is 0.32 cm, so "less than ⅛ inch (0.3 cm)" holds.
-   */
-  linesNoteOpen: `The top line marks the water surface. On this day, ${NAME} estimates no ice or less than ⅛ inch (0.3 cm) of ice, so it draws no depth lines.`,
   steps: {
     lake: `${NAME} is looking up the outline of the lake on OpenStreetMap.`,
     weather: `${NAME} is downloading the daily weather at this lake since the start of the ice season.`,
@@ -160,8 +137,8 @@ export const WORDS = {
   },
 
   // Errors
-  tapLake: `${NAME} found no lake at that point. Tap your lake on the map.`,
-  noLake: `${NAME} found no lake where you tapped. Tap on the open water of a lake.`,
+  tapLake: `${NAME} found no lake at this point. Choose your lake on the map.`,
+  noLake: `${NAME} found no lake at this point. Choose the open water of a lake.`,
   offline: `${NAME} could not reach the weather service. Check that your device is online and try again.`,
   busy: 'The weather service has too many requests right now. Try again in one minute.',
   failed: `${NAME} could not finish the estimate because of an error. Try again.`,
@@ -182,7 +159,6 @@ export const WORDS = {
   past: 'past',
   today: 'today',
   forecast: 'forecast',
-  night: 'Choose the day to show',
   /**
    * The freeze line when no track has a freeze-up date. The season run covers the weather forecast
    * too, so this says when Nilas looked, and leaves "no ice today" to the answer above it.
@@ -299,18 +275,6 @@ export const SAY = {
   onDate: (date: string) => `on ${date}`,
   betweenDates: (a: string, b: string) => `between ${a} and ${b}`,
 
-  /** The line under the scrubber. */
-  day(kind: DayKind, date: string): string {
-    if (kind === 'today') return `${NAME} made this estimate for today, ${date}.`;
-    if (kind === 'forecast') return `${NAME} made this estimate for ${date} from the weather forecast. The forecast can change.`;
-    return `${NAME} made this estimate for ${date} from the recorded weather.`;
-  },
-  /**
-   * The line under the scrubber on the sample lake, in place of SAY.day. The sample's day is
-   * SAMPLE_TODAY (3 January 2026), so SAY.day would call a day in the past "today".
-   * date arrives written out with the year ("3 January 2026").
-   */
-  sampleDay: (date: string) => `${NAME} made this sample estimate for ${date} from made-up weather.`,
   /**
    * The note shown with an estimate made from a saved copy of a demo lake's weather.
    * Dates arrive written out with the year ("21 December 2026"). estimateFor is the day
@@ -337,16 +301,6 @@ export const SAY = {
     `${NAME} could not check for a lake at this point, because the service that lists lakes did not answer. ` +
     `${NAME} estimates ice on lakes only. ${MOVING_WATER_RULE} ` +
     'If you meant a lake, search for it by name.',
-  /**
-   * The legend under the 3D block for the shown day. lines: the depth lines show
-   * (scene depthLinesShown). band: the estimate band is drawn (scene rangeSpans(...).range
-   * is not null). The band sentence comes first, because the band is what a reader takes
-   * for the thickness.
-   */
-  legend({ lines, band }: { lines: boolean; band: boolean }): string {
-    if (!lines) return WORDS.linesNoteOpen;
-    return band ? `${WORDS.bandNote} ${WORDS.linesNote}` : WORDS.linesNote;
-  },
   /** The scrubber's aria-valuetext. amount is null when the day has no ice. */
   dayAria(kind: DayKind, date: string, amount: string | null): string {
     const ice = amount ? `an estimated ${amount} of ice` : 'no ice';
@@ -367,11 +321,11 @@ export const HOME_WORDS = {
   gaugeKey: 'Each bar runs from the low to the high estimate. The red mark is 4 inches (10 cm), the Minnesota DNR minimum for new, clear ice.',
   /** What a row says when its saved copy cannot load. */
   noResult: 'Open to estimate',
-  /** Under the name of a lake opened before, when its place is not known or its day is not the day in the heading. */
+  /** Under the name of a lake opened before, when its day is not the day beside the heading. */
   openedOn: (date: string) => `Estimate for ${date}`,
-  /** Beside the heading "Lakes you opened": the day of the results. */
-  recentDate: (date: string) => `Estimates for ${date}`,
-  mapHint: 'Click a lake on the map to estimate its ice.',
+  mapHint: 'Choose a lake on the map to estimate its ice.',
+  /** In its place while the map shows a large area, where a click or a tap zooms in (PICK_MIN_ZOOM in map/index.ts). */
+  mapHintZoom: 'Choose a place on the map to zoom in.',
   aboutHeading: `How ${NAME} works`,
   clearSearch: 'Clear the search box',
 } as const;
@@ -436,10 +390,13 @@ export const CHART_WORDS = {
   backTo: (date: string | null) => (date ? `Show ${date}` : 'Show today'),
   forecast: 'Forecast',
   today: 'Today',
-  low: 'Low',
-  high: 'High',
-  minimum: '4 in',
-  /** The line under the heading: what the forecast does to the ice. amount: "2 to 9 inches". */
+  /** The key under the plot, in the words of the block. All three fit one line of 343 px. */
+  keyLow: 'Low',
+  keyRange: 'Low to high',
+  keyMinimum: 'DNR minimum',
+  /** Under the plot when the ice appears in the forecast. amount: "0 to 2 inches". */
+  firstIce: (first: string, last: string, amount: string) => `${NAME} estimates the first ice on ${first} and ${amount} by ${last}.`,
+  /** The line under the plot: what the forecast does to the ice. amount: "2 to 9 inches". */
   trend(way: 'thicker' | 'thinner' | 'same' | 'gone', date: string, amount: string): string {
     if (way === 'gone') return `${NAME} estimates no ice by ${date}.`;
     if (way === 'same') return `${NAME} estimates about the same ice by ${date}: ${amount}.`;
@@ -449,11 +406,9 @@ export const CHART_WORDS = {
 
 /** The key under the block. */
 export const BLOCK_WORDS = {
-  key: 'The pale part is the range from the low to the high estimate.',
   /** The text a screen reader gets for the drawing. amount: SAY.iceAmount output, or null for no ice. */
   alt: (day: string, amount: string | null) =>
     `A block of lake ice cut open, drawn for ${day}: ${amount ? `an estimated ${amount} of ice` : 'no ice'}. A red line marks 4 inches (10 cm), the Minnesota DNR minimum.`,
-  red: 'The red line is the Minnesota DNR minimum.',
   /** In place of the key on a day with no ice, when the drawing is water only. */
   none: `${NAME} estimates no ice on this day.`,
 } as const;
@@ -478,10 +433,10 @@ export const STEP_WORDS = {
 export const MORE_WORDS = {
   why: `Why ${NAME} gives this answer`,
   mapHeading: 'Lake outline',
-  mapHint: 'Tap another lake on the map to estimate its ice.',
+  mapHint: 'Choose another lake on the map to estimate its ice.',
   /** The heading when Nilas found no lake at the point. */
   mapHeadingNone: 'Choose a lake',
-  mapHintNone: 'Tap your lake on the map.',
+  mapHintNone: 'Choose your lake on the map.',
 } as const;
 
 /** The credit line that stays visible on every screen that shows the data. The licenses are in WORDS.credits. */
@@ -528,6 +483,7 @@ export interface HeldOutText {
   readings: string;
   lowAtOrBelowPct: string;
   midThinCm: string;
+  midThinIn: string;
   freezeLakes: string;
   freezeDates: string;
   freezeMissDays: string;
@@ -546,18 +502,12 @@ export interface HeldOutText {
   naOldLastWinter: string;
 }
 
-/** "In 3 winters, Nilas estimated no freeze-over while the lake froze.", or the sentence for 0. */
-function frozeEveryWinter(count: string, who: string): string {
-  return count === '0'
-    ? `In each of these winters, ${who} estimated a freeze-over date.`
-    : `In ${count} ${count === '1' ? 'winter' : 'winters'}, ${who} estimated no freeze-over while the lake froze.`;
-}
+/** A large number with the rest of its sentence. */
+export interface Figure { value: string; rest: string }
 
 export const HOW_WORDS = {
   /** The title of the sheet and the text of the buttons that open it. */
   title: `How ${NAME} estimates the ice, and its limits`,
-  /** The accessible name of the small round button in the lake screen's top bar. */
-  openShort: `Show how ${NAME} estimates the ice, and its limits`,
   close: 'Close',
   method: {
     heading: 'The method',
@@ -597,76 +547,28 @@ export const HOW_WORDS = {
   },
   tested: {
     heading: 'How the estimate compared with measured ice',
-    /**
-     * The current model first, then the untuned model on the same lakes. The run is named by its
-     * look number and date, the same run README.md "Accuracy" cites.
-     */
-    sentences: (n: HeldOutText): string[] => [
-      `${NAME} estimated the ice on ${n.lakes} lakes where people measured it.`,
-      'The model was tuned on other lakes. No number in the model came from these lakes.',
-      `This is held-out test ${n.look}, run on ${n.runDate}.`,
-      `There were ${n.readings} readings of ice thickness.`,
-      `In ${n.lowAtOrBelowPct}% of them, the low end of the estimate was at or below the measured ice.`,
-      'In the other readings, the ice was thinner than the low end.',
-      `The middle estimate was ${n.midThinCm} cm too thin on average.`,
-      `${NAME} also estimated ${n.freezeDates} freeze-over dates on ${n.freezeLakes} lakes.`,
-      `The estimated date was ${n.freezeMissDays} days off on average.`,
-      frozeEveryWinter(n.neverFroze, NAME),
-      'The first version of the model had no tuned numbers. It was tested on the same lakes.',
-      `Its low end was at or below the measured ice in ${n.roughLowAtOrBelowPct}% of the readings.`,
-      `Its dates were ${n.roughFreezeMissDays} days off on average.`,
-      frozeEveryWinter(n.roughNeverFroze, 'it'),
+    /** Three figures. Each reads as one sentence with its large number. */
+    figures: (n: HeldOutText): Figure[] => [
+      { value: `${n.lakes} lakes`, rest: `have ${n.readings} readings of measured ice in this test. The model was tuned on other lakes.` },
+      { value: `${n.lowAtOrBelowPct}%`, rest: 'of the readings were at or above the low end of the estimate. In the rest, the ice was thinner than the low end.' },
+      { value: `${n.freezeMissDays} days`, rest: `is the average error of the freeze-over date, for ${n.freezeDates} dates on ${n.freezeLakes} lakes.` },
     ],
-    caveat: (n: HeldOutText): string[] => [
-      `Most of these readings come from Finland: ${n.finlandReadings} of ${n.readings} readings, on ${n.finlandLakes} lakes.`,
+    /** What the figures leave out. */
+    limits: (n: HeldOutText): string[] => [
+      `Most of the readings are from Finland: ${n.finlandReadings} of ${n.readings}, on ${n.finlandLakes} lakes.`,
       `North America has ${n.naReadings} readings on ${n.naLakes} lakes.`,
-      `${n.naOldReadings} of them come from ${n.naOldLakes} lakes in Canada, with ${n.naOldWinters} winters of measurements in all.`,
-      `These winters fall between ${n.naOldFirstWinter} and ${n.naOldLastWinter}.`,
+      `${n.naOldReadings} of them are from ${n.naOldLakes} lakes in Canada.`,
+      `They cover ${n.naOldWinters} winters between ${n.naOldFirstWinter} and ${n.naOldLastWinter}.`,
       'So the test says little about lakes in Canada and the US today.',
+      `The middle estimate was ${n.midThinIn} inches (${n.midThinCm} cm) too thin on average.`,
     ],
-  },
-} as const;
-
-// ---------- ui-base: the band readout (copy may rewrite these) ----------
-
-/** One end or the middle of the band, already rounded: whole inches and whole cm. */
-interface BandEnd { inches: number; cm: number }
-
-/** Words for the band readout: the low, middle and high estimate for the shown day. */
-export const BAND_WORDS = {
-  low: 'Low',
-  mid: 'Middle',
-  high: 'High',
-  /**
-   * In place of the three numbers on a day with a trace of ice: day.frozen (the high end is above 0)
-   * but the high end is under 0.5 cm, so rangeParts gives no numbers. It agrees with SAY.iceTrace.
-   * WORDS.noIce stays for days with no ice at all.
-   */
-  trace: 'Under ½ in (under 1 cm)',
-  /** What a screen reader hears in place of BAND_WORDS.trace. */
-  traceAria: `${NAME} estimates less than half an inch (less than 1 cm) of ice.`,
-  /**
-   * The label and the screen reader sentence in place of the three numbers. trace: the day has ice
-   * (day.frozen) and bandText gave no numbers. Otherwise the day has no ice.
-   */
-  empty(trace: boolean): { label: string; aria: string } {
-    return trace
-      ? { label: BAND_WORDS.trace, aria: BAND_WORDS.traceAria }
-      : { label: WORDS.noIce, aria: WORDS.noIce };
-  },
-  /**
-   * The label over the three numbers. date arrives written out ("14 December"). It names the date
-   * even for today, because with a saved copy of the weather the estimate's day is the day the copy
-   * was saved.
-   */
-  label(kind: DayKind, date: string): string {
-    if (kind === 'forecast') return `Estimated ice thickness on ${date}, from the forecast`;
-    return `Estimated ice thickness on ${date}`;
-  },
-  /** For screen readers, which hear these sentences in place of the three columns. */
-  aria(p: { low: BandEnd; mid: BandEnd; high: BandEnd }): string {
-    const one = (which: string, e: BandEnd) => `The ${which} estimate is ${e.inches} ${inchWord(e.inches)} (${e.cm} cm).`;
-    return `${one('low', p.low)} ${one('middle', p.mid)} ${one('high', p.high)}`;
+    /** The run, named as README.md "Accuracy" names it, then the first version of the model on the same lakes. */
+    run: (n: HeldOutText): string[] => [
+      `This is held-out test ${n.look}, run on ${n.runDate}.`,
+      `The first version of ${NAME} had no tuned numbers.`,
+      `On the same lakes, ${n.roughLowAtOrBelowPct}% of the readings were at or above its low end.`,
+      `Its dates were ${n.roughFreezeMissDays} days off on average.`,
+    ],
   },
 } as const;
 
@@ -858,7 +760,7 @@ export function heldBackShort(reason: string | null | undefined): string | null 
 /**
  * Every sentence of today's answer, in the order to show them: the answer first,
  * then one sentence per caution the safety review attached, open water included.
- * The screen calls this once in place of verdictText, so a held-back answer never
+ * It is the one place that builds the full answer, so a held-back answer never
  * shows the "below the 4-inch minimum" sentence. On salt, sea or flowing water (case 10) the
  * answer is the water-body sentence alone, with no amount. amount: today's band written out
  * (iceAmountText(story.today.ice) in format.ts), or null when today has no band.
@@ -916,7 +818,7 @@ export const PHONE_WORDS = {
   /** On the small map of the lake screen: opens the same map around this lake. */
   chooseAnother: 'Choose another lake',
   mapTitle: 'Choose a lake',
-  mapHint: 'Zoom in and tap your lake.',
+  mapHint: 'Zoom in and choose your lake.',
   closeMap: 'Close',
   leaveSearch: 'Leave the search',
 } as const;

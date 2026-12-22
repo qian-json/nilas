@@ -86,7 +86,10 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
 .results button:hover { background: var(--c-frost); }
 
 /* A lake in a list: name and answer on one line, place and range under them, then the bar. */
-.lists h2 + .key { margin-bottom: var(--s4); }
+.lists :is(h2, .recent-head) + .key { margin-bottom: var(--s4); }
+/* The day of the results, once for the whole list. */
+.recent-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); }
+.recent-head p { flex: none; font-size: var(--t-small); font-weight: var(--w-ui); }
 .lake-list { border-bottom: var(--line) solid var(--c-reed-60); }
 .lake-list li { border-top: var(--line) solid var(--c-reed-60); }
 .lake-row {
@@ -221,6 +224,9 @@ html:has(dialog[open]) { overflow: hidden; }
 .sheet-part { display: grid; gap: var(--s3); max-width: 62ch; }
 .sheet-part h3 { font-size: var(--t-title); font-weight: var(--w-strong); line-height: var(--lh-snug); }
 .sheet-part ul { padding-left: var(--s4); display: grid; gap: var(--s2); list-style: disc; }
+/* The held-out test: three large numbers, each the start of its sentence. */
+.sheet-figures { display: grid; gap: var(--s4); }
+.sheet-figures strong { display: block; font: var(--w-sign) var(--t-display) / 1.15 var(--font-sign); }
 /* The action after the list: the one line in this sheet that says what to do. */
 .sheet-unseen ul + p { font-weight: var(--w-strong); }
 .sheet-credits { font-size: var(--t-small); }

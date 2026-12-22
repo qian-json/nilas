@@ -69,12 +69,11 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   // An example lake that is already in the list above is not listed twice.
   const shownLakes = HOME_LAKES.filter((d) => !opened.some((l) => l.name === d.name));
   // The key to the bars comes once, over the first bar on the screen.
-  const gaugeKey = () => h('p', { class: 'key' }, HOME_WORDS.gaugeKey);
   const recentList = h('ul', { class: 'lake-list' });
   const recentDay = opened[0]?.date;
   const recent = opened.length
-    ? h('section', { class: 'recent', 'aria-labelledby': 'recent-heading' }, h('h2', { id: 'recent-heading' }, HOME_WORDS.recent), gaugeKey(),
-      recentList, h('p', { class: 'key' }, `${HOME_WORDS.recentDate(dayLabel(recentDay))}.`))
+    ? h('section', { class: 'recent', 'aria-labelledby': 'recent-heading' }, h('div', { class: 'recent-head' }, h('h2', { id: 'recent-heading' }, HOME_WORDS.recent), h('p', null, dayLabel(recentDay))),
+      h('p', { class: 'key' }, HOME_WORDS.gaugeKey), recentList)
     : null;
 
   const exampleList = h('ul', { class: 'lake-list' });
@@ -82,7 +81,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   const sample = h('button', { type: 'button', class: 'link' }, WORDS.sample);
   sample.addEventListener('click', () => opts.onSample());
   const examples = h('section', { class: 'examples', 'aria-labelledby': 'examples-heading' },
-    h('h2', { id: 'examples-heading' }, WORDS.demos), opened.length ? null : gaugeKey(), exampleList, examplesDate);
+    h('h2', { id: 'examples-heading' }, WORDS.demos), opened.length ? null : h('p', { class: 'key' }, HOME_WORDS.gaugeKey), exampleList, examplesDate);
   examples.hidden = !shownLakes.length;
 
   let lakePins: MapPin[] = [];
@@ -106,7 +105,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   /** Draws both lists on one scale, so every bar on the screen compares. */
   function drawRows(results: (RowResult | null)[]): void {
     const mine = opened.map((l) => ({
-      name: l.name, where: l.place && l.date === recentDay ? l.place : HOME_WORDS.openedOn(dayLabel(l.date)), result: { verdict: l.verdict, low: l.low, high: l.high },
+      name: l.name, where: l.date === recentDay ? l.place ?? '' : HOME_WORDS.openedOn(dayLabel(l.date)), result: { verdict: l.verdict, low: l.low, high: l.high },
     }));
     const theirs = shownLakes.map((d, i) => ({ name: d.name, where: d.place, result: results[i] }));
     const scale = sharedScale([...mine, ...theirs]);
@@ -136,7 +135,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     h('main', { class: 'home' },
       h('div', { class: 'home-col' },
         h('header', { class: 'intro' }, h('p', { class: 'wordmark' }, NAME), h('h1', null, HOME_WORDS.title)),
-        h('section', { class: 'find' }, search.form, locate, search.status, search.results),
+        h('section', { class: 'find' }, search.form, search.status, search.results, locate),
         h('div', { class: 'lists' }, recent, examples),
         h('section', { class: 'about', 'aria-labelledby': 'about-heading' },
           h('h2', { id: 'about-heading' }, HOME_WORDS.aboutHeading),

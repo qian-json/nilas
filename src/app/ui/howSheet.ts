@@ -1,12 +1,11 @@
 // The sheet "How Nilas estimates the ice, and its limits": a native <dialog> with the method in three
 // sentences, the held-out test as three figures, what Nilas cannot see, the 4-inch and 8-inch lines with
-// their sources, and the data credits. app.ts makes one sheet; the home screen, the lake screen's top bar and
-// the link under the answer open it. Esc, the Close button and a click on the backdrop close it, and
-// the focus goes back to the control that opened it.
-import { NAME } from '../../brand';
+// their sources, and the data credits. app.ts makes one sheet, and the home screen
+// and the lake screen open it from a row at the end of the page. Esc, the Close button and a click on the
+// backdrop close it, and the focus goes back to the control that opened it.
 import { creditRuns, CREDIT_ORDER, type Credits, type CreditPiece } from './credits';
 import { h } from './dom';
-import { HOW_WORDS, type HeldOutText } from './words';
+import { HOW_WORDS, type Figure, type HeldOutText } from './words';
 
 /**
  * The held-out test the sheet reports: look 3 of notes/accuracy-heldout-looks.md (22 Dec 2026,
@@ -73,6 +72,7 @@ export function heldOutText(r: HeldOut = HELD_OUT): HeldOutText {
     readings: count(r.readings),
     lowAtOrBelowPct: r.lowAtOrBelowPct.toFixed(1),
     midThinCm: Math.abs(r.midBiasCm).toFixed(1),
+    midThinIn: (Math.abs(r.midBiasCm) / 2.54).toFixed(1),
     freezeLakes: count(r.freezeLakes),
     freezeDates: count(r.freezeDates),
     freezeMissDays: r.freezeMissDays.toFixed(1),
@@ -92,28 +92,6 @@ export function heldOutText(r: HeldOut = HELD_OUT): HeldOutText {
   };
 }
 
-/** A large number with the rest of its sentence. */
-export interface Figure { value: string; rest: string }
-
-/** The held-out test: three figures, then what they leave out, then the first version of the model. */
-export const TEST_WORDS = {
-  figures: (n: HeldOutText): Figure[] => [
-    { value: `${n.lakes} lakes`, rest: `have ${n.readings} readings of measured ice in this test. The model was tuned on other lakes.` },
-    { value: `${n.lowAtOrBelowPct}%`, rest: 'of the readings were at or above the low end of the estimate. In the rest, the ice was thinner than the low end.' },
-    { value: `${n.freezeMissDays} days`, rest: `is the average error of the freeze-over date, for ${n.freezeDates} dates on ${n.freezeLakes} lakes.` },
-  ],
-  limits: (n: HeldOutText, midThinIn: string): string[] => [
-    `Most of the readings are from Finland: ${n.finlandReadings} of ${n.readings}, on ${n.finlandLakes} lakes.`,
-    `North America has ${n.naReadings} readings on ${n.naLakes} lakes, and ${n.naOldReadings} of them are from ${n.naOldLakes} lakes in Canada, in ${n.naOldWinters} winters between ${n.naOldFirstWinter} and ${n.naOldLastWinter}.`,
-    'So the test says little about lakes in Canada and the US today.',
-    `The middle estimate was ${midThinIn} inches (${n.midThinCm} cm) too thin on average.`,
-  ],
-  run: (n: HeldOutText): string[] => [
-    `This is held-out test ${n.look}, run on ${n.runDate}.`,
-    `The first version of ${NAME} had no tuned numbers. On the same lakes, ${n.roughLowAtOrBelowPct}% of the readings were at or above its low end, and its dates were ${n.roughFreezeMissDays} days off on average.`,
-  ],
-} as const;
-
 /** One section of the sheet: a heading and its paragraphs and list items, each a line of text with links. */
 export interface SheetSection {
   id: string;
@@ -132,8 +110,8 @@ export function sheetSections(credits: Credits | null, r: HeldOut = HELD_OUT): S
   const out: SheetSection[] = [
     { id: 'method', heading: W.method.heading, paras: [[W.method.sentences.join(' ')]] },
     {
-      id: 'tested', heading: W.tested.heading, figures: TEST_WORDS.figures(n),
-      paras: [[TEST_WORDS.limits(n, (Math.abs(r.midBiasCm) / 2.54).toFixed(1)).join(' ')], [TEST_WORDS.run(n).join(' ')]],
+      id: 'tested', heading: W.tested.heading, figures: W.tested.figures(n),
+      paras: [[W.tested.limits(n).join(' ')], [W.tested.run(n).join(' ')]],
     },
     {
       id: 'unseen', heading: W.unseen.heading, paras: [[W.unseen.intro]],
@@ -154,8 +132,8 @@ export function lineText(line: readonly CreditPiece[]): string {
 
 /** The figures of a section: each is one sentence that starts with a large number. */
 function figureRow(figures: readonly Figure[]): HTMLElement {
-  return h('div', { class: 'sheet-figures', style: 'display: grid; gap: var(--s4)' }, ...figures.map((f) =>
-    h('p', null, h('strong', { style: 'display: block; font: var(--w-sign) var(--t-display) / 1.15 var(--font-sign)' }, f.value), ` ${f.rest}`)));
+  return h('div', { class: 'sheet-figures' }, ...figures.map((f) =>
+    h('p', null, h('strong', null, f.value), ` ${f.rest}`)));
 }
 
 /** A line of text with links. Links open in a new tab. */

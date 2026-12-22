@@ -3,7 +3,7 @@
 import type { IceStory } from '../../core/types';
 import { classifyError, nightWindow, riverOf, seaOf, type RiverHit, type SeaHit, type Step } from './flow';
 import { iceAmountText } from './format';
-import { SAY, SEA_SAY, VERDICT_SHORT, WORDS } from './words';
+import { SAY, SEA_SAY, WORDS } from './words';
 
 // ---------- Home: the search box and its status line ----------
 
@@ -128,11 +128,6 @@ export function estimateState(story: IceStory, weather: WeatherSource): Extract<
   // Without today's numbers the verdict sentence tells the reader to stay off (SAY.verdictNoData).
   const noData = story.verdict !== 'open-water' && !(band && iceAmountText(band));
   return { name: noData ? 'no-data' : story.verdict, weather, forecastDays };
-}
-
-/** The one-line answer for an estimate state. Without today's numbers it says the same as "not yet". */
-export function shortAnswer(name: EstimateName): string {
-  return VERDICT_SHORT[name === 'no-data' ? 'not-yet' : name];
 }
 
 export type StatusAction = 'retry' | 'sample';

@@ -46,7 +46,7 @@ describe('answerSentences', () => {
     }
   });
 
-  test('without a held-back reason each verdict gives the sentence verdictText gives', () => {
+  test('without a held-back reason each verdict gives its own sentence', () => {
     expect(answerSentences(story('maybe-drill', null, []), AMOUNT)).toEqual([SAY.verdictMaybe(AMOUNT)]);
     expect(answerSentences(story('not-yet', null, []), AMOUNT)).toEqual([SAY.verdictNotYet(AMOUNT)]);
     // Open water always adds the stay-off sentence (case 19, tests/safety/openwater.test.ts).
