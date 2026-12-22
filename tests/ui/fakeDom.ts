@@ -40,6 +40,22 @@ export class FakeElement {
   get className(): string {
     return this.attrs.get('class') ?? '';
   }
+  /** add, remove, toggle and contains, kept in the class attribute. */
+  get classList() {
+    const names = () => this.className.split(/\s+/).filter(Boolean);
+    const set = (list: string[]) => this.attrs.set('class', list.join(' '));
+    return {
+      contains: (c: string) => names().includes(c),
+      add: (...cs: string[]) => set([...names(), ...cs.filter((c) => !names().includes(c))]),
+      remove: (...cs: string[]) => set(names().filter((n) => !cs.includes(n))),
+      toggle: (c: string, force?: boolean) => {
+        const on = force ?? !names().includes(c);
+        if (on) set([...names().filter((n) => n !== c), c]);
+        else set(names().filter((n) => n !== c));
+        return on;
+      },
+    };
+  }
   get hidden(): boolean {
     return this.attrs.has('hidden');
   }

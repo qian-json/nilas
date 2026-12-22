@@ -5,7 +5,7 @@ import { creditsBlock, type Credits } from './credits';
 import { createDayStrip } from './dayStrip';
 import { h, setText } from './dom';
 import { loadLakeStory, nightWindow, type NightWindow, type Step, type StoryDeps } from './flow';
-import { dayAriaText, zoomForArea } from './format';
+import { answerDayText, dayAriaText, zoomForArea } from './format';
 import { howButton } from './howSheet';
 import { createIceStage } from './iceStage';
 import { createLakeBar } from './lakeBar';
@@ -74,7 +74,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   function showDay(i: number): void {
     if (!shown) return;
     const day = shown.story.days[i];
-    panel.setAway(i !== shown.win.today);
+    panel.setAway(i !== shown.win.today, answerDayText(day, shown.today, opts.today())); // the answer stays today's
     strip.mark(i, day ? dayAriaText(day, shown.today) : null);
     band.show(day, shown.today);
     stage.showDay(i, day, strip.dragging());
