@@ -517,6 +517,23 @@ test('a held-back answer gives the estimate, then the action, then the rule and 
   expect(HELD_BACK_WORDS['white-ice']).toContain('White ice is cloudy ice');
 });
 
+// Each held-back and caution sentence must stay true for the case that shows it (notes/safety-cases.md).
+test('held-back and caution sentences state what the safety rules test, and mark model output as an estimate', () => {
+  // Case 1: the reason fires only when this estimate holds white ice.
+  expect(HELD_BACK_WORDS['white-ice']).toMatch(/^Nilas estimates that part of this ice is white ice\. /);
+  // Case 4: a thaw day is a day with a mean above 0 °C or a day any estimate thinned, in a window that includes today.
+  expect(HELD_BACK_WORDS['decaying-ice']).toContain('On a thaw day, some ice melts or the air is above 0 °C (32 °F) on average over the day.');
+  expect(HELD_BACK_WORDS['decaying-ice']).toContain('There was a thaw day on at least 1 of the last 7 days, today included.');
+  // Case 7: slush is model output, so the sentence says Nilas estimates it.
+  expect(HELD_BACK_WORDS.slush).toMatch(/^Nilas estimates that there is slush on this ice today\. /);
+  // Case 8: the 15 cm is the sum of 2 days.
+  expect(HELD_BACK_WORDS['heavy-snow']).toMatch(/fell today and the day before, added together\./);
+  // Case 9: the drop can fall on today, and today's weather is the forecast.
+  expect(CAUTION_WORDS['cold-drop']).toContain('The weather for today comes from the forecast.');
+  // Every recent-weather sentence that can rest on today's weather says where that weather comes from.
+  for (const r of ['thaw', 'rain', 'heavy-snow'] as const) expect(HELD_BACK_WORDS[r], r).toContain('The weather for today comes from the forecast.');
+});
+
 // Widths measured from Schibsted Grotesk: 17 px weight 600 averages about 7.9 px a character, 13 px weight 500
 // about 6.1 px. 343 px of text fit on a 375 px phone; these budgets keep each line well under that.
 test('the short phone lines stay one line long on a 375 px phone', () => {
