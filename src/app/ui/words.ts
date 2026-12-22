@@ -158,12 +158,34 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   // The 7 days are THAW_WINDOW_DAYS in src/core/safety/rules.ts.
   'decaying-ice':
     `${NAME} estimates that this ice is thinner than at its thickest this season and that the daily mean air temperature was above 0 °C (32 °F) on at least 1 of the last 7 days, and the Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice, which forms when ice thaws.`,
+  // Recent weather, src/core/safety/recent.ts. "The US Army cold regions lab" is CRREL (US Army Corps of Engineers):
+  // https://webarchive.library.unt.edu/eot2008/20080922173326/http://www.crrel.usace.army.mil/ierd/ice_safety/safety.html
+  // The weather for today comes from the forecast, so each of these sentences says so.
+  thaw:
+    'The air stayed above 0 °C (32 °F) for a whole day, today or the day before. The weather for today comes from the forecast. ' +
+    'The US Army cold regions lab says ice loses strength when the air stays above 0 °C for 24 hours or more.',
+  // Source: Wisconsin DNR, 23 Jan 2024, https://dnr.wisconsin.gov/newsroom/release/87386 . The 1 mm is RAIN_MM.
+  rain:
+    'Rain of 1 mm (0.04 in) or more fell today or the day before. The weather for today comes from the forecast. ' +
+    'The Wisconsin DNR names swings in temperature and mixed rain and snow as causes of weak ice.',
+  slush:
+    `${NAME} estimates that snow pushed the ice below the water line, and the snow on the ice turned to slush. ` +
+    'The US Army cold regions lab says to stay off the ice until this slush has frozen through.',
+  // Source: US National Weather Service, https://forecast.weather.gov/glossary.php?word=HEAVY+SNOW . The 15 cm is HEAVY_SNOW_CM.
+  'heavy-snow':
+    'New snow of 15 cm (6 in) or more fell over today and the day before. The weather for today comes from the forecast. ' +
+    'The US Army cold regions lab says heavy new snow can push ice under the water. Water then floods the snow and turns it to slush.',
 };
 
 /** One sentence per caution the safety review can attach to an answer. */
 export const CAUTION_WORDS: Record<CautionId, string> = {
   'white-ice-counted':
     `${NAME} counted each inch of white ice in this estimate as half an inch of clear ice, because the Minnesota DNR says white ice is about half as strong.`,
+  // The 10 °C is COLD_DROP_C in src/core/safety/rules.ts. Source: CRREL, link above.
+  'cold-drop':
+    'The mean air temperature fell by 10 °C (18 °F) or more in one day, today or the day before. ' +
+    'The US Army cold regions lab says ice turns brittle when the air cools a lot in a short time. ' +
+    'The ice can stay brittle for 24 hours or more.',
 };
 
 export const SAFETY_SAY = {

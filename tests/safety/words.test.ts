@@ -1,7 +1,7 @@
 // The safety track's sentences follow notes/wording.md and never say the ice will hold anyone.
 import { expect, test } from 'vitest';
 import { CAUTION_WORDS, HELD_BACK_WORDS, SAFETY_SAY, SAY } from '../../src/app/ui/words';
-import { NEW_ICE_DAYS, THAW_WINDOW_DAYS } from '../../src/core/safety';
+import { COLD_DROP_C, HEAVY_SNOW_CM, NEW_ICE_DAYS, RAIN_MM, THAW_WINDOW_DAYS } from '../../src/core/safety';
 import type { HeldBackReason } from '../../src/core/types';
 
 const amount = SAY.iceAmount(4, 8, 12, 20);
@@ -13,8 +13,8 @@ const all = [
 ];
 
 test('every held-back reason and caution has a sentence', () => {
-  expect(reasons.sort()).toEqual(['decaying-ice', 'grows-today', 'new-ice', 'white-ice']);
-  expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted']);
+  expect(reasons.sort()).toEqual(['decaying-ice', 'grows-today', 'heavy-snow', 'new-ice', 'rain', 'slush', 'thaw', 'white-ice']);
+  expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted', 'cold-drop']);
 });
 
 test('no safety sentence calls ice safe or says it will hold', () => {
@@ -45,4 +45,16 @@ test('the early-ice and decaying-ice sentences give the rules\' numbers and name
   expect(HELD_BACK_WORDS['new-ice']).toMatch(/Minnesota DNR/);
   expect(HELD_BACK_WORDS['decaying-ice']).toContain(`on at least 1 of the last ${THAW_WINDOW_DAYS} days`);
   expect(HELD_BACK_WORDS['decaying-ice']).toMatch(/Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice/);
+});
+
+test('the recent-weather sentences give the rules\' numbers and name their source', () => {
+  expect(HELD_BACK_WORDS.thaw).toMatch(/above 0 °C \(32 °F\) for a whole day/);
+  expect(HELD_BACK_WORDS.thaw).toMatch(/US Army cold regions lab says ice loses strength when the air stays above 0 °C for 24 hours or more/);
+  expect(HELD_BACK_WORDS.rain).toContain(`Rain of ${RAIN_MM} mm (0.04 in) or more`);
+  expect(HELD_BACK_WORDS.rain).toMatch(/Wisconsin DNR/);
+  expect(HELD_BACK_WORDS.slush).toMatch(/stay off the ice until this slush has frozen through/);
+  expect(HELD_BACK_WORDS['heavy-snow']).toContain(`New snow of ${HEAVY_SNOW_CM} cm (6 in) or more`);
+  expect(CAUTION_WORDS['cold-drop']).toContain(`fell by ${COLD_DROP_C} °C (18 °F) or more`);
+  expect(CAUTION_WORDS['cold-drop']).toMatch(/stay brittle for 24 hours or more/);
+  for (const s of [HELD_BACK_WORDS.thaw, HELD_BACK_WORDS.rain, HELD_BACK_WORDS['heavy-snow']]) expect(s).toContain('The weather for today comes from the forecast.');
 });
