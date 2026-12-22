@@ -2,7 +2,7 @@
 // observation with its source link, the app's answer, hit or miss, and the counts.
 // Nothing is rounded away: every miss is listed by name and counted.
 // The command line is in write-report.ts.
-import type { Band, Verdict } from '../../src/core/types';
+import type { Band, HeldBackReason, Verdict } from '../../src/core/types';
 import type { LakeResult, RowResult } from './check';
 import type { ResultFile } from './run';
 import type { IceOnScore, ThicknessScore, VerdictScore } from './score';
@@ -26,6 +26,18 @@ export const ANSWER: Record<Verdict, string> = {
   'open-water': 'open water',
   'not-yet': 'not yet',
   'maybe-drill': 'drill and measure',
+};
+
+/** The reasons the review after the ice model gives for holding back drill and measure, in words, for the change list. */
+export const HELD_BACK: Record<HeldBackReason, string> = {
+  'white-ice': 'with white ice counted at half, the low end is under 10 cm at the start of the day',
+  'grows-today': 'the low end reaches 10 cm only by the end of the day',
+  'new-ice': 'the ice formed 7 days ago or less',
+  'decaying-ice': 'the ice is thinner than at its thickest, with a day above 0 °C in the last 7',
+  thaw: 'a whole day above 0 °C on the day or the day before',
+  rain: 'rain of 1 mm or more on the day or the day before',
+  slush: 'slush on the ice',
+  'heavy-snow': 'heavy new snow on the day or the day before',
 };
 
 export function band(b: Band): string {
@@ -117,7 +129,7 @@ function rowTable(rows: RowResult[]): string[] {
         day(r.date),
         observed(r),
         od ? band(od.band) : '',
-        od ? ANSWER[od.verdict] : '',
+        od ? ANSWER[od.verdict] + (od.heldBack ? ' (held back)' : '') : '',
         result(r),
         lowEdge(r),
         answerResult(r.verdictScore),
@@ -137,6 +149,8 @@ export interface ReportOptions {
   modelNote?: string;
   /** Hand-written markdown on the sources, placed before the summary. */
   notes?: string;
+  /** Markdown lines comparing model versions (renderVersions in versions.ts), placed after the counts. */
+  versions?: string[];
 }
 
 /** True if the row reports ice on the lake: a freeze-up date or a measurement above 0 cm. */
@@ -203,6 +217,7 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
       `Nilas never froze ${plural(neverFroze.length, 'lake')} that did freeze: ${neverFroze.map((r) => lakeTitle(r.lakeId, r.lakeName)).join('; ') || 'none'}.`,
   );
   L.push('');
+  if (opts.versions?.length) L.push(...opts.versions);
   L.push('## Rules');
   L.push('');
   L.push('- A dangerous miss is one where Nilas shows more ice than the lake had: ice on a lake reported open, a measurement below the low edge, or a freeze-up after the late date. A cautious miss is the other way round.');
@@ -215,6 +230,10 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
   L.push(
     '- Nilas on a past day: the app grows the ice on the weather through that day plus 7 more days, which stand in for the forecast the app would have shown. On the run date the 7 days are the real forecast.',
   );
+  if (res.rows.some((r) => r.onDay?.heldBack))
+    L.push(
+      '- "(held back)" after an answer: the band alone gave drill and measure, and the review that runs after the ice model lowered it to not yet. The reason is given for each answer miss under Every miss.',
+    );
   L.push('');
   L.push('## Every lake');
   L.push('');
@@ -275,7 +294,8 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
   if (vMiss.length === 0) L.push('No misses.');
   const order = { dangerous: 0, cautious: 1, 'same-advice': 2, match: 3 };
   for (const r of [...vMiss].sort((a, b) => order[a.verdictScore!.outcome] - order[b.verdictScore!.outcome])) {
-    L.push(`- ${lakeTitle(r.lakeId, r.lakeName)}, ${day(r.date)}: ${observed(r)}. ${cap(answerResult(r.verdictScore))}.`);
+    const held = r.onDay?.heldBack ? ` Held back from drill and measure because ${HELD_BACK[r.onDay.heldBack]}.` : '';
+    L.push(`- ${lakeTitle(r.lakeId, r.lakeName)}, ${day(r.date)}: ${observed(r)}. ${cap(answerResult(r.verdictScore))}.${held}`);
   }
   L.push('');
 
@@ -292,7 +312,7 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
   L.push(
     `Nilas at commit ${commit.slice(0, 7)} was checked against ${plural(c.scored, 'scored observation')} from ${plural(lakesOf(res.rows.filter((r) => r.status === 'scored')), 'lake site')} this winter (a site is one lake, or one SYKE station on a lake that has more than one). ` +
       `It placed ${s.iceOn.hit} of ${s.iceOn.scored} freeze-up dates inside its window and missed ${s.iceOn.miss}: ${s.iceOn.dangerous} dangerous and ${s.iceOn.cautious} cautious. ` +
-      `It showed open water on ${s.open.hit} of ${s.open.scored} lakes reported open. ` +
+      `It showed open water on ${s.open.hit} of ${s.open.scored} ${s.open.scored === 1 ? 'report' : 'reports'} of an open lake (${plural(lakesOf(open), 'lake')}). ` +
       `It placed ${s.thickness.inBand} of ${s.thickness.scored} measured thicknesses inside its band. ${s.thickness.belowLow} were below the low edge (dangerous) and ${s.thickness.aboveHigh} were above the high edge (cautious), from ${plural(lakesOf(tAbove), 'site')}. ` +
       `Its answer matched the measurement in ${s.verdict.match} of ${s.verdict.scored} scored observations, with ${s.verdict.dangerous} dangerous and ${s.verdict.cautious} cautious answers.`,
   );

@@ -1,14 +1,18 @@
 // Writes the live-check report from a result file.
-//   npx vite-node scripts/live-check/write-report.ts -- RESULT.json [--out FILE] [--notes FILE]
+//   npx vite-node scripts/live-check/write-report.ts -- RESULT.json [--out FILE] [--notes FILE] [--versions FILE]
 // --out defaults to notes/live-check.md. --notes adds a hand-written section on
-// the sources (regions with no rows and why).
+// the sources (regions with no rows and why). --versions adds a table with one
+// row per model version: FILE is a JSON list of { "label": ..., "result": PATH },
+// oldest first, every result run on the same observations and saved weather.
+// PATH is relative to FILE's folder.
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { renderReport } from './report';
 import type { ResultFile } from './run';
+import { renderVersions, type VersionEntry } from './versions';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -24,20 +28,34 @@ export function roughNote(root: string, commit: string): string | undefined {
   }
 }
 
+/** Reads a versions list: [{ label, result }], with result paths relative to the list's folder. */
+export async function readVersions(path: string): Promise<VersionEntry[]> {
+  const list = JSON.parse(await readFile(path, 'utf-8')) as { label: string; result: string }[];
+  if (!Array.isArray(list) || list.length === 0) throw new Error(`${path}: expected a non-empty list of { label, result }`);
+  return Promise.all(
+    list.map(async (v) => ({
+      label: v.label,
+      result: JSON.parse(await readFile(resolve(dirname(path), v.result), 'utf-8')) as ResultFile,
+    })),
+  );
+}
+
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     args: process.argv.slice(2).filter((a) => a !== '--'),
     allowPositionals: true,
-    options: { out: { type: 'string' }, notes: { type: 'string' } },
+    options: { out: { type: 'string' }, notes: { type: 'string' }, versions: { type: 'string' } },
   });
   if (positionals.length !== 1) throw new Error('usage: report.ts RESULT.json [--out FILE] [--notes FILE]');
   const path = positionals[0];
   const res = JSON.parse(await readFile(path, 'utf-8')) as ResultFile;
   const notes = values.notes ? await readFile(values.notes, 'utf-8') : undefined;
+  const versions = values.versions ? renderVersions(await readVersions(values.versions)) : undefined;
   const text = renderReport(res, {
     resultPath: relative(ROOT, path),
     modelNote: roughNote(ROOT, res.stamp.commit),
     notes,
+    versions,
   });
   const out = values.out ?? join(ROOT, 'notes', 'live-check.md');
   await writeFile(out, `${text}\n`);
