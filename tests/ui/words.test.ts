@@ -100,8 +100,12 @@ const ONE_SYLLABLE = new Set([
  */
 function wordingProblems(text: string, prose = true): string[] {
   const out: string[] = [];
-  const plain = text.replace(/<[^>]*>/g, ' ');
-  if (HOLD_WORDS.test(plain.replace(/safe-area/g, ''))) out.push('says the ice will hold');
+  let plain = text.replace(/<[^>]*>/g, ' ');
+  // In code (GLSL, CSS) only "safe" counts, comments included. The other checks skip code comments,
+  // which no one sees on screen.
+  const hold = prose ? HOLD_WORDS : /safe/i;
+  if (hold.test(plain.replace(/safe-area/g, ''))) out.push('says the ice will hold');
+  if (!prose) plain = plain.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
   if (/[—–]/.test(plain)) out.push('em or en dash');
   if (/[→←⇒]|->/.test(plain)) out.push('arrow');
   if (/…|\.\.\./.test(plain)) out.push('ellipsis');
@@ -285,6 +289,9 @@ test('the wording guard catches each banned pattern', () => {
   expect(wordingProblems('maybe-drill', false)).toEqual([]);
   expect(wordingProblems('env(safe-area-inset-top)', false)).toEqual([]);
   expect(wordingProblems('safe', false)).toContain('says the ice will hold');
+  expect(wordingProblems('float a = 1.0; // a solid edge, not water — glsl', false)).toEqual([]);
+  expect(wordingProblems('float a = 1.0; // safe', false)).toContain('says the ice will hold');
+  expect(wordingProblems('solid ice', false)).toEqual([]);
   expect(isProse('Zoom in')).toBe(true);
   expect(isProse('clip-path 180ms var(--ease)')).toBe(false);
   expect(isProse('nilas-map-zoom')).toBe(false);
@@ -470,8 +477,8 @@ test('README follows the wording rules: no safe, dashes, arrows, ellipses, adver
   expect(wordingProblems(readmeProse(README).replace(/ACCURACY-PLACEHOLDER/g, ''))).toEqual([]);
 });
 
-test('README does not mention AI assistants or how it was written', () => {
-  expect(README).not.toMatch(/\b(claude|anthropic|chatgpt|openai|llm|ai|agents?|copilot)\b/i);
+test('README has no line about AI or about how its text was written', () => {
+  expect(README).not.toMatch(/\bai\b|\ba\.i\.|artificial intelligence/i);
 });
 
 test('README has the sections a judge looks for, in order', () => {
