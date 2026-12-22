@@ -50,6 +50,32 @@ describe('home hooks', () => {
   });
 });
 
+describe('phone layout', () => {
+  const css = stripComments(readRepo('src/app/style/mobile.css'));
+  const base = stripComments(readRepo('src/app/style/base.css'));
+
+  test('what it adds is hidden on wide screens and shown by mobile.css', () => {
+    expect(base).toMatch(/\.locate\.choose, \.leave, \.map-open \{ display: none; \}/);
+    for (const c of ['.choose', '.leave', '.map-open']) expect(css, c).toMatch(new RegExp(`\\${c} \\{[^}]*display: inline-(flex|grid)|\\${c} \\{[^}]*display: grid`));
+  });
+
+  test('searching hides the rest of the home screen but never the credit line', () => {
+    const hidden = /\.home\.searching :is\(([^)]*)\) \{ display: none/.exec(css)?.[1] ?? '';
+    expect(hidden).toContain('.intro');
+    expect(hidden).not.toMatch(/credit|\.more|\.find|\.status/);
+  });
+
+  test('with no lake outline the map has no "Lake outline" heading', () => {
+    expect(css).toMatch(/\[data-view='loading'\], \[data-view='failed'\]\) > \.place h2 \{ display: none/);
+    expect(readRepo('src/app/ui/lakeView.ts')).toContain("setView('failed')");
+  });
+
+  test('the edges of the screen are kept clear of the notch and the home bar', () => {
+    for (const side of ['top', 'bottom', 'left', 'right']) expect(css).toContain(`env(safe-area-inset-${side})`);
+    expect(base).toMatch(/\.map-panel \{[^}]*env\(safe-area-inset-bottom\)/);
+  });
+});
+
 describe('file split', () => {
   test('the lake screen only composes: under 200 lines', () => {
     expect(readRepo('src/app/ui/lakeView.ts').split('\n').length).toBeLessThan(200);

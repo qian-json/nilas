@@ -5,7 +5,7 @@
 // own CSS (desktop.css or mobile.css, split at BREAKPOINT_PX) or by its own media query. So a window
 // resized across the breakpoint changes layout without a re-render. Use currentLayout() only for a
 // choice that must be made once, when a screen renders.
-import type { LatLon } from '../../core/types';
+import type { Lake, LatLon } from '../../core/types';
 import { desktop } from './layoutDesktop';
 import { mobile } from './layoutMobile';
 
@@ -28,6 +28,10 @@ export interface HomeParts {
 export interface LakeParts {
   /** The screen element; the lake screen's main is its first child. */
   root: HTMLElement;
+  /** The lake shown now, or null, and the point that was looked up last. */
+  view(): { lake: Lake | null; at: LatLon | null };
+  /** Opens the lake at a point picked on a map. */
+  onPick(at: LatLon): void;
 }
 
 export interface Layout {

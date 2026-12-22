@@ -7,6 +7,7 @@ type Listener = (e: FakeEvent) => void;
 export interface FakeEvent {
   type: string;
   target: FakeElement;
+  preventDefault(): void;
 }
 
 export class FakeElement {
@@ -115,7 +116,7 @@ export class FakeElement {
   }
   /** Fires an event at this element; it bubbles to the ancestors with this element as target. */
   dispatch(type: string): void {
-    const e: FakeEvent = { type, target: this };
+    const e: FakeEvent = { type, target: this, preventDefault: () => {} };
     for (let el: FakeElement | null = this; el; el = el.parent) for (const fn of [...(el.on.get(type) ?? [])]) fn(e);
   }
   click(): void {

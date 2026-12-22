@@ -45,10 +45,11 @@ export interface LakeViewOpts {
 }
 
 /**
- * What fills the screen under the field. loading: nothing yet. picture: the block and the day chart.
- * plain: no picture, so the map takes its place (no ice, no estimate, no lake found, a failure).
+ * What fills the screen under the field. loading: only the map. picture: the block and the day chart.
+ * plain: an answer with no picture, so the map takes its place (no ice, no estimate). failed: no answer
+ * and no lake outline (no lake found, or a lookup or download failed).
  */
-type View = 'loading' | 'picture' | 'plain';
+type View = 'loading' | 'picture' | 'plain' | 'failed';
 
 /** Renders the lake screen into root and returns its cleanup. */
 export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => void {
@@ -67,15 +68,16 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   chart.dragOn(stage.stage);
   const picture = h('div', { class: 'picture' }, stage.el, chart.el);
   const steps = createSteps();
-  const map = createLakeMap((p) => {
+  const pick = (p: LatLon) => {
     window.scrollTo(0, 0);
     void load(p, true);
-  });
+  };
+  const map = createLakeMap(pick);
   const more = createMore(opts.credits, opts.onHow?.bind(opts));
   const main = h('main', { class: 'lake', 'data-view': 'loading' }, field.el, lead.el, picture, steps.el, map.el, more.el);
 
   root.append(main);
-  const unLayout = layoutLake({ root });
+  const unLayout = layoutLake({ root, view: () => ({ lake: shown?.lake ?? null, at: last?.at ?? null }), onPick: pick });
 
   function setView(v: View): void {
     main.setAttribute('data-view', v);
@@ -163,7 +165,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
       if (s.name !== 'no-lake' && s.name !== 'river' && s.name !== 'sea') console.warn(e);
       else map.lookAt(at, true);
       field.showStatus(lakeStatus(s), s.name === 'no-lake' ? null : last?.name ?? null);
-      setView('plain');
+      setView('failed');
     }
   }
 

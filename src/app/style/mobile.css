@@ -4,14 +4,25 @@
  */
 @media (max-width: 1023.98px) {
   /* Text keeps to a column of 640 px in the middle of a tablet; the field's colour spans the screen. */
-  :root { --gutter: max(16px, (100vw - 640px) / 2); }
+  :root { --gutter: max(16px, (100vw - 640px) / 2, env(safe-area-inset-left), env(safe-area-inset-right)); }
 
   /* ---------- Home ---------- */
   .home-map { display: none; }
   .home-col { padding: calc(var(--s4) + env(safe-area-inset-top)) var(--gutter) calc(var(--s6) + env(safe-area-inset-bottom)); display: grid; gap: var(--s6); }
   .intro { gap: var(--s5); }
   .find { margin-top: calc(-1 * var(--s4)); display: grid; gap: var(--s1); }
+  .find .results:not(:empty) { margin-top: var(--s3); }
   .find .locate { justify-self: start; }
+  .find .locate.choose { display: inline-flex; margin-top: calc(-1 * var(--s1)); }
+
+  /* Searching: back, then the box, at the top edge; under it the message, the results or the lakes opened before. */
+  .home.searching :is(.intro, .examples, .about, .row-more, .lists > .key) { display: none; }
+  .home.searching .home-col { padding-top: calc(var(--s3) + env(safe-area-inset-top)); gap: var(--s5); }
+  .home.searching .find { margin-top: 0; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .home.searching .find > * { grid-column: 1 / -1; }
+  .home.searching .find > .leave { display: inline-grid; grid-column: 1; margin-left: calc(-1 * var(--s3)); }
+  .home.searching .find > .search { grid-column: 2; }
+  .home.searching:has(.results li) :is(.locate, .lists) { display: none; }
   .home h2 { margin-bottom: var(--s3); }
   .lists { display: grid; gap: var(--s6); }
   .lists .examples .key { margin-top: var(--s3); }
@@ -40,6 +51,25 @@
   /* The map meets the screen edges. */
   .place .map { height: 240px; margin: 0 calc(-1 * var(--gutter)); }
   .place.picking .map { height: min(56dvh, 480px); }
+  /* A picture of the map under one button, so the thumb scrolls the page and not the map. */
+  .place:not(.picking) .map-hint { display: none; }
+  .place h2 { margin-bottom: var(--s3); }
+  /* No outline yet, or none: the map stands without the heading "Lake outline". */
+  .lake:is([data-view='loading'], [data-view='failed']) > .place { padding-top: 0; }
+  .lake:is([data-view='loading'], [data-view='failed']) > .place h2 { display: none; }
+  /* Loading: the field and the map have the size and the place of the answer and the block, so nothing jumps. */
+  .lake[data-view='loading'] > .field { min-height: calc(280px + env(safe-area-inset-top)); }
+  .lake[data-view='loading'] > .place .map { height: 300px; }
+  .lake[data-view='loading'] > .place .map-open { display: none; }
+  .place:not(.picking) .nilas-map-controls { display: none; }
+  .place:not(.picking) .map-open {
+    position: absolute; inset: 0; z-index: var(--z-raise); display: grid; place-items: end start; padding: var(--s3) var(--gutter) var(--s6); border-radius: 0;
+    outline-offset: calc(-1 * var(--s1));
+  }
+  .map-open span { padding: 0 var(--s4); border: var(--line-strong) solid var(--c-water); border-radius: var(--r-m); background: var(--c-page); color: var(--c-water); font-weight: var(--w-strong); line-height: var(--tap); }
+
+  /* On the full-screen map the zoom buttons sit near the thumb, over the credit. */
+  .map-screen .nilas-map-controls { top: auto; bottom: var(--s6); }
   .lake > .more { padding: var(--s6) var(--gutter) calc(var(--s6) + env(safe-area-inset-bottom)); }
 
   /* ---------- The sheet: from the bottom edge ---------- */

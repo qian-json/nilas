@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
-  ANSWER_WORDS, BLOCK_WORDS, CAUTION_SHORT, CHART_WORDS, CREDIT_LINE, HOME_WORDS, MORE_WORDS, ROW_ANSWER, STEP_WORDS,
+  ANSWER_WORDS, BLOCK_WORDS, CAUTION_SHORT, CHART_WORDS, CREDIT_LINE, HOME_WORDS, MORE_WORDS, PHONE_WORDS, RESULT_WORDS, ROW_ANSWER, STEP_WORDS,
   BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_SHORT, HELD_BACK_WORDS, heldBackShort, HOW_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
   type CreditPart, type HeldOutText,
 } from '../../src/app/ui/words';
@@ -95,6 +95,7 @@ function allShown(): string[] {
     ...(['thicker', 'thinner', 'same', 'gone'] as const).map((w) => CHART_WORDS.trend(w, '29 December', '2 to 9 inches')),
     ...strings(BLOCK_WORDS), BLOCK_WORDS.alt('22 December', amount), BLOCK_WORDS.alt('22 December', null),
     creditText(CREDIT_LINE),
+    ...strings(PHONE_WORDS), RESULT_WORDS.lake('Itasca, Minnesota'), RESULT_WORDS.city(''), RESULT_WORDS.town('Wisconsin'),
   ];
 }
 

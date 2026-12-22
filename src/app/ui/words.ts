@@ -893,3 +893,24 @@ export const SEA_SAY = {
     `${NAME} does not estimate sea ice.`,
 };
 // ---- end of reliability track ----
+
+// ---- phone layout ----
+/** Words that only the phone layout shows (layoutMobile.ts, mapScreen.ts). */
+export const PHONE_WORDS = {
+  /** Under "Use my location" on the home screen: opens the map over the whole screen. */
+  chooseOnMap: 'Choose on a map',
+  /** On the small map of the lake screen: opens the same map around this lake. */
+  chooseAnother: 'Choose another lake',
+  mapTitle: 'Choose a lake',
+  mapHint: 'Zoom in and tap your lake.',
+  closeMap: 'Close',
+  leaveSearch: 'Leave the search',
+} as const;
+
+/** The second line of a search result: what the place is and where. where: "Itasca, Minnesota", or '' when unknown. */
+export const RESULT_WORDS = {
+  lake: (where: string) => (where ? `Lake in ${where}` : 'Lake'),
+  city: (where: string) => (where ? `City in ${where}` : 'City'),
+  town: (where: string) => (where ? `Town in ${where}` : 'Town'),
+} as const;
+// ---- end of phone layout ----

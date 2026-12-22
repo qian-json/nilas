@@ -1,9 +1,9 @@
-// The place search: the box, the status line under it, and the result list.
+// The place search: the box with its clear and search buttons, the status line, and the result list.
 import type { LatLon } from '../../core/types';
 import { h, setText } from './dom';
 import { icon } from './icons';
 import { searchMessage, searchState, type SearchOutcome } from './screenState';
-import { WORDS } from './words';
+import { HOME_WORDS, RESULT_WORDS, WORDS } from './words';
 
 export interface Place {
   label: string;
@@ -23,6 +23,7 @@ export interface SearchOpts {
 }
 
 export interface Search {
+  /** Submitting it searches. Resetting it (the clear button, or form.reset()) empties the box and the results. */
   form: HTMLFormElement;
   input: HTMLInputElement;
   /** The status line; aria-live, so screen readers hear each state's sentence. */
@@ -33,41 +34,86 @@ export interface Search {
   dispose(): void;
 }
 
+const LAKE_KINDS: readonly string[] = ['lake', 'pond', 'reservoir', 'lagoon', 'oxbow', 'water'];
+const TOWN_KINDS: readonly string[] = ['town', 'village', 'hamlet'];
+
+/** A result on two lines: its name, then what it is and where. Lakes and towns often share a name. */
+export function resultLines(p: Pick<Place, 'label' | 'kind'>): { name: string; where: string } {
+  const [name, ...rest] = p.label.split(', ');
+  const where = rest.join(', ');
+  if (LAKE_KINDS.includes(p.kind)) return { name, where: RESULT_WORDS.lake(where) };
+  if (p.kind === 'city') return { name, where: RESULT_WORDS.city(where) };
+  if (TOWN_KINDS.includes(p.kind)) return { name, where: RESULT_WORDS.town(where) };
+  return { name, where };
+}
+
+/**
+ * The last list with more than one result. Many lakes share a name, so a person who opened the wrong
+ * one and goes back finds the list as it was. Clearing the box forgets it.
+ */
+let kept: { q: string; found: Place[] } | null = null;
+
 export function createSearch(opts: SearchOpts): Search {
   let ctl: AbortController | null = null;
   const input = h('input', {
     type: 'search', name: 'q', placeholder: WORDS.searchPlaceholder,
-    'aria-label': WORDS.searchLabel, autocomplete: 'off', enterkeyhint: 'search',
+    'aria-label': WORDS.searchLabel, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'search',
   });
-  const form = h('form', { class: 'search', role: 'search' }, input, h('button', { type: 'submit', class: 'go', 'aria-label': WORDS.searchGo, title: WORDS.searchGo }, icon('search')));
+  const clear = h('button', { type: 'reset', class: 'clear', 'aria-label': HOME_WORDS.clearSearch, title: HOME_WORDS.clearSearch }, icon('close'));
+  const go = h('button', { type: 'submit', class: 'go', 'aria-label': WORDS.searchGo, title: WORDS.searchGo }, icon('search'));
+  const form = h('form', { class: 'search', role: 'search' }, input, clear, go);
   const status = h('p', { class: 'status', 'aria-live': 'polite' });
   const results = h('ul', { class: 'results' });
   const say = (o: SearchOutcome) => setText(status, searchMessage(searchState(o)));
+  const showClear = () => { clear.hidden = !input.value; };
 
+  function list(found: readonly Place[]): void {
+    results.replaceChildren(...found.slice(0, MAX_RESULTS).map((p) => {
+      const t = resultLines(p);
+      const b = h('button', { type: 'button' }, h('span', { class: 'name' }, t.name), ' ', t.where ? h('span', { class: 'where' }, t.where) : null);
+      b.addEventListener('click', () => opts.onPick(p));
+      return h('li', null, b);
+    }));
+  }
+
+  input.addEventListener('input', showClear);
+  clear.addEventListener('click', () => input.focus());
+  form.addEventListener('reset', () => {
+    ctl?.abort();
+    kept = null;
+    input.value = '';
+    list([]);
+    say({ kind: 'idle' });
+    showClear();
+  });
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const q = input.value.trim();
-    if (!q) return;
+    if (!q) return input.focus();
     ctl?.abort();
     const mine = (ctl = new AbortController());
-    results.replaceChildren();
+    kept = null;
+    list([]);
     say({ kind: 'searching' });
     try {
       const found = await opts.searchPlaces(q, mine.signal);
       if (mine.signal.aborted) return;
       say({ kind: 'found', count: found.length });
       if (found.length === 1) return opts.onPick(found[0]);
-      for (const p of found.slice(0, MAX_RESULTS)) {
-        const b = h('button', { type: 'button' }, p.label);
-        b.addEventListener('click', () => opts.onPick(p));
-        results.append(h('li', null, b));
-      }
+      if (found.length) kept = { q, found };
+      list(found);
     } catch (e) {
       if (mine.signal.aborted) return;
       say({ kind: 'search-error', error: e });
       console.warn(e);
     }
   });
+
+  if (kept) {
+    input.value = kept.q;
+    list(kept.found);
+  }
+  showClear();
 
   return { form, input, status, results, say, dispose: () => ctl?.abort() };
 }
