@@ -8,7 +8,7 @@
   "counts": {
     "rows": 87,
     "inWindow": 86,
-    "scorable": 79,
+    "scorable": 81,
     "lakes": 45,
     "sykeSites": 42,
     "thickness": 44,
@@ -1100,10 +1100,10 @@
           "lat": 67.82139,
           "lon": 27.74806
         },
-        "depthClass": "small",
-        "areaKm2": 2,
+        "depthClass": "large",
+        "areaKm2": 315.401,
         "region": "Finland",
-        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area unknown, guessed 2 km²"
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 315.40 km² from the SYKE lake register entry of site 3721 (Lokan tekojärvi), on the same water"
       },
       "kind": "ice-on",
       "date": "2026-11-12",
@@ -1111,8 +1111,7 @@
       "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
       "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%204033%20and%20Lippu_id%20eq%2029%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
       "retrieved": "2026-12-22",
-      "inWindow": true,
-      "unscored": "lake area unknown in the SYKE lake register, so the size class would be a guess"
+      "inWindow": true
     },
     {
       "id": "syke:4033:ice-on-30:2026-11-12",
@@ -1123,10 +1122,10 @@
           "lat": 67.82139,
           "lon": 27.74806
         },
-        "depthClass": "small",
-        "areaKm2": 2,
+        "depthClass": "large",
+        "areaKm2": 315.401,
         "region": "Finland",
-        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area unknown, guessed 2 km²"
+        "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 315.40 km² from the SYKE lake register entry of site 3721 (Lokan tekojärvi), on the same water"
       },
       "kind": "ice-on",
       "date": "2026-11-12",
@@ -1134,8 +1133,7 @@
       "sourceName": "SYKE (Finnish Environment Institute), Hydrology API",
       "sourceUrl": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/JaatJaanlahto?$filter=Paikka_Id%20eq%204033%20and%20Lippu_id%20eq%2030%20and%20Arvo%20eq%20datetime%272026-11-12T00%3A00%3A00%27",
       "retrieved": "2026-12-22",
-      "inWindow": true,
-      "unscored": "lake area unknown in the SYKE lake register, so the size class would be a guess"
+      "inWindow": true
     },
     {
       "id": "syke:444:thickness:2026-12-20",

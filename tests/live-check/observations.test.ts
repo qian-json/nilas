@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Downloader } from '../../scripts/backtest/sources/http';
 import {
   PULL_FROM,
+  borrowArea,
   fetchLiveSyke,
   freezeEventsUrl,
   freezeRowUrl,
@@ -157,6 +158,54 @@ describe('sykeUnscored', () => {
     expect(sykeUnscored(lake('Jokijärvi'))).toBeNull();
     expect(sykeUnscored(lake('Pesiöjärvi', 'site coordinates; area unknown, guessed 2 km²'))).toMatch(/area unknown/);
     expect(sykeUnscored(lake('Pääjärvi'))).toBeNull();
+  });
+});
+
+describe('borrowArea', () => {
+  const ref = (id: number, name: string, areaKm2: number, note: string) => ({
+    id: `syke:${id}`,
+    name,
+    center: { lat: 67.82, lon: 27.74 },
+    depthClass: (areaKm2 > 5 ? 'large' : 'small') as 'large' | 'small',
+    areaKm2,
+    note,
+  });
+
+  test('a site with no register area takes the area of the paired site on the same water', () => {
+    const refs = new Map([
+      [4033, ref(4033, 'Lokka, ylä', 2, 'site coordinates (DDMMSS); area unknown, guessed 2 km²')],
+      [3721, ref(3721, 'Lokan tekojärvi', 315.401, 'site coordinates (DDMMSS); area 315.40 km² from the SYKE lake register')],
+    ]);
+    borrowArea(refs);
+    const lokka = refs.get(4033)!;
+    expect(lokka.areaKm2).toBe(315.401);
+    expect(lokka.depthClass).toBe('large');
+    expect(lokka.center).toEqual({ lat: 67.82, lon: 27.74 });
+    expect(lokka.note).toBe('site coordinates (DDMMSS); area 315.40 km² from the SYKE lake register entry of site 3721 (Lokan tekojärvi), on the same water');
+    expect(sykeUnscored(lokka)).toBeNull();
+  });
+
+  test('nothing changes when the paired site is missing or has no area either', () => {
+    const lone = new Map([[4033, ref(4033, 'Lokka, ylä', 2, 'x; area unknown, guessed 2 km²')]]);
+    borrowArea(lone);
+    expect(lone.get(4033)!.areaKm2).toBe(2);
+    const both = new Map([
+      [4033, ref(4033, 'Lokka, ylä', 2, 'x; area unknown, guessed 2 km²')],
+      [3721, ref(3721, 'Lokan tekojärvi', 2, 'x; area unknown, guessed 2 km²')],
+    ]);
+    borrowArea(both);
+    expect(sykeUnscored(both.get(4033)!)).toMatch(/area unknown/);
+  });
+
+  test('the 22 Dec pull scores Lokka, ylä with the Lokka reservoir area and keeps Pesiöjärvi unscored', () => {
+    const file = JSON.parse(readFileSync(new URL('observations-2026-12-22.json', DATA), 'utf-8')) as ObservationFile;
+    const lokka = file.observations.filter((o) => o.lake.id === 'syke:4033');
+    expect(lokka.length).toBe(2);
+    for (const o of lokka) {
+      expect(o.unscored).toBeUndefined();
+      expect(o.lake.areaKm2).toBeCloseTo(315.401, 3);
+    }
+    expect(file.observations.filter((o) => o.lake.id === 'syke:4031').every((o) => o.unscored)).toBe(true);
   });
 });
 
