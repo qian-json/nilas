@@ -1,16 +1,17 @@
 /* Map controls and the OpenStreetMap credit, dark to match the page.
-   Colours: deep #0A1721 at 85% opacity, snow #F2F6F8, rime #93A9B5 at 35%, flare #FF7A33 for focus.
+   Every value comes from src/app/style/tokens.css: deep at 85% opacity behind snow text,
+   a rime border, the flare ring for keyboard focus.
    Selectors use two classes so they win over the global button rules in base.css. */
 
 .nilas-map-controls {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 2;
+  top: var(--s3);
+  right: var(--s3);
+  z-index: var(--z-map-chrome);
   display: flex;
   flex-direction: column;
-  border-radius: 8px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  border-radius: var(--r-m);
+  box-shadow: var(--shadow-1);
 }
 
 .nilas-map-controls .nilas-map-zoom {
@@ -19,35 +20,35 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: var(--tap);
+  height: var(--tap);
+  min-width: var(--tap);
+  min-height: var(--tap);
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(147, 169, 181, 0.35);
+  border: var(--line) solid var(--c-rime-40);
   border-radius: 0;
-  background: rgba(10, 23, 33, 0.85);
-  color: #f2f6f8;
-  font: 500 22px / 1 var(--font, system-ui, sans-serif);
+  background: var(--c-deep-85);
+  color: var(--c-snow);
+  font: var(--w-ui) var(--t-title) / 1 var(--font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.nilas-map-controls .nilas-map-zoom:first-child { border-radius: 8px 8px 0 0; }
+.nilas-map-controls .nilas-map-zoom:first-child { border-radius: var(--r-m) var(--r-m) 0 0; }
 /* The second button shares the first button's bottom border. */
-.nilas-map-controls .nilas-map-zoom + .nilas-map-zoom { margin-top: -1px; border-radius: 0 0 8px 8px; }
+.nilas-map-controls .nilas-map-zoom + .nilas-map-zoom { margin-top: -1px; border-radius: 0 0 var(--r-m) var(--r-m); }
 
 .nilas-map-controls .nilas-map-zoom:hover {
-  background: rgba(47, 90, 106, 0.9);
-  border-color: rgba(147, 169, 181, 0.6);
-  z-index: 1;
+  background: var(--c-ice-90);
+  border-color: var(--c-rime-60);
+  z-index: var(--z-raise);
 }
-.nilas-map-controls .nilas-map-zoom:active { background: rgba(10, 23, 33, 0.95); }
+.nilas-map-controls .nilas-map-zoom:active { background: var(--c-deep-95); }
 
 .nilas-map-controls .nilas-map-zoom:focus-visible {
-  outline: 2px solid #ff7a33;
-  outline-offset: 2px;
-  z-index: 2;
+  outline: var(--line-strong) solid var(--c-flare);
+  outline-offset: var(--s0);
+  z-index: var(--z-map-chrome);
 }
 .nilas-map-controls .nilas-map-zoom:focus:not(:focus-visible) { outline: none; }
 
@@ -55,31 +56,31 @@
   position: absolute;
   right: 0;
   bottom: 0;
-  z-index: 2;
+  z-index: var(--z-map-chrome);
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  min-height: 24px;
-  padding: 2px 8px;
-  border: 1px solid rgba(147, 169, 181, 0.35);
+  min-height: var(--s5);
+  padding: var(--s0) var(--s2);
+  border: var(--line) solid var(--c-rime-40);
   border-right: 0;
   border-bottom: 0;
-  border-top-left-radius: 6px;
-  background: rgba(10, 23, 33, 0.85);
-  color: #f2f6f8;
-  font: 450 12px / 1.4 var(--font, system-ui, sans-serif);
+  border-top-left-radius: var(--r-m);
+  background: var(--c-deep-85);
+  color: var(--c-snow);
+  font: var(--w-body) var(--t-small) / var(--lh-body) var(--font);
   pointer-events: auto;
 }
 
 .nilas-map-credit a {
-  color: #f2f6f8;
+  color: var(--c-snow);
   text-decoration: underline;
-  text-underline-offset: 2px;
-  border-radius: 2px;
+  text-underline-offset: var(--s0);
+  border-radius: var(--s0);
 }
-.nilas-map-credit a:hover { color: #ffffff; }
+.nilas-map-credit a:hover { text-decoration-thickness: var(--line-strong); }
 .nilas-map-credit a:focus-visible {
-  outline: 2px solid #ff7a33;
+  outline: var(--line-strong) solid var(--c-flare);
   outline-offset: 1px;
 }
 
@@ -88,8 +89,8 @@
 .nilas-map-focus {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: var(--z-raise);
   pointer-events: none;
   border-radius: inherit;
 }
-.nilas-map-canvas:focus-visible + .nilas-map-focus { box-shadow: inset 0 0 0 2px #ff7a33; }
+.nilas-map-canvas:focus-visible + .nilas-map-focus { box-shadow: inset 0 0 0 var(--line-strong) var(--c-flare); }

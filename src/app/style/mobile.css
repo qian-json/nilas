@@ -1,0 +1,78 @@
+/*
+ * Screens under 960 px: phones held upright, phones on their side, small tablets.
+ * Every rule sits inside the one media query below.
+ */
+@media (max-width: 959.98px) {
+  /*
+   * ---------- The estimate notice ----------
+   * The app's footer takes four lines (about 75 px plus the safe area) at 375 px. On the lake screen
+   * it gives way to one line, "Nilas estimates the ice and does not measure it." (291 px of the
+   * 375 - 32 - 20 = 323 px beside the arrow), which opens the full notice on a tap and stays fixed
+   * at the bottom. Its bar is 13 + 18 + 13 = 44 px. foot.ts measures whichever bar shows and sets
+   * --foot, so the page always ends above it. Browsers without :has keep the footer on top.
+   */
+  .screen:has(> .notice) + .estimate { display: none; }
+  .notice {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-foot);
+    padding: 0 var(--s4) env(safe-area-inset-bottom);
+    background: var(--c-deep); border-top: var(--line) solid var(--c-rime-20);
+    font-size: var(--t-small); font-weight: var(--w-ui); line-height: 18px; color: var(--c-snow);
+  }
+  .notice summary {
+    position: relative; display: block; list-style: none; cursor: pointer;
+    min-height: var(--tap); padding: 13px calc(var(--s2) + var(--s3)) 13px 0;
+  }
+  .notice summary::-webkit-details-marker { display: none; }
+  /* An arrow that points up while closed (the notice opens upward) and down while open. */
+  .notice summary::after {
+    content: ''; position: absolute; right: var(--s0); top: 50%; width: var(--s2); height: var(--s2);
+    border-left: var(--line-strong) solid currentColor; border-top: var(--line-strong) solid currentColor;
+    transform: translateY(-25%) rotate(45deg); transition: transform var(--dur-mid) var(--ease);
+  }
+  .notice[open] summary::after { transform: translateY(-75%) rotate(225deg); }
+  .notice > p { max-width: 60ch; padding-bottom: var(--s3); }
+
+  /*
+   * ---------- Phones and narrow screens held upright ----------
+   * Order: bar, badge, lake name, range, the short verdict, the ice, the night strip, the night line,
+   * then the full verdict, the freeze-up line, the lines note and the map. The readout box dissolves
+   * (display: contents) so its lines can sit on both sides of the ice; the DOM order, and so the
+   * screen reader order, stays name, full verdict, range, short verdict, night, freeze-up.
+   *
+   * Arithmetic at 375 x 812 (no sample badge, Schibsted Grotesk widths measured from the font file):
+   *   bar 8 + 44 + 8 = 60; name 12 + 24 = 36 (to 96); range 8 + 24 = 32 (to 128);
+   *   short verdict 4 + 22 + 16 = 42 (to 170); ice 44dvh = 357 (to 527); strip 8 + 92 = 100 (to 627);
+   *   night line 4 + 18 = 22 (to 649). The notice bar starts at 812 - 44 = 768, so the ice, the strip and
+   *   the night line are all on the first screen.
+   * Widths: 343 px of text at 375 px, 358 px at 390 px.
+   * Landscape phones (height 500 px or less) keep the side-by-side layout further down.
+   */
+  @media (orientation: portrait), (min-height: 500.02px) {
+    .readout { display: contents; }
+    .title { order: 1; margin: var(--s3) var(--s4) 0; }
+    .range { order: 2; margin: var(--s2) var(--s4) 0; }
+    .short { order: 3; display: block; margin: var(--s1) var(--s4) var(--s4); }
+    .stage { order: 4; }
+    .strip { order: 5; }
+    .when { order: 6; margin: var(--s1) var(--s4) 0; }
+    .verdict { order: 7; margin: var(--s4) var(--s4) 0; }
+    .freeze { order: 8; margin: var(--s2) var(--s4) 0; }
+    .lines-note { order: 9; margin-top: var(--s3); }
+    .map { order: 10; }
+  }
+
+  /* ---------- Landscape phones: readout beside the ice ---------- */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .lake {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-areas: 'bar stage' 'badge stage' 'readout stage' 'readout note' 'readout strip' 'map map';
+    }
+    .bar { grid-area: bar; }
+    .badge { grid-area: badge; }
+    .readout { grid-area: readout; }
+    .stage { grid-area: stage; height: 70dvh; }
+    .lines-note { grid-area: note; }
+    .strip { grid-area: strip; }
+    .map { grid-area: map; }
+  }
+}

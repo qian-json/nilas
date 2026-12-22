@@ -1,0 +1,30 @@
+/*
+ * Wide screens, 960 px and wider. Every rule sits inside the one media query below.
+ *
+ * Lake screen: readout and map on the left, the ice fills the rest.
+ * Left column rows: bar, badge, readout (as tall as its text, scrolls if the screen is short),
+ * then the map takes every pixel left, so the column has no empty band.
+ * Right column rows: the ice, the line note, the night strip.
+ * The screen is exactly as tall as the window above the fixed estimate notice (--foot, measured),
+ * so the night strip's dates never sit under the notice. When the readout is taller than its
+ * share, the readout scrolls and the map keeps its 160 px.
+ */
+@media (min-width: 960px) {
+  .home { padding-top: var(--s7); }
+
+  /* flex: none, so the screen's flex column cannot stretch the grid to its content height. */
+  .screen > .lake {
+    flex: none;
+    height: calc(100dvh - var(--foot));
+    grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, auto) minmax(160px, 1fr) auto auto;
+    grid-template-areas: 'bar stage' 'badge stage' 'readout stage' 'map stage' 'map note' 'map strip';
+  }
+  .bar { grid-area: bar; padding-left: var(--s4); padding-right: var(--s4); }
+  .badge { grid-area: badge; }
+  .readout { grid-area: readout; min-height: 0; overflow-y: auto; padding-top: var(--s2); }
+  .stage { grid-area: stage; height: auto; min-height: 0; border-left: var(--line) solid var(--c-rime-20); }
+  .lines-note { grid-area: note; margin: var(--s3) var(--s6) 0; }
+  .strip { grid-area: strip; margin: var(--s3) var(--s6) var(--s4); }
+  .map { grid-area: map; height: auto; min-height: 0; margin: 0; border-top: var(--line) solid var(--c-rime-20); }
+}
