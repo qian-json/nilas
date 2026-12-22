@@ -151,7 +151,7 @@ describe('the report', () => {
   test('ends with a plain summary of counts', () => {
     const summary = text.slice(text.indexOf('## Summary'));
     expect(summary).toContain('It placed 1 of 3 freeze-up dates inside its window and missed 2: 1 dangerous and 1 cautious.');
-    expect(summary).toContain('It placed 1 of 3 measured thicknesses inside its band. 1 were below the low edge (dangerous) and 1 were above the high edge (cautious), from 1 site.');
+    expect(summary).toContain('It placed 1 of 3 measured thicknesses inside its band. 1 was below the low edge (dangerous), at 1 site, and 1 was above the high edge (cautious), at 1 site.');
     expect(summary).toContain('dangerous and 1 cautious answers.');
     expect(text.trimEnd().endsWith('4 misses in this run showed more ice than a lake had. They are listed under Every miss.')).toBe(true);
     expect(text).toContain('point 43.050° N 89.420° W.');

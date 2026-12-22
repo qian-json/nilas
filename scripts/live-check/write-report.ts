@@ -4,7 +4,9 @@
 // the sources (regions with no rows and why). --versions adds a table with one
 // row per model version: FILE is a JSON list of { "label": ..., "result": PATH },
 // oldest first, every result run on the same observations and saved weather.
-// PATH is relative to FILE's folder.
+// PATH is relative to FILE's folder. --versions-text FILE puts a hand-written
+// markdown section in the same place instead, for a run whose observations no
+// version table covers yet.
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -44,13 +46,18 @@ async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     args: process.argv.slice(2).filter((a) => a !== '--'),
     allowPositionals: true,
-    options: { out: { type: 'string' }, notes: { type: 'string' }, versions: { type: 'string' } },
+    options: { out: { type: 'string' }, notes: { type: 'string' }, versions: { type: 'string' }, 'versions-text': { type: 'string' } },
   });
-  if (positionals.length !== 1) throw new Error('usage: report.ts RESULT.json [--out FILE] [--notes FILE]');
+  if (positionals.length !== 1) throw new Error('usage: write-report.ts RESULT.json [--out FILE] [--notes FILE] [--versions FILE | --versions-text FILE]');
   const path = positionals[0];
   const res = JSON.parse(await readFile(path, 'utf-8')) as ResultFile;
   const notes = values.notes ? await readFile(values.notes, 'utf-8') : undefined;
-  const versions = values.versions ? renderVersions(await readVersions(values.versions)) : undefined;
+  if (values.versions && values['versions-text']) throw new Error('give --versions or --versions-text, not both');
+  const versions = values.versions
+    ? renderVersions(await readVersions(values.versions))
+    : values['versions-text']
+      ? [...(await readFile(values['versions-text'], 'utf-8')).trim().split('\n'), '']
+      : undefined;
   const text = renderReport(res, {
     resultPath: relative(ROOT, path),
     modelNote: roughNote(ROOT, res.stamp.commit),
