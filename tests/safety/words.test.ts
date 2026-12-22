@@ -14,9 +14,9 @@ const all = [
 
 test('every held-back reason and caution has a sentence', () => {
   expect(reasons.sort()).toEqual([
-    'decaying-ice', 'flowing-water', 'grows-today', 'heavy-snow', 'new-ice', 'rain', 'salt-water', 'sea-bay', 'slush', 'thaw', 'white-ice',
+    'decaying-ice', 'flowing-water', 'grows-today', 'heavy-snow', 'new-ice', 'rain', 'salt-water', 'sea-bay', 'slush', 'stale-weather', 'thaw', 'white-ice',
   ]);
-  expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted', 'cold-drop', 'melts-today', 'no-outline']);
+  expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted', 'cold-drop', 'melts-today', 'no-outline', 'filled-weather', 'ice-on-open-water']);
 });
 
 test('no safety sentence calls ice safe or says it will hold', () => {
@@ -77,4 +77,11 @@ test('the water-body sentences give the action second, name their source and do 
   expect(HELD_BACK_WORDS['salt-water']).toMatch(/salt water ice is not as strong as fresh water ice/);
   expect(HELD_BACK_WORDS['flowing-water']).toMatch(/Minnesota DNR says that ice over a current is often dangerous/);
   expect(CAUTION_WORDS['no-outline']).toMatch(/no shore outline for this lake/);
+});
+
+test('the stale-weather answer gives the action second and states no amount', () => {
+  const s = HELD_BACK_WORDS['stale-weather'];
+  expect(s).toMatch(/^[^.]+\. Do not walk on this ice\. /);
+  expect(s).not.toMatch(/inch|cm/);
+  expect(CAUTION_WORDS['filled-weather']).toMatch(/today or the day before/);
 });

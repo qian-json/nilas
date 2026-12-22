@@ -37,7 +37,7 @@ async function main(): Promise<void> {
   const weather = openMeteoWeather({ dir: DEFAULT_CACHE_DIR, offline: true });
   const runs = planRuns(await records());
 
-  const count = { readings: 0, firstMaybe: 0, maybe: 0, firstMaybeUnder10: 0, maybeUnder10: 0, heldOver10: 0, heldUnder10: 0 };
+  const count = { readings: 0, firstMaybe: 0, maybe: 0, firstMaybeUnder10: 0, maybeUnder10: 0, heldOver10: 0, heldUnder10: 0, openWater: 0, openWaterMeasuredIce: 0, openWaterMeasured10: 0, openWaterWithStayOff: 0 };
   const byReason = new Map<string, number>();
   const lines: string[] = [];
 
@@ -61,6 +61,14 @@ async function main(): Promise<void> {
       if (first === 'maybe-drill' && under) count.firstMaybeUnder10++;
       if (s.verdict === 'maybe-drill') count.maybe++;
       if (s.verdict === 'maybe-drill' && under) count.maybeUnder10++;
+      // Case 19: open-water answers beside measured ice, and whether each carries the stay-off caution.
+      if (s.verdict === 'open-water') {
+        count.openWater++;
+        if (rec.iceCm > 0) count.openWaterMeasuredIce++;
+        if (!under) count.openWaterMeasured10++;
+        if (s.cautions?.[0] === 'ice-on-open-water') count.openWaterWithStayOff++;
+        if (values.list && rec.iceCm > 0) lines.push(`open water ${run.lake.name} ${rec.date} measured ${rec.iceCm} cm`);
+      }
       if (s.heldBack) {
         byReason.set(s.heldBack.reason, (byReason.get(s.heldBack.reason) ?? 0) + 1);
         if (under) count.heldUnder10++;

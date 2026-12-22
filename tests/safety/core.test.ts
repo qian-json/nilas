@@ -215,13 +215,13 @@ describe('the review never raises an answer', () => {
     const open = { low: 0, mid: 0, high: 0 };
     const s = reviewStory(story([day('2027-03-30', 2), day('2027-03-31', 0, { ice: open, frozen: false })], '2027-03-31'), '2027-03-31');
     expect(s.verdict).toBe('open-water');
-    expect(s.cautions).toEqual(['melts-today']);
+    expect(s.cautions).toEqual(['ice-on-open-water', 'melts-today']);
     // Only the high end had ice at the start of today: the caution still applies.
     const trace = reviewStory(story([day('2027-03-30', 0, { ice: { low: 0, mid: 0, high: 1 } }), day('2027-03-31', 0, { ice: open, frozen: false })], '2027-03-31'), '2027-03-31');
-    expect(trace.cautions).toEqual(['melts-today']);
-    // Open water at both ends of today: no caution.
+    expect(trace.cautions).toEqual(['ice-on-open-water', 'melts-today']);
+    // Open water at both ends of today: only the stay-off caution every open-water answer gets.
     const still = reviewStory(story([day('2027-04-01', 0, { ice: open, frozen: false }), day('2027-04-02', 0, { ice: open, frozen: false })], '2027-04-02'), '2027-04-02');
-    expect(still.cautions).toEqual([]);
+    expect(still.cautions).toEqual(['ice-on-open-water']);
   });
 
   test('the review finds today again in the days it is given', () => {
@@ -238,7 +238,7 @@ describe('the review never raises an answer', () => {
   test('growIce stories carry the review fields', () => {
     const w = season(30, () => 3);
     const s = growIce(w, lake, w[w.length - 1]!.date);
-    expect(s.cautions).toEqual([]);
+    expect(s.cautions).toEqual(['ice-on-open-water']);
     expect(s.heldBack).toBeNull();
     expect(s.verdict).toBe('open-water');
   });

@@ -13,3 +13,4 @@ export {
 } from './water';
 export { coverStartIndex, daysSinceLowEndFroze, seasonReason, thawDays } from './season';
 export { coldDrop, recentDates, recentReason } from './recent';
+export { gapNearToday, staleDays } from './stale';

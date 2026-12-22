@@ -586,21 +586,30 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
     'Water then floods the snow and turns it to slush.',
   // Water-body reasons (case 10, src/core/safety/water.ts). The lake model does not apply, so these
   // replace the whole answer, with no amount and no "on this lake". The action is sentence 2.
+  // "may be": with no tags, a word in the name alone refuses (Channel Lake, Fish Creek Pond), so the
+  // sentence must stay true for a lake that only bears such a name.
   // Source: Environment and Climate Change Canada, Ice strength overview,
   // https://www.canada.ca/en/environment-climate-change/services/ice-forecasts-observations/latest-conditions/educational-resources/sea/strength-overview.html
   'salt-water':
-    'On OpenStreetMap, the name or the tags of this water say that it is salt water, sea or tidal water. Do not walk on this ice. ' +
+    'On OpenStreetMap, the name or the tags of this water say that it may be salt water, sea or tidal water. Do not walk on this ice. ' +
     `${NAME} estimates the ice on fresh lakes, and its numbers are not for this water. ` +
     'The Canadian government says that salt water ice is not as strong as fresh water ice. It compares ice of the same thickness.',
   'sea-bay':
-    `On OpenStreetMap, this water is a bay, gulf, strait, fjord or sea, and ${NAME} could not show that it is a fresh lake. Do not walk on this ice. ` +
-    `It may be salt water or tidal water. ${NAME} estimates the ice on fresh lakes, and its numbers are not for this water.`,
+    'On OpenStreetMap, the name or the tags of this water say that it may be a bay, gulf, strait, fjord or sea. Do not walk on this ice. ' +
+    `${NAME} could not show that it is a fresh lake, so it may be salt water or tidal water. ` +
+    `${NAME} estimates the ice on fresh lakes, and its numbers are not for this water.`,
   // Source: Minnesota DNR, Ice safety, https://www.dnr.state.mn.us/safety/ice/index.html
   // ("Ice formed over flowing water and currents is often dangerous.")
   'flowing-water':
-    'On OpenStreetMap, the name or the tags of this water say that it is a river, canal or stream. Do not walk on this ice. ' +
+    'On OpenStreetMap, the name or the tags of this water say that it may be a river, canal or stream. Do not walk on this ice. ' +
     `${NAME} estimates the ice on lakes, and its numbers are not for this water. ` +
     'The Minnesota DNR says that ice over a current is often dangerous.',
+  // Stale weather (case 15, src/core/safety/stale.ts): no row for today, so the last row is an older
+  // day's ice. The whole answer, with no amount. answerSentences puts the date in the last sentence
+  // when heldBack carries it (staleEnd below); this is the form with no date.
+  'stale-weather':
+    `${NAME} has no weather for this lake for today, so it has no estimate of the ice today. Do not walk on this ice. ` +
+    `The last day of weather that ${NAME} has is before today.`,
 };
 
 /** The sentences for each caution the safety review can attach to an answer. */
@@ -625,7 +634,30 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
   'no-outline':
     `OpenStreetMap has no shore outline for this lake, so ${NAME} does not know its size. ` +
     `${NAME} tried 3 lake sizes and shows the size that gives the most careful answer.`,
+  // Filled or missing weather today or yesterday (case 15, src/core/safety/stale.ts). The weather
+  // module fills such a day with straight-line temperatures and no new snow.
+  'filled-weather':
+    'Open-Meteo has no weather for this lake for today or the day before. ' +
+    'Snow, rain or a thaw on that day does not show in this estimate.',
+  // Every open-water answer (case 19, src/core/safety/review.ts): shore ice or skim ice beside
+  // "no ice today" must not read as permission. The action is sentence 1.
+  // Source: Minnesota DNR, Ice safety, https://www.dnr.state.mn.us/safety/ice/index.html
+  // ("Also, ice near shore can be weaker than ice that is farther out."), and General ice
+  // thickness guidelines, https://www.dnr.state.mn.us/safety/ice/thickness.html (under 4 inches: "Stay off").
+  'ice-on-open-water':
+    'Do not walk on any ice you can see on this lake. ' +
+    `${NAME} estimates the lake as a whole, so it can miss thin ice near the shore. ` +
+    'The Minnesota DNR says that ice near shore can be weaker than ice farther out. ' +
+    'It says to stay off ice thinner than 4 inches (10 cm).',
 };
+
+/** The stale-weather answer with the date the weather ends: "17 January 2027, 3 days before today". */
+function staleAnswer(endsOn: string, daysBehind: number): string {
+  const t = Date.parse(`${endsOn}T00:00:00Z`);
+  const date = new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const days = `${daysBehind} ${daysBehind === 1 ? 'day' : 'days'}`;
+  return HELD_BACK_WORDS['stale-weather'].replace(/is before today\.$/, `is ${date}, ${days} before today.`);
+}
 
 export const SAFETY_SAY = {
   /**
@@ -660,11 +692,19 @@ export function answerSentences(
   const reason = story.heldBack?.reason;
   // A water-body reason is the whole answer: the lake model does not apply there, amount or not.
   if (reason === 'salt-water' || reason === 'sea-bay' || reason === 'flowing-water') answer = HELD_BACK_WORDS[reason];
+  else if (reason === 'stale-weather') {
+    const h = story.heldBack!;
+    answer = h.weatherEndsOn && typeof h.daysBehind === 'number' && h.daysBehind > 0 ? staleAnswer(h.weatherEndsOn, h.daysBehind) : HELD_BACK_WORDS[reason];
+  }
   else if (story.verdict === 'open-water') answer = SAY.verdictOpenWater;
   else if (!amount) answer = SAY.verdictNoData;
   else if (story.heldBack) answer = SAFETY_SAY.verdictHeldBack(amount, story.heldBack.reason);
   else answer = story.verdict === 'maybe-drill' ? SAY.verdictMaybe(amount, low) : SAY.verdictNotYet(amount, low);
-  const cautions = (story.cautions ?? []).map((id) => CAUTION_WORDS[id]).filter((s): s is string => typeof s === 'string');
+  let ids = story.cautions ?? [];
+  // The open-water answer is always followed by the stay-off sentence (case 19), even on a story
+  // that did not pass the review, and shows it once.
+  if (answer === SAY.verdictOpenWater) ids = ['ice-on-open-water', ...ids.filter((id) => id !== 'ice-on-open-water')];
+  const cautions = ids.map((id) => CAUTION_WORDS[id]).filter((s): s is string => typeof s === 'string');
   return [answer, ...cautions];
 }
 // ---- end of safety track ----

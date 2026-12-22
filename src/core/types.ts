@@ -13,6 +13,14 @@ export interface DayWeather {
   /** Rain in mm (Open-Meteo rain_sum). Optional: the safety review's rain rule applies only when it is present. */
   rainMm?: number;
   source: 'archive' | 'forecast';
+  /**
+   * True on a day that neither Open-Meteo source had, which the weather module
+   * filled (straight-line temperatures between the days on each side). Snow, rain
+   * and a thaw on that day are not known. Optional: absent means a measured or
+   * forecast day. The safety review adds the caution 'filled-weather' when today
+   * or yesterday is filled.
+   */
+  filled?: boolean;
 }
 
 export type DepthClass = 'pond' | 'small' | 'large';
@@ -95,6 +103,7 @@ export type Verdict = 'open-water' | 'not-yet' | 'maybe-drill';
  * salt-water: the tags (or the name) say salt, tidal or sea water.
  * sea-bay: a bay, gulf, strait, fjord or sea that the lookup did not show to be fresh water.
  * flowing-water: a river, canal or stream, by its tag (or its name when there is no tag).
+ * stale-weather: the weather has no row for today, so the last row is an older day's ice, at any thickness.
  */
 export type HeldBackReason =
   | 'white-ice'
@@ -107,12 +116,17 @@ export type HeldBackReason =
   | 'heavy-snow'
   | 'salt-water'
   | 'sea-bay'
-  | 'flowing-water';
+  | 'flowing-water'
+  | 'stale-weather';
 
 export interface HeldBack {
   reason: HeldBackReason;
   /** The low end the review judged: clear-ice equivalent at the start of today, cm. */
   lowCm: number;
+  /** stale-weather only: the date of the last row of weather before today. */
+  weatherEndsOn?: string;
+  /** stale-weather only: whole days from weatherEndsOn to today. */
+  daysBehind?: number;
 }
 
 /**
@@ -121,8 +135,10 @@ export interface HeldBack {
  * cold-drop: the daily mean air temperature fell 10 °C or more from one day to the next, into today or yesterday.
  * melts-today: open water at the end of today, with ice in the band at the end of the row before.
  * no-outline: the lake has no outline, so its size is not known; the answer is the size class with the most cautious answer.
+ * filled-weather: the weather for today or yesterday is filled (DayWeather.filled) or missing.
+ * ice-on-open-water: every open-water answer; stay off any ice on the lake (shore ice, skim ice). Always first.
  */
-export type CautionId = 'white-ice-counted' | 'cold-drop' | 'melts-today' | 'no-outline';
+export type CautionId = 'white-ice-counted' | 'cold-drop' | 'melts-today' | 'no-outline' | 'filled-weather' | 'ice-on-open-water';
 
 export interface IceStory {
   freezeUp: { early: string | null; likely: string | null; late: string | null };
