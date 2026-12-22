@@ -15,7 +15,7 @@
 html, body { margin: 0; min-height: 100%; background: var(--c-deep); color: var(--c-snow); }
 body { -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
-h1, h2, p { margin: 0; }
+h1, h2, h3, p { margin: 0; }
 button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 
 button {
@@ -69,6 +69,8 @@ button.link:hover { color: var(--c-snow); }
   font-size: var(--t-display); font-weight: var(--w-display); line-height: 0.9; letter-spacing: -0.03em;
 }
 .tagline { color: var(--c-rime); max-width: 34ch; }
+/* The opener of the sheet "How Nilas estimates the ice, and its limits", under the tagline. */
+.intro .how-open { justify-self: start; text-align: left; }
 
 /* Decorative cut through the ice: snow, white ice, black ice growing down, the 4 in line. */
 .cut {
@@ -139,6 +141,16 @@ button.link:hover { color: var(--c-snow); }
 .bar .copied { flex-basis: 100%; font-size: var(--t-small); color: var(--c-rime); }
 .bar .copied:empty { display: none; }
 .back { display: inline-flex; align-items: center; gap: var(--s2); }
+/* The share button and the sheet button sit together on the right. */
+.bar .share { margin-left: auto; }
+/* A 44 px round button with a lowercase i: opens the sheet "How Nilas estimates the ice, and its limits". */
+.bar .how-icon {
+  flex: none; width: var(--tap); padding: 0; border-radius: var(--r-round);
+  display: inline-grid; place-items: center;
+  font-size: var(--t-body); font-weight: var(--w-strong); line-height: 1;
+}
+/* Before the estimate loads the share button is hidden, and the sheet button keeps to the right. */
+.bar .share[hidden] + .how-icon { margin-left: auto; }
 .back::before {
   content: ''; width: var(--s2); height: var(--s2); margin-left: var(--s0);
   border-left: var(--line-strong) solid currentColor; border-bottom: var(--line-strong) solid currentColor;
@@ -202,6 +214,8 @@ button.link:hover { color: var(--c-snow); }
   font-size: var(--t-title); font-weight: var(--w-strong); line-height: var(--lh-tight);
 }
 .when, .freeze { font-size: var(--t-small); color: var(--c-rime); }
+/* The link under the answer that opens the sheet. */
+.how-link { justify-self: start; text-align: left; }
 .when.fc { color: var(--c-snow); }
 
 /*
@@ -216,6 +230,42 @@ button.link:hover { color: var(--c-snow); }
 .credits-heading { font-size: var(--t-small); font-weight: var(--w-strong); color: var(--c-snow); }
 .credits a { color: var(--c-snow); text-decoration: underline; text-underline-offset: var(--s0); }
 .credits a:hover { color: var(--c-white-ice); }
+
+/*
+ * ---------- The sheet "How Nilas estimates the ice, and its limits" (howSheet.ts) ----------
+ * A native <dialog> opened with showModal(), so the page behind it is inert and Esc closes it.
+ * Wide screens: a panel in the middle of the window. Phones (mobile.css): a sheet from the bottom.
+ * The header stays put and the body scrolls.
+ */
+html:has(.sheet[open]) { overflow: hidden; }
+.sheet {
+  width: min(640px, calc(100vw - 2 * var(--s4))); max-width: none; max-height: calc(100dvh - 2 * var(--s5));
+  padding: 0; border: var(--line) solid var(--c-rime-40); border-radius: var(--r-l);
+  background: var(--c-deep); color: var(--c-snow); overflow: hidden;
+}
+.sheet[open] { display: flex; animation: sheet-in var(--dur-mid) var(--ease) both; }
+.sheet::backdrop { background: var(--c-deep-85); }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(var(--s2)); } to { opacity: 1; transform: none; } }
+.sheet-inner { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.sheet-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  padding: var(--s3) var(--s3) var(--s3) var(--s4); border-bottom: var(--line) solid var(--c-rime-20);
+}
+.sheet-head h2 { font-size: var(--t-title); font-weight: var(--w-strong); line-height: var(--lh-snug); }
+.sheet-close { flex: none; }
+.sheet-body {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--s4) var(--s4) var(--s5); display: grid; gap: var(--s5);
+}
+.sheet-part { display: grid; gap: var(--s2); max-width: 60ch; }
+.sheet-part h3 { font-size: var(--t-body); font-weight: var(--w-strong); }
+.sheet-part ul { margin: 0; padding-left: var(--s4); display: grid; gap: var(--s1); }
+.sheet-part a { color: var(--c-snow); text-decoration: underline; text-underline-offset: var(--s0); }
+.sheet-part a:hover { color: var(--c-white-ice); }
+/* The action after the list: the one line in this sheet that says what to do. */
+.sheet-unseen ul + p { font-weight: var(--w-strong); }
+.sheet-credits { font-size: var(--t-small); color: var(--c-rime); }
+.sheet-credits h3 { font-size: var(--t-small); color: var(--c-snow); }
 
 /* Text for screen readers only. */
 .sr-only {

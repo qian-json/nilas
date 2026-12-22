@@ -7,6 +7,7 @@ import type { Credits } from './credits';
 import { h } from './dom';
 import { trackFoot } from './foot';
 import type { StoryDeps } from './flow';
+import { createHowSheet } from './howSheet';
 import { todayISO } from './format';
 import { renderHome, type Place } from './home';
 import { renderLakeView } from './lakeView';
@@ -30,7 +31,10 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   document.title = NAME;
   const screen = h('div', { class: 'screen' });
   const foot = h('footer', { class: 'estimate' }, WORDS.estimate);
-  root.replaceChildren(screen, foot);
+  // One sheet for the whole app: "How Nilas estimates the ice, and its limits". Every screen opens it.
+  const how = createHowSheet(CREDITS);
+  const onHow = (opener: HTMLElement) => how.open(opener);
+  root.replaceChildren(screen, foot, how.el);
   // The layout keeps room for whichever bar is fixed at the bottom; see foot.ts.
   const feet = trackFoot(document.documentElement);
   feet.watch(foot);
@@ -41,6 +45,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
     cleanup?.();
     for (const u of unwatchBars) u();
     unwatchBars = [];
+    how.close();
     screen.replaceChildren();
     window.scrollTo(0, 0);
     if (route.kind === 'home') {
@@ -48,6 +53,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
         searchPlaces: deps.searchPlaces,
         onOpen: (at, isExact, osmId) => open(at, isExact, osmId),
         onSample: () => go({ kind: 'sample' }),
+        onHow,
         credits: CREDITS,
       });
       return;
@@ -60,6 +66,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
       onBack: () => (history.state ? history.back() : go({ kind: 'home' })),
       onRoute: (r, shownOsmId) =>
         history.replaceState(stateAfterShow(history.state, shownOsmId), '', routeQuery(r) || location.pathname),
+      onHow,
       credits: CREDITS,
     });
     // A layout's own bottom bar (on phones, the lake screen's one-line notice) stands in for the footer.
@@ -90,6 +97,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
     window.removeEventListener('popstate', fromLocation);
     cleanup?.();
     feet.dispose();
+    how.dispose();
     root.replaceChildren();
   };
 }

@@ -6,6 +6,7 @@ import { createDayStrip } from './dayStrip';
 import { h, setText } from './dom';
 import { loadLakeStory, nightWindow, type NightWindow, type Step, type StoryDeps } from './flow';
 import { dayAriaText, zoomForArea } from './format';
+import { howButton } from './howSheet';
 import { createIceStage } from './iceStage';
 import { createLakeBar } from './lakeBar';
 import { layoutLake } from './layout';
@@ -35,6 +36,8 @@ export interface LakeViewOpts {
   onRoute(r: Route, osmId?: string): void;
   /** The data credits, drawn at the end of the readout (after the map on phones). None: nothing is drawn. */
   credits?: Credits | null;
+  /** Opens the sheet "How Nilas estimates the ice, and its limits" from the top bar and under the answer. */
+  onHow?(opener: HTMLElement): void;
 }
 
 const PICK_ZOOM = 12;
@@ -47,12 +50,13 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   let shown: { lake: Lake; story: IceStory; today: string; route: Route; win: NightWindow } | null = null;
   let last: { at: LatLon; exact: boolean; osmId?: string } | null = null;
 
-  const bar = createLakeBar(() => opts.onBack());
+  const onHow = opts.onHow?.bind(opts);
+  const bar = createLakeBar(() => opts.onBack(), onHow);
   // One line above the readout for an estimate that does not come from today's live weather:
   // the sample's made-up weather, or a demo lake's saved weather when the weather service failed.
   const badge = h('p', { class: 'badge', hidden: '' });
   const band = createBandReadout();
-  const panel = createVerdictPanel(band);
+  const panel = createVerdictPanel(band, onHow ? howButton('link how-link', onHow) : null); // link under the answer
   // At the end of the readout: below the answer on wide screens, after the map on phones (mobile.css).
   const credits = creditsBlock(opts.credits);
   if (credits) panel.el.append(credits);
