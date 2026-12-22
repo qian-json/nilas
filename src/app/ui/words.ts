@@ -150,6 +150,14 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   'grows-today':
     `${NAME} estimates that the low end of the ice is under the Minnesota DNR minimum of 4 inches (10 cm) at the start of today and reaches it by the end of today. ` +
     `The growth during today comes from the weather forecast, and ${NAME} gives its answer for the start of today.`,
+  // Source: Minnesota DNR, 17 Dec 2026, https://www.dnr.state.mn.us/news/2026/12/17/ice-begins-form-minnesota-dnr-urges-extreme-caution
+  // The 7 days are NEW_ICE_DAYS in src/core/safety/rules.ts.
+  'new-ice':
+    `${NAME} estimates that this ice formed 7 days ago or less, and the Minnesota DNR says that early in the season ice grows out from the shore, is thinner toward the middle of the lake and varies from place to place on the same lake.`,
+  // Source: Minnesota DNR, Ice formations and conditions, https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html
+  // The 7 days are THAW_WINDOW_DAYS in src/core/safety/rules.ts.
+  'decaying-ice':
+    `${NAME} estimates that this ice is thinner than at its thickest this season and that the daily mean air temperature was above 0 °C (32 °F) on at least 1 of the last 7 days, and the Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice, which forms when ice thaws.`,
 };
 
 /** One sentence per caution the safety review can attach to an answer. */

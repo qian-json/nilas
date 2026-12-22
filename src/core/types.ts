@@ -52,8 +52,10 @@ export type Verdict = 'open-water' | 'not-yet' | 'maybe-drill';
  * Why the safety review (src/core/safety) turned a "maybe" into "not yet".
  * white-ice: white ice counted at half the strength of clear ice leaves the low end under 10 cm.
  * grows-today: the low end is under 10 cm at the start of today and reaches it only from today's growth.
+ * new-ice: the low end froze, or froze again after melting out, 7 days ago or less.
+ * decaying-ice: the ice has thinned from its peak and thawed on at least one of the last 7 days.
  */
-export type HeldBackReason = 'white-ice' | 'grows-today';
+export type HeldBackReason = 'white-ice' | 'grows-today' | 'new-ice' | 'decaying-ice';
 
 export interface HeldBack {
   reason: HeldBackReason;

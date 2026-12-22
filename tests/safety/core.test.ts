@@ -17,7 +17,16 @@ function day(date: string, low: number, opts: Partial<IceDay> = {}): IceDay {
   return { date, frozen: ice.high > 0, ice, whiteIceCm: 0, snowOnTopCm: 0, forecast: false, ...opts };
 }
 
-function story(days: IceDay[], today: string): IceStory {
+/**
+ * A story of these days. With `history` (the default) two rows go 40 and 39 days
+ * before the first: open water, then 1 cm of ice. The ice then formed weeks
+ * before today, so the early-ice rule (tests/safety/season.test.ts) stays out of these tests.
+ */
+function story(given: IceDay[], today: string, history = true): IceStory {
+  const first = given[0]?.date;
+  const days = history && first
+    ? [day(addDays(first, -40), 0, { ice: { low: 0, mid: 0, high: 0 }, frozen: false }), day(addDays(first, -39), 1), ...given]
+    : given;
   const t = [...days].reverse().find((d) => d.date <= today) ?? null;
   return {
     freezeUp: { early: days[0]?.date ?? null, likely: days[0]?.date ?? null, late: days[0]?.date ?? null },
@@ -120,13 +129,14 @@ describe('the answer is for the start of today', () => {
   });
 
   test('with no row before today the start of today has no known ice', () => {
-    const s = reviewStory(story([day('2027-01-10', 15)], '2027-01-10'), '2027-01-10');
+    const s = reviewStory(story([day('2027-01-10', 15)], '2027-01-10', false), '2027-01-10');
     expect(s.verdict).toBe('not-yet');
     expect(s.heldBack?.reason).toBe('grows-today');
   });
 
   test('growIce gives not yet on the day the low end first reaches 10 cm', () => {
-    const w = season(60, (i) => (i < 5 ? 2 : -15));
+    // Slow growth at -2 °C, so the low end reaches 10 cm more than 7 days after it forms.
+    const w = season(80, (i) => (i < 5 ? 2 : -2));
     const all = growIce(w, lake, w[w.length - 1]!.date);
     const i = all.days.findIndex((d) => d.ice.low >= WALK);
     expect(i).toBeGreaterThan(0);
@@ -222,7 +232,7 @@ describe('the review never raises an answer', () => {
 });
 
 test('a story with no day for today gives not yet and no review fields', () => {
-  const s = reviewStory(story([day('2027-01-12', 15)], '2027-01-10'), '2027-01-10');
+  const s = reviewStory(story([day('2027-01-12', 15)], '2027-01-10', false), '2027-01-10');
   expect(s.verdict).toBe('not-yet');
   expect(s.today).toBeNull();
   expect(s.heldBack).toBeUndefined();

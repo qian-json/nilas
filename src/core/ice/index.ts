@@ -83,5 +83,5 @@ export function growIce(weather: DayWeather[], lake: LakeInput, today: string): 
 
   // A learned correction of the bands, if any, goes here, before the review.
   // ---- Verdict section (safety track): the safety review stays the last step. ----
-  return reviewStory(story, today);
+  return reviewStory(story, today, sorted);
 }
