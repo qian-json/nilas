@@ -13,6 +13,7 @@ interface Step {
   run?: string;
   id?: string;
   with?: Obj;
+  env?: Obj;
 }
 
 const doc = parseYaml(source) as Obj;
@@ -72,18 +73,34 @@ describe('the publish workflow', () => {
     expect(setup.with).toEqual({ 'node-version': 24, cache: 'npm' });
   });
 
-  test('installs, type checks, tests, builds and checks dist, in that order, before the upload', () => {
+  test('installs, type checks, tests, sets up Pages, builds, finishes and checks dist, in that order, before the upload', () => {
     const order = [
       indexOf(buildSteps, usesAction('actions/checkout')),
       indexOf(buildSteps, usesAction('actions/setup-node')),
       indexOf(buildSteps, runs(/^npm ci$/)),
       indexOf(buildSteps, runs(/^npx tsc --noEmit -p \.$/)),
       indexOf(buildSteps, runs(/^npx vitest run$/)),
+      indexOf(buildSteps, usesAction('actions/configure-pages')),
       indexOf(buildSteps, runs(/^npx vite build$/)),
-      indexOf(buildSteps, runs(/scripts\/deploy\/check-dist\.ts -- dist$/)),
+      indexOf(buildSteps, runs(/^npx vite-node scripts\/deploy\/finalize\.ts -- dist$/)),
+      indexOf(buildSteps, runs(/^npx vite-node scripts\/deploy\/check-dist\.ts -- dist$/)),
       indexOf(buildSteps, usesAction('actions/upload-pages-artifact')),
     ];
     expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(new Set(order).size).toBe(order.length);
+  });
+
+  test('the finish step and the dist check get SITE_URL from the configure-pages step, and no other step does', () => {
+    const pages = buildSteps[indexOf(buildSteps, usesAction('actions/configure-pages'))];
+    expect(pages.id).toBe('pages');
+    const withSiteUrl = buildSteps.filter((s) => s.env && 'SITE_URL' in s.env).map((s) => s.run);
+    expect(withSiteUrl).toEqual([
+      'npx vite-node scripts/deploy/finalize.ts -- dist',
+      'npx vite-node scripts/deploy/check-dist.ts -- dist',
+    ]);
+    for (const step of buildSteps.filter((s) => s.env && 'SITE_URL' in s.env)) {
+      expect(step.env).toEqual({ SITE_URL: '${{ steps.pages.outputs.base_url }}' });
+    }
   });
 
   test('uploads dist and publishes it from the deploy job', () => {
@@ -97,7 +114,8 @@ describe('the publish workflow', () => {
     for (const step of allSteps) expect(typeof step.name).toBe('string');
   });
 
-  test('the dist check script it runs exists', () => {
+  test('the finish and dist check scripts it runs exist', () => {
+    expect(existsSync(resolve(root, 'scripts/deploy/finalize.ts'))).toBe(true);
     expect(existsSync(resolve(root, 'scripts/deploy/check-dist.ts'))).toBe(true);
   });
 });

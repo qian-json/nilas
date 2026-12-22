@@ -41,6 +41,15 @@ describe('the fresh-clone rehearsal', () => {
     expect(steps.length).toBeGreaterThanOrEqual(5);
   });
 
+  test('passes SITE_URL to the same steps as pages.yml', () => {
+    const withSiteUrl = buildSteps.filter((s) => s.env && 'SITE_URL' in (s.env as Obj)).map((s) => s.run);
+    expect(withSiteUrl.length).toBeGreaterThan(0);
+    expect(field('site url step')).toEqual(withSiteUrl);
+    expect(field('site url')).toEqual(['https://example.github.io/nilas']);
+    const custom = rehearse('--branch', 'x', '--site-url', 'https://someone.github.io/lakes', '--dry-run');
+    expect(custom.stdout).toMatch(/^site url: https:\/\/someone\.github\.io\/lakes$/m);
+  });
+
   test('reads the Node version from pages.yml', () => {
     const setup = buildSteps.find((s) => String(s.uses).startsWith('actions/setup-node@'));
     expect(field('node in pages.yml')).toEqual([String((setup?.with as Obj)['node-version'])]);

@@ -17,16 +17,16 @@
     <main>
       <h1>There is no page at this address.</h1>
       <p>Nilas has one page. Open it to estimate the ice on a lake.</p>
-      <p><a id="home" href="./">Open the Nilas home page</a></p>
+      <p><a id="home" href="%BASE_PATH%">Open the Nilas home page</a></p>
     </main>
     <script>
       // GitHub Pages serves this file for every address it does not have and
-      // keeps the address as typed, so "./" can point one folder too deep.
-      // A project site lives under /<repo>/ on github.io; anything else at /.
+      // keeps the address as typed. scripts/deploy/finalize.ts writes the site
+      // folder into the link above at build time. The query string is kept,
+      // so a lake address with a wrong path still opens the lake.
       (function () {
-        var parts = location.pathname.split('/');
-        var project = /\.github\.io$/.test(location.hostname) && parts.length > 2 && parts[1];
-        document.getElementById('home').setAttribute('href', project ? '/' + parts[1] + '/' : '/');
+        var link = document.getElementById('home');
+        link.setAttribute('href', link.getAttribute('href') + location.search + location.hash);
       })();
     </script>
   </body>

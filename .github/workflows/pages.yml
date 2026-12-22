@@ -41,12 +41,21 @@ jobs:
         run: npx tsc --noEmit -p .
       - name: Run the tests
         run: npx vitest run
+      # configure-pages gives the published address (base_url), which the
+      # finish step writes into the link-preview tags and 404.html.
+      - name: Set up Pages
+        id: pages
+        uses: actions/configure-pages@v6
       - name: Build the site
         run: npx vite build
+      - name: Finish the built site for its address
+        run: npx vite-node scripts/deploy/finalize.ts -- dist
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: Check the built site
         run: npx vite-node scripts/deploy/check-dist.ts -- dist
-      - name: Set up Pages
-        uses: actions/configure-pages@v6
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: Upload the built site
         uses: actions/upload-pages-artifact@v5
         with:

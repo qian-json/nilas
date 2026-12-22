@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -182,6 +182,36 @@ describe('answerFor without a 404.html', () => {
   });
 });
 
+describe('a file that cannot be read', () => {
+  test('ends that one answer and the server keeps serving', async () => {
+    const locked = join(dir, 'assets/locked.js');
+    writeFileSync(locked, 'export {};');
+    chmodSync(locked, 0o000);
+    try {
+      const outcome = await fetch(`${origin}/nilas/assets/locked.js`).then(
+        (r) => r.text().then(() => 'body', () => 'cut'),
+        () => 'cut',
+      );
+      expect(outcome).toBe('cut');
+      expect((await get('/nilas/')).status).toBe(200);
+    } finally {
+      chmodSync(locked, 0o644);
+      rmSync(locked);
+    }
+  });
+});
+
+describe('parseServeArgs --max-minutes', () => {
+  test('accepts 0 to one day and refuses more, which would overflow setTimeout and stop at once', () => {
+    expect(parseServeArgs(['--dir', dir, '--max-minutes', '0']).maxMinutes).toBe(0);
+    expect(parseServeArgs(['--dir', dir, '--max-minutes', '1440']).maxMinutes).toBe(1440);
+    for (const bad of ['1441', '40000', '65535', '-1', '1.5']) {
+      expect(() => parseServeArgs(['--dir', dir, '--max-minutes', bad]), bad).toThrow('--max-minutes needs a whole number from 0 to 1440');
+    }
+    expect(1440 * 60_000).toBeLessThan(2 ** 31 - 1);
+  });
+});
+
 describe('parseServeArgs', () => {
   test('reads every option and fills defaults', () => {
     expect(parseServeArgs(['--', '--dir', dir, '--base', 'x', '--port', '0', '--max-minutes', '5', '--host', '::1'])).toEqual({
@@ -198,6 +228,7 @@ describe('parseServeArgs', () => {
     expect(() => parseServeArgs(['--dir', dir, '--bogus', '1'])).toThrow('Unknown argument: --bogus.');
     expect(() => parseServeArgs(['--dir', dir, '--port'])).toThrow('--port needs a value.');
     expect(() => parseServeArgs(['--dir', dir, '--port', 'abc'])).toThrow('whole number');
+    expect(() => parseServeArgs(['--dir', dir, '--port', '65536'])).toThrow('--port needs a whole number from 0 to 65535');
     expect(() => parseServeArgs(['--dir', join(dir, 'assets')])).toThrow('has no index.html');
   });
 

@@ -141,11 +141,29 @@ export function createPagesServer(opts: PagesServerOptions): Server {
     const a = answerFor(opts.dir, opts.base, method, target);
     res.setHeader('Cache-Control', 'max-age=600');
     let type = '';
+    // The folder can change between answerFor's check and the read (a rebuild
+    // empties dist), so a file that is gone by now answers a plain 404.
+    let size = -1;
     if (a.kind === 'file') {
+      try {
+        size = statSync(a.file).size;
+      } catch {
+        size = -1;
+      }
+    }
+    if (a.kind === 'file' && size >= 0) {
       type = a.type;
-      res.writeHead(a.status, { 'Content-Type': a.type, 'Content-Length': statSync(a.file).size });
+      res.writeHead(a.status, { 'Content-Type': a.type, 'Content-Length': size });
       if (method === 'HEAD') res.end();
-      else createReadStream(a.file).pipe(res);
+      else {
+        const stream = createReadStream(a.file);
+        stream.on('error', () => res.destroy());
+        stream.pipe(res);
+      }
+    } else if (a.kind === 'file') {
+      type = 'text/html; charset=utf-8';
+      res.writeHead(404, { 'Content-Type': type });
+      res.end(method === 'HEAD' ? undefined : PLAIN_404);
     } else if (a.kind === 'redirect') {
       res.writeHead(a.status, { Location: a.location });
       res.end();
@@ -154,9 +172,13 @@ export function createPagesServer(opts: PagesServerOptions): Server {
       res.writeHead(a.status, { 'Content-Type': type, ...(a.status === 405 ? { Allow: 'GET, HEAD' } : {}) });
       res.end(method === 'HEAD' ? undefined : a.status === 404 ? PLAIN_404 : '');
     }
-    opts.log?.(`${a.status} ${method} ${target}${a.kind === 'redirect' ? ` -> ${a.location}` : ''}${type ? ` [${type}]` : ''}`);
+    const status = a.kind === 'file' && size < 0 ? 404 : a.status;
+    opts.log?.(`${status} ${method} ${target}${a.kind === 'redirect' ? ` -> ${a.location}` : ''}${type ? ` [${type}]` : ''}`);
   });
 }
+
+/** The longest --max-minutes: one day. */
+export const MAX_MINUTES = 1440;
 
 export interface ServeArgs {
   dir: string;
@@ -179,11 +201,18 @@ export function parseServeArgs(args: readonly string[], cwd = process.cwd()): Se
     if (flag === '--dir') out.dir = resolve(cwd, value);
     else if (flag === '--base') out.base = normalizeBase(value);
     else if (flag === '--host') out.host = value;
-    else if (flag === '--port' || flag === '--max-minutes') {
+    else if (flag === '--port') {
       const n = Number(value);
-      if (!Number.isInteger(n) || n < 0 || n > 65535) throw new Error(`${flag} needs a whole number, not "${value}".`);
-      if (flag === '--port') out.port = n;
-      else out.maxMinutes = n;
+      if (!Number.isInteger(n) || n < 0 || n > 65535) throw new Error(`--port needs a whole number from 0 to 65535, not "${value}".`);
+      out.port = n;
+    } else if (flag === '--max-minutes') {
+      // setTimeout holds at most 2^31 - 1 ms (about 35,791 minutes); a longer
+      // wait fires at once. A preview server needs a day at most.
+      const n = Number(value);
+      if (!Number.isInteger(n) || n < 0 || n > MAX_MINUTES) {
+        throw new Error(`--max-minutes needs a whole number from 0 to ${MAX_MINUTES}, not "${value}".`);
+      }
+      out.maxMinutes = n;
     } else throw new Error(`Unknown argument: ${flag}.`);
   }
   if (!isFile(join(out.dir, 'index.html'))) throw new Error(`${out.dir} has no index.html. Build the site first.`);

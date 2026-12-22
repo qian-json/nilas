@@ -7,12 +7,15 @@
 # apart from differences in the Node version, which the script prints.
 #
 # Usage:
-#   scripts/deploy/rehearse.sh [--branch NAME] [--dir PARENT] [--keep] [--dry-run]
+#   scripts/deploy/rehearse.sh [--branch NAME] [--dir PARENT] [--site-url URL] [--keep] [--dry-run]
 #
-#   --branch NAME  branch to clone (default: the branch checked out here)
-#   --dir PARENT   folder to put the clone in (default: $TMPDIR)
-#   --keep         keep the clone after a pass (a failed clone is always kept)
-#   --dry-run      print the source, branch and steps, then stop
+#   --branch NAME    branch to clone (default: the branch checked out here)
+#   --dir PARENT     folder to put the clone in (default: $TMPDIR)
+#   --site-url URL   the address configure-pages would give, passed as SITE_URL
+#                    to the finish and check steps (default:
+#                    https://example.github.io/nilas)
+#   --keep           keep the clone after a pass (a failed clone is always kept)
+#   --dry-run        print the source, branch and steps, then stop
 #
 # Environment:
 #   REHEARSE_WRAPPER  a command to put in front of each step, for example a
@@ -29,11 +32,21 @@ STEPS=(
   "npx tsc --noEmit -p ."
   "npx vitest run --maxWorkers=2"
   "npx vite build"
+  "npx vite-node scripts/deploy/finalize.ts -- dist"
   "npx vite-node scripts/deploy/check-dist.ts -- dist"
 )
 
+# The steps that get SITE_URL in pages.yml (from configure-pages base_url).
+needs_site_url() {
+  case "$1" in
+    *scripts/deploy/finalize.ts*|*scripts/deploy/check-dist.ts*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 branch=""
 parent="${TMPDIR:-/tmp}"
+site_url="https://example.github.io/nilas"
 keep=0
 dry=0
 
@@ -41,9 +54,10 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --branch) branch="${2:?--branch needs a name}"; shift 2 ;;
     --dir) parent="${2:?--dir needs a folder}"; shift 2 ;;
+    --site-url) site_url="${2:?--site-url needs an address}"; shift 2 ;;
     --keep) keep=1; shift ;;
     --dry-run) dry=1; shift ;;
-    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "rehearse: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -62,7 +76,11 @@ ci_node="$(sed -n 's/^ *node-version: *\([0-9][0-9]*\).*/\1/p' "$workflow" | hea
 echo "source: $source_dir"
 echo "branch: $branch"
 echo "node in pages.yml: ${ci_node:-unknown}"
+echo "site url: $site_url"
 for step in "${STEPS[@]}"; do echo "step: $step"; done
+for step in "${STEPS[@]}"; do
+  if needs_site_url "$step"; then echo "site url step: $step"; fi
+done
 if [ "$dry" = 1 ]; then exit 0; fi
 
 local_node="$(node -p 'process.versions.node')"
@@ -105,9 +123,11 @@ for step in "${STEPS[@]}"; do
   n=$((n + 1))
   log="$logs/$n.log"
   start="$(now_ms)"
+  step_env=()
+  if needs_site_url "$step"; then step_env=("SITE_URL=$site_url"); fi
   set +e
   # shellcheck disable=SC2086 # each step is a plain command line with no quoting
-  (cd "$repo" && env TZ=UTC CI=true ${wrapper[@]+"${wrapper[@]}"} $step) >"$log" 2>&1
+  (cd "$repo" && env TZ=UTC CI=true ${step_env[@]+"${step_env[@]}"} ${wrapper[@]+"${wrapper[@]}"} $step) >"$log" 2>&1
   rc=$?
   set -e
   seconds="$(node -p "(($(now_ms) - $start) / 1000).toFixed(1)")"
