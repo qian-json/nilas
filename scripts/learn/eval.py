@@ -40,7 +40,6 @@ REPO = HERE.parent.parent
 
 WALK_CM = 10.0  # THRESHOLDS_CM.walk in src/core/ice/params.ts
 EARLY_DAYS = 30  # "first 30 days after freeze-up"
-NEAR_DEG = 0.02  # two lake ids this close in both latitude and longitude are one lake
 # Two lakes this close in both latitude and longitude share an ERA5 weather cell (0.25 deg),
 # so their seasons move together; they are held out together.
 CELL_DEG = 0.25
@@ -51,7 +50,10 @@ WATER_BODIES = {
     "syke:473": "nasijarvi", "syke:474": "nasijarvi",
     "syke:503": "oulujarvi", "syke:2585": "oulujarvi",
 }
-SAME_NAME_DEG = 1.0  # two ids with the same normalized name this close are one lake
+# Two ids with the same normalized name this close (great-circle km) are one lake. Long lakes
+# such as Tornetrask (about 70 km) are measured at points far apart; two different lakes that
+# share a name this close are merged too, which only costs a group.
+SAME_NAME_KM = 100.0
 TARGET_COVERAGE = 0.95
 
 # Columns a model may never read at predict time.
@@ -147,6 +149,13 @@ def normalize_name(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s)
 
 
+def km_between(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(min(1.0, a)))
+
+
 def lake_groups(lakes: dict[str, tuple[str, float, float]]) -> dict[str, str]:
     """Merges lake ids that are one water body or share a weather cell, transitively.
     lakes: id -> (name, lat, lon). Returns id -> group key (the sorted member ids joined by '+')."""
@@ -168,8 +177,7 @@ def lake_groups(lakes: dict[str, tuple[str, float, float]]) -> dict[str, str]:
             same = (
                 normalize_name(na) != ""
                 and normalize_name(na) == normalize_name(nb)
-                and abs(la - lb) <= SAME_NAME_DEG
-                and abs(lo - lob) <= SAME_NAME_DEG
+                and km_between(la, lo, lb, lob) <= SAME_NAME_KM
             )
             if near or same or basin:
                 parent[find(b)] = find(a)

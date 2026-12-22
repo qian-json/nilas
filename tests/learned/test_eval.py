@@ -74,6 +74,17 @@ class LakeGroups(unittest.TestCase):
         self.assertEqual(g["wisc:mendota"], "wisc:mendota+wisc:monona+wisc:wingra")
         self.assertEqual(g["far"], "far")
 
+    def test_long_lake_measured_far_apart_merges(self):
+        # ECCC and SMHI points on Tornetrask are 1.15 deg of longitude (about 53 km) apart.
+        g = ev.lake_groups({
+            "eccc:lake-tornetrask": ("Lake Tornetrask", 68.404, 18.8393),
+            "smhi:70595": ("Torneträsk", 68.194, 19.9886),
+            "smhi:far": ("Torneträsk", 66.0, 19.99),
+        })
+        self.assertEqual(g["eccc:lake-tornetrask"], "eccc:lake-tornetrask+smhi:70595")
+        self.assertEqual(g["smhi:far"], "smhi:far")
+        self.assertAlmostEqual(ev.km_between(68.404, 18.8393, 68.194, 19.9886), 52.7, delta=0.2)
+
     def test_basins_of_one_lake_merge_however_far_apart(self):
         g = ev.lake_groups({"syke:402": ("Saimaa", 61.2, 28.1), "syke:412": ("Pyhäselkä", 62.5, 29.7)})
         self.assertEqual(g["syke:402"], g["syke:412"])
