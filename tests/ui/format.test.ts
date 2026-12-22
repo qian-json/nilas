@@ -31,7 +31,7 @@ describe('iceAmountText', () => {
     expect(iceAmountText({ low: 8.2, mid: 10, high: 12.9 })).toBe('3 to 6 inches (8 to 13 cm)');
   });
   test('a trace of ice and no ice', () => {
-    expect(iceAmountText({ low: 0, mid: 0.1, high: 0.3 })).toBe('less than 1 cm (less than half an inch)');
+    expect(iceAmountText({ low: 0, mid: 0.1, high: 0.3 })).toBe('less than half an inch (less than 1 cm)');
     expect(iceAmountText({ low: 0, mid: 0, high: 0 })).toBeNull();
     expect(iceAmountText({ low: 0, mid: 0, high: Number.NaN })).toBeNull();
   });
@@ -46,14 +46,16 @@ describe('verdictText', () => {
   });
   test('under 4 inches uses the numbers and the DNR rule', () => {
     expect(verdictText('not-yet', thin)).toBe(
-      'Nilas estimates 3 to 7 inches (7 to 18 cm) of ice on this lake today. The low end of this estimate is under 4 inches (10 cm). Minnesota DNR: stay off ice thinner than 4 inches (10 cm). Do not walk on this ice.',
+      'Nilas estimates 3 to 7 inches (7 to 18 cm) of ice on this lake today. Do not walk on this ice. ' +
+        'The Minnesota DNR (Department of Natural Resources) says to stay off ice thinner than 4 inches (10 cm). ' +
+        'Nilas uses this number for lakes in every state and country. The low end of this estimate is below 4 inches (10 cm).',
     );
   });
   test('possibly 4 inches or more says drill and measure, never yes', () => {
     const s = verdictText('maybe-drill', thick);
     expect(s).toMatch(/^Nilas estimates 4 to 8 inches \(11 to 20 cm\) of ice on this lake today\./);
     expect(s).toMatch(/8 inches \(20 cm\) for white ice/);
-    expect(s).toMatch(/Drill a hole and measure the ice before you walk on it\.$/);
+    expect(s).toMatch(/of ice on this lake today\. Drill a hole and measure the ice before you walk on it\./);
     expect(s.toLowerCase()).not.toMatch(/safe|you can walk|good to go/);
   });
   test('no band or no number: no estimate, stay off', () => {
