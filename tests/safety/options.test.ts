@@ -1,7 +1,7 @@
 // The slush options the replay measures for Jason's decision (notes/safety-cases.md, case 7, S-TUNED).
 import { describe, expect, test } from 'vitest';
 import type { IceDay, IceStory } from '../../src/core/types';
-import { SLUSH_OPTIONS, applySlushOption, tallyAnswers, type ReplayAnswer } from '../../scripts/safety/options';
+import { SLUSH_OPTIONS, appLake, applySlushOption, tallyAnswers, type ReplayAnswer } from '../../scripts/safety/options';
 
 const day = (date: string, slush?: { low: number; mid: number }): IceDay =>
   ({
@@ -78,5 +78,14 @@ describe('tallyAnswers', () => {
 
   test('the walking line is compared as "under", so 10.0 cm is not under 10 cm', () => {
     expect(tallyAnswers([a(10, 'maybe-drill')], 10).maybeUnder10).toBe(0);
+  });
+});
+
+describe('appLake', () => {
+  test('drops the surveyed depth and its source, as the app has neither, and keeps the rest', () => {
+    const lake = { id: 'syke:1', name: 'Kyyvesi', areaKm2: 130, depthClass: 'large', meanDepthM: 4.2, depthSource: 'SYKE' };
+    const out = appLake(lake);
+    expect(out).toEqual({ id: 'syke:1', name: 'Kyyvesi', areaKm2: 130, depthClass: 'large' });
+    expect(lake.meanDepthM).toBe(4.2);
   });
 });

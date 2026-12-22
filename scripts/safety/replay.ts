@@ -13,7 +13,7 @@ import type { DayWeather, IceStory, Verdict } from '../../src/core/types';
 import { planRuns } from '../backtest/harness';
 import type { ThicknessRecord } from '../backtest/types';
 import { records } from './sample';
-import { SLUSH_OPTIONS, applySlushOption, tallyAnswers, type ReplayAnswer, type SlushOption } from './options';
+import { SLUSH_OPTIONS, appLake, applySlushOption, tallyAnswers, type ReplayAnswer, type SlushOption } from './options';
 import { DEFAULT_CACHE_DIR, openMeteoWeather } from '../backtest/weather';
 
 /** The four baseline readings where the first model said "maybe" over measured ice under 10 cm. */
@@ -54,7 +54,8 @@ async function main(): Promise<void> {
     } catch {
       continue;
     }
-    const story = growIce(w, run.lake, to);
+    // The app has no surveyed depth; on models that use one, the replay must not either.
+    const story = growIce(w, appLake(run.lake), to);
     for (const rec of run.thickness as ThicknessRecord[]) {
       if (!story.days.some((d) => d.date === rec.date)) continue;
       count.readings++;

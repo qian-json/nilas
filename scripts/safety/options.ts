@@ -98,3 +98,13 @@ export function tallyAnswers(answers: readonly ReplayAnswer[], walkCm: number): 
   }
   return t;
 }
+
+/**
+ * The lake as the app sees it: no surveyed mean depth and no depth source. On 22 December
+ * 2026 no lookup in the app fills Lake.meanDepthM, so a replay of the app's answer must not
+ * give the model one (the backtest calls this its "area-only" mode, its default).
+ */
+export function appLake<T extends object>(lake: T): Omit<T, 'meanDepthM' | 'depthSource'> {
+  const { meanDepthM: _depth, depthSource: _source, ...rest } = lake as T & { meanDepthM?: unknown; depthSource?: unknown };
+  return rest;
+}
