@@ -6,10 +6,13 @@
 // reference to ./src/ or a .ts file means the raw source was published instead
 // of the build, and the browser refuses it with a MIME-type error.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, posix, relative } from 'node:path';
+import { join, posix, relative, resolve } from 'node:path';
 
-/** Files the published site must contain, relative to the site folder. */
-export const REQUIRED_FILES = ['index.html'];
+/**
+ * Files the published site must contain, relative to the site folder.
+ * index.html is the app. Pages serves 404.html for every path it does not have.
+ */
+export const REQUIRED_FILES = ['index.html', '404.html'];
 
 /** One reason the folder is not ready to publish. */
 export interface DistProblem {
@@ -18,10 +21,19 @@ export interface DistProblem {
   message: string;
 }
 
-const ATTRIBUTE_REF = /\s(?:src|href)\s*=\s*["']([^"']+)["']/gi;
+const ATTRIBUTE_REF = /\s(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
 const CSS_URL_REF = /url\(\s*["']?([^"')]+?)["']?\s*\)/gi;
 /** A quoted string in built JavaScript that names a file under /assets/ from the server root. */
 const JS_ROOT_ASSET = /["'`](\/assets\/[^"'`]+)["'`]/g;
+/**
+ * A quoted relative path in built JavaScript that names a file: chunk imports
+ * (`import("./scene-x.js")`, `from "./index-x.js"`), Vite's preload list
+ * (`["./map-x.js", "./map-x.css"]`) and `new URL("./font.woff2", import.meta.url)`.
+ * Each is resolved against the JavaScript file, as the browser does.
+ */
+const JS_RELATIVE_FILE = /["'`](\.\.?\/[^"'`\s?#]+\.(?:m?js|css|tsx?|json|wasm|woff2?|ttf|otf|png|jpe?g|webp|avif|gif|svg|ico|txt|bin|glb|gltf))(?:[?#][^"'`\s]*)?["'`]/g;
+const HEAD_TAG = /<(link|meta)\b([^>]*)>/gi;
+const TAG_ATTRIBUTE = /([a-z][a-z0-9:_-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
 
 /** Every file under `dir`, as paths relative to it with forward slashes. */
 export function listFiles(dir: string): string[] {
@@ -59,6 +71,70 @@ function checkRef(dir: string, file: string, ref: string): string | null {
   return null;
 }
 
+/** The attributes of every <link> and <meta> tag in an HTML page, names in lower case. */
+export function headTags(html: string): { tag: 'link' | 'meta'; attrs: Record<string, string> }[] {
+  const out: { tag: 'link' | 'meta'; attrs: Record<string, string> }[] = [];
+  for (const m of html.matchAll(HEAD_TAG)) {
+    const attrs: Record<string, string> = {};
+    for (const a of m[2].matchAll(TAG_ATTRIBUTE)) attrs[a[1].toLowerCase()] = a[2] ?? a[3] ?? a[4] ?? '';
+    out.push({ tag: m[1].toLowerCase() as 'link' | 'meta', attrs });
+  }
+  return out;
+}
+
+/**
+ * Checks the address of a link-preview image (og:image, twitter:image).
+ * A relative address must name a file in the folder. A full address must use
+ * https, and its path must end with a file in the folder, because the site
+ * folder becomes the last part of the published address.
+ */
+function checkPreviewImage(dir: string, name: string, value: string): string | null {
+  if (value === '') return `${name} is empty.`;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) {
+    const message = checkRef(dir, 'index.html', value);
+    return message ? `${name}: ${message}` : null;
+  }
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return `${name} "${value}" is not a valid address.`;
+  }
+  if (url.protocol !== 'https:') return `${name} "${value}" must use https, or link previews leave the image out.`;
+  const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  for (let i = 0; i < parts.length; i++) {
+    if (existsSync(join(dir, ...parts.slice(i)))) return null;
+  }
+  return `${name} "${value}" names a file that is not in the site folder.`;
+}
+
+/** Checks that index.html names a favicon and a link-preview image. */
+function checkIndexHead(dir: string, html: string): DistProblem[] {
+  const problems: DistProblem[] = [];
+  const tags = headTags(html);
+  const icons = tags.filter(
+    (t) => t.tag === 'link' && (t.attrs.rel ?? '').toLowerCase().split(/\s+/).includes('icon') && t.attrs.href,
+  );
+  if (icons.length === 0) {
+    problems.push({ file: 'index.html', message: 'The page names no favicon. Add <link rel="icon" href="./...">.' });
+  }
+  const meta = (key: string) =>
+    tags.filter((t) => t.tag === 'meta' && ((t.attrs.property ?? t.attrs.name ?? '').toLowerCase() === key));
+  const ogImages = meta('og:image');
+  if (ogImages.length === 0) {
+    problems.push({
+      file: 'index.html',
+      message: 'The page names no link-preview image. Add <meta property="og:image" content="..."> with a 1200x630 image.',
+    });
+  }
+  for (const t of [...ogImages, ...meta('twitter:image')]) {
+    const name = (t.attrs.property ?? t.attrs.name).toLowerCase();
+    const message = checkPreviewImage(dir, name, (t.attrs.content ?? '').trim());
+    if (message) problems.push({ file: 'index.html', message });
+  }
+  return problems;
+}
+
 /** Returns every problem found in the built site folder `dir`; an empty list means it is ready. */
 export function checkDist(dir: string, required: readonly string[] = REQUIRED_FILES): DistProblem[] {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) {
@@ -74,20 +150,51 @@ export function checkDist(dir: string, required: readonly string[] = REQUIRED_FI
       problems.push({ file, message: 'A TypeScript source file is in the site folder.' });
       continue;
     }
-    if (ext !== '.html' && ext !== '.css' && ext !== '.js') continue;
+    if (ext !== '.html' && ext !== '.css' && ext !== '.js' && ext !== '.mjs') continue;
     const text = readFileSync(join(dir, file), 'utf8');
     const refs: string[] = [];
-    if (ext === '.html') for (const m of text.matchAll(ATTRIBUTE_REF)) refs.push(m[1]);
+    if (ext === '.html') for (const m of text.matchAll(ATTRIBUTE_REF)) refs.push(m[1] ?? m[2] ?? m[3]);
     if (ext === '.css' || ext === '.html') for (const m of text.matchAll(CSS_URL_REF)) refs.push(m[1]);
+    if (ext === '.js' || ext === '.mjs') for (const m of text.matchAll(JS_RELATIVE_FILE)) refs.push(m[1]);
     for (const ref of refs) {
       const message = checkRef(dir, file, ref.trim());
       if (message) problems.push({ file, message });
     }
-    if (ext === '.js') {
+    if (ext === '.js' || ext === '.mjs') {
       for (const m of text.matchAll(JS_ROOT_ASSET)) {
         problems.push({ file, message: `"${m[1]}" starts with "/", so on GitHub Pages it points at the server root and not at the site folder.` });
       }
     }
+    if (file === 'index.html') problems.push(...checkIndexHead(dir, text));
   }
   return problems;
+}
+
+/** What the command line writes to. */
+export interface CheckOutput {
+  log: (line: string) => void;
+  error: (line: string) => void;
+}
+
+/**
+ * Runs the check for the command line. `args` may hold one folder (default
+ * "dist", resolved against `cwd`); a lone "--" is skipped. Returns the exit
+ * code: 0 ready, 1 problems found, 2 bad arguments.
+ */
+export function runCheckDist(args: readonly string[], out: CheckOutput = console, cwd = process.cwd()): number {
+  const rest = args.filter((a) => a !== '--');
+  const unknown = rest.filter((a) => a.startsWith('-'));
+  if (unknown.length > 0 || rest.length > 1) {
+    out.error(`Usage: check-dist [folder]. Unexpected argument: ${[...unknown, ...rest.slice(1)].join(' ')}`);
+    return 2;
+  }
+  const dir = resolve(cwd, rest[0] ?? 'dist');
+  const problems = checkDist(dir);
+  if (problems.length > 0) {
+    out.error(`The site folder ${dir} is not ready to publish. ${problems.length} problem(s):`);
+    for (const p of problems) out.error(`  ${p.file}: ${p.message}`);
+    return 1;
+  }
+  out.log(`The site folder ${dir} passed the check: ${listFiles(dir).length} files, every reference is relative and present.`);
+  return 0;
 }
