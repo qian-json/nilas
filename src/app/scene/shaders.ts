@@ -1,6 +1,9 @@
 // GLSL for the ice block. Colors are written as display colors; no textures.
+// The colors and pattern sizes of each kind of ice live in materials.ts.
 // Palette (notes/research/08-design-a.md): deep #0A1721, black-ice #2F5A6A,
 // white-ice #C7D5DC, snow #F2F6F8, rime #93A9B5, flare #FF7A33.
+
+import { BLACK_DARKEN_PER_CM, float, HATCH, PALETTE, RING, vec3 } from './materials';
 
 const common = /* glsl */ `
   varying vec3 vWorld;
@@ -22,6 +25,15 @@ const common = /* glsl */ `
   float along() { return isFront() > 0.5 ? vWorld.x : -vWorld.z; }
   // Key light from above and front-left: the top is brightest, the side darkest.
   float light() { return isTop() > 0.5 ? 1.0 : isFront() > 0.5 ? 0.9 : 0.72; }
+  // On a cut face: how far the face coordinates (along(), y) move per cm into the
+  // ice along the view ray. A pattern sampled at p + intoFace() * k sits k cm
+  // inside the ice and shifts against the face as the view turns.
+  vec2 intoFace() {
+    vec3 v = normalize(vWorld - cameraPosition);
+    float n = isFront() > 0.5 ? -v.z : -v.x;
+    float t = isFront() > 0.5 ? v.x : -v.z;
+    return vec2(t, v.y) / max(n, 0.15);
+  }
 `;
 
 /** Night layers: instanced boxes, one per night of growth. */
@@ -32,11 +44,13 @@ export const layerVertex = /* glsl */ `
   varying float vFromBottom;
   varying float vFromTop;
   varying float vSeam;
+  varying float vLayerH;
   attribute float aShade;
   attribute float aSeam;
   void main() {
     vec4 p = instanceMatrix * vec4(position, 1.0);
     vShade = aShade;
+    vLayerH = instanceMatrix[1][1];
     vSeam = aSeam;
     vFromBottom = (position.y + 0.5) * instanceMatrix[1][1];
     vFromTop = (0.5 - position.y) * instanceMatrix[1][1];
@@ -53,6 +67,7 @@ const layerHead = /* glsl */ `
   varying float vFromBottom;
   varying float vFromTop;
   varying float vSeam;
+  varying float vLayerH;
   uniform float uIceBottom;
   uniform float uIceThick;
   uniform float uHalfDepth;
@@ -94,45 +109,133 @@ const layerHead = /* glsl */ `
     return vec4(mix(col, RIME, edge), mix(uAlpha, 0.85, edge));
   }
   float depthIn() { return clamp(-vWorld.y / max(uIceThick, 0.001), 0.0, 1.0); }
+  // Night rings fade out when a night's layer is too short on screen to read as
+  // a band of its own, so many thin nights never draw a barcode. The hairline
+  // needs a taller layer than the shade does.
+  float layerPx() { return vLayerH / max(fwidth(vWorld.y), 1e-4); }
+  // Each night's shade and the hairline where it begins, faded by the layer's height on screen.
+  vec3 rings(vec3 col, float hairline) {
+    if (ghost()) return col;
+    float h = layerPx();
+    float r = smoothstep(${float(RING.hidePx)}, ${float(RING.showPx)}, h);
+    col *= 1.0 + vShade * r;
+    return mix(col, RIME, seam() * hairline * smoothstep(${float(RING.hairHidePx)}, ${float(RING.hairShowPx)}, h));
+  }
 `;
 
-/** Clear (black) ice: dark and glassy, long vertical crystals, a sheen, a bright underside. */
+/**
+ * Clear (black) ice. You see into it and past it to the dark water, so it is
+ * dark, and darker the deeper below the top of the ice. Faint vertical
+ * crystals run down the cut faces; a few bubbles sit at three depths inside
+ * the ice and shift against the face as the view turns, which reads as depth.
+ * The underside, where the ice meets the water, is a pale line.
+ */
 export const clearFragment = /* glsl */ `
   ${layerHead}
+  // Faint vertical crystals: noise stretched 20 times along y, so it reads as long
+  // columns of slightly different shade, not as lines. Fades out when a column is under 3 to 6 px.
+  float crystals(float u, float y) {
+    vec2 q = vec2(u * 0.8, y * 0.04);
+    float px = max(fwidth(q.x), 1e-4);
+    return (vnoise(q) - 0.5) * smoothstep(3.0, 6.0, 1.0 / px);
+  }
+  // Sparse bubbles in cells of size cell (cm), a little taller than wide. 0 or 1.
+  float bubbles(vec2 p, float cell, float density, float r, float seed) {
+    vec2 c = floor(p / cell);
+    if (hash(c + seed) > density) return 0.0;
+    vec2 o = (vec2(hash(c + seed + 3.1), hash(c + seed + 7.7)) * 0.5 + 0.25) * cell;
+    vec2 q = p - c * cell - o;
+    q.y *= 0.55;
+    float rr = r * (0.6 + 0.8 * hash(c + seed + 1.3));
+    float px = max(fwidth(p.x), 1e-4);
+    return 1.0 - smoothstep(rr - px * 0.5, rr + px * 0.5, length(q));
+  }
   void main() {
     float u = along();
-    vec3 col = mix(vec3(0.215, 0.395, 0.455), vec3(0.120, 0.255, 0.315), pow(depthIn(), 0.85));
-    float columns = 0.5 + 0.5 * sin(u * 1.9 + sin(u * 0.31) * 2.8);
-    col *= 0.92 + 0.08 * columns;
-    float sheen = smoothstep(0.82, 1.0, sin(u * 0.11 - vWorld.y * 0.22 + 0.9));
-    col += vec3(0.10, 0.15, 0.17) * sheen;
-    col *= 1.0 + (ghost() ? 0.0 : vShade);
-    col = mix(col, RIME, seam() * 0.4);
+    float d = -vWorld.y;
+    vec3 col;
     if (isTop() > 0.5) {
+      // Black ice with no snow on it: dark water seen through clear ice, a soft reflection toward the back.
       float back = clamp((uHalfDepth - vWorld.z) / (2.0 * uHalfDepth), 0.0, 1.0);
-      col = mix(vec3(0.20, 0.34, 0.40), vec3(0.32, 0.46, 0.52), back) + 0.03 * vnoise(vWorld.xz * 0.15);
+      col = mix(${vec3(PALETTE.blackSurfaceFront)}, ${vec3(PALETTE.blackSurfaceBack)}, smoothstep(0.1, 1.0, back)) + 0.02 * vnoise(vWorld.xz * 0.15);
       col = wetTop(col);
+      gl_FragColor = finish(col * light());
+      return;
     }
+    col = mix(${vec3(PALETTE.blackTop)}, ${vec3(PALETTE.blackDeep)}, 1.0 - exp(-d * ${float(BLACK_DARKEN_PER_CM)}));
+    if (!ghost()) {
+      col *= 1.0 + 0.16 * crystals(u, vWorld.y);
+      vec2 p = vec2(u, vWorld.y);
+      vec2 into = intoFace();
+      float b = 0.0;
+      // A bubble k cm inside the ice is drawn only if that point is still above the bottom of the ice.
+      b += bubbles(p + into * 1.5, 3.2, 0.10, 0.17, 0.0) * 0.55 * step(uIceBottom, vWorld.y + into.y * 1.5);
+      b += bubbles(p + into * 5.0, 2.7, 0.08, 0.14, 17.0) * 0.36 * step(uIceBottom, vWorld.y + into.y * 5.0);
+      b += bubbles(p + into * 11.0, 2.3, 0.07, 0.12, 41.0) * 0.22 * step(uIceBottom, vWorld.y + into.y * 11.0);
+      col = mix(col, vec3(0.58, 0.70, 0.76), min(b, 0.6));
+    }
+    float sheen = smoothstep(0.86, 1.0, sin(u * 0.11 - vWorld.y * 0.22 + 0.9));
+    col += vec3(0.05, 0.08, 0.09) * sheen;
+    col = rings(col, ${float(RING.hairline)});
     float w = max(fwidth(vWorld.y) * 1.6, 1e-4);
-    float underside = (1.0 - smoothstep(0.0, w, vWorld.y - uIceBottom)) * (1.0 - isTop());
+    float underside = 1.0 - smoothstep(0.0, w, vWorld.y - uIceBottom);
     col *= light();
-    col = mix(col, vec3(0.70, 0.84, 0.90), underside * 0.75);
+    col = mix(col, vec3(0.62, 0.76, 0.82), underside * 0.6);
     gl_FragColor = finish(col);
   }
 `;
 
-/** White (snow) ice: milky and opaque, with trapped bubbles. */
+/**
+ * White (snow) ice: opaque and milky, made of small grains, each its own
+ * shade with a darker boundary, and dense fine bubbles. Greyer than the snow
+ * above it and much brighter than the black ice below it. Grains fade to an
+ * even tone when they are under a few px on screen.
+ */
 export const whiteFragment = /* glsl */ `
   ${layerHead}
+  // Grains: a cell pattern. Returns (distance to the nearest grain centre, gap to the second, grain id).
+  vec3 grains(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = p - i;
+    float f1 = 8.0;
+    float f2 = 8.0;
+    float id = 0.0;
+    for (int y = -1; y <= 1; y++) {
+      for (int x = -1; x <= 1; x++) {
+        vec2 g = vec2(float(x), float(y));
+        vec2 o = vec2(hash(i + g), hash(i + g + 19.19)) * 0.8 + 0.1;
+        float dd = length(g + o - f);
+        if (dd < f1) { f2 = f1; f1 = dd; id = hash(i + g + 7.3); }
+        else if (dd < f2) { f2 = dd; }
+      }
+    }
+    return vec3(f1, f2 - f1, id);
+  }
+  vec3 granular(vec3 col, vec2 p) {
+    float grain = 0.7;
+    vec2 q = p / grain;
+    float px = max(fwidth(q.x), 1e-4);
+    float lod = smoothstep(2.5, 6.0, 1.0 / px);
+    vec3 g = grains(q);
+    col *= 1.0 + (g.z - 0.5) * 0.08 * lod;
+    col *= 1.0 - 0.05 * (1.0 - smoothstep(px * 0.6, px * 1.8 + 0.06, g.y)) * lod;
+    col += 0.05 * step(0.955, hash(floor(p * 2.6))) * lod;
+    col -= 0.04 * vnoise(p * 0.32);
+    return col;
+  }
   void main() {
     float u = along();
-    float down = clamp(-vWorld.y / max(uIceThick, 0.001), 0.0, 1.0);
-    vec3 col = mix(vec3(0.780, 0.835, 0.862), vec3(0.690, 0.755, 0.790), down);
-    col += 0.055 * step(0.93, hash(floor(vec2(u * 2.6, vWorld.y * 3.4))));
-    col -= 0.035 * vnoise(vec2(u * 0.35, vWorld.y * 0.9));
-    col *= 1.0 + (ghost() ? 0.0 : vShade * 0.6);
-    col = mix(col, col * 0.84, seam() * 0.6);
-    if (isTop() > 0.5) col = wetTop(vec3(0.80, 0.85, 0.88) - 0.03 * vnoise(vWorld.xz * 0.2));
+    float frac = clamp(-vWorld.y / max(uIceThick, 0.001), 0.0, 1.0);
+    vec3 col;
+    if (isTop() > 0.5) {
+      col = granular(${vec3(PALETTE.whiteTop)} + vec3(0.02), vWorld.xz);
+      col = wetTop(col);
+      gl_FragColor = finish(col * light());
+      return;
+    }
+    col = mix(${vec3(PALETTE.whiteTop)}, ${vec3(PALETTE.whiteBottom)}, frac);
+    if (!ghost()) col = granular(col, vec2(u, vWorld.y));
+    col = rings(col, ${float(RING.hairline)} * 1.5);
     col *= light();
     gl_FragColor = finish(col);
   }
@@ -266,11 +369,17 @@ export const overlayFragment = /* glsl */ `
       float px = max(fwidth(d), 1e-4);
       if (d < uLow - px * 0.5 || d > uHigh + px * 2.5) discard;
       // The volume: pale frosted ice, a little denser near the low estimate, with a fine
-      // diagonal hatch (in screen pixels) so it reads as a range of ice, not as water or as the opaque ice above it.
+      // diagonal hatch so it reads as a range of ice, not as water or as the opaque ice above it.
+      // The hatch is drawn in cm on the cut face, so it stays fixed to the block as the view turns.
       float t = clamp((d - uLow) / max(uHigh - uLow, 0.001), 0.0, 1.0);
       vec3 col = mix(vec3(0.74, 0.85, 0.91), vec3(0.62, 0.76, 0.84), t) * light();
-      float hatch = 1.0 - smoothstep(0.6, 1.4, abs(mod(gl_FragCoord.x + gl_FragCoord.y, 9.0) - 4.5) * 2.0);
-      float a = (mix(0.55, 0.40, t) + 0.12 * hatch) * step(d, uHigh);
+      float hc = (along() + d) / ${float(HATCH.periodCm)};
+      float hpx = max(fwidth(hc), 1e-4); // periods per screen px
+      float hd = abs(fract(hc + 0.5) - 0.5);
+      float hline = 1.0 - smoothstep(hpx * 0.4, hpx * 1.2, hd);
+      // Lines closer than a few px fade to their average cover, so the hatch cannot alias.
+      float hatch = mix(0.25, hline, smoothstep(${float(HATCH.hidePx)}, ${float(HATCH.showPx)}, 1.0 / hpx));
+      float a = (mix(0.55, 0.40, t) + ${float(HATCH.gain)} * hatch) * step(d, uHigh);
       // The high estimate: an opaque edge round both cut faces.
       float edge = 1.0 - smoothstep(px * 1.0, px * 2.0, abs(d - uHigh));
       // The middle estimate: a dashed line.

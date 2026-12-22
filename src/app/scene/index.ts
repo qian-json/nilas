@@ -57,6 +57,7 @@ import {
   type IceState,
 } from './layout';
 import * as glsl from './shaders';
+import { RING } from './materials';
 import { BLOCK_SIZE, FIT_SPARE, fitCamera, measureFrame, placeCamera, VIEW, type FrameMetrics, type Framing } from './frame';
 
 export interface SetDayOptions {
@@ -533,7 +534,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
         if (bucket[li] !== b) return;
         const i = rank.get(`${l.kind}|${l.day}`) ?? 0;
         const r = Math.sin((l.day + 1) * 12.9898) * 43758.5453;
-        shade[slot[li]] = (i % 2 === 0 ? 0.03 : -0.025) + (r - Math.floor(r)) * 0.015;
+        shade[slot[li]] = (i % 2 === 0 ? RING.shade : -RING.shade) + (r - Math.floor(r) - 0.5) * 0.01;
         seam[slot[li]] = l.seam ? (l.kind === 'clear' ? 1 : 2) : 0;
       });
       geo.setAttribute('aShade', new THREE.InstancedBufferAttribute(shade, 1));
