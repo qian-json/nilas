@@ -393,7 +393,7 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
   L.push('');
   L.push(
     `Open water on a lake reported frozen, counted as its own class: Nilas showed open water on the day of the report on ${oof.shownOpen} of ${plural(oof.rowsWithIce, 'scored observation')} that report ice (${plural(oof.shownOpenLakes, 'lake site')}). ` +
-      'These misses are cautious for a person deciding whether to walk out, and they read as wrong to a person who can see the ice.',
+      'These rows are cautious for a person deciding whether to walk out, and they read as wrong to a person who can see the ice.',
   );
   const dangerous = s.iceOn.dangerous + s.open.dangerous + s.thickness.dangerous + s.verdict.dangerous;
   const checkMisses = s.iceOn.miss + s.open.miss + s.thickness.miss;

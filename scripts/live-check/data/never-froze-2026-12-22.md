@@ -2,7 +2,7 @@
 
 On 22 Dec 2026 Nilas answered open water for 8 lake sites that agencies had reported frozen. For a person who wants to walk on the ice this answer errs on the side of less ice. For a person who can see ice from the shore it reads as wrong. This report counts it as its own class: of 104 scored observations that report ice, Nilas showed open water on 28 on the day of the report.
 
-Model: commit dc084a8, src/core hash 2c47b59cd737, on the Open-Meteo replies saved on 2026-12-22. Every run below is the app's own growIce on the same saved weather.
+Model: commit 72652e5, src/core hash 2c47b59cd737, on the Open-Meteo replies saved on 2026-12-22. Every run below is the app's own growIce on the same saved weather.
 
 The season run freezes a lake when its cooling sum reaches the threshold of the lake's size class on a day with a mean below 0 °C. The cooling sum adds 1 °C·day for each degree a day's mean is below 0 °C and takes 1 °C·day off for each degree above. The early track uses the lowest threshold, so a lake with no early date never reached it. The table gives the sum on the reported day, its peak by 29 Dec 2026 and the three thresholds (early, middle, late). The air columns compare the Open-Meteo grid cell Nilas read with the nearest agency weather station that has daily means, from 1 Nov 2026 to the reported day.
 
