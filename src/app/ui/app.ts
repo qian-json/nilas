@@ -28,12 +28,12 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   const feet = trackFoot(document.documentElement);
   feet.watch(foot);
   let cleanup: (() => void) | null = null;
-  let unwatchNotice: (() => void) | null = null;
+  let unwatchBars: (() => void)[] = [];
 
   function render(route: Route, exact = true, osmId?: string): void {
     cleanup?.();
-    unwatchNotice?.();
-    unwatchNotice = null;
+    for (const u of unwatchBars) u();
+    unwatchBars = [];
     screen.replaceChildren();
     window.scrollTo(0, 0);
     if (route.kind === 'home') {
@@ -53,9 +53,8 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
       onRoute: (r, shownOsmId) =>
         history.replaceState(stateAfterShow(history.state, shownOsmId), '', routeQuery(r) || location.pathname),
     });
-    // On phones the lake screen's one-line notice stands in for the footer.
-    const notice = screen.querySelector(':scope > .notice');
-    if (notice) unwatchNotice = feet.watch(notice);
+    // A layout's own bottom bar (on phones, the lake screen's one-line notice) stands in for the footer.
+    unwatchBars = [...screen.querySelectorAll(':scope > [data-foot]')].map((el) => feet.watch(el));
   }
 
   function go(route: Route): void {

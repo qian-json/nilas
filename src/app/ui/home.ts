@@ -3,17 +3,13 @@ import { growIce } from '../../core/ice/index';
 import type { IceStory, LatLon } from '../../core/types';
 import { loadSnapshot } from '../../data';
 import { DEMO_LAKES, LANDING_LAKE } from './demo';
-import { h, prefersStill, setText } from './dom';
+import { h, prefersStill } from './dom';
 import { nightWindow } from './flow';
+import { layoutHome } from './layout';
+import { createSearch, type Place } from './search';
 import { WORDS } from './words';
 
-export interface Place {
-  label: string;
-  center: LatLon;
-  kind: string;
-  /** OSM id of a lake from search results (Place.osmId in src/core/lake/search.ts). */
-  osmId?: string;
-}
+export type { Place } from './search';
 
 export interface HomeOpts {
   searchPlaces(q: string, signal?: AbortSignal): Promise<Place[]>;
@@ -110,15 +106,10 @@ function growLanding(cut: HTMLElement): () => void {
 
 /** Renders the home screen into root and returns its cleanup. */
 export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
-  let ctl: AbortController | null = null;
-
-  const input = h('input', {
-    type: 'search', name: 'q', placeholder: WORDS.searchPlaceholder,
-    'aria-label': WORDS.searchLabel, autocomplete: 'off', enterkeyhint: 'search',
+  const search = createSearch({
+    searchPlaces: opts.searchPlaces,
+    onPick: (p) => opts.onOpen(p.center, false, p.osmId),
   });
-  const form = h('form', { class: 'search', role: 'search' }, input, h('button', { type: 'submit', class: 'go' }, WORDS.searchGo));
-  const status = h('p', { class: 'status', 'aria-live': 'polite' });
-  const results = h('ul', { class: 'results' });
   const locate = h('button', { type: 'button', class: 'locate' }, WORDS.locate);
 
   const demos = h('ul', { class: 'demos' });
@@ -130,37 +121,12 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   const sample = h('button', { type: 'button', class: 'link' }, WORDS.sample);
   sample.addEventListener('click', () => opts.onSample());
 
-  form.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const q = input.value.trim();
-    if (!q) return;
-    ctl?.abort();
-    const mine = (ctl = new AbortController());
-    results.replaceChildren();
-    setText(status, WORDS.searching);
-    try {
-      const found = await opts.searchPlaces(q, mine.signal);
-      if (mine.signal.aborted) return;
-      setText(status, found.length ? '' : WORDS.noResults);
-      if (found.length === 1) return opts.onOpen(found[0].center, false, found[0].osmId);
-      for (const p of found.slice(0, 6)) {
-        const b = h('button', { type: 'button' }, p.label);
-        b.addEventListener('click', () => opts.onOpen(p.center, false, p.osmId));
-        results.append(h('li', null, b));
-      }
-    } catch (e) {
-      if (mine.signal.aborted) return;
-      setText(status, WORDS.searchFailed);
-      console.warn(e);
-    }
-  });
-
   locate.addEventListener('click', () => {
-    if (!('geolocation' in navigator)) return setText(status, WORDS.noLocation);
-    setText(status, WORDS.locating);
+    if (!('geolocation' in navigator)) return search.say({ kind: 'no-location' });
+    search.say({ kind: 'locating' });
     navigator.geolocation.getCurrentPosition(
       (pos) => opts.onOpen({ lat: pos.coords.latitude, lon: pos.coords.longitude }, false),
-      () => setText(status, WORDS.noLocation),
+      () => search.say({ kind: 'no-location' }),
       { enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 },
     );
   });
@@ -174,9 +140,9 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       ),
       cut,
       h('section', { class: 'find' },
-        form,
-        status,
-        results,
+        search.form,
+        search.status,
+        search.results,
         locate,
       ),
       h('section', { class: 'try' },
@@ -186,13 +152,12 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       ),
     ),
   );
-  // Focus without scrolling; on phones this does not open the keyboard until the user taps.
-  if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
-
+  const unLayout = layoutHome({ root, search: search.input });
   const stopLanding = growLanding(cut);
 
   return () => {
-    ctl?.abort();
+    search.dispose();
+    unLayout();
     stopLanding();
   };
 }

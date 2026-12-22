@@ -1,0 +1,84 @@
+// The readout: lake name, today's answer in full sentences and in one line, the band for the shown
+// night, and the freeze-up line. On phones mobile.css dissolves the box and puts the range and the
+// one-line answer above the ice; the DOM order (the screen reader order) stays the same.
+import type { IceStory } from '../../core/types';
+import type { BandReadout } from './bandReadout';
+import { h, setText, setVars } from './dom';
+import { freezeText, verdictText } from './format';
+import { shortAnswer, type EstimateName } from './screenState';
+import { WORDS } from './words';
+
+/** Extra time after the verdict's reveal before the fallback timer shows it anyway, in ms. */
+const REVEAL_SLACK_MS = 600;
+
+export interface VerdictPanel {
+  el: HTMLElement;
+  /** name: the lake's name, or null. today: the day the estimate is for. */
+  show(name: string | null, story: IceStory, today: string, state: EstimateName): void;
+  /** Greys the answer while a night other than today is shown. */
+  setAway(away: boolean): void;
+  /** Hides the answer until reveal runs. */
+  hold(): void;
+  /** Lands the answer after settle seconds (the ice growth to today). Does nothing unless held. */
+  reveal(settle: number): void;
+  clear(): void;
+  dispose(): void;
+}
+
+export function createVerdictPanel(band: BandReadout): VerdictPanel {
+  const title = h('h1', { class: 'title' });
+  const verdict = h('p', { class: 'verdict' });
+  const short = h('p', { class: 'short' });
+  const freeze = h('p', { class: 'freeze' });
+  const el = h('section', { class: 'readout', hidden: '' }, title, verdict, band.range, short, band.when, freeze);
+  /** Both carry today's answer and land together when the ice has grown. */
+  const statements = [verdict, short];
+  let revealTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const stopTimer = () => {
+    if (revealTimer !== null) clearTimeout(revealTimer);
+    revealTimer = null;
+  };
+
+  return {
+    el,
+    show(name, story, today, state) {
+      setText(title, name ?? WORDS.unnamed);
+      // The verdict is about today, so it takes today's band, the band it came from.
+      setText(verdict, verdictText(story.verdict, story.today?.ice ?? null));
+      setText(short, shortAnswer(state));
+      for (const s of statements) s.dataset.verdict = story.verdict;
+      setText(freeze, freezeText(story, today));
+      el.hidden = false;
+    },
+    setAway(away) {
+      el.classList.toggle('away', away);
+    },
+    hold() {
+      stopTimer();
+      for (const s of statements) {
+        s.classList.remove('land');
+        s.classList.add('hold');
+      }
+    },
+    reveal(settle) {
+      if (!verdict.classList.contains('hold')) return;
+      for (const s of statements) {
+        setVars(s, { '--settle': `${settle.toFixed(2)}s` });
+        s.classList.remove('hold');
+      }
+      void verdict.offsetWidth;
+      for (const s of statements) s.classList.add('land');
+      // A page in the background may not run the animation; the sentences must not stay hidden.
+      revealTimer = setTimeout(() => {
+        revealTimer = null;
+        for (const s of statements) s.classList.remove('land');
+      }, settle * 1000 + REVEAL_SLACK_MS);
+    },
+    clear() {
+      setText(title, '');
+      el.hidden = true;
+    },
+    dispose: stopTimer,
+  };
+}
