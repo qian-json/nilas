@@ -137,6 +137,8 @@ export const SAY = {
 } as const;
 
 // ---- safety track ----
+// A separate type import, so the import line above (copy's) stays as it is.
+import type { IceStory } from '../../core/types';
 // Sentences for answers the safety review (src/core/safety) holds back or qualifies.
 // When story.heldBack is set, the screen shows SAFETY_SAY.verdictHeldBack in place of
 // SAY.verdictNotYet: the low end of total ice reaches 4 inches there, so the
@@ -198,4 +200,22 @@ export const SAFETY_SAY = {
   verdictHeldBack: (amount: string, reason: HeldBackReason) =>
     `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${DNR_RULE} ${HELD_BACK_WORDS[reason]}`,
 } as const;
+
+/**
+ * Every sentence of today's answer, in the order to show them: the answer first,
+ * then one sentence per caution the safety review attached, open water included.
+ * The screen calls this once in place of verdictText, so a held-back answer never
+ * shows the "under 4 inches" sentence. amount: today's band written out
+ * (iceAmountText(story.today.ice) in format.ts), or null when today has no band.
+ * Words here import nothing from format.ts, so the caller passes the amount.
+ */
+export function answerSentences(story: Pick<IceStory, 'verdict' | 'heldBack' | 'cautions'>, amount: string | null): string[] {
+  let answer: string;
+  if (story.verdict === 'open-water') answer = SAY.verdictOpenWater;
+  else if (!amount) answer = SAY.verdictNoData;
+  else if (story.heldBack) answer = SAFETY_SAY.verdictHeldBack(amount, story.heldBack.reason);
+  else answer = story.verdict === 'maybe-drill' ? SAY.verdictMaybe(amount) : SAY.verdictNotYet(amount);
+  const cautions = (story.cautions ?? []).map((id) => CAUTION_WORDS[id]).filter((s): s is string => typeof s === 'string');
+  return [answer, ...cautions];
+}
 // ---- end of safety track ----
