@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outage rehearsal</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; }
+  #stage { display: flex; flex-wrap: wrap; gap: 8px; }
+  #stage iframe { border: 1px solid #888; transform: scale(0.45); transform-origin: 0 0; margin-right: -550px; margin-bottom: -396px; }
+</style>
+</head>
+<body>
+<p>Local outage rehearsal. Each case opens the site with one outside host blocked or hanging. This page is never published.</p>
+<p><button id="start" type="button">Start</button> <span id="progress"></span></p>
+<div id="stage"></div>
+<script src="./run.js"></script>
+</body>
+</html>
