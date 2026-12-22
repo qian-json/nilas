@@ -39,7 +39,8 @@
   .place .map-hint { margin: var(--s1) 0 var(--s3); }
   /* The map meets the screen edges. */
   .place .map { height: 240px; margin: 0 calc(-1 * var(--gutter)); }
-  .more { padding: var(--s6) var(--gutter) calc(var(--s6) + env(safe-area-inset-bottom)); }
+  .place.picking .map { height: min(56dvh, 480px); }
+  .lake > .more { padding: var(--s6) var(--gutter) calc(var(--s6) + env(safe-area-inset-bottom)); }
 
   /* ---------- The sheet: from the bottom edge ---------- */
   .sheet { width: 100%; max-height: calc(100dvh - var(--s6)); margin: auto 0 0; border-radius: var(--r-m) var(--r-m) 0 0; }

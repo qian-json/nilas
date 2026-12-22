@@ -6,7 +6,6 @@ import type { IceDay, IceStory } from '../../core/types';
 import { h, setText } from './dom';
 import type { NightWindow } from './flow';
 import { dayAriaText, dayKind, dayLabel, dayLabelLong, dayLabelShort, rangeParts } from './format';
-import { icon } from './icons';
 import { ANSWER_WORDS, CHART_WORDS } from './words';
 
 const CM_PER_IN = 2.54;
@@ -182,7 +181,7 @@ export function createDayChart(onDay: (i: number) => void): DayChart {
   const cm = h('span', { class: 'cm' });
   const readout = h('p', { class: 'readout' }, when, ' ', inches, ' ', cm);
   const todayText = h('span');
-  const today = h('button', { type: 'button', class: 'to-today', hidden: '' }, icon('close'), todayText);
+  const today = h('button', { type: 'button', class: 'to-today', hidden: '' }, todayText);
   const svg = h('div', { class: 'chart-svg', 'aria-hidden': 'true' });
   const cursor = h('span', { class: 'cursor', 'aria-hidden': 'true' });
   const slider = h('input', { type: 'range', min: '0', max: '0', step: '1', value: '0', 'aria-label': CHART_WORDS.control });

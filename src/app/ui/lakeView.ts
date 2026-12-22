@@ -85,7 +85,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   function showDay(i: number): void {
     if (!shown) return;
     chart.mark(i);
-    stage.showDay(i, shown.story.days[i], chart.dragging());
+    stage.showDay(i, shown.story.days[i], chart.dragging(), i !== shown.win.today);
   }
 
   function setState(o: LakeOutcome): void {

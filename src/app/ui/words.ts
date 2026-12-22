@@ -426,7 +426,7 @@ export const CHART_WORDS = {
   today: 'Today',
   low: 'Low',
   high: 'High',
-  minimum: '4 inches',
+  minimum: '4 in',
   /** The line under the heading: what the forecast does to the ice. amount: "2 to 9 inches". */
   trend(way: 'thicker' | 'thinner' | 'same' | 'gone', date: string, amount: string): string {
     if (way === 'gone') return `${NAME} estimates no ice by ${date}.`;
@@ -465,6 +465,8 @@ export const MORE_WORDS = {
   why: `Why ${NAME} gives this answer`,
   mapHeading: 'Lake outline',
   mapHint: 'Tap another lake on the map to estimate its ice.',
+  /** The heading when Nilas found no lake at the point. */
+  mapHeadingNone: 'Choose a lake',
   mapHintNone: 'Tap your lake on the map.',
 } as const;
 

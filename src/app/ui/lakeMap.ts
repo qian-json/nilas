@@ -22,13 +22,20 @@ export interface LakeMap {
 export function createLakeMap(onPick: (p: LatLon) => void): LakeMap {
   const hint = h('p', { class: 'map-hint' }, MORE_WORDS.mapHint);
   const box = h('div', { class: 'map' });
-  const el = h('section', { class: 'place', 'aria-labelledby': 'map-heading' },
-    h('h2', { id: 'map-heading' }, MORE_WORDS.mapHeading), hint, box);
+  const heading = h('h2', { id: 'map-heading' }, MORE_WORDS.mapHeading);
+  const el = h('section', { class: 'place', 'aria-labelledby': 'map-heading' }, heading, hint, box);
   let map: MapHandle | null = null;
   let disposed = false;
   let asked = false;
   let lake: Lake | null = null;
   let at: LatLon | null = null;
+
+  /** True when the map is the next step: the person has to tap a lake. mobile.css then makes the map taller. */
+  function setPicking(on: boolean): void {
+    el.classList.toggle('picking', on);
+    setText(heading, on ? MORE_WORDS.mapHeadingNone : MORE_WORDS.mapHeading);
+    setText(hint, on ? MORE_WORDS.mapHintNone : MORE_WORDS.mapHint);
+  }
 
   function sync(): void {
     if (map) {
@@ -57,13 +64,13 @@ export function createLakeMap(onPick: (p: LatLon) => void): LakeMap {
     el,
     showLake(l) {
       lake = l;
-      setText(hint, MORE_WORDS.mapHint);
+      setPicking(false);
       sync();
     },
     lookAt(p, noLake = false) {
       lake = null;
       at = p;
-      setText(hint, noLake ? MORE_WORDS.mapHintNone : MORE_WORDS.mapHint);
+      setPicking(noLake);
       sync();
     },
     dispose() {

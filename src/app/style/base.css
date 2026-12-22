@@ -132,6 +132,9 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
 
 /* ---------- The block ---------- */
 .stage { position: relative; background: var(--c-frost); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+/* The day of the drawing, shown when it is not the day of the answer. */
+.stage-box { position: relative; display: grid; min-height: 0; }
+.stage-day { position: absolute; top: var(--s3); left: var(--gutter); font-size: var(--t-small); font-weight: var(--w-strong); pointer-events: none; }
 /* Out of flow, so the canvas size never feeds back into the grid. */
 .stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
@@ -151,8 +154,8 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
 .readout-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--tap); }
 .readout { line-height: var(--lh-snug); }
 .readout .in { font-weight: var(--w-strong); }
-.to-today { flex: none; display: inline-flex; align-items: center; gap: var(--s1); padding: 0; color: var(--c-water); font-weight: var(--w-ui); }
-.to-today svg { width: 18px; height: 18px; }
+.readout .cm { white-space: nowrap; }
+.to-today { flex: none; padding: 0; color: var(--c-water); font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
 .chart-plot { position: relative; height: var(--chart); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
 .chart-svg { position: absolute; inset: 0; overflow: hidden; }
 .chart-svg svg { display: block; }

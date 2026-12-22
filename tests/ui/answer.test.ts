@@ -9,6 +9,7 @@ import { CAUTION_WORDS, HELD_BACK_WORDS, WORDS } from '../../src/app/ui/words';
 import { growIce } from '../../src/core/ice';
 import type { HeldBackReason, IceStory } from '../../src/core/types';
 import { loadSnapshot } from '../../src/data';
+import { readRepo } from './css';
 import { fake, installFakeDom } from './fakeDom';
 
 const DAY = '2026-12-22';
@@ -98,6 +99,15 @@ describe('what to do next', () => {
   test('no ice: what to do about ice a person can see', () => {
     expect(stepsFor({}, { tone: 'water', picture: false }).lines).toEqual([CAUTION_WORDS['ice-on-open-water']]);
   });
+});
+
+test('while another day is chosen, the drawing and the chart name that day; the answer stays the answer for its own day', () => {
+  const lake = readRepo('src/app/ui/lakeView.ts');
+  expect(lake).toContain('stage.showDay(i, shown.story.days[i], chart.dragging(), i !== shown.win.today)');
+  // Choosing a day never touches the field: only show() writes the answer.
+  expect(lake.match(/field\.showAnswer\(/g)).toHaveLength(1);
+  expect(lake.slice(lake.indexOf('function showDay('), lake.indexOf('function setState('))).not.toContain('field.');
+  expect(readRepo('src/app/ui/iceStage.ts')).toContain('dayName.hidden = !away || !d;');
 });
 
 test('the notice is under the answer in every state, also before there is one', () => {

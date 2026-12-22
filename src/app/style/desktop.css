@@ -44,7 +44,7 @@
   .field .bar { margin-left: calc(-1 * var(--s2)); margin-right: calc(-1 * var(--s3)); }
   .field-body { display: grid; gap: var(--s3); padding-top: var(--s5); }
   .acts { padding-top: var(--s4); }
-  .lead, .steps, .place, .more { padding: var(--s5) var(--gutter) var(--s5) calc(var(--side) + var(--gutter)); }
+  .lake > :is(.lead, .steps, .place, .more) { padding: var(--s5) var(--gutter) var(--s5) calc(var(--side) + var(--gutter)); }
   .steps h2 { margin-bottom: var(--s4); }
   .place .map-hint { margin: var(--s1) 0 var(--s3); }
   .place .map { height: 280px; }
