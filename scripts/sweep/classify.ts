@@ -13,12 +13,26 @@ import type { ExpectKind } from './points';
  * land-as-lake     a lake returned for a point on land
  * no-reason        no lake for a river or the sea, which is right, but the
  *                  person is told only that there is no lake here
- * error            lakeAt threw
+ * lake-as-river    a lake point answered as flowing water
+ * land-as-river    a land point answered as flowing water
+ * sea-as-river     a sea point answered as flowing water
+ * error            lakeAt threw a failure
+ *
+ * A river answer (lakeAt threw an OtherWaterError with kind 'river') is
+ * passed as `refusal`; it passes on a river point.
  */
 export type LakeOutcome =
-  | 'pass' | 'wrong-water' | 'miss' | 'river-as-lake' | 'salt-as-lake' | 'land-as-lake' | 'no-reason' | 'error';
+  | 'pass' | 'wrong-water' | 'miss' | 'river-as-lake' | 'salt-as-lake' | 'land-as-lake' | 'no-reason'
+  | 'lake-as-river' | 'land-as-river' | 'sea-as-river' | 'error';
 
-export function judgeLake(expect: ExpectKind, name: RegExp | undefined, lake: Lake | null, threw: boolean): LakeOutcome {
+export function judgeLake(
+  expect: ExpectKind,
+  name: RegExp | undefined,
+  lake: Lake | null,
+  threw: boolean,
+  refusal: 'river' | null = null,
+): LakeOutcome {
+  if (refusal === 'river') return expect === 'river' ? 'pass' : `${expect}-as-river`;
   if (threw) return 'error';
   if (expect === 'lake') {
     if (!lake) return 'miss';
