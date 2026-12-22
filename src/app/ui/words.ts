@@ -3,7 +3,7 @@
 // This file imports nothing from format.ts: format.ts works out the numbers
 // and passes them, already written out, to the sentence builders in SAY.
 import { NAME } from '../../brand';
-import type { Verdict } from '../../core/types';
+import type { CautionId, HeldBackReason, Verdict } from '../../core/types';
 
 /** The 4-inch rule, with its source. Shown wherever the 4-inch line appears. */
 export const DNR_RULE = 'Minnesota DNR: stay off ice thinner than 4 inches (10 cm).';
@@ -135,3 +135,67 @@ export const SAY = {
     return `${date}, ${WORDS[kind]}: ${ice}.`;
   },
 } as const;
+
+// ---- safety track ----
+// Sentences for answers the safety review (src/core/safety) holds back or qualifies.
+// When story.heldBack is set, the screen shows SAFETY_SAY.verdictHeldBack in place of
+// SAY.verdictNotYet: the low end of total ice reaches 4 inches there, so the
+// not-yet sentence ("The low end of this estimate is under 4 inches") would be false.
+
+/** Why the answer is "not yet" although the low end of total ice reaches 4 inches. */
+export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
+  'white-ice':
+    `The Minnesota DNR says white ice is about half as strong as clear ice, so ${NAME} counts each inch of white ice as half an inch of clear ice. ` +
+    'Counted that way, the low end of this estimate is under 4 inches (10 cm) at the start of today.',
+  'grows-today':
+    `${NAME} estimates that the low end of the ice is under the Minnesota DNR minimum of 4 inches (10 cm) at the start of today and reaches it by the end of today. ` +
+    `The growth during today comes from the weather forecast, and ${NAME} gives its answer for the start of today.`,
+  // Source: Minnesota DNR, 17 Dec 2026, https://www.dnr.state.mn.us/news/2026/12/17/ice-begins-form-minnesota-dnr-urges-extreme-caution
+  // The 7 days are NEW_ICE_DAYS in src/core/safety/rules.ts.
+  'new-ice':
+    `${NAME} estimates that this ice formed 7 days ago or less, and the Minnesota DNR says that early in the season ice grows out from the shore, is thinner toward the middle of the lake and varies from place to place on the same lake.`,
+  // Source: Minnesota DNR, Ice formations and conditions, https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html
+  // The 7 days are THAW_WINDOW_DAYS in src/core/safety/rules.ts.
+  'decaying-ice':
+    `${NAME} estimates that this ice is thinner than at its thickest this season and that the daily mean air temperature was above 0 °C (32 °F) on at least 1 of the last 7 days, and the Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice, which forms when ice thaws.`,
+  // Recent weather, src/core/safety/recent.ts. "The US Army cold regions lab" is CRREL (US Army Corps of Engineers):
+  // https://webarchive.library.unt.edu/eot2008/20080922173326/http://www.crrel.usace.army.mil/ierd/ice_safety/safety.html
+  // The weather for today comes from the forecast, so each of these sentences says so.
+  thaw:
+    'The air stayed above 0 °C (32 °F) for a whole day, today or the day before. The weather for today comes from the forecast. ' +
+    'The US Army cold regions lab says ice loses strength when the air stays above 0 °C for 24 hours or more.',
+  // Source: Wisconsin DNR, 23 Jan 2024, https://dnr.wisconsin.gov/newsroom/release/87386 . The 1 mm is RAIN_MM.
+  rain:
+    'Rain of 1 mm (0.04 in) or more fell today or the day before. The weather for today comes from the forecast. ' +
+    'The Wisconsin DNR names swings in temperature and mixed rain and snow as causes of weak ice.',
+  slush:
+    `${NAME} estimates that snow pushed the ice below the water line, and the snow on the ice turned to slush. ` +
+    'The US Army cold regions lab says to stay off the ice until this slush has frozen through.',
+  // Source: US National Weather Service, https://forecast.weather.gov/glossary.php?word=HEAVY+SNOW . The 15 cm is HEAVY_SNOW_CM.
+  'heavy-snow':
+    'New snow of 15 cm (6 in) or more fell over today and the day before. The weather for today comes from the forecast. ' +
+    'The US Army cold regions lab says heavy new snow can push ice under the water. Water then floods the snow and turns it to slush.',
+};
+
+/** One sentence per caution the safety review can attach to an answer. */
+export const CAUTION_WORDS: Record<CautionId, string> = {
+  'white-ice-counted':
+    `${NAME} counted each inch of white ice in this estimate as half an inch of clear ice, because the Minnesota DNR says white ice is about half as strong.`,
+  // The 10 °C is COLD_DROP_C in src/core/safety/rules.ts. Source: CRREL, link above.
+  'cold-drop':
+    'The mean air temperature fell by 10 °C (18 °F) or more in one day, today or the day before. ' +
+    'The US Army cold regions lab says ice turns brittle when the air cools a lot in a short time. ' +
+    'The ice can stay brittle for 24 hours or more.',
+  // Source: Minnesota DNR, Ice formations and conditions, https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html
+  'melts-today':
+    `${NAME} estimates that this lake had ice at the start of today and that this ice melts during today. ` +
+    'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. Honeycomb ice forms when ice thaws. ' +
+    'Do not walk on any ice that is left.',
+};
+
+export const SAFETY_SAY = {
+  /** The "not yet" answer when the safety review held back a "maybe". amount: SAY.iceAmount output. */
+  verdictHeldBack: (amount: string, reason: HeldBackReason) =>
+    `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${DNR_RULE} ${HELD_BACK_WORDS[reason]}`,
+} as const;
+// ---- end of safety track ----
