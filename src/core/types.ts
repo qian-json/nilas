@@ -47,6 +47,12 @@ export interface IceDay {
    */
   whiteIceLowCm?: number;
   snowOnTopCm: number;
+  /**
+   * Slush (flooded snow that has not frozen yet) at the end of the day, cm, in
+   * the low run and the middle run (by run, not sorted like ice). Optional: the
+   * safety review's slush rule applies only to days that carry it.
+   */
+  slushCm?: { low: number; mid: number };
   forecast: boolean;
 }
 
