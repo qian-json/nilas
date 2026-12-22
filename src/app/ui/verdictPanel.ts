@@ -5,9 +5,9 @@
 import type { IceStory } from '../../core/types';
 import type { BandReadout } from './bandReadout';
 import { h, setText, setVars } from './dom';
-import { freezeText, verdictText } from './format';
+import { freezeText, iceAmountText } from './format';
 import { shortAnswer, type EstimateName } from './screenState';
-import { WORDS } from './words';
+import { WORDS, answerSentences } from './words';
 
 /** Extra time after the verdict's reveal before the fallback timer shows it anyway, in ms. */
 const REVEAL_SLACK_MS = 600;
@@ -45,8 +45,9 @@ export function createVerdictPanel(band: BandReadout): VerdictPanel {
     el,
     show(name, story, today, state) {
       setText(title, name ?? WORDS.unnamed);
-      // The verdict is about today, so it takes today's band, the band it came from.
-      setText(verdict, verdictText(story.verdict, story.today?.ice ?? null));
+      // The verdict is about today, so it takes today's band, the band it came from. answerSentences
+      // gives the held-back sentence when the safety review held the answer back, then each caution.
+      setText(verdict, answerSentences(story, story.today ? iceAmountText(story.today.ice) : null).join(' '));
       setText(short, shortAnswer(state));
       for (const s of statements) s.dataset.verdict = story.verdict;
       setText(freeze, freezeText(story, today));
