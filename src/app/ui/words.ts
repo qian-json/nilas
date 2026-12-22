@@ -29,16 +29,73 @@ export const VERDICT_SHORT: Record<Verdict, string> = {
   'maybe-drill': 'Drill a hole and measure the ice.',
 };
 
+/**
+ * A piece of a credit line: plain text, or text that links to href.
+ * Render the parts in order on one line; join them with creditText for plain text.
+ */
+export type CreditPart = string | { readonly text: string; readonly href: string };
+
+/** The pages the credits link to. The licenses ask for these links. */
+export const CREDIT_LINKS = {
+  osmCopyright: 'https://www.openstreetmap.org/copyright',
+  odbl: 'https://opendatacommons.org/licenses/odbl/',
+  openMeteo: 'https://open-meteo.com/',
+  ccBy4: 'https://creativecommons.org/licenses/by/4.0/',
+  nominatim: 'https://nominatim.org/',
+  photon: 'https://photon.komoot.io/',
+  overpass: 'https://overpass-api.de/',
+} as const;
+
+/**
+ * The data credits. OpenStreetMap (ODbL) and Open-Meteo (CC BY 4.0) require a visible
+ * credit with a link wherever their data appears: the home screen and the lake screen.
+ */
+const CREDITS = {
+  heading: 'Data sources and licenses',
+  osm: [
+    'Lake outlines, place names and the map are ',
+    { text: '© OpenStreetMap contributors', href: CREDIT_LINKS.osmCopyright },
+    '. OpenStreetMap shares this data under the ',
+    { text: 'Open Database License (ODbL)', href: CREDIT_LINKS.odbl },
+    '.',
+  ],
+  weather: [
+    `${NAME} uses weather data by `,
+    { text: 'Open-Meteo.com', href: CREDIT_LINKS.openMeteo },
+    '. Open-Meteo shares this data under the ',
+    { text: 'Creative Commons Attribution 4.0 license (CC BY 4.0)', href: CREDIT_LINKS.ccBy4 },
+    '.',
+  ],
+  search: [
+    `${NAME} finds places and lake outlines with `,
+    { text: 'Nominatim', href: CREDIT_LINKS.nominatim },
+    ', ',
+    { text: 'Photon', href: CREDIT_LINKS.photon },
+    ' and the ',
+    { text: 'Overpass API', href: CREDIT_LINKS.overpass },
+    '. All three serve OpenStreetMap data under the ODbL.',
+  ],
+  /** The short credit in the corner of the map, where the map tiles appear. */
+  map: [
+    { text: '© OpenStreetMap contributors', href: CREDIT_LINKS.osmCopyright },
+  ],
+} as const satisfies { heading: string } & Record<'osm' | 'weather' | 'search' | 'map', readonly CreditPart[]>;
+
+/** A credit line as plain text, for tests and for places that cannot hold links. */
+export function creditText(parts: readonly CreditPart[]): string {
+  return parts.map((p) => (typeof p === 'string' ? p : p.text)).join('');
+}
+
 export const WORDS = {
   // Home
   homeTitle: NAME,
-  homeIntro: `${NAME} estimates the ice thickness on a lake from the daily weather since the lake froze over.`,
+  homeIntro: `${NAME} estimates how thick the ice on a lake is from the daily weather since the lake froze over.`,
   searchLabel: 'Lake name or nearby town',
   searchPlaceholder: 'Lake name or town',
   searchGo: 'Search',
   searching: `${NAME} is searching for places with that name.`,
   noResults: `${NAME} found no lake or town with that name. Check the spelling or search for a nearby town.`,
-  searchFailed: `${NAME} could not reach the place search. Check your internet connection and search again.`,
+  searchFailed: `${NAME} could not reach the place search. Check that your device is online and search again.`,
   locate: 'Use my location',
   locating: `${NAME} is asking your browser for your location.`,
   noLocation: `Your browser did not give ${NAME} your location. Search for the lake by name instead.`,
@@ -66,7 +123,7 @@ export const WORDS = {
   // Errors
   tapLake: `${NAME} found no lake at that point. Tap your lake on the map.`,
   noLake: `${NAME} found no lake where you tapped. Tap on the open water of a lake.`,
-  offline: `${NAME} could not reach the weather service. Check your internet connection and try again.`,
+  offline: `${NAME} could not reach the weather service. Check that your device is online and try again.`,
   busy: 'The weather service has too many requests right now. Try again in one minute.',
   failed: `${NAME} could not finish the estimate because of an error. Try again.`,
   retry: 'Try again',
@@ -79,6 +136,9 @@ export const WORDS = {
   forecast: 'forecast',
   night: 'Choose the day to show',
   noFreeze: `${NAME} estimates that this lake has not frozen over yet.`,
+
+  // Data credits, on the home screen and the lake screen
+  credits: CREDITS,
 } as const;
 
 export type DayKind = 'past' | 'today' | 'forecast';
@@ -101,7 +161,8 @@ export const SAY = {
   verdictNotYet: (amount: string) =>
     `${NAME} estimates ${amount} of ice on this lake today. The low end of this estimate is under 4 inches (10 cm). ${DNR_RULE} Do not walk on this ice.`,
   verdictMaybe: (amount: string) =>
-    `${NAME} estimates ${amount} of ice on this lake today. The low end of this estimate reaches the Minnesota DNR minimum of 4 inches (10 cm) for one person walking on new, clear ice. ` +
+    `${NAME} estimates ${amount} of ice on this lake today. The low end of this estimate is 4 inches (10 cm) or more. ` +
+    'The Minnesota DNR minimum for one person walking on new, clear ice is 4 inches (10 cm). ' +
     'The Minnesota DNR doubles that minimum to 8 inches (20 cm) for white ice. ' +
     `${NAME} cannot see springs, currents or pressure ridges, and the ice near them can be thinner. Drill a hole and measure the ice before you walk on it.`,
 
