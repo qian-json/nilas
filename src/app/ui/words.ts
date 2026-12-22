@@ -10,8 +10,10 @@ import type { CautionId, HeldBackReason, IceStory, Verdict } from '../../core/ty
  * shows it before any other mention of the DNR. The second sentence says that Nilas uses the
  * Minnesota figure for lakes outside Minnesota too (Frame Lake is in Canada).
  */
+const DNR_LONG = '(Department of Natural Resources)';
+
 export const DNR_RULE =
-  'The Minnesota DNR (Department of Natural Resources) says to stay off ice thinner than 4 inches (10 cm). ' +
+  `The Minnesota DNR ${DNR_LONG} says to stay off ice thinner than 4 inches (10 cm). ` +
   `${NAME} uses this number for lakes in every state and country.`;
 
 /** White ice in one sentence a 12-year-old can follow. */
@@ -124,7 +126,9 @@ export const WORDS = {
   copied: `${NAME} copied the link to your clipboard.`,
   sharePrompt: 'Copy this link to share this lake:',
   sampleBadge: `${NAME} made up the weather on this page for a demonstration. The ice numbers do not describe the real lake.`,
-  estimate: `${NAME} estimates the ice from weather data and does not measure it. The ice on your lake can be thinner than this estimate. Drill a hole and measure the ice before you walk on it.`,
+  // On every screen, open water and "not yet" included, so it gives no step that sends a person
+  // onto the ice: it forbids walking on ice nobody measured, and the answer gives the rest.
+  estimate: `${NAME} estimates the ice from weather data and does not measure it. The ice on your lake can be thinner than this estimate. Do not walk on ice that you have not measured.`,
   /** The one-line estimate notice on phones; tapping it opens WORDS.estimate. 291 px at 13 px, weight 500. */
   estimateShort: `${NAME} estimates the ice and does not measure it.`,
   dnrRule: DNR_RULE,
@@ -295,6 +299,12 @@ export const SAY = {
     if (kind === 'forecast') return `${NAME} made this estimate for ${date} from the weather forecast. The forecast can change.`;
     return `${NAME} made this estimate for ${date} from the recorded weather.`;
   },
+  /**
+   * The line under the scrubber on the sample lake, in place of SAY.day. The sample's day is
+   * SAMPLE_TODAY (3 January 2026), so SAY.day would call a day in the past "today".
+   * date arrives written out with the year ("3 January 2026").
+   */
+  sampleDay: (date: string) => `${NAME} made this sample estimate for ${date} from made-up weather.`,
   /**
    * The note shown with an estimate made from a saved copy of a demo lake's weather.
    * Dates arrive written out with the year ("21 December 2026"). estimateFor is the day
@@ -560,7 +570,7 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   rain:
     'Rain of 1 mm (0.04 in) or more fell today or the day before. ' +
     'The weather for today comes from the forecast. ' +
-    'The Wisconsin DNR says that big swings in temperature and a mix of rain and snow can make ice weak.',
+    'The Wisconsin DNR says that big temperature swings and rain mixed with snow can make ice weak.',
   slush:
     `${NAME} estimates that there is slush on this ice today. ` +
     'Slush forms when snow pushes the ice below the water line and water floods the snow. ' +
@@ -575,9 +585,14 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
 
 /** The sentences for each caution the safety review can attach to an answer. */
 export const CAUTION_WORDS: Record<CautionId, string> = {
+  // A "maybe" with white ice in its low end (notes/safety-cases.md case 1): counted at half, the low
+  // end at the start of today is 10 cm or more, or the review would have held the answer back. The
+  // last sentence says so, because the answer above it also says the DNR doubles the minimum for white ice.
   'white-ice-counted':
+    `${NAME} estimates that part of this ice is white ice. ` +
     'The Minnesota DNR says white ice is about half as strong as clear ice. ' +
-    `${NAME} counted each inch of white ice in this estimate as half an inch of clear ice.`,
+    `${NAME} counted each inch of white ice in this estimate as half an inch of clear ice. ` +
+    'Counted that way, the low end of this estimate is 4 inches (10 cm) or more at the start of today.',
   // The 10 °C is COLD_DROP_C in src/core/safety/rules.ts. Source: CRREL, link above.
   'cold-drop':
     'The average air temperature fell by 10 °C (18 °F) or more in one day. ' +
@@ -587,7 +602,9 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
     'The ice can stay brittle for 24 hours or more.',
   // Source: Minnesota DNR, Ice formations and conditions, https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html
   'melts-today':
-    `${NAME} estimates that this lake had ice at the start of today and that this ice melts during today. ` +
+    // "may have had": the caution also fires when only the high end had ice at the start of today.
+    'This lake may have had ice at the start of today. ' +
+    `${NAME} estimates that this ice melts during today. ` +
     'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. ' +
     'Honeycomb ice forms when ice starts to melt. ' +
     'Do not walk on any ice that is left.',
@@ -596,11 +613,49 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
 export const SAFETY_SAY = {
   /**
    * The "not yet" answer when the safety review held back a "maybe". amount: SAY.iceAmount output.
-   * The estimate first, the action second, then the 4-inch rule and the reason.
+   * The estimate first, the action second, then the reason, then the 4-inch rule. The reason comes
+   * before the rule because the desktop answer box shows about 5 lines before it scrolls, and the
+   * rule alone (low end at or above 4 inches) reads as if the ice were thick enough.
    */
-  verdictHeldBack: (amount: string, reason: HeldBackReason) =>
-    `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${DNR_RULE} ${HELD_BACK_WORDS[reason]}`,
+  verdictHeldBack: (amount: string, reason: HeldBackReason) => {
+    // DNR is spelled out once, at its first mention: in the reason when the reason names a DNR.
+    const why = HELD_BACK_WORDS[reason];
+    if (!why.includes('DNR')) return `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${why} ${DNR_RULE}`;
+    const rule = DNR_RULE.replace(` ${DNR_LONG}`, '');
+    return `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${why.replace('DNR', `DNR ${DNR_LONG}`)} ${rule}`;
+  },
 } as const;
+
+/**
+ * The large one-line answer above the ice when the safety review held the answer back: the action,
+ * then the reason in one sentence. On a 375 px phone the full answer starts under the ice, below the
+ * fold, so without this line the reader sees "Do not walk on this ice." next to a low end of 4 inches
+ * or more and no reason. Keyed by reason as a string, so reasons added on other branches (water body,
+ * stale weather) can have a line before their type reaches this branch. Each fits 3 lines at 375 px
+ * (22 px type), measured on the integrate build.
+ */
+export const HELD_BACK_SHORT: Readonly<Record<string, string>> = {
+  'white-ice': `Do not walk on this ice. ${NAME} estimates that part of it is white ice.`,
+  'grows-today': 'Do not walk on this ice. At the start of today, the low end is under the Minnesota DNR minimum.',
+  'new-ice': `Do not walk on this ice. ${NAME} estimates that it formed 7 days ago or less.`,
+  'decaying-ice': `Do not walk on this ice. ${NAME} estimates that it has begun to melt.`,
+  thaw: 'Do not walk on this ice. The air stayed above 0 °C (32 °F) for a whole day, today or the day before.',
+  rain: 'Do not walk on this ice. Rain fell on it today or the day before.',
+  slush: `Do not walk on this ice. ${NAME} estimates that there is slush on it today.`,
+  'heavy-snow': 'Do not walk on this ice. New snow of 15 cm (6 in) or more fell on it today and the day before.',
+  'salt-water': 'Do not walk on this ice. This water may be salt water or tidal water.',
+  'sea-bay': 'Do not walk on this ice. This water may be part of the sea.',
+  'flowing-water': 'Do not walk on this ice. This water may be a river, canal or stream.',
+  'stale-weather': `Do not walk on this ice. ${NAME} has no weather for this lake for today.`,
+};
+
+/**
+ * The large line above the ice for a held-back answer, or null when the answer was not held back
+ * (the screen then shows VERDICT_SHORT for the verdict). Pass story.heldBack?.reason.
+ */
+export function heldBackShort(reason: string | null | undefined): string | null {
+  return reason ? HELD_BACK_SHORT[reason] ?? VERDICT_SHORT['not-yet'] : null;
+}
 
 /**
  * Every sentence of today's answer, in the order to show them: the answer first,
