@@ -15,7 +15,7 @@ import { DEMO_LAKES } from '../src/app/ui/demo';
 import { FORECAST_DAYS, weatherPoint } from '../src/app/ui/flow';
 import { addDays } from '../src/app/ui/format';
 import { lakeAt } from '../src/core/lake';
-import { createWeather, seasonStart } from '../src/core/weather';
+import { APP_WEATHER, createWeather, seasonStart } from '../src/core/weather';
 import { encodeSnapshot, MAX_RING_POINTS, snapshotSlug, SNAPSHOT_SLUGS } from '../src/data';
 
 const GAP_MS = 1100;
@@ -55,7 +55,8 @@ async function main(): Promise<void> {
   const today = values.today ?? now.toISOString().slice(0, 10);
   const only = values.only?.toLowerCase();
   installThrottle();
-  const weather = createWeather({ storage: null, now: () => Date.parse(`${today}T12:00:00Z`) });
+  // The app's timeouts and retries, with more patience overall: nobody is waiting on a screen.
+  const weather = createWeather({ storage: null, now: () => Date.parse(`${today}T12:00:00Z`), ...APP_WEATHER, deadlineMs: 60_000 });
 
   let failed = 0;
   for (const d of DEMO_LAKES) {

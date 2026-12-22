@@ -9,6 +9,7 @@
 // test, so a fixture always covers the whole lookup it describes.
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { retryPolicy } from '../../src/core/lake/retry';
 import { clearLakeCache, lakeAt, searchPlaces, type Place } from '../../src/core/lake';
 import { nominatimGate } from '../../src/core/lake/http';
 import { cacheKey } from '../../scripts/sweep/net';
@@ -62,11 +63,14 @@ function replayFetch(reqs: FixtureRequest[], missing: string[]) {
 }
 
 beforeEach(() => {
+  // These tests read HTTP 503 as a service being down; retries have their own tests in retry.test.ts.
+  retryPolicy.retries = 0;
   clearLakeCache();
   nominatimGate.reset();
   nominatimGate.gapMs = 0;
 });
 afterEach(() => {
+  retryPolicy.retries = 2;
   vi.unstubAllGlobals();
 });
 

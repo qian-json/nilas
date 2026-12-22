@@ -145,7 +145,11 @@ function osmId(type: string | undefined, id: number | undefined): string {
 }
 
 export async function reverseWater(p: LatLon, signal?: AbortSignal, timeoutMs = 6000): Promise<WaterHit | null> {
-  const res = await gatedFetchJson<NominatimReverse>(nominatimGate, reverseUrl(p), {}, timeoutMs, signal);
+  // A timeout is not retried: the Photon step comes next, and the sweep's
+  // reverse timeouts (Great Slave Lake, Lake Huron) repeated on every try.
+  const res = await gatedFetchJson<NominatimReverse>(nominatimGate, reverseUrl(p), {}, timeoutMs, signal, {
+    retryTimeouts: false,
+  });
   return waterFromReverse(res, p);
 }
 
@@ -238,7 +242,10 @@ export async function waterById(
   signal?: AbortSignal,
   timeoutMs = 6000,
 ): Promise<WaterHit | null> {
-  const hits = await gatedFetchJson<NominatimReverse[]>(nominatimGate, lookupUrl(ref), {}, timeoutMs, signal);
+  // A timeout is not retried: the lookup by point comes next.
+  const hits = await gatedFetchJson<NominatimReverse[]>(nominatimGate, lookupUrl(ref), {}, timeoutMs, signal, {
+    retryTimeouts: false,
+  });
   if (!Array.isArray(hits)) return null;
   const hit = hits.find((h) => h.osm_id === ref.osmId && OSM_LETTER[h.osm_type ?? ''] === ref.osmType);
   return hit ? waterFromLookup(hit, p) : null;

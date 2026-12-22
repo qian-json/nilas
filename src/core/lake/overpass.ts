@@ -149,11 +149,16 @@ export async function queryOverpass(p: LatLon, signal?: AbortSignal, opts: Overp
       { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
       timeoutMs,
       s,
+      // No retries: the hedge tries the mirror instead, and the lake lookup has a deadline.
+      { retry: false },
     );
-    if (!Array.isArray(res.elements)) throw new LakeError(`Unexpected answer from ${new URL(url).host}`);
+    if (!Array.isArray(res.elements)) {
+      throw new LakeError(`Unexpected answer from ${new URL(url).host}`, undefined, { kind: 'bad-response', service: 'overpass' });
+    }
     // Overpass reports server-side timeouts in a remark with a 200 status.
     if (res.remark && /error|timed out/i.test(res.remark)) {
-      throw new LakeError(`Overpass: ${res.remark}`);
+      const kind = /timed out/i.test(res.remark) ? 'timeout' : 'http';
+      throw new LakeError(`Overpass: ${res.remark}`, undefined, { kind, service: 'overpass' });
     }
     return res;
   });

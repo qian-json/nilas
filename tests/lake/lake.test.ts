@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { retryPolicy } from '../../src/core/lake/retry';
 import { clearLakeCache, lakeAt, roughLake, searchPlaces } from '../../src/core/lake';
 import { buildQuery, pickLake, type OverpassResponse } from '../../src/core/lake/overpass';
 import { hedge, nominatimGate } from '../../src/core/lake/http';
@@ -34,12 +35,15 @@ function hangingFetch(_url: string, init?: RequestInit): Promise<Response> {
 }
 
 beforeEach(() => {
+  // These tests read HTTP 503 as a service being down; retries have their own tests in retry.test.ts.
+  retryPolicy.retries = 0;
   clearLakeCache();
   // The 1.1 s Nominatim spacing has its own tests in bay.test.ts.
   nominatimGate.reset();
   nominatimGate.gapMs = 0;
 });
 afterEach(() => {
+  retryPolicy.retries = 2;
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });

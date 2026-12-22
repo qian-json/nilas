@@ -2,7 +2,8 @@
 // Water features are listed first, then towns, then everything else.
 import type { LatLon } from '../types';
 import { boxAreaKm2 } from './geo';
-import { fetchJson, gatedFetchJson, isAbort, nominatimGate } from './http';
+import { LakeError, abortError, fetchJson, gatedFetchJson, mainError, nominatimGate } from './http';
+import { deadline } from './retry';
 
 export interface Place {
   label: string;
@@ -165,24 +166,43 @@ function nominatimUrl(q: string): string {
   return u.toString();
 }
 
-export async function searchPlaces(q: string, signal?: AbortSignal): Promise<Place[]> {
+/** A search gives up after this long (ms) and says it timed out. */
+export const SEARCH_DEADLINE_MS = 10_000;
+
+/**
+ * Places matching `q`, water first. Photon is asked first, Nominatim if
+ * Photon fails or finds nothing. The whole search stops after `deadlineMs`.
+ * Failures throw a LakeError whose `kind` and `service` say what failed;
+ * an abort of `signal` throws an AbortError.
+ */
+export async function searchPlaces(q: string, signal?: AbortSignal, deadlineMs = SEARCH_DEADLINE_MS): Promise<Place[]> {
   const query = q.trim();
   if (query.length < 2) return [];
-  let first: unknown = null;
+  if (signal?.aborted) throw abortError();
+  const dl = deadline(deadlineMs, signal);
+  const s = dl.signal;
+  const timeUp = (service: 'photon' | 'nominatim') =>
+    new LakeError(`Search took longer than ${deadlineMs} ms (during ${service})`, undefined, { kind: 'timeout', service });
+  const failures: unknown[] = [];
   try {
-    const res = await fetchJson<{ features?: PhotonFeature[] }>(photonUrl(query), {}, TIMEOUT_MS, signal);
-    const places = parsePhoton(res);
-    if (places.length > 0) return places;
-  } catch (e) {
-    if (isAbort(e)) throw e;
-    first = e;
-  }
-  try {
-    const res = await gatedFetchJson<NominatimHit[]>(
-      nominatimGate, nominatimUrl(query), { headers: { Accept: 'application/json' } }, TIMEOUT_MS, signal);
-    return parseNominatim(res);
-  } catch (e) {
-    if (isAbort(e)) throw e;
-    throw first ?? e;
+    try {
+      const res = await fetchJson<{ features?: PhotonFeature[] }>(photonUrl(query), {}, TIMEOUT_MS, s);
+      const places = parsePhoton(res);
+      if (places.length > 0) return places;
+    } catch (e) {
+      if (signal?.aborted) throw abortError();
+      if (dl.expired()) throw timeUp('photon');
+      failures.push(e);
+    }
+    try {
+      const res = await gatedFetchJson<NominatimHit[]>(
+        nominatimGate, nominatimUrl(query), { headers: { Accept: 'application/json' } }, TIMEOUT_MS, s);
+      return parseNominatim(res);
+    } catch (e) {
+      if (signal?.aborted) throw abortError();
+      throw mainError([...failures, dl.expired() ? timeUp('nominatim') : e]);
+    }
+  } finally {
+    dl.done();
   }
 }
