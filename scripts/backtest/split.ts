@@ -102,7 +102,48 @@ export const SPLIT_GROUPS: Readonly<Record<string, string>> = {
   'wisc:mendota': 'cell:wisc:mendota', // Lake Mendota
   'wisc:monona': 'cell:wisc:mendota', // Lake Monona
   'wisc:wingra': 'cell:wisc:mendota', // Lake Wingra
+  // ECCC Ice Thickness Program (added 22 December 2026, after SPLIT_SEED was fixed; see
+  // SOURCE_SEEDS). Two stations on Great Slave Lake, and the Ontario survey lakes linked by
+  // CELL_DEG. No station shares a weather cell with a lake that was already in the sample.
+  'eccc-itp:YFL': 'great-slave', // Fort Reliance
+  'eccc-itp:YZF': 'great-slave', // Yellowknife
+  'eccc-itp:T01': 'cell:eccc-itp:T01', // Kennisis
+  'eccc-itp:T02': 'cell:eccc-itp:T01', // Halls
+  'eccc-itp:T04': 'cell:eccc-itp:T01', // Kashagawigamog
+  'eccc-itp:T05': 'cell:eccc-itp:T01', // Gooderham
+  'eccc-itp:T14': 'cell:eccc-itp:T01', // Stony
+  'eccc-itp:T15': 'cell:eccc-itp:T01', // Eels
+  'eccc-itp:T16': 'cell:eccc-itp:T01', // Jack
+  'eccc-itp:T17': 'cell:eccc-itp:T01', // Anstruther
+  'eccc-itp:T07': 'cell:eccc-itp:T07', // Balsam
+  'eccc-itp:T09': 'cell:eccc-itp:T07', // Sturgeon
+  'eccc-itp:T10': 'cell:eccc-itp:T07', // Pigeon
+  'eccc-itp:T11': 'cell:eccc-itp:T07', // Buckhorn
+  'eccc-itp:T22': 'cell:eccc-itp:T07', // Canal
+  'eccc-itp:T25': 'cell:eccc-itp:T25', // Couchiching
+  'eccc-itp:T26': 'cell:eccc-itp:T25', // Sparrow
+  'eccc-itp:T27': 'cell:eccc-itp:T27', // Six Mile
+  'eccc-itp:T28': 'cell:eccc-itp:T27', // Gloucester Pool
 };
+
+/**
+ * Sources added to the sample after SPLIT_SEED was fixed hash with a seed of their own, so
+ * no lake placed before moves. Each seed is the smallest one from 1 up for which that
+ * source's lakes alone are balanced (isBalanced with the source's own strata), chosen from
+ * lake ids, groups and sizes only, before any of the source's lakes was scored.
+ * - eccc-itp: strata are the loader's station group (inland, ontario-survey) by size class,
+ *   because a weekly station gives about 20 readings a season and a survey lake one. Under
+ *   SPLIT_SEED only 1 of the 14 inland units (Great Slave Lake, 2 stations) would have been
+ *   held out, and no weekly station south of 60° N.
+ */
+export const SOURCE_SEEDS: Readonly<Record<string, number>> = {
+  'eccc-itp': 12,
+};
+
+/** The seed a lake's side is drawn with: its source's own seed, else SPLIT_SEED. */
+export function seedFor(lakeId: string): number {
+  return SOURCE_SEEDS[sourceOfLake(lakeId)] ?? SPLIT_SEED;
+}
 
 /** What the split hashes: the water body's group name, or the lake id. */
 export function splitKey(lakeId: string): string {
@@ -110,8 +151,9 @@ export function splitKey(lakeId: string): string {
   return g ? `group:${g}` : lakeId;
 }
 
-export function sideOf(lakeId: string, seed: number = SPLIT_SEED): Side {
-  return hashUnit(splitKey(lakeId), seed) < HELD_OUT_SHARE ? 'held-out' : 'tuning';
+/** The lake's side. Without a seed: the split in use (seedFor). With one: that seed, for seed searches. */
+export function sideOf(lakeId: string, seed?: number): Side {
+  return hashUnit(splitKey(lakeId), seed ?? seedFor(lakeId)) < HELD_OUT_SHARE ? 'held-out' : 'tuning';
 }
 
 /** The source a lake id came from: the part before the first colon ("syke:458" gives "syke"). */
@@ -189,13 +231,15 @@ export interface SplitUnit {
   stratum: string;
 }
 
-export function splitUnits(lakes: LakeRef[]): SplitUnit[] {
+export type StratumFn = (lake: LakeRef) => string;
+
+export function splitUnits(lakes: LakeRef[], stratum: StratumFn = stratumOf): SplitUnit[] {
   const m = new Map<string, LakeRef[]>();
   for (const l of lakes) m.set(splitKey(l.id), [...(m.get(splitKey(l.id)) ?? []), l]);
   return [...m]
     .map(([key, ls]) => {
       const big = [...ls].sort((a, b) => b.areaKm2 - a.areaKm2 || (a.id < b.id ? -1 : 1))[0];
-      return { key, lakes: ls, stratum: stratumOf(big) };
+      return { key, lakes: ls, stratum: stratum(big) };
     })
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
@@ -217,11 +261,12 @@ export interface StratumCount {
   lakesHeldOut: number;
 }
 
-export function strataCounts(lakes: LakeRef[], seed: number = SPLIT_SEED): StratumCount[] {
+/** Units per stratum and how many are held out; without a seed, under the split in use (seedFor). */
+export function strataCounts(lakes: LakeRef[], seed?: number, stratum: StratumFn = stratumOf): StratumCount[] {
   const m = new Map<string, StratumCount>();
-  for (const u of splitUnits(lakes)) {
+  for (const u of splitUnits(lakes, stratum)) {
     const c = m.get(u.stratum) ?? { stratum: u.stratum, groups: 0, heldOut: 0, lakes: 0, lakesHeldOut: 0 };
-    const held = hashUnit(u.key, seed) < HELD_OUT_SHARE;
+    const held = hashUnit(u.key, seed ?? seedFor(u.lakes[0].id)) < HELD_OUT_SHARE;
     c.groups++;
     c.lakes += u.lakes.length;
     if (held) {
@@ -237,8 +282,8 @@ export function strataCounts(lakes: LakeRef[], seed: number = SPLIT_SEED): Strat
  * Balanced: every stratum holds out floor or ceil of a third of its groups, and the
  * whole sample holds out within one group of a third of its groups.
  */
-export function isBalanced(lakes: LakeRef[], seed: number): boolean {
-  const counts = strataCounts(lakes, seed);
+export function isBalanced(lakes: LakeRef[], seed: number, stratum: StratumFn = stratumOf): boolean {
+  const counts = strataCounts(lakes, seed, stratum);
   for (const c of counts) {
     const want = c.groups * HELD_OUT_SHARE;
     if (c.heldOut < Math.floor(want) || c.heldOut > Math.ceil(want)) return false;
@@ -249,13 +294,13 @@ export function isBalanced(lakes: LakeRef[], seed: number): boolean {
 }
 
 /** The smallest seed in [from, to] that gives a balanced split, or null. */
-export function chooseSeed(lakes: LakeRef[], from = 1, to = 100_000): number | null {
-  for (let seed = from; seed <= to; seed++) if (isBalanced(lakes, seed)) return seed;
+export function chooseSeed(lakes: LakeRef[], from = 1, to = 100_000, stratum: StratumFn = stratumOf): number | null {
+  for (let seed = from; seed <= to; seed++) if (isBalanced(lakes, seed, stratum)) return seed;
   return null;
 }
 
 /** Only the records on lakes on one side of the split. Skipped rows are kept as they are. */
-export function recordsOn(records: RecordSet, side: Side, seed: number = SPLIT_SEED): RecordSet {
+export function recordsOn(records: RecordSet, side: Side, seed?: number): RecordSet {
   const keep = (l: LakeRef) => sideOf(l.id, seed) === side;
   return {
     thickness: records.thickness.filter((r) => keep(r.lake)),

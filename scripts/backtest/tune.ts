@@ -20,6 +20,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { MODEL } from '../../src/core/ice';
 import { loadSample } from './sample-records';
+import { chooseItpSeed } from './sources/sample';
 import { crossValidate } from './cv';
 import { appendLook, LOOKS_FILE } from './looks';
 import {
@@ -40,7 +41,10 @@ import {
   hashUnit,
   lakesOf,
   recordsOn,
+  seedFor,
   sideOf,
+  SOURCE_SEEDS,
+  sourceOfLake,
   splitKey,
   SPLIT_SEED,
   strataCounts,
@@ -76,8 +80,14 @@ async function main(): Promise<void> {
   if (values.split) {
     const conflicts = weatherCellConflicts(lakes);
     for (const [a, b] of conflicts) console.log(`weather cell shared but not grouped: ${a} and ${b}`);
-    if (values['search-seed']) console.log(`smallest balanced seed: ${chooseSeed(lakes)}`);
-    console.log(`seed ${SPLIT_SEED}; ${lakes.length} lakes`);
+    if (values['search-seed']) {
+      // The sample's seed is searched on the lakes it was chosen for; later sources have their own.
+      const first = lakes.filter((l) => !(sourceOfLake(l.id) in SOURCE_SEEDS));
+      console.log(`smallest balanced seed (sample without later sources): ${chooseSeed(first)}`);
+      console.log(`smallest balanced seed for eccc-itp: ${chooseItpSeed(lakes)}`);
+    }
+    const seeds = Object.entries(SOURCE_SEEDS).map(([src, n]) => `${src} ${n}`).join(', ');
+    console.log(`seed ${SPLIT_SEED} (own seeds: ${seeds || 'none'}); ${lakes.length} lakes`);
     for (const c of strataCounts(lakes)) {
       console.log(`  ${c.stratum.padEnd(14)} ${c.heldOut} of ${c.groups} groups held out (${c.lakesHeldOut} of ${c.lakes} lakes)`);
     }
@@ -90,8 +100,20 @@ async function main(): Promise<void> {
         const o = r.iceOn.filter((x) => x.lake.id === l.id).length;
         const key = splitKey(l.id);
         const group = key === l.id ? '' : `  ${key}`;
-        console.log(`  ${l.id.padEnd(18)} ${(l.name ?? '-').padEnd(26)} ${stratumOf(l).padEnd(14)} u ${hashUnit(key, SPLIT_SEED).toFixed(3)}  thickness ${t}  ice-on ${o}${group}`);
+        console.log(`  ${l.id.padEnd(18)} ${(l.name ?? '-').padEnd(26)} ${stratumOf(l).padEnd(14)} u ${hashUnit(key, seedFor(l.id)).toFixed(3)}  thickness ${t}  ice-on ${o}${group}`);
       }
+    }
+    console.log('by source (lakes / thickness readings / ice-on dates), tuning | held out:');
+    const sources = [...new Set(lakes.map((l) => sourceOfLake(l.id)))].sort();
+    for (const src of sources) {
+      const cell = (side: 'tuning' | 'held-out') => {
+        const ls = lakes.filter((l) => sourceOfLake(l.id) === src && sideOf(l.id) === side);
+        const ids = new Set(ls.map((l) => l.id));
+        const t = sample.records.thickness.filter((x) => ids.has(x.lake.id)).length;
+        const o = sample.records.iceOn.filter((x) => ids.has(x.lake.id)).length;
+        return `${ls.length} / ${t} / ${o}`;
+      };
+      console.log(`  ${src.padEnd(10)} ${cell('tuning').padEnd(18)} | ${cell('held-out')}`);
     }
     return;
   }

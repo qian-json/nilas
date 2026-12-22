@@ -1,7 +1,7 @@
 // The backtest sample: every measured record the baseline, split and tune scripts score.
 // Sources are cached under scripts/backtest/cache/, so with `offline` nothing is fetched.
 import { fetchDnrLakeInfo } from './sources/mndnr';
-import { downloader, fetchAllSources, FIRST_SEASON, LAST_SEASON } from './sources';
+import { downloader, EXTRA_SOURCES, fetchAllSources, FIRST_SEASON, LAST_SEASON } from './sources';
 import {
   allDnrLakes,
   allSykeSites,
@@ -9,6 +9,9 @@ import {
   dnrSample,
   eligibleDnrLakes,
   ecccSample,
+  ITP_GROUPS,
+  ITP_SEASONS_PER_LAKE,
+  itpSample,
   liagSample,
   madisonSample,
   pickDnrLakes,
@@ -43,6 +46,8 @@ export interface Sample {
   /** The 5 DNR lakes of the first baseline sample; they keep every season. */
   dnrFirst: string[];
   liagRegions: string[];
+  /** The ECCC Ice Thickness Program rule, for reports. */
+  itpRule: string;
   /** The thinnest of the ECCC holes behind a reading, where the source gives it. */
   thinnestHole(rec: ThicknessRecord): number | null;
   sourcesFetched: number;
@@ -71,6 +76,9 @@ export async function loadSample(opts: { offline?: boolean; log?: (line: string)
   // Lake Wingra's current winter (froze 16 Dec 2026) is added on purpose: notes/rough-run.md item 4.
   const madison = madisonSample(raw.madison, w, ['2026-27']);
   const liag = liagSample(raw.liag.dates, raw.liag.lakes, w);
+  // Added 22 Dec 2026: Canadian weekly thickness with snow depth, seasons 1979 to 2016
+  // (the loader's own window), so North America has thickness on more than a few lakes.
+  const itp = itpSample(await EXTRA_SOURCES.ecccItp.fetch(dl));
 
   const named: [string, RecordSet][] = [
     ['SYKE', syke],
@@ -78,6 +86,7 @@ export async function loadSample(opts: { offline?: boolean; log?: (line: string)
     ['MN DNR', dnr],
     ['Wisconsin SCO', madison],
     ['NSIDC LIAG', liag],
+    ['ECCC Ice Thickness Program', itp],
   ];
   const records: RecordSet = { thickness: [], iceOn: [], skipped: [] };
   const parts: Sample['parts'] = [];
@@ -96,6 +105,11 @@ export async function loadSample(opts: { offline?: boolean; log?: (line: string)
     dnrPick,
     dnrFirst,
     liagRegions: liag.regions,
+    itpRule:
+      `station groups ${ITP_GROUPS.join(' and ')} (${itp.lakes.length} lakes; Great Lakes shore stations left out); ` +
+      `the loader's window and filters (no 0 cm, no readings judged by eye, at least 5 days apart); ` +
+      `${ITP_SEASONS_PER_LAKE} seasons per station, picked by a seeded hash of lake and season among seasons with ` +
+      `at least 3 readings above 0 cm (1 at an Ontario survey lake, measured once a year)`,
     thinnestHole: (rec) => eccc.thinnest.get(rec) ?? null,
     sourcesFetched: dl.fetched,
     sourcesFromDisk: dl.fromDisk,
