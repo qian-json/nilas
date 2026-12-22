@@ -81,26 +81,118 @@ export interface FlowingWater {
    * Set by lakeAt; absent on answers read from one service.
    */
   sure?: boolean;
+  /** True if the river's destination=* tag names the sea (see flowsToSea). */
+  toSea?: boolean;
+}
+
+/**
+ * Why a point counts as salt or tidal water.
+ * - salt       the water's tags say salt=yes (Great Salt Lake)
+ * - tidal      tidal=yes (Chesapeake Bay)
+ * - ocean      ocean=yes or sea=yes (Bay of Fundy, Gulf of Maine), or
+ *              place=sea or place=ocean
+ * - sea-level  a bay or strait with no tag that settles it, or no mapped
+ *              water at all, at a point whose ground height is at sea level
+ *              or below (SEA_LEVEL_MAX_M) in Open-Meteo's elevation model
+ *              (Gulf of Bothnia, Tokyo Bay, open Hudson Bay)
+ * - estuary    a river line that ends in the sea, at a point at sea level
+ *              (Río de la Plata, mapped as a river 200 km wide)
+ */
+export type SeaEvidence = 'salt' | 'tidal' | 'ocean' | 'sea-level' | 'estuary';
+
+/** Salt or tidal water found at a point: a sea, a gulf, a tidal bay, an estuary or a salt lake. */
+export interface SeaWater {
+  /** OpenStreetMap id, as Lake ids are written; null when no mapped object holds the point. */
+  id: string | null;
+  name: string | null;
+  /** The OpenStreetMap value (bay, strait, lake, river), or 'sea' when nothing is mapped there. */
+  type: string;
+  evidence: SeaEvidence;
+  /** Ground height at the point (m) from Open-Meteo, when it was asked. */
+  elevationM?: number;
+  /**
+   * Not set on a sea answer. Present so that code that reads
+   * OtherWaterError.water.sure for rivers also compiles for the sea.
+   */
+  sure?: undefined;
+  /** As `sure`: a FlowingWater field, never set here. */
+  distanceM?: undefined;
+}
+
+/**
+ * Highest ground height (m) at a point that still counts as sea level.
+ * Open-Meteo's elevation model (Copernicus DEM, 90 m) gave exactly 0 m at
+ * every sea point of the sweep of 22 December 2026 (Hudson Bay, Bothnia,
+ * Tokyo Bay, Puget Sound and 10 more) and -28 m on the Caspian; the lowest
+ * fresh lake bay was Lake Ladoga at 4 m. Lakes at sea level (Mälaren,
+ * IJsselmeer, the Curonian Lagoon) also read 0 m, so the height is asked
+ * only about a bay, strait or river line whose tags do not settle it.
+ */
+export const SEA_LEVEL_MAX_M = 0.5;
+
+/** What a water body's own tags say about salt water. */
+export type SaltTags = 'salt' | 'tidal' | 'ocean' | 'fresh' | 'low' | null;
+
+/**
+ * Reads OpenStreetMap tags (Nominatim's extratags) for salt water.
+ * 'salt', 'tidal' and 'ocean' as in SeaEvidence. salt=* is read first:
+ * Lake Ladoga carries both salt=no and tidal=yes, and salt=no wins.
+ * 'fresh' when the tags say the water is not the sea: salt=no, tidal=no,
+ * a water=* value of still
+ * water (lake, lagoon, reservoir and so on), or an ele=* above
+ * SEA_LEVEL_MAX_M. 'low' for an ele=* at sea level or below, which is
+ * evidence for a bay but not for a lake (lakes below sea level exist).
+ * null when the tags say nothing either way.
+ */
+export function saltTags(tags: Record<string, string> | null | undefined): SaltTags {
+  const t = tags ?? {};
+  if (t.salt === 'yes') return 'salt';
+  if (t.salt === 'no') return 'fresh';
+  if (t.tidal === 'yes') return 'tidal';
+  if (t.ocean === 'yes' || t.sea === 'yes' || t.water === 'sea') return 'ocean';
+  if (t.tidal === 'no') return 'fresh';
+  if (t.water && STILL_WATER.has(t.water)) return 'fresh';
+  const ele = Number.parseFloat(t.ele ?? '');
+  if (Number.isFinite(ele)) return ele > SEA_LEVEL_MAX_M ? 'fresh' : 'low';
+  return null;
+}
+
+/**
+ * True if a river's destination=* tag names a sea, an ocean, a gulf or a
+ * bay, in the languages the sweep met (Río de la Plata: "Atlantic Ocean").
+ */
+export function flowsToSea(destination: string | undefined): boolean {
+  if (!destination) return false;
+  return /\b(ocean|sea|gulf|bay)\b|oc[eé]an|oceano|ozean|\bmar\b|\bmer\b|\bmeer\b|\bgolf[eo]?\b|море|океан|залив/i.test(destination);
 }
 
 /**
  * Kinds of water that are not a lake.
  * - river: flowing water (rivers, canals, streams)
+ * - sea: salt or tidal water (seas, gulfs, tidal bays, fjords, estuaries,
+ *   salt lakes). Nilas does not estimate sea ice: salt water freezes at a
+ *   lower temperature and its ice holds brine, so the lake model does not apply.
  */
-export type OtherWaterKind = 'river';
+export type OtherWaterKind = 'river' | 'sea';
+
+/** The water an OtherWaterError is about. */
+export type OtherWater = FlowingWater | SeaWater;
 
 /**
  * Thrown by lakeAt when the point is on water that Nilas does not estimate,
- * such as a river. Not a failure: the lookup worked and the answer is that
- * this water is not a lake. `kind` says what the water is.
+ * such as a river or the sea. Not a failure: the lookup worked and the
+ * answer is that this water is not a lake. `kind` says what the water is;
+ * `water` is a FlowingWater for 'river' and a SeaWater for 'sea'.
  */
 export class OtherWaterError extends Error {
   readonly kind: OtherWaterKind;
 
-  constructor(readonly water: FlowingWater, kind: OtherWaterKind = 'river') {
+  constructor(readonly water: OtherWater, kind: OtherWaterKind = 'river') {
     super(
-      `Flowing water at this point: ${water.name ?? 'unnamed'} (${water.type}, ${water.evidence}` +
-        `${water.sure === false ? ', a lake not ruled out' : ''})`,
+      kind === 'sea'
+        ? `Salt or tidal water at this point: ${water.name ?? 'unnamed'} (${water.type}, ${water.evidence})`
+        : `Flowing water at this point: ${water.name ?? 'unnamed'} (${water.type}, ${water.evidence}` +
+            `${(water as FlowingWater).sure === false ? ', a lake not ruled out' : ''})`,
     );
     this.name = 'OtherWaterError';
     this.kind = kind;

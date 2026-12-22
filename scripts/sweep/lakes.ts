@@ -23,7 +23,9 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { OtherWaterError, clearLakeCache, lakeAt, searchPlaces, type FlowingWater, type Place } from '../../src/core/lake';
+import {
+  OtherWaterError, clearLakeCache, lakeAt, searchPlaces, type FlowingWater, type Place, type SeaWater,
+} from '../../src/core/lake';
 import { pointInRing } from '../../src/core/lake/geo';
 import { nominatimGate } from '../../src/core/lake/http';
 import type { DayWeather, Lake } from '../../src/core/types';
@@ -98,6 +100,8 @@ interface Row {
   lakeError: string | null;
   /** Set when lakeAt answered that the point is on flowing water. */
   river: FlowingWater | null;
+  /** Set when lakeAt answered that the point is on salt or tidal water. */
+  sea: SeaWater | null;
   outcome: LakeOutcome;
   /** What Nominatim's reverse lookup named at the point. */
   said: string;
@@ -156,17 +160,19 @@ async function runPoint(p: SweepPoint, timings: Timings): Promise<Row> {
   let lake: Lake | null = null;
   let lakeError: string | null = null;
   let river: FlowingWater | null = null;
+  let sea: SeaWater | null = null;
   try {
     lake = await lakeAt(p.at);
   } catch (e) {
-    if (e instanceof OtherWaterError) river = e.water;
+    if (e instanceof OtherWaterError && e.kind === 'sea') sea = e.water as SeaWater;
+    else if (e instanceof OtherWaterError) river = e.water as FlowingWater;
     else lakeError = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
   }
   const lookupWall = Date.now() - t0;
   const lakeX = net.log.slice(mark);
   const t = (timings[p.slug] ??= {});
   if (allLive(lakeX)) t.lookupMs = lookupWall;
-  const outcome = judgeLake(p.expect, p.name, lake, lakeError !== null, river ? 'river' : null);
+  const outcome = judgeLake(p.expect, p.name, lake, lakeError !== null, river ? 'river' : sea ? 'sea' : null);
   const reverse = lakeX.find((x) => x.saved.url.includes('/reverse') && x.host.startsWith('nominatim'));
 
   // ---- search by name and open the top result, as a person would
@@ -231,6 +237,7 @@ async function runPoint(p: SweepPoint, timings: Timings): Promise<Row> {
     lake,
     lakeError,
     river,
+    sea,
     outcome,
     said: !reverse ? '' : reverse.saved.outcome === 'answer' ? reverseSaid(parse(reverse)) : `no answer (${reverse.saved.outcome} after ${reverse.saved.ms} ms)`,
     via: viaOf(lake, lakeX),
@@ -262,8 +269,14 @@ function riverCell(f: FlowingWater): string {
   return `river: ${esc(f.name ?? '(no name)')} (${f.type}, ${how}${f.sure === false ? ', not sure' : ''})`;
 }
 
+function seaCell(w: SeaWater): string {
+  const h = w.elevationM === undefined ? '' : `, ground ${w.elevationM} m`;
+  return `sea: ${esc(w.name ?? '(no name)')} (${w.type}, ${w.evidence}${h})`;
+}
+
 function foundCell(r: Row): string {
   if (r.river) return riverCell(r.river);
+  if (r.sea) return seaCell(r.sea);
   if (r.lakeError) return `error`;
   if (!r.lake) return 'none';
   return `${esc(r.lake.name ?? '(no name)')} (${r.lake.id.replace('osm:', '')}, ${r.lake.areaKm2.toFixed(r.lake.areaKm2 < 10 ? 2 : 0)} km²)`;
@@ -343,6 +356,11 @@ function failures(rows: Row[]): string {
   group('Lake lookup: a lake returned for land', by('land-as-lake'), (r) => `${name(r)}: found ${foundCell(r)} via ${r.via}.`);
   group('Lake lookup: river or sea refused, but the person is told only "no lake"', by('no-reason'), (r) =>
     `${name(r)} (expected ${r.point.expect}): Nominatim reverse said ${r.said || 'nothing'}.`);
+  const asSea = rows.filter((r) => r.outcome.endsWith('-as-sea'));
+  group('Lake lookup: a lake, river or land point answered as salt water', asSea, (r) =>
+    `${name(r)} (expected ${r.point.expect}): ${foundCell(r)}; Nominatim reverse said ${r.said || 'nothing'}.`);
+  group('Lake lookup: salt or tidal water answered as salt water (pass)', rows.filter((r) => r.sea && r.outcome === 'pass'), (r) =>
+    `${name(r)}: ${foundCell(r)}.`);
   const asRiver = rows.filter((r) => r.outcome.endsWith('-as-river'));
   group('Lake lookup: a lake, land or sea point answered as flowing water', asRiver, (r) =>
     `${name(r)} (expected ${r.point.expect}): ${foundCell(r)}; Nominatim reverse said ${r.said || 'nothing'}.`);
@@ -375,7 +393,7 @@ function summary(rows: Row[], live: number, cached: number, wallS: number): stri
   const count = (f: (r: Row) => boolean) => rows.filter(f).length;
   const outcomes = [
     'pass', 'wrong-water', 'miss', 'river-as-lake', 'salt-as-lake', 'land-as-lake', 'no-reason',
-    'lake-as-river', 'land-as-river', 'sea-as-river', 'error',
+    'lake-as-river', 'land-as-river', 'sea-as-river', 'lake-as-sea', 'river-as-sea', 'land-as-sea', 'error',
   ] as const;
   const kinds = ['lake', 'river', 'sea', 'land'] as const;
   const lines = [
@@ -426,8 +444,9 @@ async function writeFixtures(rows: Row[]): Promise<{ written: string[]; leftOut:
   };
   for (const r of rows) {
     const p = r.point;
-    // River points are kept even when they pass, so the replay test holds the river answers.
-    const lake = r.outcome !== 'pass' || p.expect === 'river' ? fits(p.slug, 'tap', r.exchanges.lake) : null;
+    // River and sea points are kept even when they pass, so the replay test holds those answers.
+    const keepTap = r.outcome !== 'pass' || p.expect === 'river' || p.expect === 'sea';
+    const lake = keepTap ? fits(p.slug, 'tap', r.exchanges.lake) : null;
     const search = r.search && r.search.outcome !== 'pass' ? fits(p.slug, 'search', r.exchanges.search) : null;
     if (lake || search) {
       const fx = {

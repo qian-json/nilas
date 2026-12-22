@@ -111,15 +111,15 @@ describe('sweep fixtures', () => {
       vi.stubGlobal('fetch', replayFetch(fx.lake!, missing));
       let lake: Lake | null = null;
       let threw = false;
-      let river = false;
+      let refusal: 'river' | 'sea' | null = null;
       try {
         lake = await settle(lakeAt(fx.at));
       } catch (e) {
-        if (e instanceof OtherWaterError) river = true;
+        if (e instanceof OtherWaterError) refusal = e.kind;
         else threw = true;
       }
       expect(missing).toEqual([]);
-      expect(judgeLake(fx.expect, name, lake, threw, river ? 'river' : null)).toBe(fx.outcome);
+      expect(judgeLake(fx.expect, name, lake, threw, refusal)).toBe(fx.outcome);
     });
 
     if (fx.search && fx.query && fx.searchOutcome) {
