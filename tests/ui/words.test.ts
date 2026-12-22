@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import {
-  BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, DNR_RULE, HELD_BACK_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
+  BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
   type CreditPart,
 } from '../../src/app/ui/words';
 import type { HeldBackReason } from '../../src/core/types';
@@ -450,6 +450,20 @@ test('the "maybe" answer explains white ice and the ice Nilas cannot see in plai
   expect(s).toContain('8 inches (20 cm) for white ice');
   expect(s).toContain('Nilas cannot see springs, moving water, or cracks and ridges in the ice.');
   expect(s).not.toMatch(/pressure ridge|current/);
+});
+
+test('answerSentences passes the low end through and keeps the action second', () => {
+  const amount = SAY.iceAmount(10, 16, 26, 40);
+  const low = SAY.iceLow(10, 26);
+  const maybe = answerSentences({ verdict: 'maybe-drill', heldBack: null, cautions: ['white-ice-counted'] }, amount, low);
+  expect(maybe).toEqual([SAY.verdictMaybe(amount, low), CAUTION_WORDS['white-ice-counted']]);
+  const held = answerSentences({ verdict: 'not-yet', heldBack: { reason: 'thaw', lowCm: 12 }, cautions: [] }, amount, low);
+  expect(held).toEqual([SAFETY_SAY.verdictHeldBack(amount, 'thaw')]);
+  expect(answerSentences({ verdict: 'not-yet' }, SAY.iceAmount(1, 3, 3, 8), SAY.iceLow(1, 3))[0]).toContain(
+    'The low end of this estimate, 1 inch (3 cm), is below the 4-inch (10 cm) minimum.',
+  );
+  expect(answerSentences({ verdict: 'maybe-drill' }, null)).toEqual([SAY.verdictNoData]);
+  for (const s of [...maybe, ...held]) expect(wordingProblems(s), s).toEqual([]);
 });
 
 test('a one-day freeze-up range says "This date", a longer range "These dates" or "The dates after today"', () => {
