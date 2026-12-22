@@ -35,6 +35,12 @@ export interface IceDay {
   ice: Band;
   /** Of which white (snow) ice, middle estimate. */
   whiteIceCm: number;
+  /**
+   * White ice in the run that gives the low end, cm. The safety review counts
+   * the larger of this and whiteIceCm against the low end. Optional: days made
+   * without it fall back to whiteIceCm.
+   */
+  whiteIceLowCm?: number;
   snowOnTopCm: number;
   forecast: boolean;
 }
@@ -42,9 +48,32 @@ export interface IceDay {
 /** The only answers the app may give. It never says "safe". */
 export type Verdict = 'open-water' | 'not-yet' | 'maybe-drill';
 
+/**
+ * Why the safety review (src/core/safety) turned a "maybe" into "not yet".
+ * white-ice: white ice counted at half the strength of clear ice leaves the low end under 10 cm.
+ * grows-today: the low end is under 10 cm at the start of today and reaches it only from today's growth.
+ */
+export type HeldBackReason = 'white-ice' | 'grows-today';
+
+export interface HeldBack {
+  reason: HeldBackReason;
+  /** The low end the review judged: clear-ice equivalent at the start of today, cm. */
+  lowCm: number;
+}
+
+/**
+ * Extra sentences the safety review attaches to an answer. Each id has one sentence in words.ts.
+ * white-ice-counted: a "maybe" with white ice in its low end; the white ice counted at half.
+ */
+export type CautionId = 'white-ice-counted';
+
 export interface IceStory {
   freezeUp: { early: string | null; likely: string | null; late: string | null };
   days: IceDay[];
   today: IceDay | null;
   verdict: Verdict;
+  /** Set by the safety review. Null when it did not lower the answer. Absent when there was no day for today to review. */
+  heldBack?: HeldBack | null;
+  /** Set by the safety review, in the order to show them. Absent when there was no day for today to review. */
+  cautions?: CautionId[];
 }

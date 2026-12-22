@@ -1,0 +1,80 @@
+// The safety review: the last step of every ice story. It runs after the ice
+// model and after any learned correction, reads the days it is given, and can
+// only lower the answer. Cases and sources: notes/safety-cases.md.
+
+import type { CautionId, HeldBack, IceDay, IceStory } from '../types';
+import { THRESHOLDS_CM } from '../ice/params';
+import { clearEquivalentCm, moreCautious, verdictFor } from './rules';
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** White ice the review counts against the low end: the larger of the two figures a day carries. */
+export function whiteForLowEnd(d: IceDay): number {
+  const low = d.whiteIceLowCm;
+  return Math.max(d.whiteIceCm, typeof low === 'number' && Number.isFinite(low) ? low : 0);
+}
+
+/** Clear-ice equivalent of a day's low end. */
+export function lowEndClearCm(d: IceDay): number {
+  return clearEquivalentCm(d.ice.low, whiteForLowEnd(d));
+}
+
+/** The row the answer is for: the one dated `today`, or the last one before it. */
+function todayIndex(days: IceDay[], today: string): number {
+  let at = -1;
+  for (let i = 0; i < days.length; i++) if (days[i]!.date <= today) at = i;
+  return at;
+}
+
+/**
+ * Reviews a story for `today` (YYYY-MM-DD) and returns a new story; the input is not changed.
+ *
+ * Rules (each can only lower the answer):
+ * 1. White ice counts at half the strength of clear ice (Minnesota DNR).
+ * 2. The answer is for the start of today. A day's row holds the ice at the end
+ *    of that day, grown from that day's weather, and today's weather comes from
+ *    the forecast. The start of today is the end of the row before it, so the
+ *    low end judged is the lower of the two rows. With no row before today the
+ *    start of today has no known ice.
+ */
+export function reviewStory(story: IceStory, today: string): IceStory {
+  const i = todayIndex(story.days, today);
+  const day = i >= 0 ? story.days[i]! : null;
+  const prev = i > 0 ? story.days[i - 1]! : null;
+  // No row for today: nothing to review. The answer is "not yet" with no numbers,
+  // and the story keeps its shape (no heldBack, no cautions).
+  if (!day) return { ...story, today: null, verdict: 'not-yet' };
+
+  // The rule on total ice alone, as the app first had it. The sentences for
+  // "not yet" say the low end is under 4 inches, so whenever this rule says
+  // "maybe" and the review lowers it, the review must say why (heldBack).
+  const totalRule = verdictFor(day ? day.ice : null);
+  let verdict = moreCautious(story.verdict, totalRule);
+  let heldBack: HeldBack | null = null;
+  const cautions: CautionId[] = [];
+
+  if (day && totalRule === 'maybe-drill') {
+    const walk = THRESHOLDS_CM.walk;
+    const endClear = lowEndClearCm(day);
+    const startClear = Math.min(prev ? lowEndClearCm(prev) : 0, endClear);
+    const startTotal = Math.min(prev ? Math.max(0, prev.ice.low) : 0, day.ice.low);
+
+    if (!(startClear >= walk)) {
+      verdict = 'not-yet';
+      // White ice is the reason when counting it whole would have passed at the start of
+      // today, or when it holds even the end of today under the line. Otherwise the reason
+      // is that the ice reaches the line only from today's growth.
+      const reason = startTotal >= walk || !(endClear >= walk) ? 'white-ice' : 'grows-today';
+      heldBack = { reason, lowCm: round1(Math.max(0, startClear)) };
+    } else if (verdict === 'maybe-drill' && (whiteForLowEnd(day) > 0 || (prev !== null && whiteForLowEnd(prev) > 0))) {
+      cautions.push('white-ice-counted');
+    }
+  }
+
+  return { ...story, today: day, verdict, heldBack, cautions };
+}
+
+/** The answer the app would give if `date` were today. For replays and the backtest. */
+export function verdictOnDay(story: IceStory, date: string): IceStory {
+  return reviewStory({ ...story, verdict: 'maybe-drill' }, date);
+}
