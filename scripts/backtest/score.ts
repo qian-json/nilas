@@ -2,7 +2,7 @@
 // Used by tune.ts; later tuning loops call scoreParams many times with the same weather.
 import { growIce, MODEL, THRESHOLDS_CM, type ModelParams } from '../../src/core/ice';
 import type { DayWeather } from '../../src/core/types';
-import { runBacktest } from './harness';
+import { runBacktest, type DepthMode } from './harness';
 import { groupBy, iceOnStats, scoredReadings, thicknessStats, type IceOnStats, type ThicknessStats } from './stats';
 import type { BacktestResult, LakeRef, RecordSet, WeatherSource } from './types';
 
@@ -104,6 +104,11 @@ export function regionGroup(lake: Pick<LakeRef, 'region' | 'center'>): string {
   return 'Europe outside Finland';
 }
 
+/** "surveyed depth" when the lake's source gives a mean depth, else "area class only". */
+export function depthGroup(lake: Pick<LakeRef, 'meanDepthM'>): string {
+  return lake.meanDepthM !== undefined ? 'surveyed depth' : 'area class only';
+}
+
 /** Months the target is checked in on its own, as two-digit month numbers. */
 export const EARLY_MONTHS = ['10', '11', '12', '01'] as const;
 
@@ -120,6 +125,9 @@ export interface Score {
   thicknessByClass: Record<string, ThicknessStats>;
   iceOnByRegion: Record<string, IceOnStats>;
   iceOnByClass: Record<string, IceOnStats>;
+  /** Keyed by depthGroup: lakes with a surveyed mean depth and lakes without. */
+  thicknessByDepth: Record<string, ThicknessStats>;
+  iceOnByDepth: Record<string, IceOnStats>;
   lakes: number;
   runs: number;
   failures: number;
@@ -142,22 +150,29 @@ export function scoreResult(result: BacktestResult, walkCm: number = THRESHOLDS_
     thicknessByClass: rec(groupBy(t, (r) => r.record.lake.depthClass), th),
     iceOnByRegion: rec(groupBy(ran, (r) => regionGroup(r.record.lake)), iceOnStats),
     iceOnByClass: rec(groupBy(ran, (r) => r.record.lake.depthClass), iceOnStats),
+    thicknessByDepth: rec(groupBy(t, (r) => depthGroup(r.record.lake)), th),
+    iceOnByDepth: rec(groupBy(ran, (r) => depthGroup(r.record.lake)), iceOnStats),
     lakes: lakes.size,
     runs: result.runs,
     failures: result.failures.length,
   };
 }
 
-/** Runs the app's growIce with `params` over every lake-season in `records` and scores it. */
+/**
+ * Runs the app's growIce with `params` over every lake-season in `records` and scores it.
+ * `depth` "area-only" hides surveyed depths from the model, as the app has none.
+ */
 export async function scoreParams(
   records: RecordSet,
   weather: WeatherSource,
   today: string,
   params: ModelParams = MODEL,
+  depth: DepthMode = 'survey',
 ): Promise<{ score: Score; result: BacktestResult }> {
   const result = await runBacktest(records, {
     weather,
     today,
+    depth,
     grow: (w, lake, to) => growIce(w, lake, to, params),
   });
   return { score: scoreResult(result), result };
@@ -184,10 +199,12 @@ export function formatScore(title: string, s: Score): string {
   for (const m of EARLY_MONTHS) if (s.thicknessByMonth[m]) out.push(thLine(`  month ${MONTH[Number(m)]}`, s.thicknessByMonth[m]));
   for (const [k, v] of Object.entries(s.thicknessByRegion)) out.push(thLine(`  region ${k}`, v));
   for (const [k, v] of Object.entries(s.thicknessByClass)) out.push(thLine(`  class ${k}`, v));
+  for (const [k, v] of Object.entries(s.thicknessByDepth ?? {})) out.push(thLine(`  ${k}`, v));
   out.push('Ice-on (model likely minus observed)');
   out.push(onLine('  all', s.iceOn));
   for (const [k, v] of Object.entries(s.iceOnByRegion)) out.push(onLine(`  region ${k}`, v));
   for (const [k, v] of Object.entries(s.iceOnByClass)) out.push(onLine(`  class ${k}`, v));
+  for (const [k, v] of Object.entries(s.iceOnByDepth ?? {})) out.push(onLine(`  ${k}`, v));
   if (s.iceOnLasting.n) out.push(onLine('  lasting ice (SYKE flag 30)', s.iceOnLasting));
   return out.join('\n');
 }

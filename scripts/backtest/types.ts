@@ -8,6 +8,10 @@ export interface LakeRef {
   center: LatLon;
   depthClass: DepthClass;
   areaKm2: number;
+  /** Mean depth in metres from a lake survey. Absent when no source gives it. */
+  meanDepthM?: number;
+  /** Where meanDepthM came from, with a URL or the source's own field name. */
+  depthSource?: string;
   /** Grouping label for reports, such as "Finland" or "Minnesota". */
   region?: string;
   /** Where the coordinates and area came from, and what was guessed. */
@@ -60,7 +64,7 @@ export interface WeatherSource {
 
 export type GrowFn = (
   weather: DayWeather[],
-  lake: Pick<Lake, 'depthClass' | 'areaKm2' | 'center'>,
+  lake: Pick<Lake, 'depthClass' | 'areaKm2' | 'center' | 'meanDepthM'>,
   today: string,
 ) => IceStory;
 

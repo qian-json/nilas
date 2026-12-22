@@ -23,6 +23,11 @@ export interface Lake {
   ring: LatLon[];
   areaKm2: number;
   depthClass: DepthClass;
+  /**
+   * Mean depth in metres, where a lake survey gives it. Absent: the model uses
+   * the depth range of the area class (DEPTH_BY_CLASS in src/core/ice/params.ts).
+   */
+  meanDepthM?: number;
 }
 
 /** A thickness range in cm: low is the cautious end. */

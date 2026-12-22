@@ -1,7 +1,7 @@
 // One day at a time: lake cooling, ice-on, growth, snow, white ice, melt.
 
 import type { Band, DayWeather, IceDay, IceStory, Lake } from '../types';
-import { MODEL, type FreezeUpParams, type IceConstants, type ModelParams, type TrackParams } from './params';
+import { MODEL, type DepthRange, type FreezeUpParams, type IceConstants, type ModelParams, type TrackParams } from './params';
 
 /** Physical constants one track step reads. Defaults to the app's. */
 export interface Physics {
@@ -142,7 +142,23 @@ export function cleanDay(w: DayWeather): DayInput {
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-export type SeasonLake = Pick<Lake, 'depthClass' | 'areaKm2' | 'center'>;
+export type SeasonLake = Pick<Lake, 'depthClass' | 'areaKm2' | 'center' | 'meanDepthM'>;
+
+/** The lake's surveyed mean depth if it has a usable one (finite, above 0 m), else null. */
+export function surveyedDepthM(lake: Pick<Lake, 'meanDepthM'>): number | null {
+  const d = lake.meanDepthM;
+  return typeof d === 'number' && Number.isFinite(d) && d > 0 ? d : null;
+}
+
+/**
+ * Mean depth the season run assumes, in metres. A surveyed depth is used as it is for all
+ * three; without one, the shallow, typical and deep depth of the lake's area class.
+ */
+export function depthRangeFor(lake: Pick<Lake, 'depthClass' | 'meanDepthM'>, p: ModelParams = MODEL): DepthRange {
+  const d = surveyedDepthM(lake);
+  if (d !== null) return { shallow: d, typical: d, deep: d };
+  return { ...p.depth[lake.depthClass] };
+}
 
 /** A season run without the verdict: freeze-up dates, every day, and the day that counts as today. */
 export type Season = Omit<IceStory, 'verdict'>;

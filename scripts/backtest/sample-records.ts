@@ -17,6 +17,7 @@ import {
   type SampleWindow,
   type SykePick,
 } from './sources/sample';
+import { lakesOf } from './split';
 import type { RecordSet, ThicknessRecord } from './types';
 
 /**
@@ -99,4 +100,10 @@ export async function loadSample(opts: { offline?: boolean; log?: (line: string)
     sourcesFetched: dl.fetched,
     sourcesFromDisk: dl.fromDisk,
   };
+}
+
+/** Every lake id in the backtest sample, in id order. Offline: reads the cached sources only. */
+export async function sampleLakeIds(): Promise<string[]> {
+  const sample = await loadSample({ offline: true });
+  return lakesOf(sample.records).map((l) => l.id);
 }
