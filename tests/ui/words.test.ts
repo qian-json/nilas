@@ -33,6 +33,17 @@ function answers(): string[] {
   ];
 }
 
+/** Every answer to a tap on moving water: named and unnamed, sure and not sure, each kind of water. */
+function riverAnswers(): string[] {
+  const cases: [string | null, string][] = [
+    ['Rideau Canal', 'canal'], ['Detroit River', 'river'], ['The Narrows', 'river'], [null, 'river'], [null, 'stream'],
+    ['Pipestone River', 'stream'], [null, 'lock'], [null, 'fish_pass'], [null, 'ditch'], ['Зимняя канавка', 'unknown'],
+  ];
+  // Names come from OpenStreetMap as written there (the Neva point in the sweep answered Зимняя канавка).
+  // The grade check scores Nilas's words; a long place name is outside its control.
+  return cases.flatMap(([name, type]) => [SAY.riverHere(name, type), SAY.riverMaybe(name, type)]);
+}
+
 /** Every string the app can show, with the sentence builders filled in. */
 function allShown(): string[] {
   const amount = SAY.iceAmount(3, 7, 9, 18);
@@ -59,6 +70,7 @@ function allShown(): string[] {
     SAY.dayAria('past', '1 December', null),
     SAY.savedWeather('21 December 2026'),
     SAY.savedWeather('21 December 2026', '20 December 2026'),
+    ...riverAnswers(),
     ...strings(BAND_WORDS),
     BAND_WORDS.label('today', '21 December'),
     BAND_WORDS.label('forecast', '25 December'),
@@ -802,5 +814,68 @@ describe.skipIf(!hasNotes)('README numbers match the notes they come from', () =
     expect(deg).toBeTruthy();
     // 1 degree of latitude is 111.2 km.
     expect(Number(w![2])).toBe(Math.round(Number(deg![1]) * 111.2));
+  });
+});
+
+describe('failure and river words (lookup, search and weather failures; a tap on moving water)', () => {
+  test('a lookup failure names OpenStreetMap, not the weather service', () => {
+    for (const s of [WORDS.lookupOffline, WORDS.lookupBusy, WORDS.lookupTimeout]) {
+      expect(s, s).toMatch(/OpenStreetMap/);
+      expect(s, s).not.toMatch(/weather/);
+      expect(s, s).toMatch(/^[A-Z].*\.$/);
+    }
+    expect(WORDS.lookupOffline).toMatch(/online/);
+    expect(WORDS.lookupBusy).toMatch(/too many requests/);
+  });
+
+  test('each timeout says the service did not answer in time and that Nilas stopped waiting', () => {
+    for (const s of [WORDS.lookupTimeout, WORDS.searchTimeout, WORDS.weatherTimeout]) {
+      expect(s, s).toMatch(/did not answer in time, so Nilas stopped waiting\./);
+      // A timeout can be one request (6 s) or the whole lookup (12 s), so no sentence names a number of seconds.
+      expect(s, s).not.toMatch(/\d+ ?(s|seconds)\b/);
+    }
+    expect(WORDS.searchTimeout).toMatch(/place search/);
+    expect(WORDS.weatherTimeout).toMatch(/weather service/);
+  });
+
+  test('a canal says "a canal", a river "a river", and a name gets "the" once', () => {
+    expect(SAY.riverHere('Rideau Canal', 'canal')).toMatch(/^OpenStreetMap shows the Rideau Canal, a canal, at this point\./);
+    expect(SAY.riverMaybe('Rideau Canal', 'canal')).toMatch(/^OpenStreetMap shows the Rideau Canal, a canal, near this point\./);
+    expect(SAY.riverHere('Detroit River', 'river')).toMatch(/^OpenStreetMap shows the Detroit River, a river, at this point\./);
+    expect(SAY.riverHere(null, 'canal')).toMatch(/^OpenStreetMap shows a canal at this point\./);
+    expect(SAY.riverHere('  ', 'river')).toMatch(/^OpenStreetMap shows a river at this point\./);
+    expect(SAY.riverHere('The Narrows', 'river')).toMatch(/^OpenStreetMap shows The Narrows, a river, at this point\./);
+    expect(SAY.riverHere(null, 'riverbank')).toContain('a river at this point');
+    expect(SAY.riverHere(null, 'brook')).toContain('a stream at this point');
+    expect(SAY.riverHere(null, 'lock')).toContain('a canal lock at this point');
+    expect(SAY.riverHere(null, 'something-new')).toContain('a waterway at this point');
+  });
+
+  test('a river answer gives no estimate, warns about ice over moving water with its source, and offers no retry', () => {
+    for (const s of riverAnswers()) {
+      expect(s, s).toContain('Nilas estimates ice on lakes only');
+      expect(s, s).toContain(
+        'The Minnesota DNR (Department of Natural Resources) says that ice over moving water is often dangerous.',
+      );
+      expect(s, s).not.toMatch(/try again|inches|cm\b|\bfroze/i);
+    }
+    expect(SAY.riverHere('Rideau Canal', 'canal')).toContain('so it gives no ice estimate here.');
+  });
+
+  test('a river found only near the point says a lake is not ruled out and tells the person to search by name', () => {
+    const s = SAY.riverMaybe('Rideau Canal', 'canal');
+    expect(s).toContain('Nilas could not check for a lake at this point, because the service that lists lakes did not answer.');
+    expect(s).toMatch(/If you meant a lake, search for it by name\.$/);
+    expect(SAY.riverHere('Rideau Canal', 'canal')).not.toMatch(/could not check|search for it/);
+  });
+
+  test('the new failure and river sentences are in allShown, so the guard and the grade 7 check read them', () => {
+    const shown = allShown();
+    for (const s of [WORDS.lookupOffline, WORDS.lookupBusy, WORDS.lookupTimeout, WORDS.searchTimeout, WORDS.weatherTimeout,
+      SAY.riverHere('Rideau Canal', 'canal'), SAY.riverMaybe('Rideau Canal', 'canal'), SAY.riverHere(null, 'river')]) {
+      expect(shown, s).toContain(s);
+      expect(wordingProblems(s), s).toEqual([]);
+      for (const t of sentencesOf(s)) expect(gradeLevel(t), t).toBeLessThanOrEqual(7);
+    }
   });
 });
