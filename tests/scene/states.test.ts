@@ -167,7 +167,8 @@ describe('forecast nights: one ghost volume, one edge at today', () => {
   test('the ghost draws no seam per night and one dashed line at uEdge', () => {
     expect(shaders).toMatch(/float seam\(\) \{\s*if \(ghost\(\)\) return 0\.0;/);
     expect(shaders).toMatch(/abs\(vWorld\.y - uEdge\)/);
-    expect(shaders).toMatch(/col \*= 1\.0 \+ \(ghost\(\) \? 0\.0 : vShade\)/);
+    // Per-night shade only on observed nights.
+    expect(shaders).toMatch(/vec3 rings\(vec3 col, float hairline\) \{\s*if \(ghost\(\)\) return col;/);
   });
 });
 
