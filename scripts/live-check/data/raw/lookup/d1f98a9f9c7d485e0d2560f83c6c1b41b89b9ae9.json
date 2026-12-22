@@ -1,0 +1,1 @@
+{"url":"https://api.open-meteo.com/v1/elevation?latitude=62.46300&longitude=-114.34000","status":200,"body":"{\"elevation\":[174.0]}"}
