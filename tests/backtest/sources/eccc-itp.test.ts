@@ -11,6 +11,7 @@ import {
   ECCC_ITP_KML,
   ECCC_ITP_LAKES,
   ECCC_ITP_WINDOW,
+  ecccItpLakeRef,
   ecccItpRecords,
   fetchEcccItp,
   parseItpCsv,
@@ -104,8 +105,9 @@ describe('records', () => {
     expect(wide.thickness[0].lake.depthClass).toBe('large');
   });
 
-  test('Thunder Bay takes its point from Wikidata and is in the great-lakes group', () => {
-    const r = ecccItpRecords(raw(excerpt), { keepStation: (id) => id === 'YQT' });
+  test('Thunder Bay takes its point from Wikidata and is in the great-lakes group, left out by default', () => {
+    expect(ecccItpRecords(raw(excerpt), { keepStation: (id) => id === 'YQT' }).thickness).toEqual([]);
+    const r = ecccItpRecords(raw(excerpt), { keepStation: (id) => id === 'YQT', groups: ['great-lakes'] });
     expect(r.thickness).toHaveLength(8);
     expect(r.thickness[0].lake.center).toEqual({ lat: 48.3822, lon: -89.2461 });
     expect(r.thickness[0].lake.note).toContain('Wikidata Q34116');
@@ -116,6 +118,17 @@ describe('records', () => {
     const r = ecccItpRecords(raw(excerpt), { keepStation: (id) => id === 'YZF' });
     expect(r.thickness.map((t) => t.iceCm)).toEqual([68, 69, 81, 84]);
     expect(r.thickness[0].lake.center).toEqual({ lat: 62.466663, lon: -114.449997 });
+  });
+
+  test('two stations on one lake share a lake id; the station stays in the note', () => {
+    const at = { lat: 62, lon: -110, from: 'test' };
+    const yzf = ecccItpLakeRef('YZF', ECCC_ITP_LAKES.YZF, at);
+    const yfl = ecccItpLakeRef('YFL', ECCC_ITP_LAKES.YFL, at);
+    expect(yzf.id).toBe('eccc-itp:great-slave-lake');
+    expect(yfl.id).toBe(yzf.id);
+    expect(yzf.note).toContain('station YZF');
+    expect(ecccItpLakeRef('YQA', ECCC_ITP_LAKES.YQA, at).id).toBe(ecccItpLakeRef('YZE', ECCC_ITP_LAKES.YZE, at).id);
+    expect(ecccItpLakeRef('YGM', ECCC_ITP_LAKES.YGM, at).id).toBe('eccc-itp:YGM');
   });
 
   test('drops zero, eye-judged, empty, too close and unknown-station rows, and says why', () => {
@@ -163,11 +176,14 @@ describe('the tracked CSV', () => {
     }
   });
 
-  test('with the default window: 5,680 readings at 39 stations, and the snow column filled for most', () => {
+  test('with the default window: 4,893 readings at 35 stations (5,680 at 39 with the Great Lakes shore), snow filled for most', () => {
     const r = ecccItpRecords(raw(text));
     const stations = new Set(r.readings.map((x) => x.station));
-    expect(stations.size).toBe(39);
-    expect(r.thickness.length).toBe(5680);
+    expect(stations.size).toBe(35);
+    expect(r.thickness.length).toBe(4893);
+    const all = ecccItpRecords(raw(text), { groups: ['inland', 'great-lakes', 'ontario-survey'] });
+    expect(new Set(all.readings.map((x) => x.station)).size).toBe(39);
+    expect(all.thickness.length).toBe(5680);
     const withSnow = r.readings.filter((x) => x.snowCm !== null).length;
     expect(withSnow / r.readings.length).toBeGreaterThan(0.9);
     for (const t of r.thickness) {
