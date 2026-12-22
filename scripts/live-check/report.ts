@@ -339,11 +339,13 @@ export function renderReport(res: ResultFile, opts: ReportOptions): string {
   L.push('## Summary');
   L.push('');
   const tAbove = thick.filter((r) => (r.score as ThicknessScore).place === 'above-high');
+  const tBelow = thick.filter((r) => (r.score as ThicknessScore).place === 'below-low');
+  const wasWere = (n: number) => `${n} ${n === 1 ? 'was' : 'were'}`;
   L.push(
     `Nilas at commit ${commit.slice(0, 7)} was checked against ${plural(c.scored, 'scored observation')} from ${plural(lakesOf(res.rows.filter((r) => r.status === 'scored')), 'lake site')} this winter (a site is one lake, or one SYKE station on a lake that has more than one). ` +
       `It placed ${s.iceOn.hit} of ${s.iceOn.scored} freeze-up dates inside its window and missed ${s.iceOn.miss}: ${s.iceOn.dangerous} dangerous and ${s.iceOn.cautious} cautious. ` +
       `It showed open water on ${s.open.hit} of ${s.open.scored} ${s.open.scored === 1 ? 'report' : 'reports'} of an open lake (${plural(lakesOf(open), 'lake')}). ` +
-      `It placed ${s.thickness.inBand} of ${s.thickness.scored} measured thicknesses inside its band. ${s.thickness.belowLow} were below the low edge (dangerous) and ${s.thickness.aboveHigh} were above the high edge (cautious), from ${plural(lakesOf(tAbove), 'site')}. ` +
+      `It placed ${s.thickness.inBand} of ${s.thickness.scored} measured thicknesses inside its band. ${wasWere(s.thickness.belowLow)} below the low edge (dangerous), at ${plural(lakesOf(tBelow), 'site')}, and ${wasWere(s.thickness.aboveHigh)} above the high edge (cautious), at ${plural(lakesOf(tAbove), 'site')}. ` +
       `Its answer matched the measurement in ${s.verdict.match} of ${s.verdict.scored} scored observations, with ${s.verdict.dangerous} dangerous and ${s.verdict.cautious} cautious answers.`,
   );
   const dangerous = s.iceOn.dangerous + s.open.dangerous + s.thickness.dangerous + s.verdict.dangerous;

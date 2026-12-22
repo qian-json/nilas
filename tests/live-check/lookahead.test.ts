@@ -65,7 +65,7 @@ const PATTERNS: Record<string, Pattern> = {
 
 function withPattern(days: DayWeather[], date: string, p: Pattern): DayWeather[] {
   const kept = days.filter((d) => d.date <= date);
-    const extra: DayWeather[] = [];
+  const extra: DayWeather[] = [];
   for (let k = 1; k <= AFTER; k++) extra.push({ date: addDays(date, k), source: 'forecast', ...p() });
   return [...kept, ...extra];
 }
