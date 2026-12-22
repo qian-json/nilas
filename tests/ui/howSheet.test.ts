@@ -77,21 +77,29 @@ describe('what the sheet says', () => {
     for (const p of all) if (typeof p !== 'string') expect(p.href).toMatch(/^https:\/\//);
   });
 
-  test('the test section gives the run date, the lake count and the caveat about North America', () => {
+  test('the test section names the run, gives both models and the caveat about North America', () => {
     const t = sectionText().tested;
-    expect(t).toContain('On 22 December 2026, Nilas was tested against ice that people measured on 40 lakes.');
-    expect(t).toContain('There were 1,451 readings of ice thickness on 18 of these lakes.');
-    expect(t).toContain('In 97.3% of them, the low end of the estimate was at or below the measured ice.');
-    expect(t).toContain('The middle estimate was 8.7 cm too thin on average.');
+    expect(t).toContain('Nilas estimated the ice on 57 lakes where people measured it.');
+    expect(t).toContain('This is held-out test 3, run on 22 December 2026.');
+    expect(t).toContain('There were 1,681 readings of ice thickness.');
+    expect(t).toContain('In 98.1% of them, the low end of the estimate was at or below the measured ice.');
+    expect(t).toContain('The middle estimate was 8.8 cm too thin on average.');
     expect(t).toContain('Nilas also estimated 184 freeze-over dates on 32 lakes.');
-    expect(t).toContain('The estimated date was 11.8 days off on average.');
-    expect(t).toContain('North America has 17 readings on 4 lakes. So these numbers say little about lakes there.');
-    expect(t).toContain('before any tuning');
+    expect(t).toContain('The estimated date was 9.7 days off on average.');
+    expect(t).toContain('In each of these winters, Nilas estimated a freeze-over date.');
+    expect(t).toContain('The first version of the model had no tuned numbers.');
+    expect(t).toContain('Its low end was at or below the measured ice in 97.4% of the readings.');
+    expect(t).toContain('Its dates were 11.8 days off on average.');
+    expect(t).toContain('In 3 winters, it estimated no freeze-over while the lake froze.');
+    expect(t).toContain('North America has 247 readings on 21 lakes.');
+    expect(t).toContain('178 of them come from 4 lakes in Canada, with 10 winters of measurements in all.');
+    expect(t).toContain('These winters fall between 1979-80 and 2015-16.');
+    expect(t).not.toMatch(/\b17 readings\b/);
   });
 
   test('every number in the test section is one of the held-out numbers (or its date)', () => {
     const n = heldOutText();
-    const allowed = new Set([...Object.values(n).flatMap((v) => v.split(' ')), '22', '2026']);
+    const allowed = new Set([...Object.values(n).flatMap((v) => v.split(/[ -]/)), '22', '2026']);
     const nums = sectionText().tested.match(/\d[\d,.]*\d|\d/g) ?? [];
     expect(nums.length).toBeGreaterThan(10);
     for (const x of nums) expect(allowed, x).toContain(x);
@@ -99,8 +107,8 @@ describe('what the sheet says', () => {
 
   test('the numbers are written out with separators and one decimal', () => {
     expect(heldOutText()).toMatchObject({
-      runDate: '22 December 2026', readings: '1,451', lowAtOrBelowPct: '97.3', midThinCm: '8.7', freezeMissDays: '11.8',
-      finlandReadings: '1,434',
+      look: '3', runDate: '22 December 2026', readings: '1,681', lowAtOrBelowPct: '98.1', midThinCm: '8.8', freezeMissDays: '9.7',
+      roughLowAtOrBelowPct: '97.4', roughFreezeMissDays: '11.8', finlandReadings: '1,434',
     });
     expect(longDate('2026-01-05')).toBe('5 January 2026');
   });
@@ -128,29 +136,35 @@ describe.skipIf(!hasNotes)('the held-out numbers match notes/accuracy.md', () =>
   const md = hasNotes ? readFileSync(ACCURACY, 'utf8') : '';
   const n = heldOutText();
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const has = (re: RegExp) => expect(md, String(re)).toMatch(re);
+  const has = (re: RegExp, text = md) => expect(text, String(re)).toMatch(re);
+  const LOOKS = fileURLToPath(new URL('../../notes/accuracy-heldout-looks.md', import.meta.url));
+  const looks = existsSync(LOOKS) ? readFileSync(LOOKS, 'utf8') : '';
 
-  test('the run: look 1 on 22 December 2026, commit c901057', () => {
+  const at = md.indexOf(`\n## After: held-out lakes (look ${HELD_OUT.look}, commit ${HELD_OUT.commit})\n`);
+  const rest = at < 0 ? '' : md.slice(at + 1);
+  const after = rest.slice(0, rest.indexOf('\n## ', 1));
+
+  test('the run: look 3 of 22 December 2026, commit 23ff416, on the same lakes, readings and dates', () => {
     expect(HELD_OUT.runDate).toBe('2026-12-22');
-    has(new RegExp(`Look 1 \\(22 Dec 2026, [\\d:]+, commit ${HELD_OUT.commit}, rough model\\)`));
+    expect(at).toBeGreaterThanOrEqual(0);
+    has(new RegExp(`^- look ${HELD_OUT.look}, ${HELD_OUT.runDate}T[^,]+, commit ${HELD_OUT.commit},`, 'm'), looks);
+    expect(after).toMatch(new RegExp(`on the same ${esc(n.lakes)} lakes, ${esc(n.readings)} readings and ${esc(n.freezeDates)} dates`));
   });
 
-  test('the split table: held-out lakes, readings, lakes with thickness (Finland among them) and ice-on dates', () => {
-    has(new RegExp(`^\\| Held out \\| ${esc(n.lakes)} \\| [\\d,]+ \\| ${esc(n.readings)} \\| ${esc(n.thickLakes)} \\(${esc(n.finlandLakes)} SYKE, \\d+ ECCC\\) \\| ${esc(n.freezeDates)} \\|`, 'm'));
+  test('thickness, all held-out readings: low edge at or below and bias, untuned / current', () => {
+    expect(after).toMatch(new RegExp(`^\\| All \\| ${esc(n.readings)} \\| ${esc(n.roughLowAtOrBelowPct)}% / ${esc(n.lowAtOrBelowPct)}% \\| -[\\d.]+ / -${esc(n.midThinCm)} cm \\|`, 'm'));
   });
 
-  test('thickness, all held-out readings: low edge at or below, and the bias of the middle', () => {
-    has(new RegExp(`^\\| All \\| ${esc(n.readings)} \\| ${esc(n.lowAtOrBelowPct)}% \\| -${esc(n.midThinCm)} cm \\|`, 'm'));
-  });
-
-  test('freeze-up: dates, lakes, mean miss and winters the model never froze', () => {
+  test('freeze-up: dates, lakes, mean miss and winters the model never froze, untuned / current', () => {
     has(new RegExp(`Ice-on, ${esc(n.freezeDates)} first-freeze dates on ${esc(n.freezeLakes)} lakes`));
-    has(new RegExp(`^\\| All \\| ${esc(n.freezeDates)} \\| ${esc(n.freezeMissDays)} d \\| [^|]+\\| [^|]+\\| ${esc(n.neverFroze)} \\|$`, 'm'));
+    expect(after).toMatch(new RegExp(`^\\| All \\| ${esc(n.freezeDates)} \\| ${esc(n.roughFreezeMissDays)} d \\| ${esc(n.freezeMissDays)} d \\| [^|]+\\| [^|]+\\| ${esc(n.roughNeverFroze)} / ${esc(n.neverFroze)} \\|`, 'm'));
   });
 
-  test('the caveat: Finland readings and North American readings and lakes', () => {
-    has(new RegExp(`^\\| Finland \\| ${esc(n.finlandReadings)} \\| `, 'm'));
-    has(new RegExp(`held-out North American thickness is ${esc(n.naReadings)} readings on ${esc(n.naLakes)} lakes`));
+  test('the caveat: Finland readings, North American readings and the old Canadian records', () => {
+    has(new RegExp(`^\\| syke \\| [^|]+\\| ${esc(n.finlandLakes)} / ${esc(n.finlandReadings)} / \\d+ \\|$`, 'm'));
+    has(new RegExp(`Held-out North American thickness is now ${esc(n.naReadings)} readings on ${esc(n.naLakes)} lakes`));
+    has(new RegExp(`${esc(n.naOldReadings)} of the ${esc(n.naReadings)} readings come from ${esc(n.naOldLakes)} inland stations in ${esc(n.naOldWinters)} lake-seasons`));
+    has(new RegExp(`Every ITP season is ${esc(n.naOldFirstWinter)} to ${esc(n.naOldLastWinter)}`));
   });
 });
 

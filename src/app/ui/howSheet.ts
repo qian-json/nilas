@@ -8,33 +8,45 @@ import { h } from './dom';
 import { HOW_WORDS, type HeldOutText } from './words';
 
 /**
- * The held-out test the sheet reports: look 1 of notes/accuracy-heldout-looks.md, commit c901057
- * (the accuracy track's READY line), the model before any tuning. Each number is on a line of
- * notes/accuracy.md; tests/ui/howSheet.test.ts finds every one there when the notes are present.
- * When the model changes, run the held-out test again and replace these numbers with the new run's.
+ * The held-out test the sheet reports: look 3 of notes/accuracy-heldout-looks.md (22 Dec 2026,
+ * commit 23ff416), the same run README.md "Accuracy" cites. Every number is on a line of
+ * notes/accuracy.md, section "After: held-out lakes (look 3, commit 23ff416)" and the ECCC Ice
+ * Thickness Program section; tests/ui/howSheet.test.ts and tests/ui/words.test.ts find each one
+ * there when the notes are present. The plain fields are the current model (freeze-up tuned on the
+ * tuning lakes); rough* is the untuned model scored on the same readings in the same run.
+ * When the model changes, run the held-out test again and replace these numbers, the README table
+ * and HELD_OUT_LOOK_3 in tests/ui/words.test.ts together.
  */
 export const HELD_OUT = {
-  /** "Look 1 (22 Dec 2026, 03:12, commit c901057, rough model)". */
+  look: 3,
   runDate: '2026-12-22',
-  commit: 'c901057',
-  /** Split table, "Held out" row: lakes, thickness readings, lakes with thickness, ice-on dates. */
-  lakes: 40,
-  readings: 1451,
-  thickLakes: 18,
+  commit: '23ff416',
+  /** "on the same 57 lakes, 1,681 readings and 184 dates". */
+  lakes: 57,
+  readings: 1681,
   freezeDates: 184,
-  /** Thickness table, "All" row: low edge at or below, bias (mid minus measured). */
-  lowAtOrBelowPct: 97.3,
-  midBiasCm: -8.7,
-  /** "Ice-on, 184 first-freeze dates on 32 lakes"; "All" row: mean abs error, model never froze. */
+  /** Thickness table, "All" row: at or below, rough / new; bias, rough / new. */
+  lowAtOrBelowPct: 98.1,
+  roughLowAtOrBelowPct: 97.4,
+  midBiasCm: -8.8,
+  /** "Ice-on, 184 first-freeze dates on 32 lakes"; ice-on "All" row: mean abs, rough and new; never froze, rough / new. */
   freezeLakes: 32,
-  freezeMissDays: 11.8,
-  neverFroze: 3,
-  /** Thickness table, "Finland" row; "18 (14 SYKE, 4 ECCC)" in the split table. */
+  freezeMissDays: 9.7,
+  roughFreezeMissDays: 11.8,
+  neverFroze: 0,
+  roughNeverFroze: 3,
+  /** Held-out "syke" row of the ECCC section: 14 / 1,434 / 164. */
   finlandReadings: 1434,
   finlandLakes: 14,
-  /** "held-out North American thickness is 17 readings on 4 lakes". */
-  naReadings: 17,
-  naLakes: 4,
+  /** "Held-out North American thickness is now 247 readings on 21 lakes". */
+  naReadings: 247,
+  naLakes: 21,
+  /** "178 of the 247 readings come from 4 inland stations in 10 lake-seasons"; "Every ITP season is 1979-80 to 2015-16". */
+  naOldReadings: 178,
+  naOldLakes: 4,
+  naOldWinters: 10,
+  naOldFirstWinter: '1979-80',
+  naOldLastWinter: '2015-16',
 } as const;
 
 export type HeldOut = typeof HELD_OUT;
@@ -54,9 +66,9 @@ const count = (n: number) => n.toLocaleString('en-US');
 /** The held-out numbers written out for the sentences in HOW_WORDS.tested. */
 export function heldOutText(r: HeldOut = HELD_OUT): HeldOutText {
   return {
+    look: count(r.look),
     runDate: longDate(r.runDate),
     lakes: count(r.lakes),
-    thickLakes: count(r.thickLakes),
     readings: count(r.readings),
     lowAtOrBelowPct: r.lowAtOrBelowPct.toFixed(1),
     midThinCm: Math.abs(r.midBiasCm).toFixed(1),
@@ -64,10 +76,18 @@ export function heldOutText(r: HeldOut = HELD_OUT): HeldOutText {
     freezeDates: count(r.freezeDates),
     freezeMissDays: r.freezeMissDays.toFixed(1),
     neverFroze: count(r.neverFroze),
+    roughLowAtOrBelowPct: r.roughLowAtOrBelowPct.toFixed(1),
+    roughFreezeMissDays: r.roughFreezeMissDays.toFixed(1),
+    roughNeverFroze: count(r.roughNeverFroze),
     finlandReadings: count(r.finlandReadings),
     finlandLakes: count(r.finlandLakes),
     naReadings: count(r.naReadings),
     naLakes: count(r.naLakes),
+    naOldReadings: count(r.naOldReadings),
+    naOldLakes: count(r.naOldLakes),
+    naOldWinters: count(r.naOldWinters),
+    naOldFirstWinter: r.naOldFirstWinter,
+    naOldLastWinter: r.naOldLastWinter,
   };
 }
 

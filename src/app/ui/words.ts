@@ -359,11 +359,17 @@ export const HOW_LINKS = {
   wiscEarlyIce: 'https://dnr.wisconsin.gov/newsroom/release/132551',
 } as const;
 
-/** The numbers of one held-out test run, already written out ("1,451", "97.3", "22 December 2026"). */
+/**
+ * The numbers of one held-out test run, already written out ("1,681", "98.1", "22 December 2026").
+ * The plain fields are the current model's; the rough* fields are the untuned model (the first
+ * version, no fitted numbers) scored on the same readings and dates in the same run. The naOld*
+ * fields describe the North American readings that come from a few old Canadian records.
+ */
 export interface HeldOutText {
+  /** The look number in notes/accuracy-heldout-looks.md: "3". */
+  look: string;
   runDate: string;
   lakes: string;
-  thickLakes: string;
   readings: string;
   lowAtOrBelowPct: string;
   midThinCm: string;
@@ -371,10 +377,25 @@ export interface HeldOutText {
   freezeDates: string;
   freezeMissDays: string;
   neverFroze: string;
+  roughLowAtOrBelowPct: string;
+  roughFreezeMissDays: string;
+  roughNeverFroze: string;
   finlandReadings: string;
   finlandLakes: string;
   naReadings: string;
   naLakes: string;
+  naOldReadings: string;
+  naOldLakes: string;
+  naOldWinters: string;
+  naOldFirstWinter: string;
+  naOldLastWinter: string;
+}
+
+/** "In 3 winters, Nilas estimated no freeze-over while the lake froze.", or the sentence for 0. */
+function frozeEveryWinter(count: string, who: string): string {
+  return count === '0'
+    ? `In each of these winters, ${who} estimated a freeze-over date.`
+    : `In ${count} ${count === '1' ? 'winter' : 'winters'}, ${who} estimated no freeze-over while the lake froze.`;
 }
 
 export const HOW_WORDS = {
@@ -421,21 +442,32 @@ export const HOW_WORDS = {
   },
   tested: {
     heading: 'How the estimate compared with measured ice',
+    /**
+     * The current model first, then the untuned model on the same lakes. The run is named by its
+     * look number and date, the same run README.md "Accuracy" cites.
+     */
     sentences: (n: HeldOutText): string[] => [
-      `On ${n.runDate}, ${NAME} was tested against ice that people measured on ${n.lakes} lakes.`,
-      'These lakes were set aside before any tuning. No number in the model came from them.',
-      `There were ${n.readings} readings of ice thickness on ${n.thickLakes} of these lakes.`,
+      `${NAME} estimated the ice on ${n.lakes} lakes where people measured it.`,
+      'The model was tuned on other lakes. No number in the model came from these lakes.',
+      `This is held-out test ${n.look}, run on ${n.runDate}.`,
+      `There were ${n.readings} readings of ice thickness.`,
       `In ${n.lowAtOrBelowPct}% of them, the low end of the estimate was at or below the measured ice.`,
       'In the other readings, the ice was thinner than the low end.',
       `The middle estimate was ${n.midThinCm} cm too thin on average.`,
       `${NAME} also estimated ${n.freezeDates} freeze-over dates on ${n.freezeLakes} lakes.`,
       `The estimated date was ${n.freezeMissDays} days off on average.`,
-      `In ${n.neverFroze} winters, ${NAME} estimated no freeze-over while the lake froze.`,
+      frozeEveryWinter(n.neverFroze, NAME),
+      'The first version of the model had no tuned numbers. It was tested on the same lakes.',
+      `Its low end was at or below the measured ice in ${n.roughLowAtOrBelowPct}% of the readings.`,
+      `Its dates were ${n.roughFreezeMissDays} days off on average.`,
+      frozeEveryWinter(n.roughNeverFroze, 'it'),
     ],
     caveat: (n: HeldOutText): string[] => [
       `Most of these readings come from Finland: ${n.finlandReadings} of ${n.readings} readings, on ${n.finlandLakes} lakes.`,
-      `North America has ${n.naReadings} readings on ${n.naLakes} lakes. So these numbers say little about lakes there.`,
-      'These numbers describe the first version of the model, before any tuning.',
+      `North America has ${n.naReadings} readings on ${n.naLakes} lakes.`,
+      `${n.naOldReadings} of them come from ${n.naOldLakes} lakes in Canada, with ${n.naOldWinters} winters of measurements in all.`,
+      `These winters fall between ${n.naOldFirstWinter} and ${n.naOldLastWinter}.`,
+      'So the test says little about lakes in Canada and the US today.',
     ],
   },
 } as const;

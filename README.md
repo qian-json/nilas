@@ -8,7 +8,7 @@ Nilas estimates today's ice thickness on a lake from the daily weather and draws
 
 1. Nilas finds the lake on OpenStreetMap and sorts it by area: pond, small or large lake.
 2. Nilas downloads daily temperature, snowfall and snow depth from Open-Meteo since 1 September (1 March in the south), and a forecast, which can change, for 7 days ahead.
-3. The lake freezes over when the degrees below 0 °C, minus those above, sum to 6 °C·days for a pond, 30 for a small lake and 80 for a large lake (middle settings).
+3. Nilas tracks the water temperature from the air and the sunlight. The whole lake cools to 4 °C, then the top 7 m cools to 0 °C. A deep lake takes longer. Ice can form on the next day with the air below 0 °C.
 4. Ice grows with the square root of the summed cold (Stefan's law). 1 cm of snow insulates like 5 to 12 cm of ice.
 5. Snow that pushes the ice under water freezes into white ice. Warm days melt snow, then ice.
 6. Steps 3 to 5 run with low, middle and high settings.
@@ -23,12 +23,17 @@ Nilas never says that ice will hold you.
 
 ## Accuracy
 
-The backtest scores the untuned physics model on 187 freeze-up dates on 20 lakes and 1,308 thickness readings above 0 cm on 17 lakes, 31 lakes in all, winters 2014-15 to 2026-27.
+Held-out test 3 (22 Dec 2026, commit 23ff416) compares Nilas with measured ice on 57 lakes kept out of tuning. The current model tunes 4 numbers in step 3. The untuned model is the first version on the same readings.
 
-- The middle estimate is 14.1 cm too thin on average, with a mean miss of 14.8 cm.
-- 18 readings (1.4%) fall below the low estimate.
-- On 4 days, the low-estimate rule alone gave "Drill a hole" over less than 10 cm of ice.
-- On 3 of 187 dates the model never froze the lake. On the other 184, the date misses by 10.2 days on average, and 59.2% fall within 7 days.
+| Held-out lakes | Current | Untuned |
+| --- | --- | --- |
+| Low estimate at or below the measured ice (1,681 readings) | 98.1% | 97.4% |
+| Middle estimate, mean miss | 11.8 cm | 12.3 cm |
+| Freeze-up date, mean miss (184 dates) | 9.7 days | 11.8 days |
+| Winters with no freeze-up while the lake froze | 0 | 3 |
+| "Drill a hole" days over less than 10 cm of ice, by the low estimate alone | 5 | 4 |
+
+1,434 readings come from 14 lakes in Finland and 247 from 21 lakes in North America, 178 of those from 4 lakes in Canada in 10 winters between 1979-80 and 2015-16. So these numbers say little about North America today.
 
 ## Limits
 
