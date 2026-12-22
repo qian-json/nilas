@@ -14,7 +14,8 @@ const readout = document.getElementById('readout') as HTMLSpanElement;
 const story = sampleStory();
 const ice = createIceScene(canvas);
 // ?day=N opens on night N with no growth replay, for screenshots of one state.
-const asked = Number(new URLSearchParams(location.search).get('day'));
+const dayParam = new URLSearchParams(location.search).get('day');
+const asked = dayParam === null || dayParam === '' ? NaN : Number(dayParam);
 const START = Number.isInteger(asked) && asked >= 0 && asked < story.days.length ? asked : TODAY;
 if (START !== TODAY) ice.setDay(START);
 ice.setStory(story);

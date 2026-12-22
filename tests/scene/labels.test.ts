@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
-import { BLOCK_SIZE, FIT_SPARE, fitCamera, VIEW } from '../../src/app/scene/frame';
+import { blockFor, FIT_SPARE, fitCamera, VIEW } from '../../src/app/scene/frame';
 import {
   COMPACT_LABEL_MAX_PX,
   COMPACT_LABELS_BELOW_PX,
@@ -60,10 +60,11 @@ describe('depth labels on a phone', () => {
     test(`${w}x${h}, deepest ${deepest} cm: each shown label stays within 4 px of its line`, () => {
       const camera = new PerspectiveCamera();
       const extent = { snowTop, deepest, waterBottom: depthY(deepest + 8) };
-      fitCamera(camera, { w, h, labelW: LABEL_W_PHONE, pad: 14, extent, block: BLOCK_SIZE, view: VIEW, spare: FIT_SPARE });
+      const block = blockFor(extent);
+      fitCamera(camera, { w, h, labelW: LABEL_W_PHONE, pad: 14, extent, block, view: VIEW, spare: FIT_SPARE });
       const shown = [0, ...THRESHOLDS.filter((cm) => depthLabelShown(cm, w))];
       const ys = shown.map((cm) => {
-        const v = new Vector3(-BLOCK_SIZE.w / 2 - BLOCK_SIZE.ext, depthY(cm), BLOCK_SIZE.d / 2).project(camera);
+        const v = new Vector3(-block.w / 2 - block.ext, depthY(cm), block.d / 2).project(camera);
         return ((1 - v.y) / 2) * h;
       });
       const placed = dodgeLabels(ys, LABEL_H, 4, h - 4);

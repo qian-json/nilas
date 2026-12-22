@@ -46,11 +46,27 @@ export interface Framing {
 }
 
 /**
- * The block is 48 x 36 cm across, a little more than the deepest line is
- * deep, so the cut faces fill the frame rather than the top face. Its height
- * is true scale: snow, ice, lines and water are all drawn cm for cm.
+ * The largest block: 48 x 36 cm across, for a season with deep ice and snow.
+ * Its height is true scale: snow, ice, lines and water are all drawn cm for cm.
  */
 export const BLOCK_SIZE: BlockSize = { w: 48, d: 36, ext: 5 };
+
+/** Width of the block's front face per cm of block height (snow top to the bottom of the water). */
+export const FOOTPRINT_PER_CM = 1;
+
+/**
+ * The block for one season. Lakes are shown one at a time, so the footprint
+ * follows the season's height: the block is as wide as it is tall, up to
+ * BLOCK_SIZE. A thin-ice lake is then a narrower block, and its ice and lines
+ * fill the frame instead of a large top face. Only the footprint changes; the
+ * height stays cm for cm, and the depth keeps BLOCK_SIZE's proportion (3 to 4).
+ */
+export function blockFor(e: Extent): BlockSize {
+  const height = blockTop(e) - e.waterBottom;
+  const w = Math.min(BLOCK_SIZE.w, Math.max(1, FOOTPRINT_PER_CM * height));
+  const k = w / BLOCK_SIZE.w;
+  return { w, d: BLOCK_SIZE.d * k, ext: BLOCK_SIZE.ext * k };
+}
 
 /** Three-quarter view from the front right, 20 degrees above the ice: low enough that the cut faces dominate, high enough to read the top. */
 export const VIEW: View = { az: 34, el: 20, fov: 30 };
