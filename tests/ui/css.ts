@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const STYLE_FILES = ['tokens.css', 'base.css', 'desktop.css', 'mobile.css'] as const;
+export const STYLE_FILES = ['tokens.css', 'base.css', 'chart.css', 'desktop.css', 'mobile.css'] as const;
 
 /** Reads a file relative to the repository root. */
 export function readRepo(path: string): string {

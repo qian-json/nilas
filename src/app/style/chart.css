@@ -1,0 +1,72 @@
+/*
+ * The day chart (dayChart.ts) and the small bars in the lake lists (gauge.ts). Both draw ice one way:
+ * full ice blue from the water line to the low estimate, the pale part to the high estimate with a
+ * dark edge at its end, and a red mark at 4 inches.
+ */
+
+/* ---------- Over the plot: heading, one sentence, the chosen day ---------- */
+.days-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: var(--tap); }
+.to-today { flex: none; padding: 0; color: var(--c-water); font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
+/* Two lines of fixed height, so the plot stays in place while the day changes. */
+.readout { display: grid; line-height: var(--lh-snug); }
+.readout .when { white-space: nowrap; }
+.readout .ice-now { font-size: var(--t-title); font-weight: var(--w-strong); white-space: nowrap; }
+.readout .cm { font-size: var(--t-small); font-weight: var(--w-body); }
+
+/* ---------- The plot ---------- */
+.chart-plot { position: relative; height: 252px; margin-top: var(--s2); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.chart-svg { position: absolute; inset: 0; overflow: hidden; }
+.chart-svg svg { display: block; }
+.chart-svg text { font-family: var(--font); font-size: var(--t-small); font-weight: var(--w-body); fill: var(--c-ink-72); font-variant-numeric: tabular-nums; }
+.chart-svg .c-strong { font-weight: var(--w-strong); fill: var(--c-ink); }
+.chart-svg .c-name { font-weight: var(--w-ui); fill: var(--c-ink); }
+.chart-svg .c-fc-word { fill: var(--c-ink); }
+.c-low { fill: var(--c-ice); }
+.c-range { fill: var(--c-ice); fill-opacity: 0.6; }
+.c-high, .c-mid { fill: none; stroke: var(--c-water); stroke-linejoin: round; }
+.c-high { stroke: var(--c-water-60); stroke-width: 1; }
+.c-mid { stroke-width: 2.5; }
+/* Forecast days: the same marks, lighter, with a broken line. */
+.c-low.c-fc, .c-range.c-fc { opacity: 0.5; }
+.c-mid.c-fc { stroke-width: 2; stroke-dasharray: 5 4; }
+.c-grid { stroke: var(--c-ink-15); }
+.c-water { stroke: var(--c-water); stroke-width: 2; }
+.c-min { stroke: var(--c-stop); stroke-width: 2.5; }
+.c-today { stroke: var(--c-ink-50); }
+
+/* ---------- The handle: a caliper on the chosen day, from the low to the high estimate ---------- */
+.scrub { position: absolute; left: 0; top: 0; bottom: 0; width: 0; pointer-events: none; }
+.scrub::before { content: ''; position: absolute; left: -1px; top: 26px; bottom: 50px; width: 2px; background: var(--c-ink); }
+.jaw { position: absolute; left: -7px; top: -1px; width: 14px; height: 3px; background: var(--c-ink); }
+.grip { position: absolute; left: -14px; bottom: 24px; width: 28px; height: 28px; border-radius: 50%; background: var(--c-ink); }
+.grip svg { display: block; fill: none; stroke: var(--c-page); stroke-width: 2; }
+/* The range input holds the keyboard and screen reader semantics; the plot takes the pointer. The focus ring is on the handle. */
+.chart-plot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.chart-plot:has(input:focus-visible) { outline: none; }
+.chart-plot:has(input:focus-visible) .grip { outline: var(--line-focus) solid var(--c-water); outline-offset: var(--s0); }
+
+.chart-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin-top: var(--s3); font-size: var(--t-small); color: var(--c-ink-72); }
+.chart-key span { display: inline-flex; align-items: center; gap: var(--s2); }
+.chart-key span::before { content: ''; width: 20px; }
+.chart-key .k-range::before { height: 12px; background: color-mix(in srgb, var(--c-ice) 60%, transparent); border-bottom: var(--line) solid var(--c-water-60); }
+.chart-key .k-mid::before { height: 3px; background: var(--c-water); }
+
+@media (min-width: 1024px) {
+  .days-head { min-height: 28px; }
+  .to-today { margin: -8px 0; }
+  .readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); margin-top: var(--s2); }
+  .chart-plot { height: 236px; }
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+  .chart-plot { height: 212px; margin-top: 0; }
+  .chart-key { margin-top: var(--s2); }
+}
+
+/* ---------- The bars in the lake lists ---------- */
+.gauge { position: relative; height: 12px; background: var(--c-frost); }
+.gauge::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--c-water); z-index: var(--z-raise); }
+.gauge span { position: absolute; top: 0; bottom: 0; }
+.g-low { left: 0; width: var(--g-low); background: var(--c-ice); }
+.g-range { left: var(--g-low); width: calc(var(--g-high) - var(--g-low)); background: color-mix(in srgb, var(--c-ice) 60%, transparent); }
+.gauge[data-ice] .g-range { border-right: var(--line-strong) solid var(--c-water); }
+.gauge .g-min { left: var(--g-min); top: -3px; bottom: -3px; width: 3px; background: var(--c-stop); }

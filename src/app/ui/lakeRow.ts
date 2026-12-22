@@ -1,10 +1,12 @@
 // A lake in a list: its name and place, its range, its answer, and a bar on a scale that every row
 // shares, so the rows compare. The red mark on the bar is 4 inches.
-import { THRESHOLDS_CM } from '../../core/ice/params';
 import type { Band, Verdict } from '../../core/types';
-import { h, setVars } from './dom';
+import { h } from './dom';
 import { rangeParts } from './format';
+import { gauge } from './gauge';
 import { ANSWER_WORDS, HOME_WORDS, ROW_ANSWER, WORDS } from './words';
+
+export { gauge, sharedScale } from './gauge';
 
 export interface RowResult {
   verdict: Verdict;
@@ -19,28 +21,6 @@ export interface LakeRow {
   where: string;
   /** Null while it is not known. */
   result: RowResult | null;
-}
-
-/** The least depth the shared scale covers, cm (12 inches). */
-const SCALE_MIN_CM = 30.48;
-
-/** The depth at the right end of every bar in a list, cm. */
-export function sharedScale(rows: readonly { result: RowResult | null }[]): number {
-  return Math.max(SCALE_MIN_CM, ...rows.map((r) => (r.result?.high ?? 0) * 1.05));
-}
-
-const pct = (x: number) => `${(Math.min(1, Math.max(0, x)) * 100).toFixed(2)}%`;
-
-/** The bar: ice from the low to the high estimate, on a track of scaleCm. Decoration for the text beside it. */
-export function gauge(result: RowResult | null, scaleCm: number): HTMLElement {
-  const el = h('span', { class: 'gauge', 'aria-hidden': 'true' }, h('span', { class: 'g-low' }), h('span', { class: 'g-range' }), h('span', { class: 'g-min' }));
-  if (result?.high) el.setAttribute('data-ice', '');
-  setVars(el, {
-    '--g-low': pct((result?.low ?? 0) / scaleCm),
-    '--g-high': pct((result?.high ?? 0) / scaleCm),
-    '--g-min': pct(THRESHOLDS_CM.walk / scaleCm),
-  });
-  return el;
 }
 
 /** "10 to 18 in", or "No ice". */
