@@ -94,3 +94,38 @@ export function float(x: number): string {
   const s = String(x);
   return s.includes('.') || s.includes('e') ? s : `${s}.0`;
 }
+
+/**
+ * Depth line labels: text colour (0 to 255) and alpha, drawn on the clear
+ * colour of the canvas (CLEAR_COLOR, #0A1721). The 4 inch label is the
+ * primary one.
+ */
+export const LABEL_INK = {
+  primary: { rgb: [255, 180, 138] as Rgb, alpha: 1 },
+  other: { rgb: [242, 246, 248] as Rgb, alpha: 0.88 },
+} as const;
+
+/**
+ * A depth line no edge of the estimate has reached is drawn dim: these are
+ * the opacities of its stroke, its outline and its label. The label stays at
+ * a contrast of 4.5 to 1 or more on the canvas (WCAG AA for 12 px text).
+ */
+export const LINE_DIM = { stroke: 0.32, outline: 0.45, label: 0.7 } as const;
+
+/** A label ink as a CSS colour for the 2D canvas. */
+export function inkCss(ink: { rgb: Rgb; alpha: number }): string {
+  return `rgba(${ink.rgb.join(', ')}, ${ink.alpha})`;
+}
+
+/** WCAG contrast ratio of a label ink at `opacity` over `bg` (both 0 to 255, sRGB), blended in display values. */
+export function inkContrast(ink: { rgb: Rgb; alpha: number }, opacity: number, bg: Rgb): number {
+  const a = ink.alpha * opacity;
+  const fg = ink.rgb.map((c, i) => a * c + (1 - a) * bg[i]) as unknown as Rgb;
+  const lin = (c: number) => {
+    const x = c / 255;
+    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  };
+  const lum = (c: Rgb) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}

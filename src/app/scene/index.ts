@@ -68,7 +68,7 @@ import {
   type LineEdge,
 } from './layout';
 import * as glsl from './shaders';
-import { RING } from './materials';
+import { inkCss, LABEL_INK, LINE_DIM, RING } from './materials';
 import { blockFor, FIT_SPARE, fitCamera, measureFrame, placeCamera, VIEW, type BlockSize, type FrameMetrics, type Framing } from './frame';
 
 export interface SetDayOptions {
@@ -134,8 +134,7 @@ const NO_EDGE = 1e4; // world y for "no forecast edge": far above the block
 
 const COLOR = { deep: CLEAR_COLOR, flare: 0xff7a33, rime: 0x93a9b5, spark: 0xffe2cc };
 
-// Depth lines: dim until an edge reaches them, then the flare colour; a crossing pulses the line.
-const LINE_DIM = { stroke: 0.32, outline: 0.45, label: 0.55 };
+// Depth lines: dim until an edge reaches them (LINE_DIM, materials.ts), then the flare colour; a crossing pulses the line.
 const LINE_LIT = { primary: 1, other: 0.85 };
 const PULSE_WIDEN = 2.2; // the stroke is this much wider at the height of a full pulse
 const PULSE_SPARK = 0.75; // and this far toward the spark colour
@@ -493,7 +492,7 @@ export function createIceScene(canvas: HTMLCanvasElement): IceScene {
       ctx.textBaseline = 'middle';
       const isTop = l.top;
       ctx.font = mainFont;
-      ctx.fillStyle = isTop ? 'rgba(147, 169, 181, 0.95)' : l.primary ? '#ffb48a' : 'rgba(242, 246, 248, 0.88)';
+      ctx.fillStyle = isTop ? 'rgba(147, 169, 181, 0.95)' : inkCss(l.primary ? LABEL_INK.primary : LABEL_INK.other);
       mainLines.forEach((line, k) => ctx.fillText(line, l.wPx - pad, pad + k * lineH + lineH / 2));
       const notesTop = pad + mainLines.length * lineH;
       ctx.font = noteFont;
