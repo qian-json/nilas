@@ -2,6 +2,8 @@
 // and errors that name what failed and which service it was.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import reverseMendota from './fixtures/nominatim-reverse-mendota.json';
+import overpassMendota from './fixtures/overpass-mendota.json';
+import searchMonona from './fixtures/nominatim-search-monona.json';
 import { LAKE_DEADLINE_MS, LakeError, clearLakeCache, lakeAt, mainError, searchPlaces } from '../../src/core/lake';
 import { Gate, fetchJson, gatedFetchJson, nominatimGate } from '../../src/core/lake/http';
 import { deadline, parseRetryAfter, retryDelayMs, retryPolicy, serviceOf, sleep } from '../../src/core/lake/retry';
@@ -293,6 +295,51 @@ describe('search has an overall deadline', () => {
   test('Photon and Nominatim hang: timeout, naming the service that was running', async () => {
     vi.stubGlobal('fetch', vi.fn(hangingFetch));
     await expect(searchPlaces('Lake Mendota', undefined, 100)).rejects.toMatchObject({ kind: 'timeout', service: 'photon' });
+  });
+});
+
+describe('a Photon that never answers does not use up the deadline', () => {
+  /** Answers each host from `by`; Photon hangs. Records when each host was asked. */
+  function routed(by: Record<string, () => Promise<Response>>) {
+    const calls: { host: string; path: string; at: number }[] = [];
+    const t0 = Date.now();
+    const fn = vi.fn((input: string | URL, init?: RequestInit) => {
+      const u = new URL(String(input));
+      calls.push({ host: u.host, path: u.pathname, at: Date.now() - t0 });
+      if (u.host.includes('photon')) return hangingFetch(input, init);
+      const key = Object.keys(by).find((k) => u.host.includes(k));
+      return key ? by[key]() : Promise.reject(new TypeError('Failed to fetch'));
+    });
+    vi.stubGlobal('fetch', fn);
+    return calls;
+  }
+
+  test('search: Photon hangs, Nominatim answers: results before the 10 s deadline, one Photon request', async () => {
+    fakeClock();
+    const calls = routed({ nominatim: async () => respond(searchMonona) });
+    const p = searchPlaces('Lake Monona');
+    await vi.advanceTimersByTimeAsync(7000);
+    const places = await p;
+    expect(places[0].label).toContain('Lake Monona');
+    expect(calls.filter((c) => c.host.includes('photon'))).toHaveLength(1);
+    const nom = calls.find((c) => c.host.includes('nominatim'));
+    // Photon times out at 6 s; Nominatim follows at once (the gate adds a 0 ms timer).
+    expect(nom!.at).toBeLessThan(6500);
+  });
+
+  test('lakeAt: Photon hangs after a reverse lookup with no water: Overpass is still asked and finds the lake', async () => {
+    fakeClock();
+    const calls = routed({
+      nominatim: async () => respond({ error: 'Unable to geocode' }),
+      'overpass-api.de': async () => respond(overpassMendota),
+    });
+    const p = lakeAt(MENDOTA);
+    await vi.advanceTimersByTimeAsync(LAKE_DEADLINE_MS);
+    expect((await p)?.name).toBe('Lake Mendota');
+    expect(calls.filter((c) => c.host.includes('photon'))).toHaveLength(1);
+    const over = calls.find((c) => c.host.includes('overpass'));
+    expect(over).toBeDefined();
+    expect(over!.at).toBeLessThan(LAKE_DEADLINE_MS);
   });
 });
 

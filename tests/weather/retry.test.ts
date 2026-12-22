@@ -1,9 +1,10 @@
-// Open-Meteo requests: a 10 s timeout per request, retries after 429, 5xx and
-// timeouts, a 20 s limit for the whole call, and errors that say what failed.
+// Open-Meteo requests: a second copy of a request with no answer after 8 s,
+// retries after 429, 5xx and timeouts, a 25 s limit for the whole call, and
+// errors that say what failed.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { APP_WEATHER, WEATHER_DEADLINE_MS, WeatherError, createWeather, type FetchLike } from '../../src/core/weather';
-import { REQUEST_TIMEOUT_MS } from '../../src/core/weather/openmeteo';
+import { HEDGE_MS } from '../../src/core/weather/openmeteo';
 import { retryPolicy } from '../../src/core/lake/retry';
 import { classifyError } from '../../src/app/ui/flow';
 
@@ -25,6 +26,15 @@ const status = (code: number, headers: Record<string, string> = {}): Reply => as
   new Response(JSON.stringify({ error: true, reason: 'test' }), { status: code, headers });
 const hang: Reply = (signal) =>
   new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))));
+/** Answers after `ms`, unless aborted first. */
+const slow = (kind: Kind, ms: number): Reply => (signal) =>
+  new Promise((resolve, reject) => {
+    const t = setTimeout(() => resolve(new Response(JSON.stringify(kind === 'archive' ? ARCHIVE : FORECAST))), ms);
+    signal?.addEventListener('abort', () => {
+      clearTimeout(t);
+      reject(new DOMException('Aborted', 'AbortError'));
+    });
+  });
 const offline: Reply = async () => {
   throw new TypeError('Failed to fetch');
 };
@@ -43,7 +53,7 @@ function fakeFetch(script: Record<Kind, Reply[]>) {
   return { fn, calls, of };
 }
 
-function client(fn: FetchLike, more: { timeoutMs?: number; deadlineMs?: number } = {}) {
+function client(fn: FetchLike, more: { timeoutMs?: number; deadlineMs?: number; hedgeMs?: number } = {}) {
   return createWeather({ fetch: fn, now: () => NOW, storage: null, ...APP_WEATHER, ...more });
 }
 
@@ -59,10 +69,10 @@ afterEach(() => {
 });
 
 describe('timeouts', () => {
-  test('the app limits: 10 s per request, 20 s for the whole call, with retries', () => {
-    expect(REQUEST_TIMEOUT_MS).toBe(10_000);
-    expect(WEATHER_DEADLINE_MS).toBe(20_000);
-    expect(APP_WEATHER).toEqual({ timeoutMs: 10_000, deadlineMs: 20_000, retry: true });
+  test('the app limits: a second copy after 8 s, 25 s for the whole call, with retries, no per-request cut', () => {
+    expect(HEDGE_MS).toBe(8_000);
+    expect(WEATHER_DEADLINE_MS).toBe(25_000);
+    expect(APP_WEATHER).toEqual({ hedgeMs: 8_000, deadlineMs: 25_000, retry: true });
   });
 
   test('without the app limits, createWeather keeps one attempt and no time limit, for bulk callers', async () => {
@@ -72,18 +82,46 @@ describe('timeouts', () => {
     expect(f.of('archive')).toHaveLength(1);
   });
 
-  test('a request that hangs times out at 10 s', async () => {
+  test('with a per-request timeoutMs, a request that hangs times out at that limit', async () => {
     fakeClock();
     retryPolicy.retries = 0;
     const f = fakeFetch({ archive: [hang], forecast: [ok('forecast')] });
-    const seen = client(f.fn).fetchWeather(MENDOTA, FROM, TO).catch((e: unknown) => e);
-    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    const seen = client(f.fn, { timeoutMs: 10_000, hedgeMs: undefined }).fetchWeather(MENDOTA, FROM, TO).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(10_000);
     const err = await seen;
     expect(err).toBeInstanceOf(WeatherError);
     expect(err).toMatchObject({ kind: 'timeout', service: 'open-meteo' });
   });
 
-  test('hang, retry, hang: the call gives up at the 20 s limit, not before', async () => {
+  test('a slow answer (19.5 s, the slowest in the sweep) is not cut off', async () => {
+    fakeClock();
+    const f = fakeFetch({ archive: [slow('archive', 19_500), hang], forecast: [ok('forecast')] });
+    const p = client(f.fn).fetchWeather(MENDOTA, FROM, TO);
+    await vi.advanceTimersByTimeAsync(19_500);
+    const days = await p;
+    expect(days[0].date).toBe(FROM);
+    // The first request at 0 s, a second copy at 8 s; the first one answered.
+    expect(f.of('archive').map((c) => c.at - NOW)).toEqual([0, HEDGE_MS]);
+  });
+
+  test('a stuck request: the second copy sent at 8 s gives the weather', async () => {
+    fakeClock();
+    const f = fakeFetch({ archive: [hang, ok('archive')], forecast: [ok('forecast')] });
+    let settled = false;
+    const p = client(f.fn)
+      .fetchWeather(MENDOTA, FROM, TO)
+      .finally(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(HEDGE_MS - 100);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(100);
+    const days = await p;
+    expect(days[0].date).toBe(FROM);
+    expect(f.of('archive').map((c) => c.at - NOW)).toEqual([0, HEDGE_MS]);
+    // The forecast answered at once, so it got no second copy.
+    expect(f.of('forecast')).toHaveLength(1);
+  });
+
+  test('both copies hang: the call gives up at the 25 s limit, not before', async () => {
     fakeClock();
     const f = fakeFetch({ archive: [hang], forecast: [hang] });
     let settled = false;
@@ -95,18 +133,21 @@ describe('timeouts', () => {
     expect(settled).toBe(false);
     await vi.advanceTimersByTimeAsync(100);
     expect(await seen).toMatchObject({ kind: 'timeout', service: 'open-meteo' });
-    // First try at 0 s, timeout at 10 s, retry at 10.5 s, cut at 20 s.
-    expect(f.of('archive').map((c) => c.at - NOW)).toEqual([0, 10_500]);
+    expect(f.of('archive').map((c) => c.at - NOW)).toEqual([0, HEDGE_MS]);
   });
 
-  test('hang once, then an answer: the retry gives the weather', async () => {
+  test('the first copy fails while the second still runs: the second gives the weather', async () => {
     fakeClock();
-    const f = fakeFetch({ archive: [hang, ok('archive')], forecast: [ok('forecast')] });
+    // Copy 1 hangs until 9 s, then the connection drops; copy 2 (sent at 8 s) answers at 10 s.
+    const drop: Reply = (signal) =>
+      new Promise((_, reject) => {
+        const t = setTimeout(() => reject(new TypeError('Failed to fetch')), 9_000);
+        signal?.addEventListener('abort', () => clearTimeout(t));
+      });
+    const f = fakeFetch({ archive: [drop, slow('archive', 2_000)], forecast: [ok('forecast')] });
     const p = client(f.fn).fetchWeather(MENDOTA, FROM, TO);
-    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 500);
-    const days = await p;
-    expect(days[0].date).toBe(FROM);
-    expect(f.of('archive')).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect((await p)[0].date).toBe(FROM);
   });
 
   test('a short limit holds with real timers', async () => {

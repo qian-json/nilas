@@ -46,20 +46,28 @@ function isAbort(e: unknown, signal?: AbortSignal): boolean {
   return signal?.aborted === true || (e instanceof Error && e.name === 'AbortError');
 }
 
-/** In the app, one request gives up after this long (ms). The sweep measured archive answers up to 19.5 s, 90% within 6.3 s. */
-export const REQUEST_TIMEOUT_MS = 10_000;
+/**
+ * In the app, a request with no answer after this long (ms) gets a second
+ * copy sent alongside it, and the first answer wins. The 22 Dec sweep
+ * (notes/reliability.md) measured archive answers at 90th percentile 6.3 s
+ * and up to 19.5 s, and 5 of 236 requests that never answered; a second
+ * copy catches a stuck request without cutting off a slow one.
+ */
+export const HEDGE_MS = 8_000;
 
 export interface GetJsonOptions {
-  /** Per attempt, in ms. Default: no limit. */
+  /** Per attempt, in ms. Default: no limit (the caller's signal still ends it). */
   timeoutMs?: number;
   /** Retry after HTTP 429, 5xx or a timeout (see retryPolicy in src/core/lake/retry.ts). Default false. */
   retry?: boolean;
+  /** Send a second copy of the request if the first has no answer after this long, in ms. Default: never. */
+  hedgeMs?: number;
 }
 
 /**
- * GET + JSON from Open-Meteo, with an optional timeout per attempt and
- * optional retries. Every failure is a WeatherError; an abort of `signal`
- * gives kind 'aborted'.
+ * GET + JSON from Open-Meteo, with an optional timeout per attempt,
+ * optional retries and an optional second copy (hedgeMs). Every failure is
+ * a WeatherError; an abort of `signal` gives kind 'aborted'.
  */
 export async function getJson(
   fetchFn: FetchLike,
@@ -68,15 +76,65 @@ export async function getJson(
   opts: GetJsonOptions = {},
 ): Promise<unknown> {
   const timeoutMs = opts.timeoutMs ?? Number.POSITIVE_INFINITY;
-  const once = () => getJsonOnce(fetchFn, url, timeoutMs, signal);
+  const copy = (s?: AbortSignal) => {
+    const once = () => getJsonOnce(fetchFn, url, timeoutMs, s);
+    return opts.retry ? withRetries(once, s) : once();
+  };
   try {
-    return await (opts.retry ? withRetries(once, signal) : once());
+    return await (opts.hedgeMs !== undefined && Number.isFinite(opts.hedgeMs)
+      ? hedged(copy, opts.hedgeMs, signal)
+      : copy(signal));
   } catch (e) {
     if (signal?.aborted && !(e instanceof WeatherError && e.kind === 'aborted')) {
       throw new WeatherError('aborted', { cause: e });
     }
     throw e;
   }
+}
+
+/**
+ * Starts `run`; if it has not settled after `hedgeMs`, starts a second copy
+ * alongside it. The first success wins and the other copy is aborted. A
+ * failure of the first copy before the second starts fails at once (no
+ * second copy is sent); otherwise the call fails only when both copies
+ * have, with the first copy's error.
+ */
+export function hedged<T>(run: (signal: AbortSignal) => Promise<T>, hedgeMs: number, signal?: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (signal?.aborted) return reject(new WeatherError('aborted'));
+    const controllers: AbortController[] = [];
+    const errors: unknown[] = [];
+    let running = 0;
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      controllers.forEach((c) => c.abort());
+      fn();
+    };
+    const onAbort = () => finish(() => reject(new WeatherError('aborted')));
+    const start = () => {
+      const ctl = new AbortController();
+      controllers.push(ctl);
+      running++;
+      run(ctl.signal).then(
+        (v) => finish(() => resolve(v)),
+        (e) => {
+          running--;
+          errors.push(e);
+          if (running === 0) finish(() => reject(errors[0]));
+        },
+      );
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    timer = setTimeout(() => {
+      if (!settled) start();
+    }, hedgeMs);
+    start();
+  });
 }
 
 async function getJsonOnce(fetchFn: FetchLike, url: string, timeoutMs: number, signal?: AbortSignal): Promise<unknown> {
