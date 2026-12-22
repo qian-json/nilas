@@ -123,6 +123,15 @@ export const WORDS = {
   estimateShort: `${NAME} estimates the ice and does not measure it.`,
   dnrRule: DNR_RULE,
   linesNote: 'The orange lines mark depths measured down from the top of the ice. The first line is 4 inches (10 cm), the Minnesota DNR minimum for one person walking on new, clear ice.',
+  /**
+   * The legend for the estimate band on the 3D block (scene rangeSpans): ice drawn down to the low
+   * estimate, a pale hatched band from the low to the high estimate with a white edge at the high
+   * estimate, and the middle estimate as a dashed white line. Shown on days the band is drawn.
+   * True when the low estimate is 0 too: the band then starts at the water surface.
+   */
+  bandNote: `${NAME} estimates that the bottom of the ice is somewhere in the pale striped band. The top of the band is the low estimate. The white line at the bottom of the band is the high estimate. The dashed white line is the middle estimate.`,
+  /** In place of linesNote on days the estimate has no ice: the scene hides the depth lines and labels the top line "Water surface". */
+  linesNoteOpen: `The top line marks the water surface. ${NAME} draws the orange depth lines only on days when it estimates some ice.`,
   steps: {
     lake: `${NAME} is looking up the outline of the lake on OpenStreetMap.`,
     weather: `${NAME} is downloading the daily weather at this lake since the start of the ice season.`,
@@ -282,6 +291,16 @@ export const SAY = {
     `${NAME} could not check for a lake at this point, because the service that lists lakes did not answer. ` +
     `${NAME} estimates ice on lakes only. ${MOVING_WATER_RULE} ` +
     'If you meant a lake, search for it by name.',
+  /**
+   * The legend under the 3D block for the shown day. lines: the depth lines show
+   * (scene depthLinesShown). band: the estimate band is drawn (scene rangeSpans(...).range
+   * is not null). The band sentence comes first, because the band is what a reader takes
+   * for the thickness.
+   */
+  legend({ lines, band }: { lines: boolean; band: boolean }): string {
+    if (!lines) return WORDS.linesNoteOpen;
+    return band ? `${WORDS.bandNote} ${WORDS.linesNote}` : WORDS.linesNote;
+  },
   /** The scrubber's aria-valuetext. amount is null when the day has no ice. */
   dayAria(kind: DayKind, date: string, amount: string | null): string {
     const ice = amount ? `an estimated ${amount} of ice` : 'no ice';

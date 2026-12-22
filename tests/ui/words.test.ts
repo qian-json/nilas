@@ -71,11 +71,21 @@ function allShown(): string[] {
     SAY.savedWeather('21 December 2026'),
     SAY.savedWeather('21 December 2026', '20 December 2026'),
     ...riverAnswers(),
+    ...legends(),
     ...strings(BAND_WORDS),
     BAND_WORDS.label('today', '21 December'),
     BAND_WORDS.label('forecast', '25 December'),
     BAND_WORDS.aria({ low: { inches: 1, cm: 3 }, mid: { inches: 3, cm: 8 }, high: { inches: 5, cm: 13 } }),
     ...creditLines().map(creditText),
+  ];
+}
+
+/** The legend under the 3D block, in each case the lake view can show. */
+function legends(): string[] {
+  return [
+    SAY.legend({ lines: true, band: true }),
+    SAY.legend({ lines: true, band: false }),
+    SAY.legend({ lines: false, band: false }),
   ];
 }
 
@@ -873,6 +883,42 @@ describe('failure and river words (lookup, search and weather failures; a tap on
     const shown = allShown();
     for (const s of [WORDS.lookupOffline, WORDS.lookupBusy, WORDS.lookupTimeout, WORDS.searchTimeout, WORDS.weatherTimeout,
       SAY.riverHere('Rideau Canal', 'canal'), SAY.riverMaybe('Rideau Canal', 'canal'), SAY.riverHere(null, 'river')]) {
+      expect(shown, s).toContain(s);
+      expect(wordingProblems(s), s).toEqual([]);
+      for (const t of sentencesOf(s)) expect(gradeLevel(t), t).toBeLessThanOrEqual(7);
+    }
+  });
+});
+
+describe('the legend under the 3D block (estimate band, depth lines, open water)', () => {
+  test('the band sentence says the bottom of the ice is an estimate inside the band and names all three estimates', () => {
+    const b = WORDS.bandNote;
+    expect(b).toMatch(/^Nilas estimates that the bottom of the ice is somewhere in the pale striped band\./);
+    expect(b).toContain('The top of the band is the low estimate.');
+    expect(b).toContain('The white line at the bottom of the band is the high estimate.');
+    expect(b).toContain('The dashed white line is the middle estimate.');
+    // The band's top or bottom alone must not read as the thickness: no single number, no "thick".
+    expect(b).not.toMatch(/\d|thick/);
+  });
+
+  test('the open-water legend names the water surface and says why no depth lines show', () => {
+    const o = WORDS.linesNoteOpen;
+    expect(o).toContain('The top line marks the water surface.');
+    expect(o).toContain('Nilas draws the orange depth lines only on days when it estimates some ice.');
+    expect(o).not.toMatch(/top of the ice|mark depths/);
+  });
+
+  test('legend picks the sentences for the day: band first, then the lines; open water alone', () => {
+    expect(SAY.legend({ lines: true, band: true })).toBe(`${WORDS.bandNote} ${WORDS.linesNote}`);
+    expect(SAY.legend({ lines: true, band: false })).toBe(WORDS.linesNote);
+    expect(SAY.legend({ lines: false, band: false })).toBe(WORDS.linesNoteOpen);
+    // The scene draws no band without depth lines; if it ever did, open water still wins.
+    expect(SAY.legend({ lines: false, band: true })).toBe(WORDS.linesNoteOpen);
+  });
+
+  test('the legend sentences are in allShown, pass the guard and score grade 7 or lower', () => {
+    const shown = allShown();
+    for (const s of [WORDS.bandNote, WORDS.linesNoteOpen, ...legends()]) {
       expect(shown, s).toContain(s);
       expect(wordingProblems(s), s).toEqual([]);
       for (const t of sentencesOf(s)) expect(gradeLevel(t), t).toBeLessThanOrEqual(7);
