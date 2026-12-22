@@ -1,0 +1,14 @@
+{
+ "today": "2026-12-21",
+ "thicknessRows": 1439,
+ "thicknessWithoutFeatures": 0,
+ "thicknessLakes": 17,
+ "thicknessLakeSeasons": 150,
+ "iceOnRows": 187,
+ "iceOnWithoutFeatures": 3,
+ "iceOnLakes": 20,
+ "runs": 266,
+ "failedRuns": 0,
+ "weatherFromCache": 267,
+ "weatherFetched": 0
+}
