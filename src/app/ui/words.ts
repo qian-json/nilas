@@ -29,6 +29,63 @@ export const VERDICT_SHORT: Record<Verdict, string> = {
   'maybe-drill': 'Drill a hole and measure the ice.',
 };
 
+/**
+ * A piece of a credit line: plain text, or text that links to href.
+ * Render the parts in order on one line; join them with creditText for plain text.
+ */
+export type CreditPart = string | { readonly text: string; readonly href: string };
+
+/** The pages the credits link to. The licenses ask for these links. */
+export const CREDIT_LINKS = {
+  osmCopyright: 'https://www.openstreetmap.org/copyright',
+  odbl: 'https://opendatacommons.org/licenses/odbl/',
+  openMeteo: 'https://open-meteo.com/',
+  ccBy4: 'https://creativecommons.org/licenses/by/4.0/',
+  nominatim: 'https://nominatim.org/',
+  photon: 'https://photon.komoot.io/',
+  overpass: 'https://overpass-api.de/',
+} as const;
+
+/**
+ * The data credits. OpenStreetMap (ODbL) and Open-Meteo (CC BY 4.0) require a visible
+ * credit with a link wherever their data appears: the home screen and the lake screen.
+ */
+const CREDITS = {
+  heading: 'Data sources and licenses',
+  osm: [
+    'Lake outlines, place names and the map are ',
+    { text: '© OpenStreetMap contributors', href: CREDIT_LINKS.osmCopyright },
+    '. OpenStreetMap shares this data under the ',
+    { text: 'Open Database License (ODbL)', href: CREDIT_LINKS.odbl },
+    '.',
+  ],
+  weather: [
+    `${NAME} uses weather data by `,
+    { text: 'Open-Meteo.com', href: CREDIT_LINKS.openMeteo },
+    '. Open-Meteo shares this data under the ',
+    { text: 'Creative Commons Attribution 4.0 license (CC BY 4.0)', href: CREDIT_LINKS.ccBy4 },
+    '.',
+  ],
+  search: [
+    `${NAME} finds places and lake outlines with `,
+    { text: 'Nominatim', href: CREDIT_LINKS.nominatim },
+    ', ',
+    { text: 'Photon', href: CREDIT_LINKS.photon },
+    ' and the ',
+    { text: 'Overpass API', href: CREDIT_LINKS.overpass },
+    '. All three serve OpenStreetMap data under the ODbL.',
+  ],
+  /** The short credit in the corner of the map, where the map tiles appear. */
+  map: [
+    { text: '© OpenStreetMap contributors', href: CREDIT_LINKS.osmCopyright },
+  ],
+} as const satisfies { heading: string } & Record<'osm' | 'weather' | 'search' | 'map', readonly CreditPart[]>;
+
+/** A credit line as plain text, for tests and for places that cannot hold links. */
+export function creditText(parts: readonly CreditPart[]): string {
+  return parts.map((p) => (typeof p === 'string' ? p : p.text)).join('');
+}
+
 export const WORDS = {
   // Home
   homeTitle: NAME,
@@ -79,6 +136,9 @@ export const WORDS = {
   forecast: 'forecast',
   night: 'Choose the day to show',
   noFreeze: `${NAME} estimates that this lake has not frozen over yet.`,
+
+  // Data credits, on the home screen and the lake screen
+  credits: CREDITS,
 } as const;
 
 export type DayKind = 'past' | 'today' | 'forecast';
