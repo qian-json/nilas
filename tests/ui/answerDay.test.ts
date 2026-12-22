@@ -10,9 +10,9 @@ import { readRepo } from './css';
 import { fake, installFakeDom, type FakeElement } from './fakeDom';
 
 const TODAY = '2026-12-22';
-const day = (date: string, forecast: boolean): IceDay => ({
+const day = (date: string, forecast: boolean, frozen = true): IceDay => ({
   date,
-  frozen: true,
+  frozen,
   ice: { low: 0, mid: 17.8, high: 27.9 },
   whiteIceCm: 0,
   snowOnTopCm: 0,
@@ -41,6 +41,13 @@ describe('answerDayText', () => {
     expect(answerDayText(day('2026-12-24', false), TODAY, TODAY)).toMatch(/24 December, from the forecast\.$/);
   });
 
+  test('a day with no ice says the estimate is no ice, since the band shows no figures then', () => {
+    expect(answerDayText(day('2026-12-05', false, false), TODAY, TODAY)).toBe(
+      'This answer is for today, 22 December. The estimate for 5 December is no ice, from the recorded weather.',
+    );
+    expect(answerDayText(day('2026-12-30', true, false), TODAY, TODAY)).toMatch(/The estimate for 30 December is no ice, from the forecast\.$/);
+  });
+
   test('an answer from saved weather is not called today', () => {
     expect(answerDayText(day('2026-12-25', true), '2026-12-21', TODAY)).toBe(
       'This answer is for 21 December. The low, middle and high figures are for 25 December, from the forecast.',
@@ -49,8 +56,10 @@ describe('answerDayText', () => {
 
   test('the words follow the wording rules', () => {
     const lines = [true, false].flatMap((answerIsToday) =>
-      (['past', 'forecast'] as const).map((shownKind) =>
-        ANSWER_DAY_WORDS.line({ answerDate: '22 December', answerIsToday, shownDate: '29 December', shownKind }),
+      (['past', 'forecast'] as const).flatMap((shownKind) =>
+        [true, false].map((shownIce) =>
+          ANSWER_DAY_WORDS.line({ answerDate: '22 December', answerIsToday, shownDate: '29 December', shownKind, shownIce }),
+        ),
       ),
     );
     for (const s of lines) {

@@ -148,6 +148,7 @@ export function answerDayText(day: IceDay | undefined, answerDate: string, realT
     answerIsToday: answerDate === realToday,
     shownDate: dayLabel(day.date),
     shownKind: dayKind(day, answerDate) === 'forecast' ? 'forecast' : 'past',
+    shownIce: day.frozen,
   });
 }
 
