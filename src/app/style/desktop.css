@@ -1,30 +1,69 @@
 /*
- * Wide screens, 960 px and wider. Every rule sits inside the one media query below.
+ * Wide screens, 1024 px and wider. Every rule sits inside the one media query below.
  *
- * Lake screen: readout and map on the left, the ice fills the rest.
- * Left column rows: bar, badge, readout (as tall as its text, scrolls if the screen is short),
- * then the map takes every pixel left, so the column has no empty band.
- * Right column rows: the ice, the line note, the night strip.
- * The screen is exactly as tall as the window above the fixed estimate notice (--foot, measured),
- * so the night strip's dates never sit under the notice. When the readout is taller than its
- * share, the readout scrolls and the map keeps its 160 px.
+ * Two columns. Left: the answer field, then the text, scrolling with the page. Right: the block and
+ * the day chart, as tall as the window and sticky; with no picture the map takes that place.
+ * The field's colour runs to the window's left edge; the text keeps to a 1360 px page.
  */
-@media (min-width: 960px) {
-  .home { padding-top: var(--s7); }
-
-  /* flex: none, so the screen's flex column cannot stretch the grid to its content height. */
-  .screen > .lake {
-    flex: none;
-    height: calc(100dvh - var(--foot));
-    grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, auto) minmax(160px, 1fr) auto auto;
-    grid-template-areas: 'bar stage' 'badge stage' 'readout stage' 'map stage' 'map note' 'map strip';
+@media (min-width: 1024px) {
+  :root {
+    --t-answer: clamp(2.6rem, 3.9vw, 3.5rem);
+    --t-display: 2.75rem;
+    --gutter: 40px;
+    --side: max(0px, (100vw - 1360px) / 2);
+    --col: clamp(440px, 36vw, 480px);
   }
-  .bar { grid-area: bar; padding-left: var(--s4); padding-right: var(--s4); }
-  .badge { grid-area: badge; }
-  .readout { grid-area: readout; min-height: 0; overflow-y: auto; padding-top: var(--s2); }
-  .stage { grid-area: stage; height: auto; min-height: 0; border-left: var(--line) solid var(--c-rime-20); }
-  .lines-note { grid-area: note; margin: var(--s3) var(--s6) 0; }
-  .strip { grid-area: strip; margin: var(--s3) var(--s6) var(--s4); }
-  .map { grid-area: map; height: auto; min-height: 0; margin: 0; border-top: var(--line) solid var(--c-rime-20); }
+
+  /* ---------- Home ---------- */
+  .home { display: grid; grid-template-columns: calc(var(--side) + var(--col)) minmax(0, 1fr); }
+  .home-col { padding: var(--s6) var(--gutter) var(--s6) calc(var(--side) + var(--gutter)); display: grid; gap: var(--s6); align-content: start; }
+  .intro { gap: var(--s5); }
+  .find { display: grid; gap: var(--s2); }
+  .find .locate { justify-self: start; }
+  .home h2 { margin-bottom: var(--s3); }
+  .lists { display: grid; gap: var(--s6); }
+  .lists .examples .key { margin-top: var(--s3); }
+  .lists > .key { margin-top: calc(-1 * var(--s5)); }
+  .about { display: grid; gap: var(--s3); }
+  .about h2 { margin-bottom: 0; }
+  .home-map { position: sticky; top: 0; height: 100dvh; }
+  .home-map .map { height: 100%; }
+  .home-map .map-hint {
+    position: absolute; left: var(--s4); top: var(--s4); z-index: var(--z-map-chrome);
+    padding: var(--s2) var(--s3); border-radius: var(--r-m); background: var(--c-page); color: var(--c-ink); font-weight: var(--w-ui);
+  }
+
+  /* ---------- Lake ---------- */
+  .lake {
+    display: grid; min-height: 100dvh;
+    grid-template-columns: calc(var(--side) + var(--col)) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+  }
+  .lake > * { grid-column: 1; }
+  .field { padding: var(--s4) var(--gutter) var(--s5) calc(var(--side) + var(--gutter)); }
+  .field .bar { margin-left: calc(-1 * var(--s2)); margin-right: calc(-1 * var(--s3)); }
+  .field-body { display: grid; gap: var(--s3); padding-top: var(--s5); }
+  .acts { padding-top: var(--s4); }
+  .lead, .steps, .place, .more { padding: var(--s5) var(--gutter) var(--s5) calc(var(--side) + var(--gutter)); }
+  .steps h2 { margin-bottom: var(--s4); }
+  .place .map-hint { margin: var(--s1) 0 var(--s3); }
+  .place .map { height: 280px; }
+
+  .lake > .picture {
+    grid-column: 2; grid-row: 1 / -1; align-self: start; position: sticky; top: 0; height: 100dvh;
+    display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--c-page);
+  }
+  .ice { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--c-frost); }
+  .ice .key { padding: 0 var(--gutter) var(--s3); max-width: 80ch; }
+  .days { max-width: 920px; width: 100%; padding: var(--s4) var(--gutter) var(--s4); }
+  .days .trend { margin: var(--s1) 0 0; }
+
+  /* No picture: the map takes the right side. */
+  .lake:not([data-view='picture']) > .place { grid-column: 2; grid-row: 1 / -1; align-self: start; position: sticky; top: 0; height: 100dvh; padding: 0; }
+  .lake:not([data-view='picture']) > .place .map { height: 100%; }
+  .lake:not([data-view='picture']) > .place h2 { display: none; }
+  .lake:not([data-view='picture']) > .place .map-hint {
+    position: absolute; left: var(--s4); top: var(--s4); z-index: var(--z-map-chrome); margin: 0;
+    padding: var(--s2) var(--s3); border-radius: var(--r-m); background: var(--c-page); color: var(--c-ink); font-weight: var(--w-ui);
+  }
 }

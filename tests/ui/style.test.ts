@@ -3,7 +3,7 @@
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { readRepo, resolve, STYLE_FILES, stripComments, tokens } from './css';
+import { colour, readRepo, resolve, STYLE_FILES, stripComments, tokens } from './css';
 
 const SHEETS = Object.fromEntries(STYLE_FILES.map((f) => [f, readRepo(`src/app/style/${f}`)])) as Record<
   (typeof STYLE_FILES)[number],
@@ -33,21 +33,55 @@ describe('style files', () => {
     }
   });
 
-  test('the palette is the six colours of design concept A', () => {
+  test('the palette is the seven Wada colours of notes/design.md, white and a near-white ground', () => {
     const t = tokens();
     const palette = [...t].filter(([k, v]) => k.startsWith('--c-') && v.startsWith('#'));
     expect(Object.fromEntries(palette)).toEqual({
-      '--c-deep': '#0a1721',
-      '--c-black-ice': '#2f5a6a',
-      '--c-white-ice': '#c7d5dc',
-      '--c-snow': '#f2f6f8',
-      '--c-rime': '#93a9b5',
-      '--c-flare': '#ff7a33',
+      '--c-water': '#064f6e',
+      '--c-ice': '#a7d4e4',
+      '--c-reed': '#c2ae93',
+      '--c-stop': '#da525d',
+      '--c-drill': '#f99d1b',
+      '--c-pale': '#f5ecc2',
+      '--c-ink': '#03293a',
+      '--c-page': '#ffffff',
+      '--c-frost': '#eaf5f9',
     });
-    // Every other colour token is one of the six at an opacity.
+    // Every other colour token is one of these at an opacity.
     for (const [k, v] of t) {
       if (!k.startsWith('--c-') || v.startsWith('#')) continue;
       expect(v, k).toMatch(/^color-mix\(in srgb, var\(--c-[\w-]+\) \d+%, transparent\)$/);
+    }
+  });
+
+  /** WCAG contrast of two palette colours. */
+  function contrast(a: string, b: string): number {
+    const lum = (name: string) => {
+      const c = colour(resolve(`var(--c-${name})`)).slice(0, 3).map((v) => v / 255);
+      const [x, y, z] = c.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+    };
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  test('text is readable on every field', () => {
+    for (const [text, ground] of [['ink', 'page'], ['ink', 'frost'], ['ink', 'pale'], ['ink', 'drill'], ['page', 'water'], ['water', 'page'], ['water', 'frost']]) {
+      expect(contrast(text, ground), `${text} on ${ground}`).toBeGreaterThan(4.5);
+    }
+    // White on the red field passes for large text only (3 to 1), so every line there is 20 px bold or larger.
+    expect(contrast('page', 'stop')).toBeGreaterThan(3);
+    const base = stripComments(SHEETS['base.css']);
+    for (const sel of ['back', 'copied', 'lake-name', 'answer', 'range', 'sub']) {
+      const body = new RegExp(`\\n\\.${sel} \\{([^}]*)\\}`).exec(base)?.[1] ?? '';
+      expect(body, sel).toMatch(/var\(--t-(title|figure|display|answer)\)/);
+      expect(body, sel).toMatch(/var\(--w-(strong|sign)\)/);
+    }
+  });
+
+  test('red and yellow orange are never text colours', () => {
+    for (const css of [...Object.values(SHEETS), MAP_CSS]) {
+      expect(stripComments(css)).not.toMatch(/(?<![\w-])color:\s*var\(--c-(stop|drill|reed)\)/);
     }
   });
 });
@@ -56,27 +90,27 @@ describe('type scale', () => {
   const t = tokens();
   const steps = [...t.keys()].filter((k) => k.startsWith('--t-'));
 
-  test('five sizes', () => {
-    expect(steps).toEqual(['--t-small', '--t-body', '--t-title', '--t-figure', '--t-display']);
+  test('five sizes, and one for the answer', () => {
+    expect(steps).toEqual(['--t-small', '--t-body', '--t-title', '--t-figure', '--t-display', '--t-answer']);
   });
 
-  test('every font size in the sheets is one of the five', () => {
+  test('every font size in the sheets is a token', () => {
     for (const css of [...Object.values(SHEETS), MAP_CSS]) {
       const text = stripComments(css);
       for (const m of text.matchAll(/font-size\s*:\s*([^;}]+)/g)) {
-        expect(m[1].trim()).toMatch(/^var\(--t-(small|body|title|figure|display)\)$/);
+        expect(m[1].trim()).toMatch(/^var\(--t-(small|body|title|figure|display|answer)\)$/);
       }
       // The font shorthand must name a size token too (or inherit the parent's).
       for (const m of text.matchAll(/(?<![\w-])font\s*:\s*([^;}]+)/g)) {
         if (m[1].trim() === 'inherit') continue;
-        expect(m[1]).toMatch(/var\(--t-(small|body|title|figure|display)\)/);
+        expect(m[1]).toMatch(/var\(--t-(small|body|title|figure|display|answer)\)/);
       }
     }
   });
 
-  test('the smallest size is at least 12 px and body text is 16 px (phones do not zoom into the search box)', () => {
-    expect(resolve('var(--t-small)')).toBe('0.8125rem');
-    expect(resolve('var(--t-body)')).toBe('1rem');
+  test('the smallest size is 14 px and body text is 17 px (phones do not zoom into the search box)', () => {
+    expect(resolve('var(--t-small)')).toBe('0.875rem');
+    expect(parseFloat(resolve('var(--t-body)')) * 16).toBe(17);
   });
 });
 
@@ -90,7 +124,7 @@ describe('every var() has a definition', () => {
   }
 
   test('the TypeScript scan finds the properties the components set', () => {
-    for (const name of ['--bar', '--walk', '--x', '--hi', '--lo', '--from', '--settle', '--snow', '--white', '--clear']) {
+    for (const name of ['--walk', '--hi', '--lo', '--snow', '--g-low', '--g-high', '--g-min']) {
       expect(fromTs.has(name), name).toBe(true);
     }
   });
@@ -104,7 +138,7 @@ describe('every var() has a definition', () => {
     }
   });
 
-  test('palette names never clash with the numbers the flat cut sets (--snow, --white)', () => {
+  test('palette names never clash with the numbers the flat cut and the bars set', () => {
     for (const name of fromTs) expect(tokens().has(name), name).toBe(false);
   });
 });
@@ -122,21 +156,20 @@ describe('layout files', () => {
     return false;
   }
 
-  test('desktop.css applies only at 960 px and wider', () => {
-    expect(allInside(SHEETS['desktop.css'], '(min-width: 960px)')).toBe(true);
+  test('desktop.css applies only at 1024 px and wider', () => {
+    expect(allInside(SHEETS['desktop.css'], '(min-width: 1024px)')).toBe(true);
   });
 
-  test('mobile.css applies only under 960 px', () => {
-    expect(allInside(SHEETS['mobile.css'], '(max-width: 959.98px)')).toBe(true);
+  test('mobile.css applies only under 1024 px', () => {
+    expect(allInside(SHEETS['mobile.css'], '(max-width: 1023.98px)')).toBe(true);
   });
 
   test('base.css has no width media query', () => {
     expect(stripComments(SHEETS['base.css'])).not.toMatch(/@media[^{]*width/);
   });
 
-  test('the layout reserves the measured footer height, not a fixed one', () => {
-    expect(stripComments(SHEETS['base.css'])).toMatch(/\.screen \{[^}]*padding-bottom: var\(--foot\)/);
-    expect(stripComments(SHEETS['desktop.css'])).toContain('height: calc(100dvh - var(--foot))');
+  test('nothing is fixed over the page: the notice is part of it', () => {
+    for (const css of Object.values(SHEETS)) expect(stripComments(css)).not.toMatch(/position:\s*fixed/);
   });
 
   test('reduced motion stops animations and transitions', () => {
@@ -153,61 +186,38 @@ describe('layout files', () => {
   });
 });
 
-describe('the readout (UB3)', () => {
+describe('the answer comes first', () => {
   const base = stripComments(SHEETS['base.css']);
-  const mobile = stripComments(SHEETS['mobile.css']);
-  const order = (sel: string) => Number(new RegExp(`\\${sel} \\{ order: (\\d+);`).exec(mobile)?.[1]);
-
-  test('the one-line answer shows on every layout, at the largest size on the lake screen', () => {
-    const rule = /\n\.short \{([^}]*)\}/.exec(base)?.[1] ?? '';
-    expect(rule).toContain('font-size: var(--t-figure)');
-    expect(rule).not.toMatch(/display:\s*none/);
-    for (const sheet of [SHEETS['desktop.css'], mobile]) expect(sheet).not.toMatch(/\.short[^{]*\{[^}]*display:\s*none/);
-  });
-
-  test('flare marks only the "not yet" answer; the full sentences are body text', () => {
-    const flareRules = [...base.matchAll(/([^{}]+)\{[^}]*color: var\(--c-flare\)/g)].map((m) => m[1].trim());
-    expect(flareRules).toContain(".short[data-verdict='not-yet']");
-    expect(flareRules.some((r) => r.includes('.verdict'))).toBe(false);
-    expect(/\n\.verdict \{([^}]*)\}/.exec(base)?.[1]).toContain('font-weight: var(--w-body)');
-  });
-
-  test('on phones: name, answer, band, then the ice, then the full sentences', () => {
-    const o = ['.title', '.short', '.band', '.stage', '.strip', '.when', '.verdict', '.freeze'].map(order);
-    for (const n of o) expect(Number.isFinite(n)).toBe(true);
-    expect([...o].sort((a, b) => a - b)).toEqual(o);
-  });
-
-  test('the band figures use tabular numbers', () => {
-    expect(/\.band-cells dd \{([^}]*)\}/.exec(base)?.[1]).toContain('font-variant-numeric: tabular-nums');
-  });
-});
-
-describe('room for the full answer and the credits (UB-integrate-wiring)', () => {
   const sheets = STYLE_FILES.map((f) => stripComments(SHEETS[f])).join('\n');
-  const mobile = stripComments(SHEETS['mobile.css']);
-  const order = (sel: string) => Number(new RegExp(`\\${sel} \\{ order: (\\d+);`).exec(mobile)?.[1]);
 
-  test('no sheet limits the height of the full answer or clamps its lines', () => {
-    const rules = [...sheets.matchAll(/([^{}]*\.verdict[^{}]*)\{([^}]*)\}/g)].map((m) => m[2]);
-    expect(rules.length).toBeGreaterThan(0);
-    for (const r of rules) {
-      expect(r).not.toMatch(/(^|[;\s])(max-)?height:/);
-      expect(r).not.toMatch(/line-clamp|overflow:\s*hidden|text-overflow|white-space:\s*nowrap/);
+  test('the answer has the largest size, which no other element uses', () => {
+    expect(/\n\.answer \{([^}]*)\}/.exec(base)?.[1]).toContain('var(--t-answer)');
+    expect(sheets.match(/var\(--t-answer\)/g)).toHaveLength(1);
+    expect(sheets).not.toMatch(/\.answer[^{]*\{[^}]*display:\s*none/);
+  });
+
+  test('the field colour follows the answer: red, yellow orange, water blue, and no colour without one', () => {
+    for (const tone of ['stop', 'drill', 'water']) {
+      expect(base).toContain(`.field[data-tone='${tone}'] { background: var(--c-${tone});`);
+    }
+    expect(base).toMatch(/\n\.field \{ background: var\(--c-frost\)/);
+  });
+
+  test('the page order is the reading order: no sheet reorders it, and the notice is right under the answer', () => {
+    expect(sheets).not.toMatch(/(?<![\w-])order:/);
+    expect(readRepo('src/app/ui/lakeView.ts')).toContain('field.el, lead.el, picture, steps.el, map.el, more.el');
+    expect(readRepo('src/app/ui/lead.ts')).toMatch(/\{ class: 'lead' \}, h\('p', \{ class: 'notice' \}, WORDS\.estimateShort\)/);
+  });
+
+  test('no sheet hides or cuts the notice, the reason, the warnings or the credits', () => {
+    for (const m of sheets.matchAll(/([^{}]*)\{([^}]*)\}/g)) {
+      if (!/\.(notice|reason|notes|badge|steps|credit-line|range|sub)\b/.test(m[1])) continue;
+      expect(m[2], m[1]).not.toMatch(/display:\s*none|line-clamp|overflow:\s*hidden|text-overflow/);
     }
   });
 
-  test('on phones the full answer spans the text column', () => {
-    expect(/\.verdict \{ order: 7;([^}]*)\}/.exec(mobile)?.[1]).toContain('max-width: none');
-  });
-
-  test('on phones the credits come last, after the map', () => {
-    expect(order('.credits')).toBeGreaterThan(order('.map'));
-  });
-
-  test('credit links stay underlined and the credits use the small size', () => {
-    const base = stripComments(SHEETS['base.css']);
-    expect(/\n\.credits a \{([^}]*)\}/.exec(base)?.[1]).toContain('text-decoration: underline');
-    expect(/\n\.credits \{([^}]*)\}/.exec(base)?.[1]).toContain('font-size: var(--t-small)');
+  test('links are underlined and the credit line uses the small size', () => {
+    expect(/\na \{([^}]*)\}/.exec(base)?.[1]).toContain('text-decoration: underline');
+    expect(/\n\.credit-line \{([^}]*)\}/.exec(base)?.[1]).toContain('font-size: var(--t-small)');
   });
 });

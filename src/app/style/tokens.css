@@ -1,50 +1,51 @@
 /*
- * Design tokens for design concept A (notes/research/08-design-a.md).
+ * Design tokens for the daylight design (notes/design.md).
  * This is the only file in src/app/style and src/app/map/map.css that may hold a literal colour.
  * Every other rule uses these names. Layout files: base.css (shared components),
- * desktop.css (960 px and wider), mobile.css (under 960 px).
+ * desktop.css (1024 px and wider), mobile.css (under 1024 px).
  *
- * Palette names start with --c- so they never clash with the numbers the flat cut and the
- * night strip set on their elements (--snow, --white, --lo, --hi and so on).
+ * The palette is from Sanzo Wada, A Dictionary of Color Combinations, combinations 77, 151 and 167.
+ * All three hold Vandar Poel's Blue, so one ink joins every state.
  */
 :root {
-  /* ---------- Colour: six values ---------- */
-  --c-deep: #0a1721; /* the page */
-  --c-black-ice: #2f5a6a; /* clear ice */
-  --c-white-ice: #c7d5dc; /* white ice */
-  --c-snow: #f2f6f8; /* text, snow */
-  --c-rime: #93a9b5; /* quiet text, lines */
-  --c-flare: #ff7a33; /* threshold lines, the "not yet" verdict, focus rings. Never a fill. */
+  /* ---------- Colour ---------- */
+  --c-water: #064f6e; /* Vandar Poel's Blue: links, the main button, open water, the field with no ice */
+  --c-ice: #a7d4e4; /* Pale King's Blue: ice in every drawing, the lake on the map */
+  --c-reed: #c2ae93; /* Ecru: land, rules, quiet marks */
+  --c-stop: #da525d; /* Eugenia Red B: the "do not walk" field, the 4 inch line. White text 24 px, or 19 px bold, and up */
+  --c-drill: #f99d1b; /* Yellow Orange: the "drill and measure" field. Ink text */
+  --c-pale: #f5ecc2; /* Sulpher Yellow: behind drilling steps only */
+  --c-ink: #03293a; /* Vandar Poel's Blue, darkened: body text */
+  --c-page: #ffffff;
+  --c-frost: #eaf5f9; /* Pale King's Blue at 25%: quiet panels, the loading field */
 
-  /* ---------- Tints: the six colours at set opacities, nothing else ---------- */
-  --c-rime-20: color-mix(in srgb, var(--c-rime) 20%, transparent);
-  --c-rime-40: color-mix(in srgb, var(--c-rime) 40%, transparent);
-  --c-rime-60: color-mix(in srgb, var(--c-rime) 60%, transparent);
-  --c-ice-25: color-mix(in srgb, var(--c-black-ice) 25%, transparent);
-  --c-ice-50: color-mix(in srgb, var(--c-black-ice) 50%, transparent);
-  --c-ice-80: color-mix(in srgb, var(--c-black-ice) 80%, transparent);
-  --c-ice-90: color-mix(in srgb, var(--c-black-ice) 90%, transparent);
-  --c-deep-85: color-mix(in srgb, var(--c-deep) 85%, transparent);
-  --c-deep-95: color-mix(in srgb, var(--c-deep) 95%, transparent);
-  /* Shadows fall on the map tiles, so they are darker than the page. */
-  --shadow-1: 0 1px 4px color-mix(in srgb, #000 45%, transparent);
+  /* ---------- Tints: the colours above at set opacities, nothing else ---------- */
+  --c-ink-72: color-mix(in srgb, var(--c-ink) 72%, transparent); /* quiet text: 6 to 1 on white */
+  --c-ink-50: color-mix(in srgb, var(--c-ink) 50%, transparent); /* behind the sheet */
+  --c-ink-15: color-mix(in srgb, var(--c-ink) 15%, transparent);
+  --c-water-60: color-mix(in srgb, var(--c-water) 60%, transparent); /* control borders */
+  --c-ice-45: color-mix(in srgb, var(--c-ice) 45%, transparent); /* from the low to the high estimate */
+  --c-reed-60: color-mix(in srgb, var(--c-reed) 60%, transparent); /* rules between sections */
+  --c-page-90: color-mix(in srgb, var(--c-page) 90%, transparent); /* map controls */
 
-  /* ---------- Type: one family, five sizes ---------- */
+  /* ---------- Type: National Park for display, Schibsted Grotesk for text ---------- */
   --font: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --t-small: 0.8125rem; /* 13 px: dates, notes, the notice, buttons in the top bar, the map credit */
-  --t-body: 1rem; /* 16 px: sentences, buttons, the search box (16 px keeps phones from zooming in) */
-  --t-title: 1.25rem; /* 20 px: the lake name, the band figures, the map zoom glyphs */
-  --t-figure: clamp(1.375rem, 4.5vw, 1.75rem); /* 22 to 28 px: the one-line answer on the lake screen */
-  --t-display: clamp(3.5rem, 14vw, 8rem); /* 56 to 128 px: the name on the home screen */
+  --font-sign: 'National Park Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --t-small: 0.875rem; /* 14 px: dates, keys, credits */
+  --t-body: 1.0625rem; /* 17 px: sentences, buttons, the search box */
+  --t-title: 1.25rem; /* 20 px: lake names, section headings, messages in the field */
+  --t-figure: 1.625rem; /* 26 px: the range in the field */
+  --t-display: 2rem; /* 32 px: the sentence on the home screen */
+  --t-answer: clamp(2.25rem, 11vw, 2.75rem); /* 36 to 44 px on phones; desktop.css sets 56 px */
 
-  --w-body: 450;
-  --w-ui: 500;
-  --w-strong: 600;
-  --w-display: 850;
+  --w-body: 420;
+  --w-ui: 550;
+  --w-strong: 700;
+  --w-sign: 750;
 
-  --lh-tight: 1.1;
-  --lh-snug: 1.3;
-  --lh-body: 1.4;
+  --lh-tight: 1.02;
+  --lh-snug: 1.25;
+  --lh-body: 1.45;
 
   /* ---------- Space: 4 px steps ---------- */
   --s0: 2px;
@@ -55,38 +56,28 @@
   --s5: 24px;
   --s6: 40px;
   --s7: 64px;
+  --gutter: 16px; /* text to the screen edge; desktop.css widens it */
 
-  /* ---------- Radii ---------- */
-  --r-s: 4px;
-  --r-m: 8px;
-  --r-l: 12px;
-  --r-round: 999px;
-
-  /* ---------- Lines ---------- */
+  /* ---------- Shape ---------- */
+  --r-m: 10px; /* controls. Fields and panels have square edges */
   --line: 1px;
-  --line-strong: 2px; /* threshold lines and focus rings */
+  --line-strong: 2px;
+  --line-focus: 3px;
+  --shadow-sheet: 0 -8px 32px color-mix(in srgb, var(--c-ink) 25%, transparent);
 
-  /* ---------- Motion ---------- */
-  --dur-fast: 120ms; /* hover and press */
-  --dur-mid: 180ms; /* colour changes, the notice arrow, one night of landing growth */
-  --dur-land: 240ms; /* the verdict landing */
+  /* ---------- Motion: only the ice moves ---------- */
+  --dur-fast: 120ms;
   --dur-busy: 1.4s; /* one sweep of the loading bar */
-  --dur-grow: 3.6s; /* the home cut growing when the saved weather cannot load */
-  --delay-grow: 0.3s; /* the pause before it starts */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* ---------- Sizes ---------- */
   --tap: 44px; /* smallest touch target */
-  --field: 52px; /* the search box and its button */
-  /* Height of the fixed bar at the bottom of the screen. src/app/ui/foot.ts measures the bar and
-     overwrites this; the value here only holds until the first measurement. */
-  --foot: calc(40px + env(safe-area-inset-bottom));
+  --field: 56px; /* the search box */
+  --chart: 200px; /* the plot of the day chart */
 
   /* ---------- Layers ---------- */
-  --z-raise: 1; /* a hovered or focused control over its neighbour; the map focus ring */
-  --z-map-chrome: 2; /* map zoom buttons and credit */
-  --z-foot: 10; /* the estimate notice */
-  --z-sheet: 20; /* sheets and dialogs over everything */
+  --z-raise: 1;
+  --z-map-chrome: 2;
 
-  color-scheme: dark;
+  color-scheme: light;
 }

@@ -1,106 +1,48 @@
 /*
- * Screens under 960 px: phones held upright, phones on their side, small tablets.
+ * Screens under 1024 px: phones and tablets, one column in the order of the page.
  * Every rule sits inside the one media query below.
  */
-@media (max-width: 959.98px) {
-  /*
-   * ---------- The estimate notice ----------
-   * The app's footer takes four lines (about 75 px plus the safe area) at 375 px. On the lake screen
-   * it gives way to one line, "Nilas estimates the ice and does not measure it." (291 px of the
-   * 375 - 32 - 20 = 323 px beside the arrow), which opens the full notice on a tap and stays fixed
-   * at the bottom. Its bar is 13 + 18 + 13 = 44 px. foot.ts measures whichever bar shows and sets
-   * --foot, so the page always ends above it. Browsers without :has keep the footer on top.
-   */
-  .screen:has(> .notice) + .estimate { display: none; }
-  .notice {
-    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-foot);
-    padding: 0 var(--s4) env(safe-area-inset-bottom);
-    background: var(--c-deep); border-top: var(--line) solid var(--c-rime-20);
-    font-size: var(--t-small); font-weight: var(--w-ui); line-height: 18px; color: var(--c-snow);
-  }
-  .notice summary {
-    position: relative; display: block; list-style: none; cursor: pointer;
-    min-height: var(--tap); padding: 13px calc(var(--s2) + var(--s3)) 13px 0;
-  }
-  .notice summary::-webkit-details-marker { display: none; }
-  /* An arrow that points up while closed (the notice opens upward) and down while open. */
-  .notice summary::after {
-    content: ''; position: absolute; right: var(--s0); top: 50%; width: var(--s2); height: var(--s2);
-    border-left: var(--line-strong) solid currentColor; border-top: var(--line-strong) solid currentColor;
-    transform: translateY(-25%) rotate(45deg); transition: transform var(--dur-mid) var(--ease);
-  }
-  .notice[open] summary::after { transform: translateY(-75%) rotate(225deg); }
-  .notice > p { max-width: 60ch; padding-bottom: var(--s3); }
+@media (max-width: 1023.98px) {
+  /* Text keeps to a column of 640 px in the middle of a tablet; the field's colour spans the screen. */
+  :root { --gutter: max(16px, (100vw - 640px) / 2); }
 
-  /*
-   * ---------- The lake screen's top bar: three buttons on one line ----------
-   * Measured at 375 px with 12 px padding and 8 px gaps: back 135 + share 163 + the round sheet button 44
-   * + 16 = 358 px, over the 351 px there, so the round button wrapped and pushed the ice down 52 px.
-   * With 8 px padding and 4 px gaps: 127 + 155 + 44 + 8 = 334 px, which fits at 360 px (336 px) too.
-   */
-  .bar { column-gap: var(--s1); }
-  .bar button { padding: 0 var(--s2); }
+  /* ---------- Home ---------- */
+  .home-map { display: none; }
+  .home-col { padding: calc(var(--s4) + env(safe-area-inset-top)) var(--gutter) calc(var(--s6) + env(safe-area-inset-bottom)); display: grid; gap: var(--s6); }
+  .intro { gap: var(--s5); }
+  .find { margin-top: calc(-1 * var(--s4)); display: grid; gap: var(--s1); }
+  .find .locate { justify-self: start; }
+  .home h2 { margin-bottom: var(--s3); }
+  .lists { display: grid; gap: var(--s6); }
+  .lists .examples .key { margin-top: var(--s3); }
+  .lists > .key { margin-top: calc(-1 * var(--s5)); }
+  .about { display: grid; gap: var(--s3); }
+  .about h2 { margin-bottom: 0; }
 
-  /* ---------- The sheet "How Nilas estimates the ice, and its limits": a sheet from the bottom edge ---------- */
-  .sheet {
-    width: 100%; max-height: calc(100dvh - var(--s6)); margin: auto 0 0;
-    border-width: var(--line) 0 0; border-radius: var(--r-l) var(--r-l) 0 0;
-  }
-  .sheet-body { padding-bottom: calc(var(--s5) + env(safe-area-inset-bottom)); }
+  /* ---------- Lake ---------- */
+  .field { padding: env(safe-area-inset-top) var(--gutter) var(--s5); }
+  .field .bar { margin: 0 calc(-1 * var(--s2)); }
+  .field-body { display: grid; gap: var(--s2); padding-top: var(--s2); }
+  .answer { margin-bottom: var(--s1); }
+  .acts { padding-top: var(--s4); }
+  .lead { padding: var(--s4) var(--gutter) var(--s5); }
 
-  /*
-   * ---------- Phones and narrow screens held upright ----------
-   * Order: bar, badge, lake name, the one-line answer, the band (low, middle, high), the ice, the
-   * night strip, the night line, then the full verdict, the freeze-up line, the lines note and the map.
-   * The readout box dissolves (display: contents) so its lines can sit on both sides of the ice; the
-   * DOM order, and so the screen reader order, stays name, answer, band, full verdict, night, freeze-up.
-   *
-   * Arithmetic at 375 x 812 (no sample badge, Schibsted Grotesk widths measured from the font file):
-   *   bar 8 + 44 + 8 = 60; name 12 + 24 = 36 (to 96); answer 8 + 24 = 32 (to 128, one line at 22 px);
-   *   band 12 + 101 + 16 = 129 (to 257); ice 44dvh = 357 (to 614); strip 8 + 92 = 100 (to 714);
-   *   night line 4 + 18 = 22 (to 736). Measured in the browser on 22 December 2026 (Frame Lake, live
-   *   weather). The notice bar starts at 812 - 45 = 767, so the ice, the strip and the night line are
-   *   all on the first screen. A saved-weather badge adds about 91 px and pushes the strip under the notice.
-   * Widths: 343 px of text at 375 px, 358 px at 390 px.
-   * Landscape phones (height 500 px or less) keep the side-by-side layout further down.
-   */
-  @media (orientation: portrait), (min-height: 500.02px) {
-    .readout { display: contents; }
-    .title { order: 1; margin: var(--s3) var(--s4) 0; }
-    .short { order: 2; margin: var(--s2) var(--s4) 0; max-width: none; }
-    .band { order: 3; margin: var(--s3) var(--s4) var(--s4); }
-    .stage { order: 4; }
-    .strip { order: 5; }
-    .when { order: 6; margin: var(--s1) var(--s4) 0; }
-    /*
-     * The full answer: on the integrated branch it is the answer plus one sentence per caution,
-     * 3 to 6 sentences and up to about 110 words (about 16 lines at 343 px). It has no height
-     * limit and no clamp; the page scrolls, and .screen's padding (--foot) keeps it above the notice.
-     */
-    /* On other days than today, the line that says the answer is for today sits right above the answer. */
-    .answer-day { order: 7; margin: var(--s4) var(--s4) 0; max-width: none; }
-    .verdict { order: 7; margin: var(--s4) var(--s4) 0; max-width: none; overflow-wrap: break-word; }
-    .answer-day:not([hidden]) + .verdict { margin-top: var(--s2); }
-    /* The link to the sheet sits right under the full answer (same order, later in the DOM). */
-    .how-link { order: 7; margin: 0 var(--s4); }
-    .freeze { order: 8; margin: var(--s2) var(--s4) 0; }
-    .lines-note { order: 9; margin-top: var(--s3); }
-    .map { order: 10; }
-    .credits { order: 11; margin: var(--s5) var(--s4) var(--s4); }
-  }
+  .stage { height: 300px; }
+  .ice .key { padding: var(--s3) var(--gutter) 0; }
+  .days { padding: var(--s6) var(--gutter) 0; }
+  .days .trend { margin: var(--s1) 0 var(--s3); }
 
-  /* ---------- Landscape phones: readout beside the ice ---------- */
-  @media (orientation: landscape) and (max-height: 500px) {
-    .lake {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-      grid-template-areas: 'bar stage' 'badge stage' 'readout stage' 'readout note' 'readout strip' 'map map';
-    }
-    .bar { grid-area: bar; }
-    .badge { grid-area: badge; }
-    .readout { grid-area: readout; }
-    .stage { grid-area: stage; height: 70dvh; }
-    .lines-note { grid-area: note; }
-    .strip { grid-area: strip; }
-    .map { grid-area: map; }
-  }
+  .steps { padding: var(--s5) var(--gutter); }
+  .picture:not([hidden]) + .steps { margin-top: var(--s6); }
+  .steps h2 { margin-bottom: var(--s4); }
+  .place { padding: var(--s5) var(--gutter) 0; }
+  .place .map-hint { margin: var(--s1) 0 var(--s3); }
+  /* The map meets the screen edges. */
+  .place .map { height: 240px; margin: 0 calc(-1 * var(--gutter)); }
+  .more { padding: var(--s6) var(--gutter) calc(var(--s6) + env(safe-area-inset-bottom)); }
+
+  /* ---------- The sheet: from the bottom edge ---------- */
+  .sheet { width: 100%; max-height: calc(100dvh - var(--s6)); margin: auto 0 0; border-radius: var(--r-m) var(--r-m) 0 0; }
+  .sheet-head { padding-left: var(--s4); }
+  .sheet-body { padding: var(--s5) var(--s4) calc(var(--s6) + env(safe-area-inset-bottom)); }
 }
