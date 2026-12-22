@@ -142,6 +142,16 @@ export function cleanDay(w: DayWeather): DayInput {
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
+/**
+ * White ice of the run whose total is the band's low end. When several runs round to the
+ * low end, the one with the most white ice, so the safety review discounts the most.
+ */
+export function whiteOfLowEnd(runs: TrackState[], lowCm: number): number {
+  let white = 0;
+  for (const s of runs) if (round1(iceCm(s)) === lowCm) white = Math.max(white, s.whiteCm);
+  return white;
+}
+
 export type SeasonLake = Pick<Lake, 'depthClass' | 'areaKm2' | 'center' | 'meanDepthM'>;
 
 /** The lake's surveyed mean depth if it has a usable one (finite, above 0 m), else null. */
@@ -195,6 +205,7 @@ export function runSeason(weather: DayWeather[], lake: SeasonLake, today: string
       frozen: ice.high > 0,
       ice,
       whiteIceCm: round1(Math.min(mid.whiteCm, ice.mid)),
+      whiteIceLowCm: round1(Math.min(whiteOfLowEnd([low, mid, high], ice.low), ice.low)),
       snowOnTopCm: round1(mid.snowCm),
       forecast: w.date > today,
     });

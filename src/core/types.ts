@@ -40,6 +40,12 @@ export interface IceDay {
   ice: Band;
   /** Of which white (snow) ice, middle estimate. */
   whiteIceCm: number;
+  /**
+   * White ice in the run that gives the low end, cm. The safety review counts
+   * the larger of this and whiteIceCm against the low end. Optional: days made
+   * without it fall back to whiteIceCm.
+   */
+  whiteIceLowCm?: number;
   snowOnTopCm: number;
   forecast: boolean;
 }
