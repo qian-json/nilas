@@ -89,13 +89,13 @@ export function creditText(parts: readonly CreditPart[]): string {
 export const WORDS = {
   // Home
   homeTitle: NAME,
-  homeIntro: `${NAME} estimates the ice thickness on a lake from the daily weather since the lake froze over.`,
+  homeIntro: `${NAME} estimates how thick the ice on a lake is from the daily weather since the lake froze over.`,
   searchLabel: 'Lake name or nearby town',
   searchPlaceholder: 'Lake name or town',
   searchGo: 'Search',
   searching: `${NAME} is searching for places with that name.`,
   noResults: `${NAME} found no lake or town with that name. Check the spelling or search for a nearby town.`,
-  searchFailed: `${NAME} could not reach the place search. Check your internet connection and search again.`,
+  searchFailed: `${NAME} could not reach the place search. Check that your device is online and search again.`,
   locate: 'Use my location',
   locating: `${NAME} is asking your browser for your location.`,
   noLocation: `Your browser did not give ${NAME} your location. Search for the lake by name instead.`,
@@ -123,7 +123,7 @@ export const WORDS = {
   // Errors
   tapLake: `${NAME} found no lake at that point. Tap your lake on the map.`,
   noLake: `${NAME} found no lake where you tapped. Tap on the open water of a lake.`,
-  offline: `${NAME} could not reach the weather service. Check your internet connection and try again.`,
+  offline: `${NAME} could not reach the weather service. Check that your device is online and try again.`,
   busy: 'The weather service has too many requests right now. Try again in one minute.',
   failed: `${NAME} could not finish the estimate because of an error. Try again.`,
   retry: 'Try again',
@@ -161,7 +161,8 @@ export const SAY = {
   verdictNotYet: (amount: string) =>
     `${NAME} estimates ${amount} of ice on this lake today. The low end of this estimate is under 4 inches (10 cm). ${DNR_RULE} Do not walk on this ice.`,
   verdictMaybe: (amount: string) =>
-    `${NAME} estimates ${amount} of ice on this lake today. The low end of this estimate reaches the Minnesota DNR minimum of 4 inches (10 cm) for one person walking on new, clear ice. ` +
+    `${NAME} estimates ${amount} of ice on this lake today. The low end of this estimate is 4 inches (10 cm) or more. ` +
+    'The Minnesota DNR minimum for one person walking on new, clear ice is 4 inches (10 cm). ' +
     'The Minnesota DNR doubles that minimum to 8 inches (20 cm) for white ice. ' +
     `${NAME} cannot see springs, currents or pressure ridges, and the ice near them can be thinner. Drill a hole and measure the ice before you walk on it.`,
 
