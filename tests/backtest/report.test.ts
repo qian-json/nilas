@@ -40,7 +40,7 @@ test('report sections and numbers', () => {
   const md = toMarkdown(result(), { generatedAt: '2026-12-21', sources: ['f.csv'] });
   expect(md.startsWith(`# ${NAME} backtest`)).toBe(true);
   expect(md).toContain('3 lake-seasons run, 1 failed');
-  expect(md).toContain("| Below the band's low edge (false-safe rate) | 50% |");
+  expect(md).toContain("| Below the band's low edge (the side that overstates the ice) | 50% |");
   expect(md).toContain('| Bias (model middle minus measured) | +4.5 cm |');
   expect(md).toContain('| "Maybe: drill" while measured ice was under the walking threshold | 1 |');
   expect(md).toContain('| Lake \\| A (a) | 2020-01-05 | 4 cm | 11–14–18 | 7.0 cm |');
@@ -49,7 +49,22 @@ test('report sections and numbers', () => {
   expect(md).toContain('| f.csv | no depth class | 2 |');
   expect(md).toMatch(/x{100,}…/);
   expect(md).not.toMatch(/x{200}/);
-  expect(md.replace(/false-safe/g, '')).not.toMatch(/\bsafe\b/i);
+  expect(md).not.toMatch(/safe/i);
+});
+
+test('lasting-ice dates stay out of the largest ice-on misses', () => {
+  const lasting: IceOnResult = {
+    record: { lake: A, iceOn: '2020-02-20', source: 's lasting ice', kind: 'lasting' },
+    early: '2019-12-01',
+    likely: '2019-12-05',
+    late: '2019-12-20',
+    errorDays: -77,
+    inWindow: false,
+    noData: false,
+  };
+  const md = toMarkdown(result({ iceOn: [...iceOn, lasting] }), { generatedAt: '2026-12-21' });
+  expect(md).toContain('| b | 2019-12-10 |');
+  expect(md).not.toContain('2020-02-20');
 });
 
 test('empty runs say so plainly', () => {

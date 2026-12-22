@@ -6,17 +6,19 @@
 // with ice-in records. Lakes on the held-out side of the backtest split are left out. Always
 // offline: it fails if a source is not cached.
 import { classDepths, type DepthRow } from './depth';
-import { sampleLakeIds } from './sample-records';
+import { loadSample } from './sample-records';
 import { downloader, fetchAllSources, FIRST_SEASON, LAST_SEASON } from './sources';
 import { liagLakes } from './sources/liag';
 import { ACRE_KM2, FOOT_M, fetchDnrLakeInfo } from './sources/mndnr';
 import { eligibleDnrLakes } from './sources/sample';
-import { sideOf, SPLIT_SEED } from './split';
+import { assertSplitGroups, lakesOf, sideOf, SPLIT_SEED } from './split';
 
 async function main(): Promise<void> {
   const dl = downloader({ offline: true });
   const raw = await fetchAllSources(dl);
-  const heldOut = new Set((await sampleLakeIds()).filter((id) => sideOf(id) === 'held-out'));
+  const lakes = lakesOf((await loadSample({ offline: true })).records);
+  assertSplitGroups(lakes);
+  const heldOut = new Set(lakes.map((l) => l.id).filter((id) => sideOf(id) === 'held-out'));
 
   // SYKE: the sample's lake id is the site; the register row is the site's lake number.
   const heldOutNros = new Set(

@@ -27,7 +27,7 @@ const many = (prefix: string, n: number, cls: DepthClass = 'small') => Array.fro
 
 describe('lake split', () => {
   test('the seed is fixed and the rule depends on the id and seed only', () => {
-    expect(SPLIT_SEED).toBe(1145);
+    expect(SPLIT_SEED).toBe(279);
     expect(sideOf('syke:458')).toBe(sideOf('syke:458', SPLIT_SEED));
     expect(hashUnit('a:1', 1)).toBe(hashUnit('a:1', 1));
     expect(hashUnit('a:1', 1)).not.toBe(hashUnit('a:1', 2));
@@ -63,8 +63,9 @@ describe('lake split', () => {
     expect(seed).not.toBeNull();
     expect(isBalanced(lakes, seed)).toBe(true);
     for (const c of strataCounts(lakes, seed)) {
-      expect(c.heldOut).toBeGreaterThanOrEqual(Math.floor(c.lakes / 3));
-      expect(c.heldOut).toBeLessThanOrEqual(Math.ceil(c.lakes / 3));
+      expect(c.groups).toBe(c.lakes);
+      expect(c.heldOut).toBeGreaterThanOrEqual(Math.floor(c.groups / 3));
+      expect(c.heldOut).toBeLessThanOrEqual(Math.ceil(c.groups / 3));
     }
     // A seed below the chosen one fails the rule, so the choice is the smallest.
     for (let s = 1; s < seed; s++) expect(isBalanced(lakes, s)).toBe(false);

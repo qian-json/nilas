@@ -13,7 +13,19 @@ import { parseArgs } from 'node:util';
 import { MODEL } from '../../src/core/ice';
 import { loadSample } from './sample-records';
 import { applyOverrides, combineOverrides, formatScore, memoWeather, parseSet, scoreParams, type Score } from './score';
-import { chooseSeed, hashUnit, lakesOf, recordsOn, sideOf, splitKey, SPLIT_SEED, strataCounts, stratumOf } from './split';
+import {
+  assertSplitGroups,
+  chooseSeed,
+  hashUnit,
+  lakesOf,
+  recordsOn,
+  sideOf,
+  splitKey,
+  SPLIT_SEED,
+  strataCounts,
+  stratumOf,
+  weatherCellConflicts,
+} from './split';
 import { DEFAULT_CACHE_DIR, openMeteoWeather } from './weather';
 
 import { TUNE_TODAY } from './today';
@@ -39,9 +51,13 @@ async function main(): Promise<void> {
   const lakes = lakesOf(sample.records);
 
   if (values.split) {
+    const conflicts = weatherCellConflicts(lakes);
+    for (const [a, b] of conflicts) console.log(`weather cell shared but not grouped: ${a} and ${b}`);
     if (values['search-seed']) console.log(`smallest balanced seed: ${chooseSeed(lakes)}`);
     console.log(`seed ${SPLIT_SEED}; ${lakes.length} lakes`);
-    for (const c of strataCounts(lakes)) console.log(`  ${c.stratum.padEnd(14)} ${c.heldOut} of ${c.lakes} held out`);
+    for (const c of strataCounts(lakes)) {
+      console.log(`  ${c.stratum.padEnd(14)} ${c.heldOut} of ${c.groups} groups held out (${c.lakesHeldOut} of ${c.lakes} lakes)`);
+    }
     for (const side of ['tuning', 'held-out'] as const) {
       const r = recordsOn(sample.records, side);
       const ls = lakes.filter((l) => sideOf(l.id) === side);
@@ -49,11 +65,16 @@ async function main(): Promise<void> {
       for (const l of ls) {
         const t = r.thickness.filter((x) => x.lake.id === l.id).length;
         const o = r.iceOn.filter((x) => x.lake.id === l.id).length;
-        console.log(`  ${l.id.padEnd(18)} ${(l.name ?? '-').padEnd(26)} ${stratumOf(l).padEnd(14)} u ${hashUnit(splitKey(l.id), SPLIT_SEED).toFixed(3)}  thickness ${t}  ice-on ${o}`);
+        const key = splitKey(l.id);
+        const group = key === l.id ? '' : `  ${key}`;
+        console.log(`  ${l.id.padEnd(18)} ${(l.name ?? '-').padEnd(26)} ${stratumOf(l).padEnd(14)} u ${hashUnit(key, SPLIT_SEED).toFixed(3)}  thickness ${t}  ice-on ${o}${group}`);
       }
     }
     return;
   }
+
+  // A held-out lake must never share its weather cell with a tuning lake.
+  assertSplitGroups(lakes);
 
   const overrides = combineOverrides([
     ...(values.params ? [JSON.parse(await readFile(values.params, 'utf8')) as unknown] : []),
