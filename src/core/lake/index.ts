@@ -3,7 +3,8 @@ import type { LatLon, Lake } from '../types';
 import { depthClassFor } from './depth';
 import { pickWater, queryOverpass, type OverpassOptions } from './overpass';
 import { RIVER_ZOOM, nearbyAnswer, parseOsmRef, reverseAnswer, waterById, type WaterAnswer, type WaterHit } from './nominatim';
-import { OtherWaterError, type FlowingWater } from './water';
+import { OtherWaterError, SEA_LEVEL_MAX_M, type FlowingWater, type SeaWater } from './water';
+import { groundHeightM } from './elevation';
 import { LakeError, abortError, mainError } from './http';
 import { deadline, type Service } from './retry';
 import type { Place } from './search';
@@ -17,10 +18,14 @@ export {
   reverseWater, lakeFromReverse, waterFromReverse, waterFromLookup, nearbyWater, waterCandidates, waterById, parseOsmRef,
   flowingFrom, waterClass, type WaterHit, type OsmRef,
 } from './nominatim';
-export { OtherWaterError, type FlowingWater, type OtherWaterKind } from './water';
+export {
+  OtherWaterError, SEA_LEVEL_MAX_M, saltTags, type FlowingWater, type OtherWater, type OtherWaterKind, type SeaEvidence,
+  type SeaWater,
+} from './water';
+export { groundHeightM, elevationUrl } from './elevation';
 
-/** A cached answer: a lake, no lake, or flowing water. */
-type Cached = { lake: Lake | null } | { flowing: FlowingWater };
+/** A cached answer: a lake, no lake, flowing water, or salt water. */
+type Cached = { lake: Lake | null } | { flowing: FlowingWater } | { sea: SeaWater };
 const cache = new Map<string, Cached>();
 const CACHE_MAX = 64;
 
@@ -66,12 +71,30 @@ export interface LakeAtOptions extends OverpassOptions {
  * Water tagged water=wastewater or intermittent=yes is not a lake either;
  * it gives null.
  *
+ * A point on salt or tidal water throws an OtherWaterError with kind 'sea'
+ * (Nilas does not estimate sea ice). This is checked before rivers, so an
+ * estuary mapped as a river line gets the sea answer. The evidence (see
+ * SeaEvidence), checked on the water body that holds the point:
+ * - its tags (saltTags): salt=yes on any water body (Great Salt Lake);
+ *   tidal=yes or ocean=yes on a bay or strait (Chesapeake Bay, Bay of
+ *   Fundy), or on a lake whose ground height is at sea level (Lake Ladoga
+ *   carries tidal=yes, but also salt=no, which wins);
+ * - for a bay or strait whose tags do not say fresh or salt: ground height
+ *   at sea level (SEA_LEVEL_MAX_M) from Open-Meteo's elevation service
+ *   (Gulf of Bothnia, Tokyo Bay, Puget Sound);
+ * - no still or flowing water found at all, Nominatim having answered (it
+ *   says "Unable to geocode" on open sea): ground height at sea level;
+ * - a river line whose destination is the sea, at a point at sea level.
+ * If the height is needed for a bay and cannot be had, lakeAt throws a
+ * LakeError rather than give lake ice for what may be the sea.
+ *
  * With `opts.osmId` (a lake picked from search results), the lake is that
  * object, even if its search centre sits on an island or just off the
  * shore. If that object is not still water, the point decides as usual.
  *
  * The whole lookup stops after `opts.deadlineMs` (about 12 s). A bay found
- * before then is still returned. Failures throw a LakeError whose `kind`
+ * before then is still returned, once its tags or the ground height show
+ * that it is not the sea. Failures throw a LakeError whose `kind`
  * and `service` say what failed; an abort of `signal` throws an AbortError.
  */
 export async function lakeAt(p: LatLon, signal?: AbortSignal, opts: LakeAtOptions = {}): Promise<Lake | null> {
@@ -81,6 +104,7 @@ export async function lakeAt(p: LatLon, signal?: AbortSignal, opts: LakeAtOption
   const known = cache.get(key);
   if (known) {
     if ('flowing' in known) throw new OtherWaterError(known.flowing);
+    if ('sea' in known) throw new OtherWaterError(known.sea, 'sea');
     return known.lake;
   }
 
@@ -132,41 +156,100 @@ export async function lakeAt(p: LatLon, signal?: AbortSignal, opts: LakeAtOption
       throw new OtherWaterError({ ...found, sure: false });
     };
 
+    /** Salt or tidal water: kept in the cache, thrown as kind 'sea'. */
+    const sea = (found: SeaWater): never => {
+      keep({ sea: found });
+      throw new OtherWaterError(found, 'sea');
+    };
+    /** Ground height at p (m), asked at most once; null if it could not be had. */
+    let height: number | null | undefined;
+    const heightAt = async (): Promise<number | null> => {
+      if (height === undefined) height = await attempt('open-meteo', () => groundHeightM(p, s));
+      return height;
+    };
+    const seaFrom = (hit: WaterHit, evidence: SeaWater['evidence'], elevationM?: number): SeaWater => ({
+      id: hit.lake.id,
+      name: hit.lake.name,
+      type: hit.type ?? (hit.bay ? 'bay' : 'water'),
+      evidence,
+      ...(elevationM === undefined ? {} : { elevationM }),
+    });
+    /** The tags say salt or tidal water. */
+    const saltSaid = (hit: WaterHit | null): boolean =>
+      hit?.salt === 'salt' || hit?.salt === 'tidal' || hit?.salt === 'ocean';
+
     const picked = ref ? await attempt('nominatim', () => waterById(ref, p, s)) : null;
-    let lake: Lake | null = picked && !picked.bay ? picked.lake : null;
+    let hit: WaterHit | null = picked && !picked.bay ? picked : null;
     /** Flowing water whose outline holds the point. */
     let flowingArea: FlowingWater | null = null;
     /** Flowing water drawn as a line near the point. */
     let flowingLine: FlowingWater | null = null;
-    if (!lake) {
+    /** Nominatim's reverse lookup answered (with or without water). */
+    let nominatimAnswered = false;
+    if (!hit) {
       const first: WaterAnswer | null = await attempt('nominatim', () => reverseAnswer(p, s));
+      nominatimAnswered = first !== null;
       const firstHit: WaterHit | null = first?.hit ?? null;
       if (first?.flowing?.evidence === 'area') flowingArea = first.flowing;
       else if (first?.flowing) flowingLine = first.flowing;
-      if (firstHit && !firstHit.bay) {
-        lake = firstHit.lake;
+      // A bay whose tags already say salt water needs no search for a lake:
+      // Nominatim gives the smallest water body at the point, so a lake there
+      // would have been named instead.
+      if (firstHit && (!firstHit.bay || saltSaid(firstHit))) {
+        hit = firstHit;
       } else {
         const near = await attempt('photon', () => nearbyAnswer(p, s, undefined, firstHit?.lake.id));
-        if (near?.hit && !near.hit.bay) lake = near.hit.lake;
-        else lake = picked?.lake ?? firstHit?.lake ?? near?.hit?.lake ?? null;
+        if (near?.hit && !near.hit.bay) hit = near.hit;
+        else hit = picked ?? firstHit ?? near?.hit ?? null;
         flowingArea ??= near?.flowing ?? null;
       }
       // No water found yet: Nominatim again at a coarser zoom, which names
       // the big river where zoom 18 names a side channel or a stream. Not
       // if the first reverse lookup failed: Nominatim is then likely down.
-      if (!lake && !flowingArea && !flowingLine && first !== null) {
+      if (!hit && !flowingArea && !flowingLine && first !== null) {
         const wide = await attempt('nominatim', () => reverseAnswer(p, s, undefined, RIVER_ZOOM));
-        if (wide?.hit && !wide.hit.bay) lake = wide.hit.lake;
+        if (wide?.hit && !wide.hit.bay) hit = wide.hit;
         else if (wide?.flowing?.evidence === 'area') flowingArea = wide.flowing;
         else if (wide?.flowing) flowingLine = wide.flowing;
       }
     }
+
+    // Salt and tidal water, before rivers and lakes. salt=yes settles it
+    // for any water body; tidal=yes and ocean=yes settle it for a bay, but
+    // on a lake need the ground height too (Lake Ladoga, 4 m, is tagged
+    // tidal=yes).
+    if (hit?.salt === 'salt' || (hit?.bay && saltSaid(hit))) sea(seaFrom(hit, hit.salt as SeaWater['evidence']));
+    if (hit && saltSaid(hit)) {
+      const h = await heightAt();
+      if (h !== null && h <= SEA_LEVEL_MAX_M) sea(seaFrom(hit, hit.salt as SeaWater['evidence'], h));
+    }
+    if (hit?.bay && hit.salt !== 'fresh') {
+      if (hit.salt === 'low') sea(seaFrom(hit, 'sea-level'));
+      const h = await heightAt();
+      // Without the height a bay of a lake and a bay of the sea look the same.
+      if (h === null) throw dl.expired() ? timeUp('open-meteo') : mainError(failures);
+      if (h <= SEA_LEVEL_MAX_M) sea(seaFrom(hit, 'sea-level', h));
+    }
+    if (!hit && !flowingArea && flowingLine?.toSea) {
+      const h = await heightAt();
+      if (h !== null && h <= SEA_LEVEL_MAX_M) {
+        sea({ id: flowingLine.id, name: flowingLine.name, type: flowingLine.type, evidence: 'estuary', elevationM: h });
+      }
+    }
+    if (!hit && !flowingArea && !flowingLine && nominatimAnswered) {
+      const h = await heightAt();
+      if (h !== null && h <= SEA_LEVEL_MAX_M) sea({ id: null, name: null, type: 'sea', evidence: 'sea-level', elevationM: h });
+    }
+
+    let lake: Lake | null = hit?.lake ?? null;
     // A lake or bay outline beats flowing water; an outline of flowing water
     // that holds the point needs no Overpass.
     if (!lake && flowingArea) return river(flowingArea);
     // Without Overpass, a river line near the point counts only if Nominatim
-    // and Photon both answered: a failed Photon request may have hidden the lake.
-    const lineCounts = flowingLine !== null && failures.length === 0;
+    // and Photon both answered: a failed Photon request may have hidden the
+    // lake. (A failed elevation request hides no lake.)
+    const lookupFailed = failures.some((e) => !(e instanceof LakeError && e.service === 'open-meteo'));
+    const lineCounts = flowingLine !== null && !lookupFailed;
     if (!lake) {
       if (dl.expired()) {
         if (lineCounts) maybeRiver(flowingLine!);

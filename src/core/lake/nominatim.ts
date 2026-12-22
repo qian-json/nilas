@@ -10,7 +10,10 @@ import type { LatLon, Lake } from '../types';
 import { depthClassFor } from './depth';
 import { fetchJson, gatedFetchJson, nominatimGate } from './http';
 import { pointInRing, ringAreaKm2, ringCentroid, thinRing } from './geo';
-import { FLOWING_WATER, STILL_WATER, distanceToLineM, nearLimitM, type FlowingWater, type WaterClass } from './water';
+import {
+  FLOWING_WATER, STILL_WATER, distanceToLineM, flowsToSea, nearLimitM, saltTags, type FlowingWater, type SaltTags,
+  type WaterClass,
+} from './water';
 
 export const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
 
@@ -18,8 +21,16 @@ export const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/revers
  * OpenStreetMap maps some parts of big lakes as `natural=bay`, for example
  * Yellowknife Bay on Great Slave Lake. A bay is open water joined to its
  * lake, so a bay that holds the point is used when no lake outline does.
+ * Seas have bays too (Chesapeake Bay, the Gulf of Bothnia), so lakeAt
+ * checks a bay for salt water before it uses it (see saltTags).
  */
 const BAY = 'bay';
+/**
+ * natural=bay and natural=strait: parts of a larger water body. A strait
+ * is treated as a bay: Puget Sound and the Straits of Mackinac are both
+ * mapped as natural=strait, one on the sea and one between two lakes.
+ */
+const PART_OF_WATER = new Set([BAY, 'strait']);
 
 type Position = [number, number];
 interface Geometry { type: string; coordinates: unknown }
@@ -35,8 +46,12 @@ export interface NominatimReverse {
   extratags?: Record<string, string> | null;
 }
 
-/** A water body that holds the point. `bay` is true for a `natural=bay` outline. */
-export interface WaterHit { lake: Lake; bay: boolean }
+/**
+ * A water body that holds the point. `bay` is true for a `natural=bay` or
+ * `natural=strait` outline. `salt` is what its tags say about salt water
+ * (saltTags); `type` is the OpenStreetMap value (lake, bay, strait).
+ */
+export interface WaterHit { lake: Lake; bay: boolean; salt?: SaltTags; type?: string }
 
 /**
  * Nominatim's zoom for the second reverse lookup. At the default zoom (18)
@@ -73,13 +88,15 @@ function polygons(g: Geometry | undefined): Position[][][] {
 }
 
 function isBay(res: NominatimReverse): boolean {
-  return res.category === 'natural' && res.type === BAY;
+  return res.category === 'natural' && !!res.type && PART_OF_WATER.has(res.type);
 }
 
 function hitFrom(res: NominatimReverse, bay: boolean, outer: LatLon[], holes: LatLon[][]): WaterHit {
   const areaKm2 = Math.max(0, ringAreaKm2(outer) - holes.reduce((s, h) => s + ringAreaKm2(h), 0));
   return {
     bay,
+    salt: saltTags(res.extratags),
+    type: res.extratags?.water ?? res.type ?? 'water',
     lake: {
       id: osmId(res.osm_type, res.osm_id),
       name: res.name || null,
@@ -131,7 +148,12 @@ function lines(g: Geometry | undefined): Position[][] {
  */
 export function flowingFrom(res: NominatimReverse, p: LatLon): FlowingWater | null {
   if (waterClass(res) !== 'flowing' || !res.type) return null;
-  const base = { id: osmId(res.osm_type, res.osm_id), name: res.name || null, type: res.extratags?.water ?? res.type };
+  const base: Pick<FlowingWater, 'id' | 'name' | 'type' | 'toSea'> = {
+    id: osmId(res.osm_type, res.osm_id),
+    name: res.name || null,
+    type: res.extratags?.water ?? res.type,
+  };
+  if (flowsToSea(res.extratags?.destination)) base.toSea = true;
   for (const poly of polygons(res.geojson)) {
     const [outer, ...holes] = poly.map(toRing);
     if (!outer || !pointInRing(p, outer)) continue;

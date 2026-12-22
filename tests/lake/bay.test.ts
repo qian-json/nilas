@@ -36,7 +36,7 @@ const SQUARE_BAY = {
 };
 
 type Answer = unknown | number;
-interface Routes { reverse?: Answer; photon?: Answer; lookup?: Answer; overpass?: Answer }
+interface Routes { reverse?: Answer; photon?: Answer; lookup?: Answer; overpass?: Answer; elevation?: Answer }
 
 function respond(a: Answer): Response {
   return typeof a === 'number' ? new Response('error', { status: a }) : new Response(JSON.stringify(a), { status: 200 });
@@ -51,12 +51,14 @@ function stubFetch(r: Routes) {
     if (url.includes('nominatim.openstreetmap.org/reverse')) return respond(r.reverse ?? 503);
     if (url.includes('nominatim.openstreetmap.org/lookup')) return respond(r.lookup ?? 503);
     if (url.includes('photon.komoot.io/reverse')) return respond(r.photon ?? 503);
+    // Open-Meteo's ground height: above sea level unless a test says otherwise.
+    if (url.includes('api.open-meteo.com/v1/elevation')) return respond(r.elevation ?? { elevation: [200] });
     return respond(r.overpass ?? { elements: [] });
   });
   vi.stubGlobal('fetch', fn);
   const nominatim = () => calls.filter((c) => c.url.includes('nominatim.openstreetmap.org'));
   const photon = () => calls.filter((c) => c.url.includes('photon.komoot.io'));
-  const overpass = () => calls.filter((c) => !c.url.includes('nominatim') && !c.url.includes('photon'));
+  const overpass = () => calls.filter((c) => !c.url.includes('nominatim') && !c.url.includes('photon') && !c.url.includes('open-meteo'));
   return { calls, nominatim, photon, overpass };
 }
 
