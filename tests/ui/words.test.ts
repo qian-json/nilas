@@ -26,6 +26,8 @@ function answers(): string[] {
     SAY.verdictNotYet(thin, SAY.iceLow(3, 9)),
     SAY.verdictNotYet(thin),
     SAY.verdictNotYet(SAY.iceTrace, SAY.iceLow(0, 0)),
+    SAY.verdictNotYet(SAY.iceAmount(0, 3, 0, 8), SAY.iceLow(0, 0, 0.3)),
+    SAY.verdictNotYet(SAY.iceAmount(0, 3, 2, 8), SAY.iceLow(0, 2)),
     SAY.verdictMaybe(thick, SAY.iceLow(10, 26)),
     SAY.verdictMaybe(thick),
     SAY.verdictNoData,
@@ -71,11 +73,23 @@ function allShown(): string[] {
     SAY.savedWeather('21 December 2026'),
     SAY.savedWeather('21 December 2026', '20 December 2026'),
     ...riverAnswers(),
+    ...legends(),
     ...strings(BAND_WORDS),
     BAND_WORDS.label('today', '21 December'),
     BAND_WORDS.label('forecast', '25 December'),
     BAND_WORDS.aria({ low: { inches: 1, cm: 3 }, mid: { inches: 3, cm: 8 }, high: { inches: 5, cm: 13 } }),
+    ...strings(BAND_WORDS.empty(true)),
+    ...strings(BAND_WORDS.empty(false)),
     ...creditLines().map(creditText),
+  ];
+}
+
+/** The legend under the 3D block, in each case the lake view can show. */
+function legends(): string[] {
+  return [
+    SAY.legend({ lines: true, band: true }),
+    SAY.legend({ lines: true, band: false }),
+    SAY.legend({ lines: false, band: false }),
   ];
 }
 
@@ -558,7 +572,8 @@ test('the short phone lines stay one line long on a 375 px phone', () => {
 test('the short verdicts give the same instruction as the full ones', () => {
   expect(VERDICT_WORDS['not-yet']).toContain(VERDICT_SHORT['not-yet']);
   expect(VERDICT_SHORT['maybe-drill']).toMatch(/^Drill a hole and measure the ice/);
-  expect(VERDICT_SHORT['open-water']).toMatch(/^Nilas estimates no ice/);
+  // Open water: the full answer states the estimate once; the short line gives the action, not a second "no ice".
+  expect(VERDICT_SHORT['open-water']).toMatch(/^Do not walk on /);
 });
 
 test('the short estimate notice says it is an estimate and not a measurement', () => {
@@ -877,5 +892,119 @@ describe('failure and river words (lookup, search and weather failures; a tap on
       expect(wordingProblems(s), s).toEqual([]);
       for (const t of sentencesOf(s)) expect(gradeLevel(t), t).toBeLessThanOrEqual(7);
     }
+  });
+});
+
+describe('the legend under the 3D block (estimate band, depth lines, open water)', () => {
+  test('the band sentence says the bottom of the ice is an estimate inside the band and names all three estimates', () => {
+    const b = WORDS.bandNote;
+    expect(b).toMatch(/^Nilas estimates that the bottom of the ice is somewhere in the pale striped band\./);
+    expect(b).toContain('The top of the band is the low estimate.');
+    expect(b).toContain('The white line at the bottom of the band is the high estimate.');
+    expect(b).toContain('The dashed white line is the middle estimate.');
+    // The band's top or bottom alone must not read as the thickness: no single number, no "thick".
+    expect(b).not.toMatch(/\d|thick/);
+  });
+
+  test('the open-water legend names the water surface and says why no depth lines show', () => {
+    const o = WORDS.linesNoteOpen;
+    expect(o).toContain('The top line marks the water surface.');
+    expect(o).toContain('Nilas draws the orange depth lines only on days when it estimates some ice.');
+    expect(o).not.toMatch(/top of the ice|mark depths/);
+  });
+
+  test('legend picks the sentences for the day: band first, then the lines; open water alone', () => {
+    expect(SAY.legend({ lines: true, band: true })).toBe(`${WORDS.bandNote} ${WORDS.linesNote}`);
+    expect(SAY.legend({ lines: true, band: false })).toBe(WORDS.linesNote);
+    expect(SAY.legend({ lines: false, band: false })).toBe(WORDS.linesNoteOpen);
+    // The scene draws no band without depth lines; if it ever did, open water still wins.
+    expect(SAY.legend({ lines: false, band: true })).toBe(WORDS.linesNoteOpen);
+  });
+
+  test('the legend sentences are in allShown, pass the guard and score grade 7 or lower', () => {
+    const shown = allShown();
+    for (const s of [WORDS.bandNote, WORDS.linesNoteOpen, ...legends()]) {
+      expect(shown, s).toContain(s);
+      expect(wordingProblems(s), s).toEqual([]);
+      for (const t of sentencesOf(s)) expect(gradeLevel(t), t).toBeLessThanOrEqual(7);
+    }
+  });
+});
+
+// K3: open water, trace days and a 0 cm low end each say "no ice" once, in words that agree.
+describe('no ice, a trace of ice and a low end of 0 cm', () => {
+  /** Sentences that say this lake has no ice, or has not frozen over. */
+  const NO_ICE = /\bno ice\b|not frozen|has not frozen/i;
+  const ow = { low: 0, mid: 0, high: 0 };
+
+  test('open water shows one no-ice sentence: the answer; the short line gives the action, the freeze line the forecast', async () => {
+    const { freezeText } = await import('../../src/app/ui/format');
+    const story = {
+      verdict: 'open-water' as const, heldBack: null, cautions: [],
+      freezeUp: { early: null, likely: null, late: null },
+      days: [{ date: '2026-12-22', frozen: false, ice: ow, forecast: false, whiteIceCm: 0, snowOnTopCm: 0 }],
+      today: { date: '2026-12-22', frozen: false, ice: ow, forecast: false, whiteIceCm: 0, snowOnTopCm: 0 },
+    };
+    // What the open-water screen shows as sentences (verdictPanel): short line, answer, freeze line.
+    const shown = [
+      VERDICT_SHORT['open-water'],
+      ...answerSentences(story, null),
+      freezeText(story as unknown as Parameters<typeof freezeText>[0], '2026-12-22'),
+    ];
+    const sentences = shown.flatMap(sentencesOf);
+    expect(sentences.filter((t) => NO_ICE.test(t)), shown.join(' | ')).toEqual([
+      'Nilas estimates that this lake has no ice today.',
+    ]);
+    expect(VERDICT_SHORT['open-water']).toBe('Do not walk on any ice on this lake.');
+    expect(WORDS.noFreeze).toBe('Nilas estimates that this lake does not freeze over before the forecast ends.');
+    for (const s of shown) expect(wordingProblems(s), s).toEqual([]);
+  });
+
+  test('a trace day gets its own label, not "No ice", and the label agrees with SAY.iceTrace', async () => {
+    const { iceAmountText, rangeParts } = await import('../../src/app/ui/format');
+    const trace = { low: 0, mid: 0.1, high: 0.3 };
+    // The readout has no numbers for this band, but the day has ice and the answer says how much.
+    expect(rangeParts(trace)).toBeNull();
+    expect(iceAmountText(trace)).toBe(SAY.iceTrace);
+    const shown = BAND_WORDS.empty(trace.high > 0);
+    expect(shown.label).not.toBe(WORDS.noIce);
+    expect(shown.aria).not.toBe(WORDS.noIce);
+    expect(shown.label).toBe('Under ½ in (under 1 cm)');
+    expect(shown.aria).toContain(SAY.iceTrace);
+    expect(SAY.iceTrace).toContain('less than 1 cm');
+    // A day without ice keeps "No ice".
+    expect(BAND_WORDS.empty(false)).toEqual({ label: WORDS.noIce, aria: WORDS.noIce });
+    for (const s of Object.values(shown)) expect(wordingProblems(s), s).toEqual([]);
+  });
+
+  test('a low end of 0 cm says the lake has no ice there, never "0 inches (0 cm)"', () => {
+    expect(SAY.iceLow(0, 0)).not.toContain('0 inches (0 cm)');
+    const amount = SAY.iceAmount(0, 3, 0, 8);
+    const s = SAY.verdictNotYet(amount, SAY.iceLow(0, 0));
+    expect(s).not.toMatch(/\b0 inches|\(0 cm\)/);
+    expect(s).toContain('At the low end of this estimate, this lake has no ice.');
+    expect(s.match(/no ice/g)?.length, s).toBe(1);
+  });
+
+  test('a low end that rounds down to 0 cm but is above 0 says less than 1 cm, not no ice', () => {
+    const amount = SAY.iceAmount(0, 3, 0, 8);
+    expect(SAY.verdictNotYet(amount, SAY.iceLow(0, 0, 0.3))).toContain(
+      'At the low end of this estimate, this lake has less than half an inch (less than 1 cm) of ice.',
+    );
+    expect(SAY.iceLow(0, 0, 0)).toBe(SAY.iceLow(0, 0));
+    // answerSentences reads the true low end from the story when the caller passes the rounded one.
+    const day = (low: number) => ({ date: '2026-12-22', frozen: true, ice: { low, mid: 3, high: 8 }, forecast: false, whiteIceCm: 0, snowOnTopCm: 0 });
+    const [withTrace] = answerSentences({ verdict: 'not-yet', today: day(0.3) }, amount, SAY.iceLow(0, 0));
+    expect(withTrace).toContain('this lake has less than half an inch (less than 1 cm) of ice.');
+    const [withNone] = answerSentences({ verdict: 'not-yet', today: day(0) }, amount, SAY.iceLow(0, 0));
+    expect(withNone).toContain('At the low end of this estimate, this lake has no ice.');
+  });
+
+  test('a low end under 1 inch but above 0 cm says less than 1 inch, not 0 inches', () => {
+    expect(SAY.iceLow(0, 2)).toBe('less than 1 inch (2 cm)');
+    expect(SAY.verdictNotYet(SAY.iceAmount(0, 3, 2, 8), SAY.iceLow(0, 2))).toContain(
+      'The low end of this estimate, less than 1 inch (2 cm), is below the 4-inch (10 cm) minimum.',
+    );
+    expect(SAY.iceLow(1, 2)).toBe('1 inch (2 cm)');
   });
 });
