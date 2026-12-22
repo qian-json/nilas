@@ -1,6 +1,7 @@
 // The safety track's sentences follow notes/wording.md and never say the ice will hold anyone.
 import { expect, test } from 'vitest';
 import { CAUTION_WORDS, HELD_BACK_WORDS, SAFETY_SAY, SAY } from '../../src/app/ui/words';
+import { NEW_ICE_DAYS, THAW_WINDOW_DAYS } from '../../src/core/safety';
 import type { HeldBackReason } from '../../src/core/types';
 
 const amount = SAY.iceAmount(4, 8, 12, 20);
@@ -12,7 +13,7 @@ const all = [
 ];
 
 test('every held-back reason and caution has a sentence', () => {
-  expect(reasons.sort()).toEqual(['grows-today', 'white-ice']);
+  expect(reasons.sort()).toEqual(['decaying-ice', 'grows-today', 'new-ice', 'white-ice']);
   expect(Object.keys(CAUTION_WORDS)).toEqual(['white-ice-counted']);
 });
 
@@ -37,4 +38,11 @@ test('a held-back answer tells the person to stay off and never says the low end
     expect(s).toMatch(/Do not walk on this ice\.$/);
     expect(s).not.toMatch(/The low end of this estimate is under 4 inches/);
   }
+});
+
+test('the early-ice and decaying-ice sentences give the rules\' numbers and name their source', () => {
+  expect(HELD_BACK_WORDS['new-ice']).toContain(`formed ${NEW_ICE_DAYS} days ago or less`);
+  expect(HELD_BACK_WORDS['new-ice']).toMatch(/Minnesota DNR/);
+  expect(HELD_BACK_WORDS['decaying-ice']).toContain(`on at least 1 of the last ${THAW_WINDOW_DAYS} days`);
+  expect(HELD_BACK_WORDS['decaying-ice']).toMatch(/Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice/);
 });

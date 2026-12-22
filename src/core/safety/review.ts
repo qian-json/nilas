@@ -2,9 +2,10 @@
 // model and after any learned correction, reads the days it is given, and can
 // only lower the answer. Cases and sources: notes/safety-cases.md.
 
-import type { CautionId, HeldBack, IceDay, IceStory } from '../types';
+import type { CautionId, DayWeather, HeldBack, IceDay, IceStory } from '../types';
 import { THRESHOLDS_CM } from '../ice/params';
 import { clearEquivalentCm, moreCautious, verdictFor } from './rules';
+import { seasonReason } from './season';
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -36,8 +37,15 @@ function todayIndex(days: IceDay[], today: string): number {
  *    the forecast. The start of today is the end of the row before it, so the
  *    low end judged is the lower of the two rows. With no row before today the
  *    start of today has no known ice.
+ * 3. Early ice: the low end froze, or froze again, 7 days ago or less (read
+ *    from the days, so a melt-out and refreeze counts; not from freezeUp).
+ * 4. Decaying ice: the low end at the start of today is below its peak since it
+ *    froze, and a thaw day falls in the last 7 days. `weather`, when given, adds
+ *    days with a mean above 0 °C to the thaw days the ice band shows.
+ * Rules 1 and 2 name the reason first, because they state the thickness; rules 3
+ * and 4 apply when the thickness passes.
  */
-export function reviewStory(story: IceStory, today: string): IceStory {
+export function reviewStory(story: IceStory, today: string, weather?: readonly DayWeather[]): IceStory {
   const i = todayIndex(story.days, today);
   const day = i >= 0 ? story.days[i]! : null;
   const prev = i > 0 ? story.days[i - 1]! : null;
@@ -66,8 +74,14 @@ export function reviewStory(story: IceStory, today: string): IceStory {
       // is that the ice reaches the line only from today's growth.
       const reason = startTotal >= walk || !(endClear >= walk) ? 'white-ice' : 'grows-today';
       heldBack = { reason, lowCm: round1(Math.max(0, startClear)) };
-    } else if (verdict === 'maybe-drill' && (whiteForLowEnd(day) > 0 || (prev !== null && whiteForLowEnd(prev) > 0))) {
-      cautions.push('white-ice-counted');
+    } else if (verdict === 'maybe-drill') {
+      const season = seasonReason(story.days, i, today, weather);
+      if (season !== null) {
+        verdict = 'not-yet';
+        heldBack = { reason: season, lowCm: round1(startClear) };
+      } else if (whiteForLowEnd(day) > 0 || (prev !== null && whiteForLowEnd(prev) > 0)) {
+        cautions.push('white-ice-counted');
+      }
     }
   }
 
@@ -75,6 +89,6 @@ export function reviewStory(story: IceStory, today: string): IceStory {
 }
 
 /** The answer the app would give if `date` were today. For replays and the backtest. */
-export function verdictOnDay(story: IceStory, date: string): IceStory {
-  return reviewStory({ ...story, verdict: 'maybe-drill' }, date);
+export function verdictOnDay(story: IceStory, date: string, weather?: readonly DayWeather[]): IceStory {
+  return reviewStory({ ...story, verdict: 'maybe-drill' }, date, weather);
 }

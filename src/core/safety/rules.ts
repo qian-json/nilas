@@ -12,6 +12,22 @@ import { THRESHOLDS_CM } from '../ice/params';
 export const WHITE_ICE_STRENGTH = 0.5;
 
 /**
+ * Early ice: for this many days after the low end of the band freezes, or
+ * freezes again after melting out, the answer is "not yet" at any thickness.
+ * The number is a call made for Nilas, not an agency figure: the Minnesota DNR
+ * says early ice varies across the same lake and gives no number of days, and
+ * the model's freeze-up date misses by 5 days at the median (notes/baseline.md).
+ */
+export const NEW_ICE_DAYS = 7;
+
+/**
+ * Decaying ice: a thaw day in this many days, ending today, on ice that has
+ * thinned from its peak gives "not yet". Minnesota DNR: thickness guidelines do
+ * not apply to honeycomb ice, which forms when ice thaws. The number is a call made for Nilas.
+ */
+export const THAW_WINDOW_DAYS = 7;
+
+/**
  * Lower is more cautious. "open-water" sits between the other two: it tells a
  * person there is no ice to stand on, which is less cautious than "not yet"
  * (stay off) and more cautious than "maybe" (drill and measure).
