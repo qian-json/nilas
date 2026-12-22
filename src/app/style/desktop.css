@@ -1,5 +1,5 @@
 /*
- * Wide screens, 1024 px and wider. Every rule sits inside the one media query below.
+ * Wide screens, 1024 px and wider, in the first media query. The second one is for tablets held upright.
  *
  * Two columns. Left: the answer field, then the text, scrolling with the page. Right: the block and
  * the day chart, as tall as the window and sticky; with no picture the map takes that place.
@@ -7,18 +7,19 @@
  */
 @media (min-width: 1024px) {
   :root {
-    --t-answer: clamp(2.6rem, 3.9vw, 3.5rem);
-    --t-display: 2.75rem;
-    --gutter: 40px;
+    /* The longest answer, "Drill a hole and measure the ice.", takes two lines at every width. */
+    --t-answer: clamp(2.6rem, 3.55vw, 3.25rem);
+    --t-display: clamp(2rem, 2.45vw, 2.25rem);
+    --gutter: 36px;
     --side: max(0px, (100vw - 1360px) / 2);
-    --col: clamp(440px, 36vw, 480px);
+    --col: clamp(440px, 36vw, 520px);
   }
 
   /* ---------- Home ---------- */
   .home { display: grid; grid-template-columns: calc(var(--side) + var(--col)) minmax(0, 1fr); }
-  .home-col { padding: var(--s6) var(--gutter) var(--s6) calc(var(--side) + var(--gutter)); display: grid; gap: var(--s6); align-content: start; }
+  .home-col { padding: 28px var(--gutter) var(--s6) calc(var(--side) + var(--gutter)); display: grid; gap: var(--s6); align-content: start; }
   .intro { gap: var(--s5); }
-  .find { display: grid; gap: var(--s2); }
+  .find { margin-top: calc(-1 * var(--s4)); display: grid; gap: var(--s2); }
   .find .locate { justify-self: start; }
   .home h2 { margin-bottom: var(--s3); }
   .lists { display: grid; gap: var(--s6); }
@@ -66,4 +67,21 @@
     position: absolute; left: var(--s4); top: var(--s4); z-index: var(--z-map-chrome); margin: 0;
     padding: var(--s2) var(--s3); border-radius: var(--r-m); background: var(--c-page); color: var(--c-ink); font-weight: var(--w-ui);
   }
+
+  /* ---------- The sheet ---------- */
+  .sheet-head { padding: var(--s3) var(--s5) var(--s3) 32px; }
+  .sheet-body { padding: 28px 32px var(--s6); }
+}
+
+/*
+ * Tablets held upright: the one-column page of mobile.css, set tighter so the answer, the block and the
+ * whole day chart fit in the first screen. The class .lake in front wins over mobile.css, which loads later.
+ */
+@media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 960px) {
+  :root { --t-answer: 2.4rem; } /* the longest answer on one line of 640 px */
+  .lake .lead { padding-bottom: var(--s4); }
+  .lake .stage { height: 260px; }
+  .lake .ice .key { padding-top: var(--s2); }
+  .lake .days { padding-top: var(--s5); }
+  .lake .days .chart-plot { height: 216px; }
 }

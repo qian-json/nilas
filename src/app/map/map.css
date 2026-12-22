@@ -61,3 +61,34 @@
    The ring element sits right after the canvas and ignores the pointer. */
 .nilas-map-focus { position: absolute; inset: 0; z-index: var(--z-raise); pointer-events: none; }
 .nilas-map-canvas:focus-visible + .nilas-map-focus { box-shadow: inset 0 0 0 var(--line-focus) var(--c-water); }
+
+/* The pointer says what a click does: zoom in on a map of a large area, or pick the lake. */
+.nilas-map-canvas { cursor: zoom-in; }
+.nilas-map-canvas[data-picks='true'] { cursor: pointer; }
+
+/* Lakes marked on the map (pins.ts). The button is the mark itself; its sign hangs beside it. */
+.nilas-map-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.nilas-map-pins .nilas-map-pin {
+  position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; min-height: 0; padding: 0;
+  border: var(--line-strong) solid var(--c-ink); border-radius: 50%; outline: var(--line-strong) solid var(--c-page);
+  background: var(--c-page); pointer-events: auto;
+}
+.nilas-map-pin[data-tone='stop'] { background: var(--c-stop); }
+.nilas-map-pin[data-tone='drill'] { background: var(--c-drill); }
+.nilas-map-pin[data-tone='water'] { background: var(--c-water); }
+.nilas-map-pins .pin-sign {
+  position: absolute; top: 50%; left: calc(100% + var(--s2)); transform: translateY(-50%);
+  display: grid; padding: var(--s1) var(--s3) 6px; background: var(--c-page); color: var(--c-ink);
+  text-align: left; white-space: nowrap; line-height: var(--lh-snug);
+}
+.nilas-map-pins [data-side='left'] .pin-sign { left: auto; right: calc(100% + var(--s2)); }
+.nilas-map-pins [data-side='none'] .pin-sign { visibility: hidden; }
+.pin-sign .pin-name { font-size: var(--t-small); font-weight: var(--w-ui); }
+.pin-sign .pin-note { font: var(--w-sign) var(--t-body) / 1.15 var(--font-sign); }
+.pin-sign .pin-note:empty { display: none; }
+/* A search result has no estimate yet, so its name leads. */
+[data-tone='none'] .pin-name { font-size: var(--t-body); font-weight: var(--w-strong); }
+[data-tone='none'] .pin-note { font: var(--w-body) var(--t-small) / var(--lh-snug) var(--font); }
+/* Under the pointer, or under the pointer in the list: the sign turns dark and lies on top. */
+.nilas-map-pins .nilas-map-pin:is(:hover, .lit) { z-index: var(--z-raise); }
+.nilas-map-pins :is(:hover, .lit) > .pin-sign { background: var(--c-ink); color: var(--c-page); }

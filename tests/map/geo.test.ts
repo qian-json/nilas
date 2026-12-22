@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   MAX_LAT, MAX_ZOOM, MIN_ZOOM, type View,
-  centerPlacing, clampView, isTap, panBy, project, ringToScreen, tileUrl, tileZoom,
+  centerPlacing, clampView, fitPoints, isTap, panBy, project, ringToScreen, tileUrl, tileZoom,
   toLatLon, toScreen, unproject, visibleTiles, wheelZoomDelta, worldSize, wrapLon, zoomAround,
 } from '../../src/app/map/geo';
 
@@ -228,5 +228,40 @@ describe('input', () => {
     expect(wheelZoomDelta(3, 1, false)).toBeCloseTo(-0.096);
     expect(wheelZoomDelta(-10, 0, true)).toBeCloseTo(0.1);
     expect(wheelZoomDelta(-100000, 0, false)).toBe(1);
+  });
+});
+
+describe('fitPoints', () => {
+  const view: View = { center: { lat: 0, lon: 0 }, zoom: 3, width: 600, height: 800 };
+  const inside = (v: View, p: { lat: number; lon: number }, pad: number) => {
+    const s = toScreen(v, p);
+    expect(s.x).toBeGreaterThanOrEqual(pad - 1);
+    expect(s.x).toBeLessThanOrEqual(v.width - pad + 1);
+    expect(s.y).toBeGreaterThanOrEqual(pad - 1);
+    expect(s.y).toBeLessThanOrEqual(v.height - pad + 1);
+  };
+
+  test('every point is on the map with the room asked for', () => {
+    const pts = [{ lat: 43.1, lon: -89.4 }, { lat: 62.5, lon: -114.4 }, { lat: 47.5, lon: -94.9 }];
+    const v = fitPoints(view, pts, 100, 9);
+    for (const p of pts) inside(v, p, 100);
+    expect(v.zoom).toBeGreaterThan(3);
+  });
+
+  test('one point is centred at the closest zoom allowed', () => {
+    const v = fitPoints(view, [{ lat: 60, lon: 25 }], 100, 9);
+    expect(v.zoom).toBe(9);
+    expect(v.center.lat).toBeCloseTo(60, 6);
+    expect(v.center.lon).toBeCloseTo(25, 6);
+  });
+
+  test('two points on both sides of the antimeridian stay close together', () => {
+    const v = fitPoints(view, [{ lat: 60, lon: 179 }, { lat: 60, lon: -179 }], 100, 12);
+    expect(Math.abs(v.center.lon)).toBeCloseTo(180, 6);
+    expect(v.zoom).toBeGreaterThan(6);
+  });
+
+  test('no points: the view stays', () => {
+    expect(fitPoints(view, [], 100, 9)).toBe(view);
   });
 });

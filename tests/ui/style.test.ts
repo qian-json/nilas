@@ -144,24 +144,33 @@ describe('every var() has a definition', () => {
 });
 
 describe('layout files', () => {
-  /** True when every rule in css sits inside one top-level @media block with this query. */
-  function allInside(css: string, query: string): boolean {
-    const text = stripComments(css).trim();
-    if (!text.startsWith(`@media ${query} {`)) return false;
-    let depth = 0;
-    for (let i = 0; i < text.length; i++) {
-      if (text[i] === '{') depth++;
-      else if (text[i] === '}' && --depth === 0) return text.slice(i + 1).trim() === '';
+  /** The queries of the top-level @media blocks, or null when a rule sits outside them. */
+  function mediaBlocks(css: string): string[] | null {
+    let text = stripComments(css).trim();
+    const out: string[] = [];
+    while (text) {
+      const head = /^@media ([^{]+) \{/.exec(text);
+      if (!head) return null;
+      out.push(head[1]);
+      let depth = 0;
+      let i = 0;
+      for (; i < text.length; i++) {
+        if (text[i] === '{') depth++;
+        else if (text[i] === '}' && --depth === 0) break;
+      }
+      text = text.slice(i + 1).trim();
     }
-    return false;
+    return out;
   }
 
-  test('desktop.css applies only at 1024 px and wider', () => {
-    expect(allInside(SHEETS['desktop.css'], '(min-width: 1024px)')).toBe(true);
+  test('desktop.css applies at 1024 px and wider, and to tablets held upright', () => {
+    expect(mediaBlocks(SHEETS['desktop.css'])).toEqual([
+      '(min-width: 1024px)', '(min-width: 768px) and (max-width: 1023.98px) and (min-height: 960px)',
+    ]);
   });
 
   test('mobile.css applies only under 1024 px', () => {
-    expect(allInside(SHEETS['mobile.css'], '(max-width: 1023.98px)')).toBe(true);
+    expect(mediaBlocks(SHEETS['mobile.css'])).toEqual(['(max-width: 1023.98px)']);
   });
 
   test('base.css has no width media query', () => {

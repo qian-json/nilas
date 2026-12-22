@@ -3,9 +3,10 @@
 import type { Lake, LatLon } from '../../core/types';
 import {
   MAX_ZOOM, MIN_ZOOM, type Pt, type View,
-  centerPlacing, clampView, isTap, panBy, ringToScreen, tileUrl, toLatLon, toScreen,
+  centerPlacing, clamp, clampView, fitPoints, isTap, panBy, ringToScreen, tileUrl, toLatLon, toScreen,
   visibleTiles, wheelZoomDelta, zoomAround,
 } from './geo';
+import { placeSigns, type MapPin, type PinTarget } from './pins';
 import { TileCache, imageLoader } from './tiles';
 import './map.css';
 
@@ -16,12 +17,34 @@ export interface MapOptions {
   controls?: boolean;
 }
 
-export interface MapHandle {
+export interface MapHandle extends PinTarget {
+  /**
+   * Centres on c. With no lake outlined, a ring marks c. With one, z is the closest zoom: the map backs
+   * off until the whole outline shows.
+   */
   setView(c: LatLon, z: number): void;
+  /** cb runs with a point that was picked. Below PICK_MIN_ZOOM a tap zooms in on the point first. */
   onPick(cb: (p: LatLon) => void): void;
+  /** cb runs now and when a tap changes between zooming in and picking. */
+  onReach(cb: (picks: boolean) => void): void;
   showLake(l: Lake | null): void;
   dispose(): void;
 }
+
+/**
+ * The zoom where a tap picks a lake. Further out, one pixel is more than 200 m and most lakes are
+ * smaller than a fingertip, so a tap zooms in on that spot to this level instead.
+ */
+export const PICK_MIN_ZOOM = 9;
+
+/** The closest zoom that showPins moves the map to. */
+const FIT_ZOOM = 9;
+/** Room around fitted pins for their signs, px. */
+const FIT_PAD = 110;
+/** Room around an outlined lake, px. */
+const LAKE_PAD = 24;
+/** How long the zoom after a tap takes, ms. The same as --dur-fast. */
+const GLIDE_MS = 120;
 
 /** The zoom buttons: the glyph shown, the name a screen reader reads, and the zoom step. */
 export const ZOOM_BUTTONS = [
@@ -36,13 +59,12 @@ export const MAP_CLASSES = {
   credit: 'nilas-map-credit',
   canvas: 'nilas-map-canvas',
   focusRing: 'nilas-map-focus',
+  pins: 'nilas-map-pins',
+  pin: 'nilas-map-pin',
 } as const;
 
 /** A colour token from tokens.css, so the canvas and the page share one palette. */
 const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
-/** How the OpenStreetMap tiles are quieted: this much of their colour is taken out, then this much white laid over. */
-export const TILE_QUIET = { grey: 0.4, white: 0.3 } as const;
 
 export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
@@ -50,10 +72,10 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'application');
-  canvas.setAttribute('aria-label', 'Map. Drag to move, scroll or pinch to zoom, tap a lake to choose it. Arrow keys move, plus and minus zoom, Enter picks the middle.');
+  canvas.setAttribute('aria-label', 'Map. Drag to move, scroll or pinch to zoom, tap a lake to choose it. Arrow keys move, plus and minus zoom, Enter picks the middle. On a map of a large area, a tap or Enter zooms in first.');
   Object.assign(canvas.style, {
     position: 'absolute', inset: '0', width: '100%', height: '100%',
-    touchAction: 'none', cursor: 'grab', outline: 'none', display: 'block',
+    touchAction: 'none', outline: 'none', display: 'block',
   });
   canvas.className = MAP_CLASSES.canvas;
   el.appendChild(canvas);
@@ -62,6 +84,11 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   focusRing.className = MAP_CLASSES.focusRing;
   focusRing.setAttribute('aria-hidden', 'true');
   el.appendChild(focusRing);
+  // The same lakes are in the list beside the map, so screen readers and the Tab key skip these.
+  const pinLayer = document.createElement('div');
+  pinLayer.className = MAP_CLASSES.pins;
+  pinLayer.setAttribute('aria-hidden', 'true');
+  el.appendChild(pinLayer);
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const color = { land: token('--c-frost'), ice: token('--c-ice'), water: token('--c-water'), page: token('--c-page') };
 
@@ -92,10 +119,18 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   let view: View = clampView({ center: opts.center, zoom: opts.zoom, width: el.clientWidth || 300, height: el.clientHeight || 300 });
   let lake: Lake | null = null;
   let pickCb: ((p: LatLon) => void) | null = null;
+  let reachCb: ((picks: boolean) => void) | null = null;
+  let picks = view.zoom >= PICK_MIN_ZOOM;
+  let pins: { pin: MapPin; el: HTMLButtonElement; w: number; h: number }[] = [];
+  let lit: number | null = null;
+  /** The point being looked up, marked until its lake is outlined. */
+  let target: LatLon | null = null;
+  /** The frame of the zoom after a tap, or 0. */
+  let glide = 0;
   let frame = 0;
   let disposed = false;
 
-  const cache = new TileCache<HTMLImageElement>({ url: tileUrl, load: imageLoader, onReady: () => redraw(), maxItems: 200 });
+  const cache = new TileCache<HTMLImageElement | HTMLCanvasElement>({ url: tileUrl, load: imageLoader, onReady: () => redraw(), maxItems: 120 });
 
   function redraw(): void {
     if (!frame && !disposed) frame = requestAnimationFrame(draw);
@@ -106,8 +141,79 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   }
 
   function setViewState(v: View): void {
+    if (glide) cancelAnimationFrame(glide);
+    glide = 0;
     view = clampView(v);
+    reach();
     redraw();
+  }
+
+  /** Tells the page, and the pointer's shape, whether a tap picks a lake at this zoom. */
+  function reach(): void {
+    canvas.dataset.picks = String(view.zoom >= PICK_MIN_ZOOM);
+    if (picks === view.zoom >= PICK_MIN_ZOOM) return;
+    picks = !picks;
+    reachCb?.(picks);
+  }
+
+  /** A tap or Enter at a point: picks it, or zooms in on it when the map shows a large area. */
+  function choose(at: Pt): void {
+    if (view.zoom >= PICK_MIN_ZOOM) {
+      target = toLatLon(view, at);
+      redraw();
+      return pickCb?.(target);
+    }
+    const from = view;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const k = still ? 1 : clamp((now - t0) / GLIDE_MS, 0, 1);
+      setViewState(zoomAround({ ...from, width: view.width, height: view.height }, at, from.zoom + (PICK_MIN_ZOOM - from.zoom) * k));
+      if (k < 1) glide = requestAnimationFrame(step);
+    };
+    step(t0);
+  }
+
+  /** Moves the marks and their signs to where their lakes are. */
+  function drawPins(): void {
+    if (!pins.length) return;
+    const spots = pins.map((q) => toScreen(view, q.pin.at));
+    const inside = spots.map((p) => p.x >= 0 && p.y >= 0 && p.x <= view.width && p.y <= view.height);
+    // A mark outside the map takes no room.
+    const sides = placeSigns(pins.map((q, i) => ({ p: inside[i] ? spots[i] : { x: -1e6, y: 0 }, w: q.w, h: q.h })), view.width, lit);
+    pins.forEach((q, i) => {
+      q.el.hidden = !inside[i];
+      q.el.dataset.side = sides[i];
+      q.el.style.transform = `translate(${Math.round(spots[i].x)}px, ${Math.round(spots[i].y)}px)`;
+    });
+  }
+
+  function measurePins(): void {
+    for (const q of pins) {
+      const sign = q.el.firstElementChild as HTMLElement;
+      q.w = sign.offsetWidth || q.w; // 0 while the pin is hidden
+      q.h = sign.offsetHeight || q.h;
+    }
+  }
+
+  function makePin(pin: MapPin): HTMLButtonElement {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.tabIndex = -1;
+    b.className = MAP_CLASSES.pin;
+    b.dataset.tone = pin.tone;
+    const sign = document.createElement('span');
+    const name = document.createElement('span');
+    const note = document.createElement('span');
+    name.className = 'pin-name';
+    note.className = 'pin-note';
+    name.textContent = pin.name;
+    note.textContent = pin.note;
+    sign.className = 'pin-sign';
+    sign.append(name, note);
+    b.append(sign);
+    b.addEventListener('click', () => pin.onOpen());
+    return b;
   }
 
   function zoomBy(dz: number, at: Pt): void {
@@ -162,9 +268,25 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
       else drawFallback(t.z, t.x, t.y, t.sx, t.sy, t.size);
     }
     cache.want(tiles);
-    quiet();
 
     if (lake) drawLake(lake);
+    else if (target) drawTarget(toScreen(view, target));
+    drawPins();
+  }
+
+  /** A ring with a dot in it: white under water blue, so it shows on land and on water. */
+  function drawTarget(p: Pt): void {
+    for (const [stroke, width] of [[color.page, 7], [color.water, 3]] as const) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = color.water;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   /** Fills and outlines the current path as the lake: ice blue with a water edge. */
@@ -174,19 +296,6 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
     ctx.strokeStyle = color.water;
     ctx.lineWidth = 2;
     ctx.stroke();
-  }
-
-  /** Takes some colour out of the tiles and lightens them, so the lake is the strongest thing on the map. */
-  function quiet(): void {
-    ctx.save();
-    ctx.fillStyle = color.page;
-    ctx.globalCompositeOperation = 'saturation'; // white has no saturation, so this greys what is under it
-    ctx.globalAlpha = TILE_QUIET.grey;
-    ctx.fillRect(0, 0, view.width, view.height);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = TILE_QUIET.white;
-    ctx.fillRect(0, 0, view.width, view.height);
-    ctx.restore();
   }
 
   function drawLake(l: Lake): void {
@@ -267,17 +376,26 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
     pointers.delete(e.pointerId);
     const g = gesture;
     if (pointers.size === 0) {
-      canvas.style.cursor = 'grab';
+      canvas.style.cursor = '';
       gesture = null;
       if (g && e.type === 'pointerup' && isTap(g.moved, performance.now() - g.t0, g.touch, g.multi)) {
-        pickCb?.(toLatLon(view, p));
+        choose(p);
       }
     } else {
       restartGesture();
     }
   }
 
+  /**
+   * On a small map in a column the wheel scrolls the page, so the map does not stop the page under the
+   * pointer. It zooms a map that fills most of the window, one that has the focus, and any map on a pinch.
+   */
+  function wheelZooms(e: WheelEvent): boolean {
+    return e.ctrlKey || document.activeElement === canvas || view.height >= window.innerHeight * 0.6;
+  }
+
   function onWheel(e: WheelEvent): void {
+    if (!wheelZooms(e)) return;
     e.preventDefault();
     const dz = wheelZoomDelta(e.deltaY, e.deltaMode, e.ctrlKey);
     if (dz !== 0) zoomBy(dz, local(e));
@@ -292,7 +410,7 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
       case 'ArrowDown': setViewState(panBy(view, 0, -step)); break;
       case '+': case '=': zoomBy(1, center()); break;
       case '-': case '_': zoomBy(-1, center()); break;
-      case 'Enter': case ' ': pickCb?.(view.center); break;
+      case 'Enter': case ' ': choose(center()); break;
       default: return;
     }
     e.preventDefault();
@@ -303,19 +421,49 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
+  pinLayer.addEventListener('wheel', onWheel, { passive: false });
   canvas.addEventListener('keydown', onKey);
 
   const ro = new ResizeObserver(() => resize());
   ro.observe(el);
   resize();
+  reach();
   redraw();
 
   return {
     setView(c, z) {
-      setViewState({ ...view, center: c, zoom: z });
+      // The box can have a new size that the observer has not reported yet.
+      if (el.clientWidth && el.clientHeight) view = { ...view, width: el.clientWidth, height: el.clientHeight };
+      target = c;
+      const whole = lake && lake.ring.length >= 3 ? fitPoints(view, lake.ring, LAKE_PAD, z) : null;
+      setViewState(whole ?? { ...view, center: c, zoom: z });
     },
     onPick(cb) {
       pickCb = cb;
+    },
+    onReach(cb) {
+      reachCb = cb;
+      cb(picks);
+    },
+    showPins(list, fit) {
+      lit = null;
+      pins = list.map((pin) => ({ pin, el: makePin(pin), w: 0, h: 0 }));
+      pinLayer.replaceChildren(...pins.map((q) => q.el));
+      measurePins();
+      // The first measure can come before the fonts do.
+      void document.fonts?.ready.then(() => {
+        if (disposed) return;
+        measurePins();
+        redraw();
+      });
+      if (fit && list.length) setViewState(fitPoints(view, list.map((p) => p.at), FIT_PAD, FIT_ZOOM));
+      redraw();
+    },
+    lightPin(i) {
+      if (lit !== null) pins[lit]?.el.classList.remove('lit');
+      lit = i;
+      if (i !== null) pins[i]?.el.classList.add('lit');
+      redraw();
     },
     showLake(l) {
       lake = l;
@@ -324,7 +472,8 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
     dispose() {
       disposed = true;
       if (frame) cancelAnimationFrame(frame);
-      frame = 0;
+      if (glide) cancelAnimationFrame(glide);
+      frame = glide = 0;
       ro.disconnect();
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
@@ -335,9 +484,11 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
       cache.dispose();
       canvas.remove();
       focusRing.remove();
+      pinLayer.remove();
       credit.remove();
       controls?.remove();
       pickCb = null;
+      reachCb = null;
     },
   };
 }

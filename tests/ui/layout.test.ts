@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { BREAKPOINT_PX, currentLayout, LAYOUTS, layoutHome, layoutName } from '../../src/app/ui/layout';
+import { DEMO_LAKES } from '../../src/app/ui/demo';
+import { homeView } from '../../src/app/ui/layoutDesktop';
 import { readRepo, stripComments } from './css';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -73,6 +75,19 @@ describe('phone layout', () => {
   test('the edges of the screen are kept clear of the notch and the home bar', () => {
     for (const side of ['top', 'bottom', 'left', 'right']) expect(css).toContain(`env(safe-area-inset-${side})`);
     expect(base).toMatch(/\.map-panel \{[^}]*env\(safe-area-inset-bottom\)/);
+  });
+});
+
+describe('home map view', () => {
+  const own = { at: { lat: 61.5, lon: 23.8 } };
+
+  test('it opens on the last lake looked up, past any example lake', () => {
+    expect(homeView([{ at: DEMO_LAKES[2].at }, own]).center).toEqual(own.at);
+  });
+
+  test('with no lake looked up, or only example lakes, it shows two of the example lakes', () => {
+    expect(homeView([])).toEqual(homeView(DEMO_LAKES));
+    expect(homeView([])).toEqual({ center: { lat: 46.4, lon: -91.4 }, zoom: 6 });
   });
 });
 

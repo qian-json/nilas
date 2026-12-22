@@ -1,6 +1,8 @@
 // In-memory tile cache. Fetches only what is on screen, a few at a time,
 // and drops requests for tiles that scrolled away before they arrived.
 
+import { quietTile } from './tone';
+
 export type Loader<T> = (url: string, done: (img: T | null) => void) => () => void;
 
 export interface TileCacheOptions<T> {
@@ -109,11 +111,12 @@ export class TileCache<T> {
   }
 }
 
-/** Browser loader: a plain image request, aborted by clearing its src. */
-export const imageLoader: Loader<HTMLImageElement> = (url, done) => {
+/** Browser loader: an image request, recoloured by tone.ts when it arrives, aborted by clearing its src. */
+export const imageLoader: Loader<HTMLImageElement | HTMLCanvasElement> = (url, done) => {
   const img = new Image();
+  img.crossOrigin = 'anonymous'; // the tile server allows it; without it the pixels cannot be read
   img.decoding = 'async';
-  img.onload = () => done(img);
+  img.onload = () => done(quietTile(img));
   img.onerror = () => done(null);
   img.src = url;
   return () => {

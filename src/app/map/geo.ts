@@ -93,6 +93,19 @@ export function zoomAround(v: View, anchor: Pt, newZoom: number): View {
   return clampView({ ...v, zoom, center: centerPlacing(v, p, anchor, zoom) });
 }
 
+/** The view that shows every point, at least pad px from the edge and no closer than maxZoom. */
+export function fitPoints(v: View, points: readonly LatLon[], pad: number, maxZoom: number): View {
+  if (!points.length) return v;
+  const at = points.map((p) => project(p, 0));
+  // Longitudes are measured from the first point, so a group across the antimeridian stays together.
+  const xs = at.map((p) => nearestCopy(p.x, at[0].x, TILE));
+  const ys = at.map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const room = (size: number, span: number) => Math.log2(Math.max(1, size - 2 * pad) / Math.max(span, 1e-9));
+  const zoom = clamp(Math.min(room(v.width, x1 - x0), room(v.height, y1 - y0)), MIN_ZOOM, maxZoom);
+  return clampView({ ...v, zoom, center: unproject({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, 0) });
+}
+
 /** Move the map by a screen offset (drag right moves the map right). */
 export function panBy(v: View, dx: number, dy: number): View {
   const c = project(v.center, v.zoom);

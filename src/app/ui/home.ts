@@ -1,6 +1,8 @@
 // The home screen: find a lake first, then the lakes opened before, then the example lakes with the
-// answer each one gets from its saved weather. On wide screens a map beside the column takes a click.
+// answer each one gets from its saved weather. On wide screens a map beside the column takes a click,
+// and marks the lakes of the lists, or the results of a search.
 import { NAME } from '../../brand';
+import { homePins, type MapPin } from '../map/pins';
 import { growIce } from '../../core/ice/index';
 import type { IceStory, LatLon } from '../../core/types';
 import { loadSnapshot } from '../../data';
@@ -9,11 +11,11 @@ import { HOME_LAKES } from './demo';
 import { h, setText } from './dom';
 import { dayLabel, dayLabelWithYear } from './format';
 import { icon } from './icons';
-import { lakeRow, sharedScale, type RowResult } from './lakeRow';
+import { lakeRow, rowRange, sharedScale, type RowResult } from './lakeRow';
 import { layoutHome } from './layout';
 import { createMore } from './more';
 import { loadRecent } from './recent';
-import { createSearch, type Place } from './search';
+import { createSearch, MAX_RESULTS, type Place } from './search';
 import { HOME_WORDS, WORDS } from './words';
 
 export type { Place } from './search';
@@ -39,12 +41,42 @@ export function rowResult(story: IceStory): RowResult {
   return { verdict: story.verdict, low: ice?.low ?? null, high: ice?.high ?? null };
 }
 
+const TONE = { 'open-water': 'water', 'not-yet': 'stop', 'maybe-drill': 'drill' } as const;
+
+/** A lake of the lists as a mark on the map. */
+export function lakePin(l: { name: string; at: LatLon; result: RowResult | null }, onOpen: () => void): MapPin {
+  return { at: l.at, name: l.name, note: l.result ? rowRange(l.result) : '', tone: l.result ? TONE[l.result.verdict] : 'none', onOpen };
+}
+
+/** The results of a search as marks: the name, then the first part of the place, which tells equal names apart. */
+export function placePins(found: readonly Place[], onPick: (p: Place) => void): MapPin[] {
+  return found.slice(0, MAX_RESULTS).map((p) => {
+    const [name, place = ''] = p.label.split(', ');
+    return { at: p.center, name, note: place, tone: 'none', onOpen: () => onPick(p) };
+  });
+}
+
+/** The places of the last search, for the way back from a lake: the list keeps them too (search.ts). */
+let lastFound: Place[] = [];
+
 /** Renders the home screen into root and returns its cleanup. */
 export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   let disposed = false;
+  const pickPlace = (p: Place) => opts.onOpen(p.center, false, p.osmId, p.osmId ? p.label.split(',')[0] : undefined);
   const search = createSearch({
-    searchPlaces: opts.searchPlaces,
-    onPick: (p) => opts.onOpen(p.center, false, p.osmId, p.osmId ? p.label.split(',')[0] : undefined),
+    async searchPlaces(q, signal) {
+      const found = await opts.searchPlaces(q, signal);
+      if (!disposed && !signal?.aborted) {
+        lastFound = found;
+        markPlaces();
+      }
+      return found;
+    },
+    onPick: pickPlace,
+  });
+  search.form.addEventListener('reset', () => {
+    lastFound = [];
+    homePins.set(lakePins);
   });
   const locate = h('button', { type: 'button', class: 'locate' }, icon('locate'), h('span', null, WORDS.locate));
   locate.addEventListener('click', () => {
@@ -75,6 +107,24 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     h('h2', { id: 'examples-heading' }, WORDS.demos), exampleList, examplesDate);
   examples.hidden = !shownLakes.length;
 
+  let lakePins: MapPin[] = [];
+  /** Marks the results on the map and moves the map to them. */
+  function markPlaces(): void {
+    if (lastFound.length) homePins.set(placePins(lastFound, pickPlace), true);
+    else homePins.set(lakePins);
+  }
+
+  /** The row under the pointer or the focus lights its mark. offset: the index of the list's first mark. */
+  function lightFrom(list: HTMLElement, offset: number): void {
+    const light = (e: Event) => {
+      const row = (e.target as Element).closest('li');
+      homePins.light(row ? offset + [...list.children].indexOf(row) : null);
+    };
+    const dark = () => homePins.light(null);
+    for (const on of ['pointerover', 'focusin']) list.addEventListener(on, light);
+    for (const off of ['pointerleave', 'focusout']) list.addEventListener(off, dark);
+  }
+
   /** Draws both lists on one scale, so every bar on the screen compares. */
   function drawRows(results: (RowResult | null)[]): void {
     const mine = opened.map((l) => ({
@@ -84,9 +134,16 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     const scale = sharedScale([...mine, ...theirs]);
     recentList.replaceChildren(...mine.map((r, i) => lakeRow(r, scale, () => opts.onOpen(opened[i].at, true, undefined, r.name))));
     exampleList.replaceChildren(...theirs.map((r, i) => lakeRow(r, scale, () => opts.onOpen(shownLakes[i].at, true, undefined, r.name))));
+    lakePins = [...mine.map((r, i) => ({ ...r, at: opened[i].at })), ...theirs.map((r, i) => ({ ...r, at: shownLakes[i].at }))]
+      .map((l) => lakePin(l, () => opts.onOpen(l.at, true, undefined, l.name)));
+    if (!search.results.childElementCount) homePins.set(lakePins);
   }
 
+  if (search.results.childElementCount) markPlaces();
   drawRows(shownLakes.map(() => null));
+  lightFrom(recentList, 0);
+  lightFrom(exampleList, opened.length);
+  lightFrom(search.results, 0);
   void Promise.all(shownLakes.map((d) => loadSnapshot(d.name))).then((snaps) => {
     if (disposed) return;
     drawRows(snaps.map((s) => (s ? rowResult(growIce(s.weather, s.lake, s.savedOn)) : null)));
