@@ -27,6 +27,11 @@ export interface IceOnRecord {
   lake: LakeRef;
   iceOn: string; // YYYY-MM-DD
   source: string;
+  /**
+   * "lasting": the date the ice cover stayed for the winter (SYKE flag 30), scored apart from
+   * the ordinary ice-on dates. Absent: the source's own ice-on or first freeze-up date.
+   */
+  kind?: 'lasting';
 }
 
 /** A row an adapter could not turn into a record, and why. */
