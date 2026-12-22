@@ -5,6 +5,7 @@ import { loadSnapshot } from '../../data';
 import { creditsBlock, type Credits } from './credits';
 import { DEMO_LAKES, LANDING_LAKE } from './demo';
 import { h, prefersStill } from './dom';
+import { howButton } from './howSheet';
 import { nightWindow } from './flow';
 import { layoutHome } from './layout';
 import { createSearch, type Place } from './search';
@@ -20,6 +21,8 @@ export interface HomeOpts {
    */
   onOpen(at: LatLon, exact: boolean, osmId?: string): void;
   onSample(): void;
+  /** Opens the sheet "How Nilas estimates the ice, and its limits"; opener gets the focus back when it closes. */
+  onHow?(opener: HTMLElement): void;
   /** The data credits, drawn at the end of the screen. None: nothing is drawn. */
   credits?: Credits | null;
 }
@@ -122,6 +125,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     demos.append(h('li', null, b));
   }
   const sample = h('button', { type: 'button', class: 'link' }, WORDS.sample);
+  const how = opts.onHow ? howButton('link how-open', opts.onHow) : null;
   sample.addEventListener('click', () => opts.onSample());
 
   locate.addEventListener('click', () => {
@@ -140,6 +144,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       h('header', { class: 'intro' },
         h('h1', null, NAME),
         h('p', { class: 'tagline' }, TAGLINE),
+        how,
       ),
       cut,
       h('section', { class: 'find' },

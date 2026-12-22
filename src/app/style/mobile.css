@@ -33,6 +33,22 @@
   .notice > p { max-width: 60ch; padding-bottom: var(--s3); }
 
   /*
+   * ---------- The lake screen's top bar: three buttons on one line ----------
+   * Measured at 375 px with 12 px padding and 8 px gaps: back 135 + share 163 + the round sheet button 44
+   * + 16 = 358 px, over the 351 px there, so the round button wrapped and pushed the ice down 52 px.
+   * With 8 px padding and 4 px gaps: 127 + 155 + 44 + 8 = 334 px, which fits at 360 px (336 px) too.
+   */
+  .bar { column-gap: var(--s1); }
+  .bar button { padding: 0 var(--s2); }
+
+  /* ---------- The sheet "How Nilas estimates the ice, and its limits": a sheet from the bottom edge ---------- */
+  .sheet {
+    width: 100%; max-height: calc(100dvh - var(--s6)); margin: auto 0 0;
+    border-width: var(--line) 0 0; border-radius: var(--r-l) var(--r-l) 0 0;
+  }
+  .sheet-body { padding-bottom: calc(var(--s5) + env(safe-area-inset-bottom)); }
+
+  /*
    * ---------- Phones and narrow screens held upright ----------
    * Order: bar, badge, lake name, the one-line answer, the band (low, middle, high), the ice, the
    * night strip, the night line, then the full verdict, the freeze-up line, the lines note and the map.
@@ -62,6 +78,8 @@
      * limit and no clamp; the page scrolls, and .screen's padding (--foot) keeps it above the notice.
      */
     .verdict { order: 7; margin: var(--s4) var(--s4) 0; max-width: none; overflow-wrap: break-word; }
+    /* The link to the sheet sits right under the full answer (same order, later in the DOM). */
+    .how-link { order: 7; margin: 0 var(--s4); }
     .freeze { order: 8; margin: var(--s2) var(--s4) 0; }
     .lines-note { order: 9; margin-top: var(--s3); }
     .map { order: 10; }

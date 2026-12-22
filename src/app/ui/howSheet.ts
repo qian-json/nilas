@@ -1,0 +1,197 @@
+// The sheet "How Nilas estimates the ice, and its limits": a native <dialog> with the method in three
+// sentences, what Nilas cannot see, the 4-inch and 8-inch lines with their sources, the held-out test
+// numbers and the data credits. app.ts makes one sheet; the home screen, the lake screen's top bar and
+// the link under the answer open it. Esc, the Close button and a click on the backdrop close it, and
+// the focus goes back to the control that opened it.
+import { creditRuns, CREDIT_ORDER, type Credits, type CreditPiece } from './credits';
+import { h } from './dom';
+import { HOW_WORDS, type HeldOutText } from './words';
+
+/**
+ * The held-out test the sheet reports: look 1 of notes/accuracy-heldout-looks.md, commit c901057
+ * (the accuracy track's READY line), the model before any tuning. Each number is on a line of
+ * notes/accuracy.md; tests/ui/howSheet.test.ts finds every one there when the notes are present.
+ * When the model changes, run the held-out test again and replace these numbers with the new run's.
+ */
+export const HELD_OUT = {
+  /** "Look 1 (22 Dec 2026, 03:12, commit c901057, rough model)". */
+  runDate: '2026-12-22',
+  commit: 'c901057',
+  /** Split table, "Held out" row: lakes, thickness readings, lakes with thickness, ice-on dates. */
+  lakes: 40,
+  readings: 1451,
+  thickLakes: 18,
+  freezeDates: 184,
+  /** Thickness table, "All" row: low edge at or below, bias (mid minus measured). */
+  lowAtOrBelowPct: 97.3,
+  midBiasCm: -8.7,
+  /** "Ice-on, 184 first-freeze dates on 32 lakes"; "All" row: mean abs error, model never froze. */
+  freezeLakes: 32,
+  freezeMissDays: 11.8,
+  neverFroze: 3,
+  /** Thickness table, "Finland" row; "18 (14 SYKE, 4 ECCC)" in the split table. */
+  finlandReadings: 1434,
+  finlandLakes: 14,
+  /** "held-out North American thickness is 17 readings on 4 lakes". */
+  naReadings: 17,
+  naLakes: 4,
+} as const;
+
+export type HeldOut = typeof HELD_OUT;
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+  'October', 'November', 'December'];
+
+/** "2026-12-22" as "22 December 2026". */
+export function longDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+/** A count with thousands separators: 1451 as "1,451". */
+const count = (n: number) => n.toLocaleString('en-US');
+
+/** The held-out numbers written out for the sentences in HOW_WORDS.tested. */
+export function heldOutText(r: HeldOut = HELD_OUT): HeldOutText {
+  return {
+    runDate: longDate(r.runDate),
+    lakes: count(r.lakes),
+    thickLakes: count(r.thickLakes),
+    readings: count(r.readings),
+    lowAtOrBelowPct: r.lowAtOrBelowPct.toFixed(1),
+    midThinCm: Math.abs(r.midBiasCm).toFixed(1),
+    freezeLakes: count(r.freezeLakes),
+    freezeDates: count(r.freezeDates),
+    freezeMissDays: r.freezeMissDays.toFixed(1),
+    neverFroze: count(r.neverFroze),
+    finlandReadings: count(r.finlandReadings),
+    finlandLakes: count(r.finlandLakes),
+    naReadings: count(r.naReadings),
+    naLakes: count(r.naLakes),
+  };
+}
+
+/** One section of the sheet: a heading and its paragraphs and list items, each a line of text with links. */
+export interface SheetSection {
+  id: string;
+  heading: string;
+  paras: (readonly CreditPiece[])[];
+  list?: (readonly CreditPiece[])[];
+  after?: (readonly CreditPiece[])[];
+}
+
+/** Everything the sheet says, in order. The credits section is there only when there are credits. */
+export function sheetSections(credits: Credits | null, r: HeldOut = HELD_OUT): SheetSection[] {
+  const n = heldOutText(r);
+  const W = HOW_WORDS;
+  const out: SheetSection[] = [
+    { id: 'method', heading: W.method.heading, paras: [[W.method.sentences.join(' ')]] },
+    {
+      id: 'unseen', heading: W.unseen.heading, paras: [[W.unseen.intro]],
+      list: [...W.unseen.items], after: [[W.unseen.action]],
+    },
+    { id: 'lines', heading: W.lines.heading, paras: [...W.lines.items] },
+    {
+      id: 'tested', heading: W.tested.heading,
+      paras: [[W.tested.sentences(n).join(' ')], [W.tested.caveat(n).join(' ')]],
+    },
+  ];
+  if (credits) {
+    out.push({ id: 'credits', heading: credits.heading, paras: CREDIT_ORDER.map((k) => credits[k]) });
+  }
+  return out;
+}
+
+/** The plain text of a line, links included as their text. */
+export function lineText(line: readonly CreditPiece[]): string {
+  return creditRuns(line).map((r) => r.text).join('');
+}
+
+/** A line of text with links. Links open in a new tab. */
+function line(tag: 'p' | 'li', parts: readonly CreditPiece[]): HTMLElement {
+  const el = h(tag);
+  for (const r of creditRuns(parts)) {
+    el.append(r.href ? h('a', { href: r.href, target: '_blank', rel: 'noopener' }, r.text) : r.text);
+  }
+  return el;
+}
+
+/**
+ * A button that opens the sheet, with the sheet's title as its text. A button and not a link,
+ * because it opens a dialog and goes to no address.
+ */
+export function howButton(className: string, onHow: (opener: HTMLElement) => void): HTMLButtonElement {
+  const b = h('button', { type: 'button', class: className, 'aria-haspopup': 'dialog' }, HOW_WORDS.title);
+  b.addEventListener('click', () => onHow(b));
+  return b;
+}
+
+export interface HowSheet {
+  /** The <dialog>. app.ts puts it next to the screen. */
+  el: HTMLDialogElement;
+  /** Opens the sheet; the focus returns to opener when it closes. */
+  open(opener: HTMLElement | null): void;
+  close(): void;
+  isOpen(): boolean;
+  dispose(): void;
+}
+
+/** Builds the sheet. It stays closed until open() runs. */
+export function createHowSheet(credits: Credits | null, r: HeldOut = HELD_OUT): HowSheet {
+  const titleId = 'how-title';
+  const close = h('button', { type: 'button', class: 'sheet-close' }, HOW_WORDS.close);
+  const body = h('div', { class: 'sheet-body' });
+  for (const s of sheetSections(credits, r)) {
+    const headId = `how-${s.id}`;
+    body.append(
+      h('section', { class: `sheet-part sheet-${s.id}`, 'aria-labelledby': headId },
+        h('h3', { id: headId }, s.heading),
+        ...s.paras.map((p) => line('p', p)),
+        s.list ? h('ul', null, ...s.list.map((p) => line('li', p))) : null,
+        ...(s.after ?? []).map((p) => line('p', p)),
+      ),
+    );
+  }
+  const el = h('dialog', { class: 'sheet', 'aria-labelledby': titleId },
+    h('div', { class: 'sheet-inner' },
+      h('header', { class: 'sheet-head' }, h('h2', { id: titleId }, HOW_WORDS.title), close),
+      body,
+    ),
+  );
+
+  let opener: HTMLElement | null = null;
+
+  const onClose = () => {
+    const back = opener;
+    opener = null;
+    // The browser moves the focus back too; this covers browsers that do not, and a closed opener.
+    if (back && back.isConnected) back.focus();
+  };
+  const onClick = (e: Event) => {
+    // A click on the dialog itself, outside .sheet-inner, is a click on the backdrop.
+    if (e.target === el) el.close();
+  };
+  close.addEventListener('click', () => el.close());
+  el.addEventListener('close', onClose);
+  el.addEventListener('click', onClick);
+
+  return {
+    el,
+    open(from) {
+      if (el.open) return;
+      opener = from;
+      el.showModal();
+      body.scrollTop = 0;
+    },
+    close() {
+      if (el.open) el.close();
+    },
+    isOpen: () => el.open,
+    dispose() {
+      if (el.open) el.close();
+      el.removeEventListener('close', onClose);
+      el.removeEventListener('click', onClick);
+      el.remove();
+    },
+  };
+}

@@ -26,12 +26,13 @@ export interface VerdictPanel {
   dispose(): void;
 }
 
-export function createVerdictPanel(band: BandReadout): VerdictPanel {
+/** how: the link under the answer that opens the sheet "How Nilas estimates the ice, and its limits" (howSheet.ts). */
+export function createVerdictPanel(band: BandReadout, how: HTMLElement | null = null): VerdictPanel {
   const title = h('h1', { class: 'title' });
   const short = h('p', { class: 'short' });
   const verdict = h('p', { class: 'verdict' });
   const freeze = h('p', { class: 'freeze' });
-  const el = h('section', { class: 'readout', hidden: '' }, title, short, band.el, verdict, band.when, freeze);
+  const el = h('section', { class: 'readout', hidden: '' }, title, short, band.el, verdict, how, band.when, freeze);
   /** Both carry today's answer and land together when the ice has grown. */
   const statements = [verdict, short];
   let revealTimer: ReturnType<typeof setTimeout> | null = null;
