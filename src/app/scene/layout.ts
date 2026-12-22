@@ -289,6 +289,93 @@ export function forecastEdges(layers: GrowthLayer[], spans: Span[]): { clear: nu
   return { clear, white };
 }
 
+// Depth line crossings
+
+/**
+ * Which drawn edge of the estimate has reached a depth line: 'low' when the
+ * solid ice (the low estimate) reaches down to it, 'high' when only the high
+ * edge of the range does, null when neither does. The edges are the ones the
+ * block draws (rangeSpans), so a line changes exactly when an edge meets it.
+ */
+export type LineEdge = 'low' | 'high';
+
+const EDGE_RANK = { none: 0, high: 1, low: 2 } as const;
+const rankOf = (e: LineEdge | null) => (e === null ? EDGE_RANK.none : EDGE_RANK[e]);
+
+export function lineReached(s: IceSample, cm: number): LineEdge | null {
+  const r = rangeSpans(s);
+  const solid = r.solid ? -r.solid.bottom : 0;
+  if (r.solid && solid >= cm - EPS) return 'low';
+  const high = r.range ? -r.range.bottom : solid;
+  return high > DRAW_MIN_CM && high >= cm - EPS ? 'high' : null;
+}
+
+/** One edge of the estimate going down past one depth line on one night. */
+export interface LineCrossing {
+  cm: number;
+  edge: LineEdge;
+  night: number;
+  /** True when the night is a forecast night. */
+  forecast: boolean;
+}
+
+/**
+ * Every night on which an edge of the estimate goes down past a depth line,
+ * night by night through the story. When one night takes the line from
+ * unreached to the solid ice, both edges cross it that night (high first).
+ * A thaw that lifts an edge back above a line lets it cross again later.
+ * Sorted by night, then depth, then high before low.
+ */
+export function lineCrossings(story: IceStory, cms: readonly number[]): LineCrossing[] {
+  const out: LineCrossing[] = [];
+  const prev = cms.map(() => 0);
+  story.days.forEach((d, night) => {
+    const s = sampleDay(d);
+    cms.forEach((cm, i) => {
+      const now = rankOf(lineReached(s, cm));
+      if (now > prev[i]) {
+        if (prev[i] < EDGE_RANK.high) out.push({ cm, edge: 'high', night, forecast: d.forecast });
+        if (now === EDGE_RANK.low) out.push({ cm, edge: 'low', night, forecast: d.forecast });
+      }
+      prev[i] = now;
+    });
+  });
+  return out.sort((a, b) => a.night - b.night || a.cm - b.cm || rankOf(a.edge) - rankOf(b.edge));
+}
+
+/**
+ * The edge crossings between two draws of the block: when the shown ice moves
+ * from sample `a` to sample `b`, which lines an edge went down past, and the
+ * deepest-reaching edge of each. Empty when nothing reached a line, or when
+ * the ice moved up (a scrub back in time never pulses).
+ */
+export function newlyReached(a: IceSample, b: IceSample, cms: readonly number[]): { cm: number; edge: LineEdge }[] {
+  const out: { cm: number; edge: LineEdge }[] = [];
+  for (const cm of cms) {
+    const to = lineReached(b, cm);
+    if (to !== null && rankOf(to) > rankOf(lineReached(a, cm))) out.push({ cm, edge: to });
+  }
+  return out;
+}
+
+/** A line's pulse lasts this long (ms) after an edge crosses it. */
+export const PULSE_MS = 900;
+/** The pulse rises over this long (ms), then fades out over the rest of PULSE_MS. */
+export const PULSE_RISE_MS = 110;
+/** Pulse strength for each edge: the solid ice reaching a line is the stronger event. */
+export const PULSE_GAIN: Record<LineEdge, number> = { low: 1, high: 0.6 };
+
+/**
+ * How strong a line's pulse is `ms` after the crossing, 0 to 1: a short rise,
+ * then a smooth fade to 0 at PULSE_MS. 0 before the crossing and after the end.
+ */
+export function pulseAt(ms: number): number {
+  if (!(ms >= 0) || ms >= PULSE_MS) return 0;
+  if (ms < PULSE_RISE_MS) return easeOutCubic(ms / PULSE_RISE_MS);
+  const t = (ms - PULSE_RISE_MS) / (PULSE_MS - PULSE_RISE_MS);
+  return (1 - t) * (1 - t);
+}
+
 /** Water drawn under the deepest line or estimate, in cm: enough to read as water, no more. */
 export const WATER_BELOW_CM = 8;
 
@@ -317,10 +404,21 @@ export function startDayIndex(story: IceStory): number {
   return 0;
 }
 
-/** Where the growth replay starts: the open-water night before the first frozen night. */
+/**
+ * Where the growth replay starts: the open-water night before the first night
+ * whose estimate has any ice. That is the middle estimate or, on a lake where
+ * only the high end of the estimate has ice so far, the high estimate (the
+ * saved copy of Lake Bemidji, src/data/lake-bemidji.json, has low and middle
+ * 0 cm and high 15.7 cm on its last observed night). A story with no ice on
+ * any night has nothing to replay: the replay starts on its last night.
+ */
 export function growthStartIndex(story: IceStory): number {
-  const first = story.days.findIndex((d) => iceTotal(sampleDay(d)) > 0);
-  return first <= 0 ? 0 : first - 1;
+  const first = story.days.findIndex((d) => {
+    const s = sampleDay(d);
+    return iceTotal(s) > 0 || s.high > 0;
+  });
+  if (first < 0) return Math.max(0, story.days.length - 1);
+  return first === 0 ? 0 : first - 1;
 }
 
 /**
@@ -468,11 +566,15 @@ export function growthSeconds(story: IceStory, to = startDayIndex(story)): numbe
 
 /** Each night's layer eases in over this long, then holds until the next night. */
 export const SETTLE_MS = 180;
+/** In a replay of many nights a night eases in over at most this share of its slot, so it holds for the rest. */
+export const SETTLE_SHARE = 0.6;
 
 /**
  * Night-by-night growth: the shown day after `elapsed` ms of a replay from
  * day `from` to day `to`. Each night gets an equal slot and eases in at the
- * start of it, so the ice steps down a night at a time and stops on `to`.
+ * start of it, then holds, so the ice steps down a night at a time and stops
+ * on `to`. Even a long season (slots under SETTLE_MS) holds each night for
+ * part of its slot.
  */
 export function growthAt(elapsed: number, from: number, to: number, totalMs = growMs(to - from)): number {
   const nights = to - from;
@@ -481,7 +583,7 @@ export function growthAt(elapsed: number, from: number, to: number, totalMs = gr
   const slot = totalMs / nights;
   const x = elapsed / slot;
   const i = Math.floor(x);
-  const f = Math.min(1, ((x - i) * slot) / Math.min(SETTLE_MS, slot));
+  const f = Math.min(1, ((x - i) * slot) / Math.min(SETTLE_MS, slot * SETTLE_SHARE));
   return Math.min(to, from + i + easeOutCubic(f));
 }
 
