@@ -5,7 +5,7 @@
 // whatever WeatherSource is passed in (the live runner uses the app's weather client).
 import { FORECAST_DAYS, loadLakeStory } from '../../src/app/ui/flow';
 import { THRESHOLDS_CM, growIce } from '../../src/core/ice';
-import type { Band, DayWeather, IceStory, Lake, Verdict } from '../../src/core/types';
+import type { Band, CautionId, DayWeather, HeldBackReason, IceStory, Lake, Verdict } from '../../src/core/types';
 import { seasonStart } from '../../src/core/weather';
 import type { LakeRef, WeatherSource } from '../backtest/types';
 import { addDays, type Observation, type ObservationFile } from './observations';
@@ -33,6 +33,10 @@ export interface ModelOnDay {
   verdict: Verdict;
   /** True if the row for this day came from the forecast API (the archive did not have it yet). */
   forecastWeather: boolean;
+  /** Why the safety review lowered "drill and measure" to "not yet" that day. Absent when it did not, or on a model without the review. */
+  heldBack?: HeldBackReason;
+  /** Extra warnings the safety review attached that day. Absent when there are none. */
+  cautions?: CautionId[];
 }
 
 export interface RowResult {
@@ -235,7 +239,13 @@ export async function runLiveCheck(file: ObservationFile, opts: CheckOptions): P
         continue;
       }
       const row = weather.find((d) => d.date === o.date)!;
-      r.onDay = { band: day.today.ice, verdict: day.verdict, forecastWeather: row.source === 'forecast' };
+      r.onDay = {
+        band: day.today.ice,
+        verdict: day.verdict,
+        forecastWeather: row.source === 'forecast',
+        ...(day.heldBack ? { heldBack: day.heldBack.reason } : {}),
+        ...(day.cautions?.length ? { cautions: [...day.cautions] } : {}),
+      };
       if (r.status === 'scored') {
         if (o.kind === 'ice-on') r.score = scoreIceOn(o.date, story.freezeUp);
         else if (o.kind === 'open') {

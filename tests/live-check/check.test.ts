@@ -177,6 +177,21 @@ describe('runLiveCheck', () => {
     expect(thick.onDay?.forecastWeather).toBe(false);
   });
 
+  test('each row keeps the reason the review held back drill and measure that day, and its cautions', async () => {
+    const weather = liveWeather({ runDate: RUN, dir, offline: true });
+    const { weather: days } = await appStory(A, RUN, weather);
+    const rows = live.rows.filter((r) => r.lakeId === 'a' && r.onDay);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      const s = storyOnDay(days, A, r.date);
+      expect(r.onDay?.verdict).toBe(s.verdict);
+      expect(r.onDay?.heldBack).toBe(s.heldBack?.reason);
+      expect(r.onDay?.cautions ?? []).toEqual(s.cautions ?? []);
+    }
+    // At least one row of lake A is held back, so the test sees the field filled and not only absent.
+    expect(rows.some((r) => r.onDay?.heldBack)).toBe(true);
+  });
+
   test('a lake that stayed warm has no ice: the open check is a hit and the answer is open water', () => {
     const open = live.rows.find((r) => r.lakeId === 'b')!;
     expect(open.status).toBe('scored');
