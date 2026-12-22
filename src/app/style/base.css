@@ -150,38 +150,65 @@ button.link:hover { color: var(--c-snow); }
   font-size: var(--t-small); font-weight: var(--w-strong);
 }
 
-/* Lake name, the verdict sentences, the range for the shown night, the night, the freeze-up dates. */
+/*
+ * The readout, the same order on every layout: lake name, the answer in one sentence, the band
+ * (low, middle, high), the full verdict sentences, the shown day, the freeze-up dates.
+ * The answer sentence is the largest text on the lake screen. Flare marks only the "not yet" answer.
+ */
 .readout {
-  padding: var(--s3) var(--s4) var(--s4); display: grid; gap: var(--s2); align-content: start;
+  padding: var(--s3) var(--s4) var(--s4); display: grid; gap: var(--s3); align-content: start;
 }
 .title { font-size: var(--t-title); font-weight: var(--w-strong); line-height: 1.2; overflow-wrap: anywhere; }
-.verdict {
-  max-width: 60ch;
-  font-size: var(--t-body); font-weight: var(--w-strong); line-height: 1.35;
+.short {
+  max-width: 24ch;
+  font-size: var(--t-figure); font-weight: var(--w-strong); line-height: var(--lh-tight);
+  letter-spacing: -0.01em; text-wrap: balance;
   color: var(--c-snow); transition: color var(--dur-mid) var(--ease);
 }
-.verdict[data-verdict='not-yet'], .short[data-verdict='not-yet'] { color: var(--c-flare); }
-/* Held back while the ice grows; lakeView.ts removes both classes on a timer in case the animation never runs. */
+.short[data-verdict='not-yet'] { color: var(--c-flare); }
+/* The full sentences: body text, after the numbers. */
+.verdict {
+  max-width: 60ch;
+  font-size: var(--t-body); font-weight: var(--w-body); line-height: var(--lh-body);
+  color: var(--c-snow); transition: color var(--dur-mid) var(--ease);
+}
+/* Held back while the ice grows; verdictPanel.ts removes both classes on a timer in case the animation never runs. */
 .verdict.hold, .short.hold { opacity: 0; }
 .verdict.land, .short.land { animation: land var(--dur-land) var(--ease) var(--settle, 0s) both; }
 @keyframes land { from { opacity: 0; transform: translateY(var(--s2)); } to { opacity: 1; transform: none; } }
-/* Scrubbed away from today: the verdict (which is about today) steps back. */
+/* Scrubbed away from today: the answer and the sentences (which are about today) step back. */
 .readout.away .verdict, .readout.away .short { color: var(--c-rime); }
-/* The one-sentence verdict under the range: phones only (mobile.css shows it). */
-.short {
-  display: none;
-  font-size: var(--t-body); font-weight: var(--w-strong); line-height: 1.35;
-  color: var(--c-snow); transition: color var(--dur-mid) var(--ease);
+
+/* The band: a label that says it is an estimate, then three columns of tabular figures. */
+.band { display: grid; gap: var(--s1); }
+.band-label { font-size: var(--t-small); font-weight: var(--w-ui); color: var(--c-rime); }
+.band.fc .band-label { color: var(--c-snow); }
+.band-cells {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
+  border-top: var(--line) solid var(--c-rime-20); border-bottom: var(--line) solid var(--c-rime-20);
 }
-.range {
-  margin-top: var(--s1); font-size: var(--t-figure); font-weight: var(--w-strong);
-  line-height: var(--lh-tight); font-variant-numeric: tabular-nums;
+.band-cells .cell { display: grid; gap: var(--s0); padding: var(--s2) var(--s3); min-width: 0; }
+.band-cells .cell:first-child { padding-left: 0; }
+.band-cells .cell + .cell { border-left: var(--line) solid var(--c-rime-20); }
+.band-cells dt { font-size: var(--t-small); font-weight: var(--w-ui); color: var(--c-rime); }
+.band-cells dd { margin: 0; display: grid; font-variant-numeric: tabular-nums; }
+.band-cells .v {
+  font-size: var(--t-title); font-weight: var(--w-strong); line-height: var(--lh-tight); white-space: nowrap;
 }
-.range .in { font-weight: inherit; }
-.range .cm { font-size: var(--t-body); font-weight: var(--w-body); color: var(--c-rime); }
+.band-cells .cm { font-size: var(--t-small); color: var(--c-rime); white-space: nowrap; }
+.band.fc .band-cells .v { color: var(--c-rime); }
+.band-none {
+  padding: var(--s2) 0; border-top: var(--line) solid var(--c-rime-20); border-bottom: var(--line) solid var(--c-rime-20);
+  font-size: var(--t-title); font-weight: var(--w-strong); line-height: var(--lh-tight);
+}
 .when, .freeze { font-size: var(--t-small); color: var(--c-rime); }
-.when { margin-top: calc(-1 * var(--s1)); }
 .when.fc { color: var(--c-snow); }
+
+/* Text for screen readers only. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
 
 /* ---------- The ice ---------- */
 .stage {

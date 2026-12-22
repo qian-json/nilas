@@ -1,7 +1,7 @@
 // Pure formatting helpers: no DOM, so they can be tested in node.
 // The words come from words.ts; this file works out the numbers and dates.
 import type { Band, IceDay, IceStory, Verdict } from '../../core/types';
-import { SAY, WORDS, type DayKind } from './words';
+import { BAND_WORDS, SAY, WORDS, type DayKind } from './words';
 import { THRESHOLDS_CM } from '../../core/ice';
 
 const CM_PER_IN = 2.54;
@@ -31,6 +31,45 @@ export function rangeText(b: Band): { inches: string; cm: string } | null {
   const p = rangeParts(b);
   if (!p) return null;
   return { inches: `${span(p.inLo, p.inHi)} in`, cm: `${span(p.cmLo, p.cmHi)} cm` };
+}
+
+/** One end or the middle of a band, in whole inches and whole centimetres. */
+export interface Thickness { inches: number; cm: number }
+
+/** The band readout's three numbers. Null when the band has no ice. */
+export interface BandParts { low: Thickness; mid: Thickness; high: Thickness }
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/**
+ * Low, middle and high for the band readout. The ends round outward as in rangeParts (so the low
+ * end stays on the same side of 4 inches as the verdict); the middle rounds to the nearest whole
+ * number and never falls outside the rounded ends.
+ */
+export function bandParts(b: Band): BandParts | null {
+  const p = rangeParts(b);
+  if (!p) return null;
+  const lo = Math.max(0, b.low);
+  const mid = Number.isFinite(b.mid) ? Math.max(0, b.mid) : (lo + b.high) / 2;
+  return {
+    low: { inches: p.inLo, cm: p.cmLo },
+    mid: { inches: clamp(Math.round(mid / CM_PER_IN), p.inLo, p.inHi), cm: clamp(Math.round(mid), p.cmLo, p.cmHi) },
+    high: { inches: p.inHi, cm: p.cmHi },
+  };
+}
+
+/** The band readout as text: { low: { inches: '3 in', cm: '9 cm' }, mid: ..., high: ... }. Null when there is no ice. */
+export function bandText(b: Band): Record<keyof BandParts, { inches: string; cm: string }> | null {
+  const p = bandParts(b);
+  if (!p) return null;
+  const t = (x: Thickness) => ({ inches: `${x.inches} in`, cm: `${x.cm} cm` });
+  return { low: t(p.low), mid: t(p.mid), high: t(p.high) };
+}
+
+/** What a screen reader hears for the band readout: three short sentences, or "No ice". */
+export function bandAriaText(b: Band): string {
+  const p = bandParts(b);
+  return p ? BAND_WORDS.aria(p) : WORDS.noIce;
 }
 
 /** Range for a sentence: "3 to 7 inches (9 to 18 cm)". Null when the band has no ice or no number. */

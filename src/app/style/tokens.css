@@ -33,8 +33,8 @@
   --font: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --t-small: 0.8125rem; /* 13 px: dates, notes, the notice, buttons in the top bar, the map credit */
   --t-body: 1rem; /* 16 px: sentences, buttons, the search box (16 px keeps phones from zooming in) */
-  --t-title: 1.25rem; /* 20 px: the lake name, the map zoom glyphs */
-  --t-figure: clamp(1.375rem, 4.5vw, 1.75rem); /* 22 to 28 px: the ice range */
+  --t-title: 1.25rem; /* 20 px: the lake name, the band figures, the map zoom glyphs */
+  --t-figure: clamp(1.375rem, 4.5vw, 1.75rem); /* 22 to 28 px: the one-line answer on the lake screen */
   --t-display: clamp(3.5rem, 14vw, 8rem); /* 56 to 128 px: the name on the home screen */
 
   --w-body: 450;
