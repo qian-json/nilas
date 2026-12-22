@@ -1,0 +1,55 @@
+# City of Yellowknife ice assessment table (tests by the Great Slave Snowmobile Association), seasons 2024-25 and 2025-26.
+# Read from Internet Archive snapshots of https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx on 22 Dec 2026; each row names its snapshot.
+# The page shows only the latest reading per site, so readings replaced between snapshots are missing. ice_cm_city is the city's own cm column (2025-26 only).
+site,date,ice_in,ice_cm_city,distance_from_shore,note,snapshot
+Back Bay (Wardair Dock),2024-11-10,6.5,,125,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Back Bay (beside 34 Morrison Drive),2024-11-10,6.5,,140,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Dettah Ice Road (School Draw),2024-11-10,2.0,,200,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Fault Lake,2024-11-10,5.5,,centre of lake,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Frame Lake (by City Hall),2024-11-10,6.5,,250,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Frame Lake (by Co-op),2024-11-10,6.0,,75,with overflow in areas close to shore,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Grace Lake (below 209 Grace Lake Road),2024-11-10,4.0,,25,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Grace Lake (off 180 Kam Lake Road),2024-11-10,4.0,,75,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Kam Lake (by City Garage),2024-11-10,4.0,,50,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Kam Lake (off Curry Drive),2024-11-10,7.0,,125,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Long Lake Boat Launch,2024-11-10,6.0,,130,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Long Lake Plane Launch,2024-11-10,6.0,,160,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Niven Lake,2024-11-10,4.0,,70,with overflow in areas,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Pond behind Kasteel Drive,2024-11-10,4.5,,25,with overflow close to shore,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Range Lake (behind Circle K),2024-11-10,7.0,,100,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Range Lake (by Parker Field),2024-11-10,4.0,,100,with overflow in areas,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Rat Lake,2024-11-10,6.0,,centre of lake,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Stock Lake (Jackfish) bottom of sliding hill,2024-11-10,4.0,,25,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Yellowknife Bay (Boat Launch),2024-11-10,3.0,,85,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Yellowknife Bay (by Air Tindi),2024-11-10,6.0,,150,,https://web.archive.org/web/20241112210504/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Dettah Ice Road (School Draw),2024-11-17,6.0,,300,,https://web.archive.org/web/20250216032717/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Fault Lake,2024-11-17,6.5,,middle,,https://web.archive.org/web/20250216032717/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Niven Lake,2024-11-17,7.5,,middle,,https://web.archive.org/web/20250216032717/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Range Lake (by Parker Field),2024-11-17,8.0,,125,,https://web.archive.org/web/20250216032717/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Stock Lake (Jackfish) bottom of sliding hill,2024-11-17,6.5,,100,,https://web.archive.org/web/20250216032717/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Grace Lake (below 209 Grace Lake Road),2024-11-24,6.0,,middle,with overflow along edge,https://web.archive.org/web/20250216032717/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Grace Lake (off 180 Kam Lake Road),2024-11-24,7.5,,150,with overflow along edge,https://web.archive.org/web/20250216032717/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Kam Lake (by City Garage),2024-11-24,11.0,,175,,https://web.archive.org/web/20250216032717/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Pond behind Kasteel Drive,2024-11-24,10.0,,middle,,https://web.archive.org/web/20250216032717/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Yellowknife Bay (Boat Launch),2024-11-24,6.0,,150,,https://web.archive.org/web/20250216032717/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Back Bay (Wardair Dock),2025-11-22,10.0,25,210,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Back Bay (beside 34 Morrison Drive),2025-11-22,9.0,23,210,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Dettah Ice Road (School Draw),2025-11-22,6.0,15,270,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Fault Lake,2025-11-22,10.0,25,middle,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Frame Lake (by City Hall),2025-11-22,10.0,25,100,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Frame Lake (by Co-op),2025-11-22,10.0,25,100,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Grace Lake (off 180 Kam Lake Road),2025-11-22,6.0,15,250,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Kam Lake (by City Garage),2025-11-22,10.0,25,100,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Kam Lake (off Curry Drive),2025-11-22,10.0,25,250,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Long Lake Boat Launch,2025-11-22,10.0,25,210,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Long Lake Plane Launch,2025-11-22,10.0,25,210,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Niven Lake,2025-11-22,10.0,25,middle,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Pond behind Kasteel Drive,2025-11-22,10.0,25,middle,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Range Lake (behind Circle K),2025-11-22,10.0,25,100,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Rat Lake,2025-11-22,10.0,25,middle,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Stock Lake (Jackfish) bottom of sliding hill,2025-11-22,7.0,18,240,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Yellowknife Bay (Boat Launch),2025-11-22,9.0,23,180,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Yellowknife Bay (by Air Tindi),2025-11-22,6.0,15,210,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Government Dock,2025-11-29,8.0,20,middle,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Grace Lake (below 209 Grace Lake Road),2025-11-29,8.0,20,150,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
+Range Lake (by Parker Field),2025-11-29,11.0,28,200,,https://web.archive.org/web/20251208204532/https://www.yellowknife.ca/en/living-here/ice-safety-information.aspx
