@@ -135,3 +135,29 @@ export const SAY = {
     return `${date}, ${WORDS[kind]}: ${ice}.`;
   },
 } as const;
+
+// ---------- ui-base: the band readout (copy may rewrite these) ----------
+
+/** One end or the middle of the band, already rounded: whole inches and whole cm. */
+interface BandEnd { inches: number; cm: number }
+
+/** Words for the band readout: the low, middle and high estimate for the shown day. */
+export const BAND_WORDS = {
+  low: 'Low',
+  mid: 'Middle',
+  high: 'High',
+  /**
+   * The label over the three numbers. date arrives written out ("14 December"). It names the date
+   * even for today, because with a saved copy of the weather the estimate's day is the day the copy
+   * was saved.
+   */
+  label(kind: DayKind, date: string): string {
+    if (kind === 'forecast') return `Estimated ice thickness on ${date}, from the forecast`;
+    return `Estimated ice thickness on ${date}`;
+  },
+  /** For screen readers, which hear these sentences in place of the three columns. */
+  aria(p: { low: BandEnd; mid: BandEnd; high: BandEnd }): string {
+    const one = (which: string, e: BandEnd) => `The ${which} estimate is ${e.inches} ${inchWord(e.inches)} (${e.cm} cm).`;
+    return `${one('low', p.low)} ${one('middle', p.mid)} ${one('high', p.high)}`;
+  },
+} as const;

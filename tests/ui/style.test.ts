@@ -152,3 +152,33 @@ describe('layout files', () => {
     }
   });
 });
+
+describe('the readout (UB3)', () => {
+  const base = stripComments(SHEETS['base.css']);
+  const mobile = stripComments(SHEETS['mobile.css']);
+  const order = (sel: string) => Number(new RegExp(`\\${sel} \\{ order: (\\d+);`).exec(mobile)?.[1]);
+
+  test('the one-line answer shows on every layout, at the largest size on the lake screen', () => {
+    const rule = /\n\.short \{([^}]*)\}/.exec(base)?.[1] ?? '';
+    expect(rule).toContain('font-size: var(--t-figure)');
+    expect(rule).not.toMatch(/display:\s*none/);
+    for (const sheet of [SHEETS['desktop.css'], mobile]) expect(sheet).not.toMatch(/\.short[^{]*\{[^}]*display:\s*none/);
+  });
+
+  test('flare marks only the "not yet" answer; the full sentences are body text', () => {
+    const flareRules = [...base.matchAll(/([^{}]+)\{[^}]*color: var\(--c-flare\)/g)].map((m) => m[1].trim());
+    expect(flareRules).toContain(".short[data-verdict='not-yet']");
+    expect(flareRules.some((r) => r.includes('.verdict'))).toBe(false);
+    expect(/\n\.verdict \{([^}]*)\}/.exec(base)?.[1]).toContain('font-weight: var(--w-body)');
+  });
+
+  test('on phones: name, answer, band, then the ice, then the full sentences', () => {
+    const o = ['.title', '.short', '.band', '.stage', '.strip', '.when', '.verdict', '.freeze'].map(order);
+    for (const n of o) expect(Number.isFinite(n)).toBe(true);
+    expect([...o].sort((a, b) => a - b)).toEqual(o);
+  });
+
+  test('the band figures use tabular numbers', () => {
+    expect(/\.band-cells dd \{([^}]*)\}/.exec(base)?.[1]).toContain('font-variant-numeric: tabular-nums');
+  });
+});

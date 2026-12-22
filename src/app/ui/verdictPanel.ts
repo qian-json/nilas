@@ -1,6 +1,7 @@
-// The readout: lake name, today's answer in full sentences and in one line, the band for the shown
-// night, and the freeze-up line. On phones mobile.css dissolves the box and puts the range and the
-// one-line answer above the ice; the DOM order (the screen reader order) stays the same.
+// The readout, the same on every layout: the lake name, today's answer in one sentence at the large
+// type step, the band (low, middle and high, inches and cm), the full verdict sentences, the line
+// that says which day is shown, and the freeze-up line. On phones mobile.css dissolves the box and
+// puts the ice between the band and the rest; the DOM order (the screen reader order) stays the same.
 import type { IceStory } from '../../core/types';
 import type { BandReadout } from './bandReadout';
 import { h, setText, setVars } from './dom';
@@ -27,10 +28,10 @@ export interface VerdictPanel {
 
 export function createVerdictPanel(band: BandReadout): VerdictPanel {
   const title = h('h1', { class: 'title' });
-  const verdict = h('p', { class: 'verdict' });
   const short = h('p', { class: 'short' });
+  const verdict = h('p', { class: 'verdict' });
   const freeze = h('p', { class: 'freeze' });
-  const el = h('section', { class: 'readout', hidden: '' }, title, verdict, band.range, short, band.when, freeze);
+  const el = h('section', { class: 'readout', hidden: '' }, title, short, band.el, verdict, band.when, freeze);
   /** Both carry today's answer and land together when the ice has grown. */
   const statements = [verdict, short];
   let revealTimer: ReturnType<typeof setTimeout> | null = null;

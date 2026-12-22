@@ -34,24 +34,25 @@
 
   /*
    * ---------- Phones and narrow screens held upright ----------
-   * Order: bar, badge, lake name, range, the short verdict, the ice, the night strip, the night line,
-   * then the full verdict, the freeze-up line, the lines note and the map. The readout box dissolves
-   * (display: contents) so its lines can sit on both sides of the ice; the DOM order, and so the
-   * screen reader order, stays name, full verdict, range, short verdict, night, freeze-up.
+   * Order: bar, badge, lake name, the one-line answer, the band (low, middle, high), the ice, the
+   * night strip, the night line, then the full verdict, the freeze-up line, the lines note and the map.
+   * The readout box dissolves (display: contents) so its lines can sit on both sides of the ice; the
+   * DOM order, and so the screen reader order, stays name, answer, band, full verdict, night, freeze-up.
    *
    * Arithmetic at 375 x 812 (no sample badge, Schibsted Grotesk widths measured from the font file):
-   *   bar 8 + 44 + 8 = 60; name 12 + 24 = 36 (to 96); range 8 + 24 = 32 (to 128);
-   *   short verdict 4 + 22 + 16 = 42 (to 170); ice 44dvh = 357 (to 527); strip 8 + 92 = 100 (to 627);
-   *   night line 4 + 18 = 22 (to 649). The notice bar starts at 812 - 44 = 768, so the ice, the strip and
-   *   the night line are all on the first screen.
+   *   bar 8 + 44 + 8 = 60; name 12 + 24 = 36 (to 96); answer 8 + 24 = 32 (to 128, one line at 22 px);
+   *   band 12 + 101 + 16 = 129 (to 257); ice 44dvh = 357 (to 614); strip 8 + 92 = 100 (to 714);
+   *   night line 4 + 18 = 22 (to 736). Measured in the browser on 22 December 2026 (Frame Lake, live
+   *   weather). The notice bar starts at 812 - 45 = 767, so the ice, the strip and the night line are
+   *   all on the first screen. A saved-weather badge adds about 91 px and pushes the strip under the notice.
    * Widths: 343 px of text at 375 px, 358 px at 390 px.
    * Landscape phones (height 500 px or less) keep the side-by-side layout further down.
    */
   @media (orientation: portrait), (min-height: 500.02px) {
     .readout { display: contents; }
     .title { order: 1; margin: var(--s3) var(--s4) 0; }
-    .range { order: 2; margin: var(--s2) var(--s4) 0; }
-    .short { order: 3; display: block; margin: var(--s1) var(--s4) var(--s4); }
+    .short { order: 2; margin: var(--s2) var(--s4) 0; max-width: none; }
+    .band { order: 3; margin: var(--s3) var(--s4) var(--s4); }
     .stage { order: 4; }
     .strip { order: 5; }
     .when { order: 6; margin: var(--s1) var(--s4) 0; }
