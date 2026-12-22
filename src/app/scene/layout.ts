@@ -15,9 +15,22 @@ export interface GrowthLayer {
   kind: LayerKind;
   from: number;
   to: number;
+  /** The night this ice formed. Its ring keeps this night after a thaw trims it. */
   day: number;
   forecast: boolean;
+  /**
+   * The nights on which this piece of ice exists: from `showFrom` up to but
+   * not including `showUntil`. A thaw ends a layer and starts a trimmed copy
+   * of it, so the ice that grows back after a thaw gets rings of its own.
+   */
+  showFrom: number;
+  showUntil: number;
+  /** True for the first layer that grows back after a thaw: its older edge is the melt seam. */
+  seam: boolean;
 }
+
+/** What the ice is doing on a night. */
+export type IceState = 'open' | 'growing' | 'melting' | 'refrozen' | 'forecast';
 
 /** The state of the ice at a (possibly fractional) day. */
 export interface IceSample {
@@ -93,23 +106,75 @@ export const depthY = (cm: number) => -cm;
 /** World y of the underside of the ice. Same scale as the reference lines. */
 export const iceBottomY = (s: IceSample) => depthY(iceTotal(s));
 
-/** Growth rings: a layer is only added when a night pushes past every earlier night. */
+/** Ice that thins by less than this (cm) from one night to the next is not a thaw. */
+export const MELT_MIN_CM = 0.05;
+
+/**
+ * Growth rings, one per night that adds ice. Clear ice grows at the bottom and
+ * white ice on top. When a night thins the ice, the layers past the new
+ * thickness end after that night and what is left of them carries on, so the
+ * ice that grows back later belongs to the nights it grew on. The first layer
+ * that grows back is marked as the melt seam.
+ */
 export function growthLayers(story: IceStory): GrowthLayer[] {
   const out: GrowthLayer[] = [];
-  let maxClear = 0;
-  let maxWhite = 0;
+  const cur: Record<LayerKind, number> = { clear: 0, white: 0 };
+  const thawed: Record<LayerKind, boolean> = { clear: false, white: false };
   story.days.forEach((d, i) => {
     const s = sampleDay(d);
-    if (s.clear > maxClear + EPS) {
-      out.push({ kind: 'clear', from: maxClear, to: s.clear, day: i, forecast: d.forecast });
-      maxClear = s.clear;
-    }
-    if (s.white > maxWhite + EPS) {
-      out.push({ kind: 'white', from: maxWhite, to: s.white, day: i, forecast: d.forecast });
-      maxWhite = s.white;
+    for (const kind of ['clear', 'white'] as const) {
+      const x = s[kind];
+      if (x > cur[kind] + EPS) {
+        out.push({ kind, from: cur[kind], to: x, day: i, forecast: d.forecast, showFrom: i, showUntil: Infinity, seam: thawed[kind] && cur[kind] > EPS });
+        thawed[kind] = false;
+        cur[kind] = x;
+      } else if (x < cur[kind] - EPS) {
+        const live = out.filter((l) => l.kind === kind && l.showUntil === Infinity && l.to > x + EPS);
+        for (const l of live) {
+          l.showUntil = i + 1;
+          if (l.from < x - EPS) out.push({ ...l, to: x, showFrom: i + 1, showUntil: Infinity });
+        }
+        if (cur[kind] - x >= MELT_MIN_CM) thawed[kind] = true;
+        cur[kind] = x;
+      }
     }
   });
   return out;
+}
+
+/**
+ * The night whose layers a fractional day shows: the night the ice is moving
+ * toward. Between nights 29 and 30 the scene shows night 30's layers, clipped
+ * to the ice in between.
+ */
+export function nightAt(story: IceStory, t: number): number {
+  const last = Math.max(0, story.days.length - 1);
+  return Math.min(last, Math.max(0, Math.ceil((Number.isFinite(t) ? t : 0) - EPS)));
+}
+
+/**
+ * What the ice is doing at day `t` (fractional days use the night the ice is
+ * moving toward). Forecast nights are 'forecast' whatever the ice does. A
+ * night with no ice in the estimate is 'open'. A night thinner than the night
+ * before is 'melting'. Ice that grows or holds after a thaw, until the lake
+ * opens again, is 'refrozen'. Anything else is 'growing'.
+ */
+export function stateAt(story: IceStory, t: number): IceState {
+  if (story.days.length === 0) return 'open';
+  const k = nightAt(story, t);
+  const d = story.days[k];
+  if (d.forecast) return 'forecast';
+  const iceOf = (i: number) => iceTotal(sampleDay(story.days[i]));
+  const isOpen = (i: number) => {
+    const s = sampleDay(story.days[i]);
+    return iceTotal(s) <= EPS && s.high <= EPS;
+  };
+  if (isOpen(k)) return 'open';
+  if (k > 0 && iceOf(k) < iceOf(k - 1) - MELT_MIN_CM) return 'melting';
+  for (let i = k - 1; i > 0 && !isOpen(i); i--) {
+    if (iceOf(i) < iceOf(i - 1) - MELT_MIN_CM) return 'refrozen';
+  }
+  return 'growing';
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -133,10 +198,15 @@ export function sampleAt(story: IceStory, t: number): IceSample {
   };
 }
 
-/** Clip the growth layers to the ice in a sample and place them in world y. */
-export function spansFor(layers: GrowthLayer[], s: IceSample): Span[] {
+/**
+ * Clip the growth layers to the ice in a sample and place them in world y.
+ * `night` (see nightAt) picks the layers that exist on that night; without it,
+ * the layers that exist at the end of the story.
+ */
+export function spansFor(layers: GrowthLayer[], s: IceSample, night = Infinity): Span[] {
   const out: Span[] = [];
   layers.forEach((l, i) => {
+    if (night === Infinity ? l.showUntil !== Infinity : l.showFrom > night || l.showUntil <= night) return;
     const limit = l.kind === 'clear' ? s.clear : s.white;
     if (l.from >= limit - EPS) return;
     const to = Math.min(l.to, limit);
@@ -194,10 +264,29 @@ export function rangeSpans(s: IceSample): RangeSpans {
 }
 
 /** The night layers placed in the solid ice: spansFor, scaled from the middle estimate down to the low one. */
-export function solidSpans(layers: GrowthLayer[], s: IceSample): Span[] {
+export function solidSpans(layers: GrowthLayer[], s: IceSample, night = Infinity): Span[] {
   const k = rangeSpans(s).scale;
   if (k <= 0) return [];
-  return spansFor(layers, s).map((sp) => ({ ...sp, top: sp.top * k, bottom: sp.bottom * k }));
+  return spansFor(layers, s, night).map((sp) => ({ ...sp, top: sp.top * k, bottom: sp.bottom * k }));
+}
+
+/**
+ * Where the forecast ice meets the ice up to today, in world y, for one
+ * dashed line per kind of ice instead of one per forecast night. Forecast
+ * clear ice hangs under today's clear ice, so its edge is the top of the
+ * highest forecast clear span; forecast white ice sits on top of today's
+ * white ice, so its edge is the bottom of the lowest forecast white span.
+ * Null where there is no forecast ice of that kind.
+ */
+export function forecastEdges(layers: GrowthLayer[], spans: Span[]): { clear: number | null; white: number | null } {
+  let clear: number | null = null;
+  let white: number | null = null;
+  for (const sp of spans) {
+    if (!layers[sp.layer]?.forecast) continue;
+    if (sp.kind === 'clear') clear = clear === null ? sp.top : Math.max(clear, sp.top);
+    else white = white === null ? sp.bottom : Math.min(white, sp.bottom);
+  }
+  return { clear, white };
 }
 
 /** Water drawn under the deepest line or estimate, in cm: enough to read as water, no more. */
@@ -268,6 +357,8 @@ export function thresholdNote(cm: number): string | null {
 }
 
 export const TOP_LABEL = 'Top of the ice';
+/** On open water the lines are measured down from the water surface. */
+export const WATER_LABEL = 'Water surface';
 
 /** Canvases narrower than this (CSS px) get labels wrapped onto short lines, so the block keeps the width. */
 export const COMPACT_LABELS_BELOW_PX = 560;

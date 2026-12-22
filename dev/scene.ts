@@ -2,6 +2,7 @@
 
 import '@fontsource-variable/schibsted-grotesk/wght.css';
 import { createIceScene } from '../src/app/scene';
+import { stateAt } from '../src/app/scene/layout';
 import { sampleStory, TODAY } from './scene.sample';
 
 const canvas = document.getElementById('ice') as HTMLCanvasElement;
@@ -12,20 +13,25 @@ const readout = document.getElementById('readout') as HTMLSpanElement;
 
 const story = sampleStory();
 const ice = createIceScene(canvas);
+// ?day=N opens on night N with no growth replay, for screenshots of one state.
+const asked = Number(new URLSearchParams(location.search).get('day'));
+const START = Number.isInteger(asked) && asked >= 0 && asked < story.days.length ? asked : TODAY;
+if (START !== TODAY) ice.setDay(START);
 ice.setStory(story);
 
 slider.max = String(story.days.length - 1);
-slider.value = String(TODAY);
+slider.value = String(START);
 
 function show(i: number): void {
   const d = story.days[i];
+  const state = stateAt(story, i);
   const inch = (cm: number) => (cm / 2.54).toFixed(1);
   const when = `${d.date}${d.forecast ? ' (forecast)' : ''}`;
-  readout.textContent = d.frozen
+  readout.textContent = `[${state}] ` + (d.frozen
     ? `${when}: the sample has ${inch(d.ice.low)} to ${inch(d.ice.high)} inches (${d.ice.low} to ${d.ice.high} cm) of ice and ${d.snowOnTopCm} cm of snow. The block draws solid ice to the low estimate, a see-through range to the high estimate, and the middle estimate, ${inch(d.ice.mid)} inches (${d.ice.mid} cm), as a dashed line.`
-    : `${when}: the sample has open water.`;
+    : `${when}: the sample has open water.`);
 }
-show(TODAY);
+show(START);
 
 // While the pointer drags the slider, the ice follows it with no tween. Keys still ease.
 let dragging = false;
