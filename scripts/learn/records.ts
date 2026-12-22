@@ -4,7 +4,7 @@
 import { hashUnit } from '../backtest/split';
 import { downloader, EXTRA_SOURCES, fetchAllSources, FIRST_SEASON, LAST_SEASON } from '../backtest/sources';
 import { allSykeSites, sykeSample, type SampleWindow } from '../backtest/sources/sample';
-import { seasonStart as smhiSeason } from '../backtest/sources/smhi';
+import { lakeKeys, seasonStart as smhiSeason, type SmhiRaw } from '../backtest/sources/smhi';
 import { loadSample } from '../backtest/sample-records';
 import type { RecordSet } from '../backtest/types';
 
@@ -56,6 +56,33 @@ export function pickSmhi(all: RecordSet, perLake: number, seed = SMHI_SEASON_SEE
   };
 }
 
+const foldName = (s: string) => s.normalize('NFC').toLocaleLowerCase('sv-SE').replace(/\s+/g, ' ').trim();
+
+/**
+ * SMHI stations on a named part of a lake ("VÄNERN Vänersborgsviken", a bay of Vänern;
+ * "BÅVEN DELEN VID SPARREHOLM"): every name the station gives is the lake's name plus a
+ * part. "vid <place>" and "(NR n)" pick one of several lakes of that name and are not
+ * parts. This is the rule of the research loader's lakePart. The loader here gives such a
+ * station the whole lake's area, and a bay or basin freezes on its own schedule, so these
+ * rows would teach the correction that a 5,650 km² lake has bay ice. They are left out.
+ */
+export function smhiPartStations(raw: Pick<SmhiRaw, 'thicknessStations' | 'freezeUpStations' | 'lakes'>): Set<number> {
+  const out = new Set<number>();
+  for (const s of [...raw.thicknessStations, ...raw.freezeUpStations]) {
+    const lake = raw.lakes.get(s.id);
+    if (!lake) continue;
+    const n = foldName(lake.name);
+    const wholeLake = lakeKeys(s).some((k) => {
+      if (k === n) return true;
+      if (!k.startsWith(`${n} `)) return false;
+      return k.slice(n.length).trim().startsWith('vid ') || /\(\s*nr\s*\d+\s*\)/i.test(s.name);
+    });
+    const named = lakeKeys(s).some((k) => k === n || k.startsWith(`${n} `));
+    if (named && !wholeLake) out.add(s.id);
+  }
+  return out;
+}
+
 export async function learnRecords(opts: LoadOptions = {}): Promise<{ records: RecordSet; parts: Part[] }> {
   const sample = await loadSample({ offline: opts.offline });
   const records: RecordSet = {
@@ -80,7 +107,12 @@ export async function learnRecords(opts: LoadOptions = {}): Promise<{ records: R
   const perLake = opts.smhiSeasons ?? 0;
   if (perLake > 0) {
     const raw = await EXTRA_SOURCES.smhi.fetch(dl);
-    const smhi = pickSmhi(EXTRA_SOURCES.smhi.records(raw, { keepZero: true }), perLake);
+    const part = smhiPartStations(raw);
+    const keep = (id: number) => !part.has(id);
+    const smhi = pickSmhi(
+      EXTRA_SOURCES.smhi.records(raw, { keepZero: true, keepThicknessStation: keep, keepFreezeUpStation: keep }),
+      perLake,
+    );
     records.thickness.push(...smhi.thickness);
     records.iceOn.push(...smhi.iceOn);
     parts.push([`SMHI (${perLake} seasons a lake)`, smhi.thickness.length, smhi.iceOn.length]);

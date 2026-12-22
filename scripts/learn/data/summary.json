@@ -35,20 +35,20 @@
   ],
   [
    "SMHI (4 seasons a lake)",
-   1650,
-   78
+   1489,
+   72
   ]
  ],
- "thicknessRows": 7377,
+ "thicknessRows": 7216,
  "thicknessWithoutFeatures": 0,
- "thicknessLakes": 114,
- "thicknessLakeSeasons": 646,
- "iceOnRows": 600,
+ "thicknessLakes": 110,
+ "thicknessLakeSeasons": 632,
+ "iceOnRows": 594,
  "iceOnWithoutFeatures": 10,
- "iceOnLakes": 111,
- "runs": 928,
+ "iceOnLakes": 109,
+ "runs": 914,
  "failedRuns": 0,
- "weatherFromCache": 929,
+ "weatherFromCache": 915,
  "weatherFetched": 0,
  "weatherRequestsInLedger": 124
 }

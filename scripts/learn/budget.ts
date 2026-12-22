@@ -79,6 +79,13 @@ export function budgetedFetch(opts: BudgetOptions): BudgetedFetch {
     last = sendAt;
     const wait = sendAt - Date.now();
     if (wait > 0) await sleep(wait);
+    // A call that waited for its slot may find that an earlier call got a 429 meanwhile:
+    // it gives the slot back and is refused, so nothing leaves after a 429.
+    if (fn.rateLimited) {
+      fn.sent.splice(fn.sent.indexOf(entry), 1);
+      fn.refused++;
+      throw new BudgetError('stopped after a 429 reply');
+    }
     entry.at = clock().toISOString();
     opts.onSend?.(url, n);
     try {

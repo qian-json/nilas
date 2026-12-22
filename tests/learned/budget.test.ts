@@ -74,6 +74,25 @@ describe('budgetedFetch', () => {
     expect(urls).toEqual(['a', 'b']);
   });
 
+  it('a call waiting for its gap is refused when an earlier call got a 429 meanwhile', async () => {
+    const urls: string[] = [];
+    let wake: () => void = () => {};
+    const net = budgetedFetch({
+      maxNew: 10,
+      gapMs: 2000,
+      fetch: async (u) => (urls.push(u), u === 'a' ? new Response('{}', { status: 429 }) : ok()),
+      sleep: () => new Promise<void>((r) => (wake = r)),
+    });
+    const first = net('a');
+    const second = net('b'); // takes the next slot and sleeps
+    expect((await first).status).toBe(429);
+    wake();
+    await expect(second).rejects.toThrow(/429/);
+    expect(urls).toEqual(['a']);
+    expect(net.sent.map((e) => e.url)).toEqual(['a']);
+    expect(net.refused).toBe(1);
+  });
+
   it('writes one ledger line per request, also when the request fails', async () => {
     const ledger = join(dir, 'ledger.jsonl');
     const net = budgetedFetch({

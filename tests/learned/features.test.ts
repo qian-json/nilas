@@ -170,6 +170,26 @@ describe('iceOnFeatures', () => {
     expect(f.snowfallBeforeLikelyCm).toBe(0);
   });
 
+  test('equals the features of the weather cut at the likely date', () => {
+    // The low track freezes after the likely date here, so lateDay is from later weather
+    // unless it is held back.
+    const f = iceOnFeatures(weather, POND, story)!;
+    const likely = story.freezeUp.likely!;
+    const late = story.freezeUp.late;
+    const cut = weather.filter((d) => d.date <= likely);
+    const cutStory = growIce(cut, POND, likely);
+    expect(cutStory.freezeUp.likely).toBe(likely);
+    expect(iceOnFeatures(cut, POND, cutStory)).toEqual(f);
+    if (late !== null && late > likely) expect(f.lateDay).toBe(-1);
+  });
+
+  test('a late date after the likely date is not a feature', () => {
+    const later: typeof story = { ...story, freezeUp: { ...story.freezeUp, late: addDays(story.freezeUp.likely!, 9) } };
+    expect(iceOnFeatures(weather, POND, later)!.lateDay).toBe(-1);
+    const same: typeof story = { ...story, freezeUp: { ...story.freezeUp, late: story.freezeUp.likely } };
+    expect(iceOnFeatures(weather, POND, same)!.lateDay).toBe(71);
+  });
+
   test('null when the physics model never freezes', () => {
     const warm = fixture().map((d) => ({ ...d, tMean: 5, tMin: 1, tMax: 9 }));
     expect(iceOnFeatures(warm, POND, growIce(warm, POND, warm[warm.length - 1].date))).toBeNull();

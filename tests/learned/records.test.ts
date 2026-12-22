@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { pickSmhi, SMHI_MIN_READINGS } from '../../scripts/learn/records';
+import { pickSmhi, SMHI_MIN_READINGS, smhiPartStations } from '../../scripts/learn/records';
+import type { SmhiLake, SmhiStation } from '../../scripts/backtest/sources/smhi';
 import type { LakeRef, RecordSet, ThicknessRecord } from '../../scripts/backtest/types';
 
 const lake = (id: string): LakeRef => ({ id, name: id, center: { lat: 60, lon: 15 }, depthClass: 'large', areaKm2: 20 });
@@ -55,5 +56,35 @@ describe('pickSmhi', () => {
   it('keeps freeze-up dates only for kept lakes and seasons', () => {
     const r = pickSmhi(set(), 6);
     expect(r.iceOn.map((o) => `${o.lake.id} ${o.iceOn}`)).toEqual(['smhi:1 1990-12-01']);
+  });
+});
+
+describe('smhiPartStations', () => {
+  const station = (id: number, name: string, catchment = '--'): SmhiStation =>
+    ({ id, name, catchment, lat: 59, lon: 13, from: '1980-01-01', to: '2010-01-01', active: false, network: 'CORE' });
+  const lakeOf = (name: string, areaKm2: number): SmhiLake => ({ qid: 'Q1', name, areaKm2, gapKm: 1 });
+
+  it('finds stations on a named part of a lake and keeps stations on the lake itself', () => {
+    const thicknessStations = [
+      station(70770, 'VÄNERN Vänersborgsviken'),
+      station(70771, 'MÄLAREN Norra Björkfjärden'),
+      station(70774, 'Siljan'),
+      station(70024, 'ALLGUNNEN LAGAN', 'LAGAN'),
+      station(70500, 'GAUTSTRÄSK, ÖVRE'),
+      station(70098, 'BÅVEN DELEN VID SPARREHOLM'),
+      station(70600, 'STORSJÖN VID GÄLLÖ'),
+    ];
+    const lakes = new Map<number, SmhiLake | null>([
+      [70770, lakeOf('Vänern', 5650)],
+      [70771, lakeOf('Mälaren', 1072)],
+      [70774, lakeOf('Siljan', 292)],
+      [70024, lakeOf('Allgunnen', 13)],
+      [70500, lakeOf('Övre Gautsträsk', 9)],
+      [70098, lakeOf('Båven', 64)],
+      [70600, lakeOf('Storsjön', 12)],
+    ]);
+    expect([...smhiPartStations({ thicknessStations, freezeUpStations: [station(70770, 'VÄNERN Vänersborgsviken')], lakes })].sort()).toEqual([
+      70098, 70770, 70771,
+    ]);
   });
 });
