@@ -183,7 +183,9 @@ describe('answerFor without a 404.html', () => {
 });
 
 describe('a file that cannot be read', () => {
-  test('ends that one answer and the server keeps serving', async () => {
+  // chmod 000 does not stop root from reading, so the case cannot be made there.
+  const isRoot = typeof process.getuid === 'function' && process.getuid() === 0;
+  test.skipIf(isRoot)('ends that one answer and the server keeps serving', async () => {
     const locked = join(dir, 'assets/locked.js');
     writeFileSync(locked, 'export {};');
     chmodSync(locked, 0o000);
