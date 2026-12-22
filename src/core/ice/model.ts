@@ -207,6 +207,7 @@ export function runSeason(weather: DayWeather[], lake: SeasonLake, today: string
       whiteIceCm: round1(Math.min(mid.whiteCm, ice.mid)),
       whiteIceLowCm: round1(Math.min(whiteOfLowEnd([low, mid, high], ice.low), ice.low)),
       snowOnTopCm: round1(mid.snowCm),
+      slushCm: { low: round1(low.slushCm), mid: round1(mid.slushCm) },
       forecast: w.date > today,
     });
   }

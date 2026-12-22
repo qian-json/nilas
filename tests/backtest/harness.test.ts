@@ -44,6 +44,43 @@ const fakeGrow: GrowFn = (weather) => {
 
 const records = (r: Partial<RecordSet>): RecordSet => ({ thickness: [], iceOn: [], skipped: [], ...r });
 
+describe('the lake each run hands to grow', () => {
+  const MAPPED: LakeRef = {
+    id: 'mndnr:27013300',
+    name: 'Made-up Lake',
+    center: { lat: 44.9, lon: -93.6 },
+    depthClass: 'large',
+    areaKm2: 20,
+    meanDepthM: 9,
+    depthSource: 'made up',
+    region: 'Minnesota',
+    note: 'made up',
+  };
+  const rs = () => records({ thickness: [{ lake: MAPPED, date: '2019-12-20', iceCm: 10, source: 's' }, { lake: POND, date: '2019-12-20', iceCm: 10, source: 's' }] });
+
+  async function lakesSeen(depth?: 'survey' | 'area-only'): Promise<LakeRef[]> {
+    const seen: LakeRef[] = [];
+    const grow: GrowFn = (w, lake, to) => {
+      seen.push(lake);
+      return fakeGrow(w, lake, to);
+    };
+    await runBacktest(rs(), { weather: fakeWeather(), grow, today: '2026-12-21', depth });
+    return seen.sort((a, b) => (a.id < b.id ? -1 : 1));
+  }
+
+  test('grow receives the record lake id, name, region and note, so runs can be keyed by lake', async () => {
+    const seen = await lakesSeen();
+    expect(seen.map((l) => l.id)).toEqual(['mndnr:27013300', 'p']);
+    expect(seen[0]).toMatchObject({ id: 'mndnr:27013300', name: 'Made-up Lake', region: 'Minnesota', note: 'made up', areaKm2: 20, depthClass: 'large' });
+  });
+
+  test('by default grow gets no surveyed depth (the app has none); with survey it does', async () => {
+    expect((await lakesSeen())[0].meanDepthM).toBeUndefined();
+    expect((await lakesSeen())[0].depthSource).toBeUndefined();
+    expect((await lakesSeen('survey'))[0]).toEqual(MAPPED);
+  });
+});
+
 describe('helpers', () => {
   test('positionOf', () => {
     const band = { low: 10, mid: 15, high: 20 };

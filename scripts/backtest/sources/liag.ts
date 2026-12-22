@@ -25,6 +25,10 @@ export interface LiagLake {
   state: string;
   areaKm2: number | null;
   meanDepthM: number | null;
+  lakename: string;
+  /** lat_decimal and lon_decimal, degrees. Null when the table gives none. */
+  lat: number | null;
+  lon: number | null;
 }
 
 const okNum = (s: string | undefined) => {
@@ -56,9 +60,12 @@ export function liagLakes(text: string): Map<string, LiagLake> {
     const area = okNum(row.surface_area);
     out.set(row.lakecode, {
       lakecode: row.lakecode,
+      lakename: row.lakename ?? '',
       state: row.state ?? '',
       areaKm2: area !== null && area > 0 ? area : null,
       meanDepthM: positive(okNum(row.mean_depth)),
+      lat: okNum(row.lat_decimal),
+      lon: okNum(row.lon_decimal),
     });
   }
   return out;
