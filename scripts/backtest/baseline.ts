@@ -6,16 +6,26 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { THRESHOLDS_CM, growIce } from '../../src/core/ice';
 import type { IceStory } from '../../src/core/types';
-import { planRuns, runBacktest } from './harness';
-import { loadSample } from './sample-records';
+import { planRuns, runBacktest, weatherPlan } from './harness';
+import { DNR_SEASONS_PER_ADDED_LAKE, loadSample, SYKE_SEASONS_PER_ADDED_LAKE } from './sample-records';
 import { FIRST_SEASON, LAST_SEASON } from './sources';
 import { seasonOf } from './sources/syke';
 import { baselineMarkdown, type Diagnostics } from './baseline-report';
 import type { GrowFn, ThicknessRecord } from './types';
-import { DEFAULT_CACHE_DIR, openMeteoWeather } from './weather';
+import { DEFAULT_CACHE_DIR, openMeteoWeather, uncachedRequests } from './weather';
 
-/** Open-Meteo requests allowed in one run (one per lake-season, plus one for a current season). */
-export const MAX_WEATHER_REQUESTS = 290;
+/**
+ * Open-Meteo requests the whole plan may need if nothing is cached (one per lake-season, plus
+ * one for a current season). Raised from 290 to 700 on 22 Dec 2026: the sample grew from 31 to
+ * 102 lakes (every eligible SYKE thickness lake and MN DNR ice-in lake), 670 lake-seasons.
+ */
+export const MAX_WEATHER_REQUESTS = 700;
+/**
+ * Requests one run may send that are not on disk yet. The expansion of 22 Dec 2026 was allowed
+ * at most 450 new requests; scripts/backtest/fetch-weather.ts sends them, and a later run
+ * finds them on disk.
+ */
+export const MAX_NEW_WEATHER_REQUESTS = 450;
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
@@ -30,7 +40,7 @@ async function main(): Promise<void> {
   });
   const today = values.today ?? new Date().toISOString().slice(0, 10);
   const sample = await loadSample({ offline: values.offline, log: (l) => console.error(l) });
-  const { records, sykePick, dnrEligible, dnrPick } = sample;
+  const { records, sykePick, sykeFirst, dnrEligible, dnrPick, dnrFirst } = sample;
   console.error(`sources: ${sample.sourcesFetched} fetched, ${sample.sourcesFromDisk} from disk`);
   for (const p of sample.parts) console.error(`${p.name}: ${p.thickness} thickness, ${p.iceOn} ice-on`);
 
@@ -39,6 +49,11 @@ async function main(): Promise<void> {
   const requests = runs.length + current;
   console.error(`${runs.length} lake-seasons, about ${requests} Open-Meteo requests if nothing is cached`);
   if (requests > MAX_WEATHER_REQUESTS) throw new Error(`plan needs ${requests} weather requests, over ${MAX_WEATHER_REQUESTS}`);
+  const missing = await uncachedRequests(weatherPlan(records, today));
+  console.error(`${missing.length} of them are not on disk yet`);
+  if (!values.offline && missing.length > MAX_NEW_WEATHER_REQUESTS) {
+    throw new Error(`${missing.length} new weather requests needed, over ${MAX_NEW_WEATHER_REQUESTS}; nothing sent`);
+  }
   if (values.dry) return;
 
   // Keep each run's story so the worst misses can be explained.
@@ -74,7 +89,7 @@ async function main(): Promise<void> {
     story: (lakeId, date) => stories.get(`${lakeId}#${seasonOf(date)}`) ?? null,
     frost: (lakeId, date) => frost.get(`${lakeId}#${seasonOf(date)}`)?.get(date) ?? null,
     observedIceOn: (lakeId, date) =>
-      records.iceOn.find((o) => o.lake.id === lakeId && seasonOf(o.iceOn) === seasonOf(date))?.iceOn ?? null,
+      records.iceOn.find((o) => o.kind !== 'lasting' && o.lake.id === lakeId && seasonOf(o.iceOn) === seasonOf(date))?.iceOn ?? null,
     thinnestHole: (rec: ThicknessRecord) => sample.thinnestHole(rec),
   };
 
@@ -84,8 +99,14 @@ async function main(): Promise<void> {
     weatherFetched: misses,
     weatherCached: hits,
     sampleRules: {
-      syke: `${sykePick.rule} (${sykePick.eligible} lakes eligible; site ids ${sykePick.siteIds.join(', ')})`,
-      dnr: `lakes with an ice-in date in at least 10 of the ${LAST_SEASON - FIRST_SEASON + 1} seasons (${dnrEligible.length} eligible); 3 under 10 km² and 2 of 10 km² or more, each set spread evenly by latitude (ids ${dnrPick.join(', ')})`,
+      syke:
+        `${sykePick.rule} (${sykePick.eligible} lakes; site ids ${sykePick.siteIds.join(', ')}). ` +
+        `The 8 lakes of the first baseline (site ids ${sykeFirst.siteIds.join(', ')}) keep every season; ` +
+        `each other lake keeps ${SYKE_SEASONS_PER_ADDED_LAKE} of its seasons, picked by a seeded hash of lake and season (weather budget)`,
+      dnr:
+        `lakes with an ice-in date in at least 10 of the ${LAST_SEASON - FIRST_SEASON + 1} seasons (${dnrEligible.length} eligible) and an area in LakeFinder ` +
+        `(${dnrPick.length} lakes). The 5 lakes of the first baseline (ids ${dnrFirst.join(', ')}) keep every season; ` +
+        `each other lake keeps ${DNR_SEASONS_PER_ADDED_LAKE} of its seasons, picked by a seeded hash of lake and season (weather budget)`,
       liag: `one lake per region outside Finland and Minnesota, at least 3 seasons in the window, most seasons wins (regions: ${sample.liagRegions.join(', ')})`,
     },
     diag,

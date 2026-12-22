@@ -112,6 +112,8 @@ export const EARLY_MONTHS = ['10', '11', '12', '01'] as const;
 export interface Score {
   thickness: ThicknessStats;
   iceOn: IceOnStats;
+  /** Lasting-ice dates (SYKE flag 30), scored against the same "likely" date. Not part of iceOn. */
+  iceOnLasting: IceOnStats;
   /** Thickness by calendar month, keyed "01".."12". */
   thicknessByMonth: Record<string, ThicknessStats>;
   thicknessByRegion: Record<string, ThicknessStats>;
@@ -125,14 +127,16 @@ export interface Score {
 
 export function scoreResult(result: BacktestResult, walkCm: number = THRESHOLDS_CM.walk): Score {
   const t = scoredReadings(result.thickness);
-  const ran = result.iceOn;
+  const ran = result.iceOn.filter((r) => r.record.kind !== 'lasting');
+  const lasting = result.iceOn.filter((r) => r.record.kind === 'lasting');
   const rec = <T, S>(m: Map<string, T[]>, f: (xs: T[]) => S): Record<string, S> =>
     Object.fromEntries([...m].map(([k, v]) => [k, f(v)]));
   const th = (xs: typeof t) => thicknessStats(xs, walkCm);
-  const lakes = new Set([...result.thickness.map((x) => x.record.lake.id), ...ran.map((x) => x.record.lake.id)]);
+  const lakes = new Set([...result.thickness.map((x) => x.record.lake.id), ...result.iceOn.map((x) => x.record.lake.id)]);
   return {
     thickness: th(t),
     iceOn: iceOnStats(ran),
+    iceOnLasting: iceOnStats(lasting),
     thicknessByMonth: rec(groupBy(t, (r) => r.record.date.slice(5, 7)), th),
     thicknessByRegion: rec(groupBy(t, (r) => regionGroup(r.record.lake)), th),
     thicknessByClass: rec(groupBy(t, (r) => r.record.lake.depthClass), th),
@@ -184,5 +188,6 @@ export function formatScore(title: string, s: Score): string {
   out.push(onLine('  all', s.iceOn));
   for (const [k, v] of Object.entries(s.iceOnByRegion)) out.push(onLine(`  region ${k}`, v));
   for (const [k, v] of Object.entries(s.iceOnByClass)) out.push(onLine(`  class ${k}`, v));
+  if (s.iceOnLasting.n) out.push(onLine('  lasting ice (SYKE flag 30)', s.iceOnLasting));
   return out.join('\n');
 }

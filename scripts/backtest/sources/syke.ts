@@ -75,6 +75,12 @@ export function freezeUpUrl(from: string, to: string): string {
   return `${SYKE_HYDRO}/JaatJaanlahto?$filter=${q(f)}&$orderby=${q('Paikka_Id,Arvo')}`;
 }
 
+/** "Whole view permanently frozen" dates (flag 30): the day the ice cover seen from the site stayed for the winter. */
+export function permanentFreezeUrl(from: string, to: string): string {
+  const f = `Lippu_id eq ${SYKE_FLAG.permanentlyFrozen} and Arvo ge datetime'${from}T00:00:00' and Arvo lt datetime'${to}T00:00:00'`;
+  return `${SYKE_HYDRO}/JaatJaanlahto?$filter=${q(f)}&$orderby=${q('Paikka_Id,Arvo')}`;
+}
+
 export function sitesUrl(ids: number[]): string {
   const f = ids.map((id) => `Paikka_Id eq ${id}`).join(' or ');
   return `${SYKE_HYDRO}/Paikka?$filter=${q(f)}`;
@@ -109,6 +115,8 @@ const num = (v: SykeValue['Arvo']): number | null => {
 export interface SykeRaw {
   thickness: SykeValue[];
   freezeUp: SykeEvent[];
+  /** Flag 30 rows. Optional: downloads made before 22 Dec 2026 did not ask for them. */
+  permanentFreeze?: SykeEvent[];
   sites: SykeSite[];
   lakes: SykeLake[];
 }
@@ -209,20 +217,28 @@ export function sykeRecords(raw: SykeRaw, opts: SykeBuildOptions): RecordSet {
     const ref = refs.get(id);
     if (nro && ref && !lakeNroOfRef.has(nro)) lakeNroOfRef.set(nro, ref);
   }
-  const firstBySeason = new Map<string, { lake: LakeRef; date: string }>();
-  for (const v of raw.freezeUp) {
-    if (v.Lippu_id !== SYKE_FLAG.wholeViewFrozen || !/^\d{4}-\d{2}-\d{2}/.test(v.Arvo)) continue;
-    const nro = siteByPaikka.get(v.Paikka_Id)?.JarviNro?.trim();
-    const lake = nro ? lakeNroOfRef.get(nro) : undefined;
-    if (!lake) continue;
-    const date = v.Arvo.slice(0, 10);
-    const season = seasonOf(date);
-    const key = `${lake.id}#${season}`;
-    const prev = firstBySeason.get(key);
-    if (!prev || date < prev.date) firstBySeason.set(key, { lake, date });
-  }
-  for (const { lake, date } of firstBySeason.values()) {
+  const firstOf = (rows: SykeEvent[], flag: number) => {
+    const firstBySeason = new Map<string, { lake: LakeRef; date: string }>();
+    for (const v of rows) {
+      if (v.Lippu_id !== flag || !/^\d{4}-\d{2}-\d{2}/.test(v.Arvo)) continue;
+      const nro = siteByPaikka.get(v.Paikka_Id)?.JarviNro?.trim();
+      const lake = nro ? lakeNroOfRef.get(nro) : undefined;
+      if (!lake) continue;
+      const date = v.Arvo.slice(0, 10);
+      const key = `${lake.id}#${seasonOf(date)}`;
+      const prev = firstBySeason.get(key);
+      if (!prev || date < prev.date) firstBySeason.set(key, { lake, date });
+    }
+    return [...firstBySeason.values()];
+  };
+  for (const { lake, date } of firstOf(raw.freezeUp, SYKE_FLAG.wholeViewFrozen)) {
     const rec: IceOnRecord = { lake, iceOn: date, source: `${source} freeze-up` };
+    out.iceOn.push(rec);
+  }
+  // Lasting ice (flag 30): the first "permanently frozen" date of the season. Kept apart from
+  // the freeze-up dates above (kind "lasting"), because the model's freeze-up is its first ice.
+  for (const { lake, date } of firstOf(raw.permanentFreeze ?? [], SYKE_FLAG.permanentlyFrozen)) {
+    const rec: IceOnRecord = { lake, iceOn: date, source: `${source} lasting ice`, kind: 'lasting' };
     out.iceOn.push(rec);
   }
   return out;
@@ -236,7 +252,11 @@ export function seasonOf(date: string): string {
   return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
 }
 
-/** Downloads everything for seasons starting in [fromYear, toYear]. About 20 requests. */
+/**
+ * Downloads everything for seasons starting in [fromYear, toYear]. About 25 requests.
+ * The flag 30 dates and their extra sites are asked for last, so the requests made
+ * before they were added keep their URLs and stay answered from disk.
+ */
 export async function fetchSyke(dl: Downloader, fromYear: number, toYear: number): Promise<SykeRaw> {
   const from = `${fromYear}-08-01`;
   const to = `${toYear + 1}-08-01`;
@@ -248,5 +268,13 @@ export async function fetchSyke(dl: Downloader, fromYear: number, toYear: number
   const nros = [...new Set(sites.map((s) => s.JarviNro?.trim()).filter((n): n is string => !!n))].sort();
   const lakes: SykeLake[] = [];
   for (let i = 0; i < nros.length; i += 10) lakes.push(...(await allPages<SykeLake>(dl, lakesUrl(nros.slice(i, i + 10)))));
-  return { thickness, freezeUp, sites, lakes };
+
+  const permanentFreeze = await allPages<SykeEvent>(dl, permanentFreezeUrl(from, to));
+  const known = new Set(ids);
+  const moreIds = [...new Set(permanentFreeze.map((v) => v.Paikka_Id))].filter((id) => !known.has(id)).sort((a, b) => a - b);
+  for (let i = 0; i < moreIds.length; i += 10) sites.push(...(await allPages<SykeSite>(dl, sitesUrl(moreIds.slice(i, i + 10)))));
+  const knownNros = new Set(nros);
+  const moreNros = [...new Set(sites.map((s) => s.JarviNro?.trim()).filter((n): n is string => !!n && !knownNros.has(n)))].sort();
+  for (let i = 0; i < moreNros.length; i += 10) lakes.push(...(await allPages<SykeLake>(dl, lakesUrl(moreNros.slice(i, i + 10)))));
+  return { thickness, freezeUp, permanentFreeze, sites, lakes };
 }

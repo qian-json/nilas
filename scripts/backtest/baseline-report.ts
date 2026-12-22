@@ -93,7 +93,11 @@ export function baselineMarkdown(result: BacktestResult, o: BaselineOptions): st
   const out: string[] = [];
   const push = (...lines: string[]) => out.push(...lines);
   const ice = scoredReadings(result.thickness);
-  const iceOn = result.iceOn;
+  // Lasting-ice dates (SYKE flag 30) are a second definition of ice-on: counted in the sample
+  // tables, scored on their own row, and left out of every other ice-on row.
+  const allIceOn = result.iceOn;
+  const iceOn = allIceOn.filter((r) => r.record.kind !== 'lasting');
+  const lastingIceOn = allIceOn.filter((r) => r.record.kind === 'lasting');
 
   push(`Run on ${o.today}. ${result.runs} lake-seasons; ${result.failures.length} failed.`);
   push(`Open-Meteo: ${o.weatherFetched} requests sent in this run, ${o.weatherCached} answered from the disk cache.`);
@@ -101,7 +105,7 @@ export function baselineMarkdown(result: BacktestResult, o: BaselineOptions): st
 
   // ---- sample ----
   push('### Sample', '');
-  const bySource = groupBy([...result.thickness.map((t) => ({ s: sourceOf(t.record.source), k: 't' as const, l: t.record.lake, d: t.record.date })), ...iceOn.map((r) => ({ s: sourceOf(r.record.source), k: 'o' as const, l: r.record.lake, d: r.record.iceOn }))], (x) => x.s);
+  const bySource = groupBy([...result.thickness.map((t) => ({ s: sourceOf(t.record.source), k: 't' as const, l: t.record.lake, d: t.record.date })), ...allIceOn.map((r) => ({ s: sourceOf(r.record.source), k: 'o' as const, l: r.record.lake, d: r.record.iceOn }))], (x) => x.s);
   push(
     table(
       ['Source', 'Lakes', 'Lake-seasons', 'Thickness readings', 'Ice-on dates'],
@@ -124,7 +128,7 @@ export function baselineMarkdown(result: BacktestResult, o: BaselineOptions): st
     x.seasons.add(seasonOf(t.record.date));
     lakes.set(t.record.lake.id, x);
   }
-  for (const r of iceOn) {
+  for (const r of allIceOn) {
     const x = lakes.get(r.record.lake.id) ?? { l: r.record.lake, t: 0, o: 0, seasons: new Set<string>() };
     x.o++;
     x.seasons.add(seasonOf(r.record.iceOn));
@@ -158,6 +162,7 @@ export function baselineMarkdown(result: BacktestResult, o: BaselineOptions): st
   for (const [k, v] of groupBy(iceOn, (r) => r.record.lake.depthClass)) iceRows.push(iceRow(`Class: ${k}`, iceOnStats(v)));
   for (const [k, v] of groupBy(iceOn, (r) => r.record.lake.region ?? '-')) iceRows.push(iceRow(`Region: ${k}`, iceOnStats(v)));
   for (const [k, v] of groupBy(iceOn, (r) => sourceOf(r.record.source))) iceRows.push(iceRow(`Source: ${k}`, iceOnStats(v)));
+  if (lastingIceOn.length) iceRows.push(iceRow('Lasting ice (SYKE flag 30), not in the rows above', iceOnStats(lastingIceOn)));
   push(table(ICE_HEAD, iceRows), '');
 
   // ---- thickness ----

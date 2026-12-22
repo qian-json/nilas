@@ -12,11 +12,12 @@ import { parseArgs } from 'node:util';
 import { MODEL } from '../../src/core/ice';
 import { loadSample } from './sample-records';
 import { applyOverrides, combineOverrides, formatScore, memoWeather, parseSet, scoreParams, type Score } from './score';
-import { chooseSeed, hashUnit, lakesOf, recordsOn, sideOf, SPLIT_SEED, strataCounts, stratumOf } from './split';
+import { chooseSeed, hashUnit, lakesOf, recordsOn, sideOf, splitKey, SPLIT_SEED, strataCounts, stratumOf } from './split';
 import { DEFAULT_CACHE_DIR, openMeteoWeather } from './weather';
 
-/** The day the shared baseline was run for; fixed so every score uses the same records. */
-export const TUNE_TODAY = '2026-12-21';
+import { TUNE_TODAY } from './today';
+
+export { TUNE_TODAY };
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
@@ -46,7 +47,7 @@ async function main(): Promise<void> {
       for (const l of ls) {
         const t = r.thickness.filter((x) => x.lake.id === l.id).length;
         const o = r.iceOn.filter((x) => x.lake.id === l.id).length;
-        console.log(`  ${l.id.padEnd(18)} ${(l.name ?? '-').padEnd(26)} ${stratumOf(l).padEnd(14)} u ${hashUnit(l.id, SPLIT_SEED).toFixed(3)}  thickness ${t}  ice-on ${o}`);
+        console.log(`  ${l.id.padEnd(18)} ${(l.name ?? '-').padEnd(26)} ${stratumOf(l).padEnd(14)} u ${hashUnit(splitKey(l.id), SPLIT_SEED).toFixed(3)}  thickness ${t}  ice-on ${o}`);
       }
     }
     return;

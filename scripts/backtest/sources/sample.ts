@@ -5,6 +5,7 @@ import { liagIceOn, liagLakes, liagRecords } from './liag';
 import { ACRE_KM2, dnrRecords, type DnrIceIn, type DnrLakeInfo } from './mndnr';
 import { seasonOf, sykeLakeRefs, sykeRecords, type SykeRaw } from './syke';
 import { madisonRecords, type MadisonLake } from './wisc';
+import { hashUnit } from '../split';
 import type { IceOnRecord, RecordSet, ThicknessRecord } from '../types';
 
 export interface SampleWindow {
@@ -28,6 +29,43 @@ export function spread<T>(items: T[], n: number, key: (t: T) => number): T[] {
   return out;
 }
 
+// ---------- seasons per lake ----------
+
+/** Seed for capSeasons. Fixed once, from nothing but the lake ids and seasons. */
+export const SEASON_SEED = 2026;
+
+/**
+ * Keeps every record of the lakes in `keepAll`; for any other lake, only its records in
+ * `perLake` of its seasons: the seasons with the lowest seeded hash of lake id and season.
+ * The rule looks at ids and dates only, never at scores, and each lake gets its own set of
+ * winters, so across lakes every winter stays in the sample. Skipped rows are kept as they are.
+ */
+export function capSeasons(records: RecordSet, perLake: number, keepAll: ReadonlySet<string>, seed = SEASON_SEED): RecordSet {
+  const seasons = new Map<string, Set<string>>();
+  const add = (id: string, date: string) => {
+    const s = seasons.get(id) ?? new Set<string>();
+    s.add(seasonOf(date));
+    seasons.set(id, s);
+  };
+  for (const t of records.thickness) add(t.lake.id, t.date);
+  for (const o of records.iceOn) add(o.lake.id, o.iceOn);
+  const kept = new Map<string, Set<string>>();
+  for (const [id, s] of seasons) {
+    if (keepAll.has(id)) {
+      kept.set(id, s);
+      continue;
+    }
+    const ranked = [...s].sort((a, b) => hashUnit(`${id}#${a}`, seed) - hashUnit(`${id}#${b}`, seed) || (a < b ? -1 : 1));
+    kept.set(id, new Set(ranked.slice(0, perLake)));
+  }
+  const keep = (id: string, date: string) => kept.get(id)?.has(seasonOf(date)) ?? false;
+  return {
+    thickness: records.thickness.filter((t) => keep(t.lake.id, t.date)),
+    iceOn: records.iceOn.filter((o) => keep(o.lake.id, o.iceOn)),
+    skipped: records.skipped,
+  };
+}
+
 // ---------- SYKE ----------
 
 export interface SykePick {
@@ -43,6 +81,32 @@ export interface SykePick {
  * spread evenly by latitude.
  */
 export function pickSykeSites(raw: SykeRaw, w: SampleWindow, opts = { minSeasons: 10, small: 4, large: 4 }): SykePick {
+  const { unique, refs } = eligibleSykeSites(raw, w, opts.minSeasons);
+  const lat = (id: number) => refs.get(id)!.center.lat;
+  const small = spread(unique.filter((id) => refs.get(id)!.depthClass !== 'large'), opts.small, lat);
+  const large = spread(unique.filter((id) => refs.get(id)!.depthClass === 'large'), opts.large, lat);
+  return {
+    siteIds: [...small, ...large],
+    eligible: unique.length,
+    rule:
+      `lake sites (sites with no lake number are rivers and left out) with a register area and ice above 0 cm in at least ${opts.minSeasons} of the ` +
+      `seasons; one site per lake; ${opts.small} pond-or-small and ${opts.large} large, each spread evenly by latitude`,
+  };
+}
+
+/** Every eligible thickness site (one per lake), in site id order. */
+export function allSykeSites(raw: SykeRaw, w: SampleWindow, minSeasons = 10): SykePick {
+  const { unique } = eligibleSykeSites(raw, w, minSeasons);
+  return {
+    siteIds: unique,
+    eligible: unique.length,
+    rule:
+      `lake sites (sites with no lake number are rivers and left out) with a register area and ice above 0 cm in at least ${minSeasons} of the ` +
+      'seasons; one site per lake (the lowest site id); every such lake',
+  };
+}
+
+function eligibleSykeSites(raw: SykeRaw, w: SampleWindow, minSeasons: number) {
   const seasons = new Map<number, Set<string>>();
   for (const v of raw.thickness) {
     const d = v.Aika.slice(0, 10);
@@ -52,7 +116,7 @@ export function pickSykeSites(raw: SykeRaw, w: SampleWindow, opts = { minSeasons
       seasons.set(v.Paikka_Id, s);
     }
   }
-  const ids = [...seasons].filter(([, s]) => s.size >= opts.minSeasons).map(([id]) => id);
+  const ids = [...seasons].filter(([, s]) => s.size >= minSeasons).map(([id]) => id);
   const refs = sykeLakeRefs(raw, ids);
   const site = new Map(raw.sites.map((s) => [s.Paikka_Id, s]));
   // River sites (Tornionjoki) have no lake number. A name test for "joki" would also drop
@@ -67,17 +131,8 @@ export function pickSykeSites(raw: SykeRaw, w: SampleWindow, opts = { minSeasons
     const nro = site.get(id)?.JarviNro ?? String(id);
     if (!perLake.has(nro)) perLake.set(nro, id);
   }
-  const unique = [...perLake.values()];
-  const lat = (id: number) => refs.get(id)!.center.lat;
-  const small = spread(unique.filter((id) => refs.get(id)!.depthClass !== 'large'), opts.small, lat);
-  const large = spread(unique.filter((id) => refs.get(id)!.depthClass === 'large'), opts.large, lat);
-  return {
-    siteIds: [...small, ...large],
-    eligible: unique.length,
-    rule:
-      `lake sites (sites with no lake number are rivers and left out) with a register area and ice above 0 cm in at least ${opts.minSeasons} of the ` +
-      `seasons; one site per lake; ${opts.small} pond-or-small and ${opts.large} large, each spread evenly by latitude`,
-  };
+  const unique = [...perLake.values()].sort((a, b) => a - b);
+  return { unique, refs };
 }
 
 export function sykeSample(raw: SykeRaw, w: SampleWindow, pick: SykePick): RecordSet {
@@ -126,6 +181,14 @@ export function pickDnrLakes(
   const small = spread(withArea.filter((x) => km2(x.id) < 10), opts.small, (x) => x.lat);
   const large = spread(withArea.filter((x) => km2(x.id) >= 10), opts.large, (x) => x.lat);
   return [...small, ...large].map((x) => x.id);
+}
+
+/** Every eligible lake with a LakeFinder area, in id order. */
+export function allDnrLakes(eligible: { id: string; lat: number }[], info: Map<string, DnrLakeInfo>): string[] {
+  return eligible
+    .filter((x) => info.get(x.id)?.areaAcres)
+    .map((x) => x.id)
+    .sort();
 }
 
 export function dnrSample(rows: DnrIceIn[], ids: string[], info: Map<string, DnrLakeInfo>, w: SampleWindow): RecordSet {
