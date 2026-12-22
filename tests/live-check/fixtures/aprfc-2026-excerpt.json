@@ -1,0 +1,331 @@
+{
+ "months": {
+  "02": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -146.65,
+       64.315
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2025,
+      "lid": "BRLA2",
+      "name": "Birch Lake Ice",
+      "elev": "820",
+      "data": [
+       [
+        "2026-02-03 18:30:00",
+        "22"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -160.012,
+       66.5987
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2025,
+      "lid": "SLWA2",
+      "name": "Selawik River Ice",
+      "elev": "5",
+      "data": [
+       [
+        "2026-01-30 19:00:00",
+        "51"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -147.866,
+       64.8658
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2025,
+      "lid": "SMLA2",
+      "name": "Smith Lake Ice",
+      "elev": "486",
+      "data": [
+       [
+        "2026-02-04 00:15:00",
+        "22"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -146.675,
+       64.896
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2025,
+      "lid": "TWBA2",
+      "name": "Twin Bears Camp",
+      "elev": "0",
+      "data": [
+       [
+        "2026-02-03 21:00:00",
+        "19"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "11": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -146.65,
+       64.315
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2026,
+      "lid": "BRLA2",
+      "name": "Birch Lake Ice",
+      "elev": "820",
+      "data": [
+       [
+        "2026-11-02 19:00:00",
+        "1"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -160.012,
+       66.5987
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2026,
+      "lid": "SLWA2",
+      "name": "Selawik River Ice",
+      "elev": "5",
+      "data": [
+       [
+        "2026-11-02 20:00:00",
+        "1"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -147.866,
+       64.8658
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2026,
+      "lid": "SMLA2",
+      "name": "Smith Lake Ice",
+      "elev": "486",
+      "data": [
+       [
+        "2026-11-03 00:40:00",
+        "6"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -146.675,
+       64.896
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2026,
+      "lid": "TWBA2",
+      "name": "Twin Bears Camp",
+      "elev": "0",
+      "data": [
+       [
+        "2026-11-02 21:15:00",
+        "7"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "12": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -146.65,
+       64.315
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2026,
+      "lid": "BRLA2",
+      "name": "Birch Lake Ice",
+      "elev": "820",
+      "data": [
+       [
+        "2026-12-01 19:40:00",
+        "13"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -160.012,
+       66.5987
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2026,
+      "lid": "SLWA2",
+      "name": "Selawik River Ice",
+      "elev": "5",
+      "data": [
+       [
+        "2026-12-03 18:00:00",
+        "16"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -147.866,
+       64.8658
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2026,
+      "lid": "SMLA2",
+      "name": "Smith Lake Ice",
+      "elev": "486",
+      "data": [
+       [
+        "2026-12-02 02:00:00",
+        "15"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -146.675,
+       64.896
+      ]
+     },
+     "metadata": {
+      "agency": "NWS",
+      "created": 1797946202000
+     },
+     "properties": {
+      "waterYr": 2026,
+      "lid": "TWBA2",
+      "name": "Twin Bears Camp",
+      "elev": "0",
+      "data": [
+       [
+        "2026-12-01 22:15:00",
+        "16"
+       ]
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

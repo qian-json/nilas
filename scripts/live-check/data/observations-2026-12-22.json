@@ -6,16 +6,20 @@
     "to": "2026-12-22"
   },
   "counts": {
-    "rows": 87,
-    "inWindow": 86,
-    "scorable": 81,
-    "lakes": 45,
+    "rows": 138,
+    "inWindow": 134,
+    "scorable": 123,
+    "lakes": 85,
     "sykeSites": 42,
-    "thickness": 44,
-    "iceOn": 41,
-    "open": 2,
+    "thickness": 73,
+    "iceOn": 62,
+    "open": 3,
     "byRegion": {
+      "Alaska": 18,
       "Finland": 84,
+      "Minnesota": 1,
+      "Northwest Territories": 11,
+      "Sweden": 21,
       "Wisconsin": 3
     }
   },
@@ -26,12 +30,454 @@
       "licence": "CC BY 4.0"
     },
     {
+      "name": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "url": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5.json",
+      "licence": "CC BY 4.0 (Creative Commons Erkännande 4.0 SE), source: SMHI"
+    },
+    {
+      "name": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "url": "https://www.weather.gov/aprfc/IceThickness",
+      "licence": "US government work; no licence stated"
+    },
+    {
       "name": "Wisconsin State Climatology Office",
       "url": "https://climatology.nelson.wisc.edu/first-order-station-climate-data/madison-climate/lake-ice/history-of-ice-freezing-and-thawing-on-lake-wingra/",
+      "licence": "public web page; no licence stated"
+    },
+    {
+      "name": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "url": "https://www.yellowknife.ca/ice-safety-information",
+      "licence": "public web page; no licence stated"
+    },
+    {
+      "name": "Minnesota DNR State Climatology Office, climate journal \"Late Lake Ice In: 2026\"",
+      "url": "https://www.dnr.state.mn.us/climate/journal/late-lake-ice-2026.html",
       "licence": "public web page; no licence stated"
     }
   ],
   "observations": [
+    {
+      "id": "aprfc:BRLA2:thickness:2026-11-02",
+      "lake": {
+        "id": "aprfc:BRLA2",
+        "name": "Birch Lake",
+        "center": {
+          "lat": 64.315,
+          "lon": -146.65
+        },
+        "depthClass": "small",
+        "areaKm2": 3.239,
+        "region": "Alaska",
+        "note": "APRFC site BRLA2 \"Birch Lake Ice\" coordinates; area 3.24 km² from OpenStreetMap osm:relation/11208732 (https://www.openstreetmap.org/relation/11208732), the outline that holds the site point"
+      },
+      "kind": "thickness",
+      "date": "2026-11-02",
+      "iceCm": 2.54,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "1 in measured at 2026-11-02 19:00:00 UTC (Alaska day 2026-11-02); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:BRLA2:thickness:2026-12-01",
+      "lake": {
+        "id": "aprfc:BRLA2",
+        "name": "Birch Lake",
+        "center": {
+          "lat": 64.315,
+          "lon": -146.65
+        },
+        "depthClass": "small",
+        "areaKm2": 3.239,
+        "region": "Alaska",
+        "note": "APRFC site BRLA2 \"Birch Lake Ice\" coordinates; area 3.24 km² from OpenStreetMap osm:relation/11208732 (https://www.openstreetmap.org/relation/11208732), the outline that holds the site point"
+      },
+      "kind": "thickness",
+      "date": "2026-12-01",
+      "iceCm": 33.02,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "13 in measured at 2026-12-01 19:40:00 UTC (Alaska day 2026-12-01); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:CNPA2:thickness:2026-11-02",
+      "lake": {
+        "id": "aprfc:CNPA2",
+        "name": "Chena Lakes",
+        "center": {
+          "lat": 64.7686,
+          "lon": -147.217
+        },
+        "depthClass": "small",
+        "areaKm2": 1,
+        "region": "Alaska",
+        "note": "APRFC site CNPA2 \"Chena Lakes Ice\" coordinates; area unknown"
+      },
+      "kind": "thickness",
+      "date": "2026-11-02",
+      "iceCm": 12.7,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "the lake at this site has no known area, so the size class would be a guess",
+      "note": "5 in measured at 2026-11-02 20:10:00 UTC (Alaska day 2026-11-02); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:CNPA2:thickness:2026-12-01",
+      "lake": {
+        "id": "aprfc:CNPA2",
+        "name": "Chena Lakes",
+        "center": {
+          "lat": 64.7686,
+          "lon": -147.217
+        },
+        "depthClass": "small",
+        "areaKm2": 1,
+        "region": "Alaska",
+        "note": "APRFC site CNPA2 \"Chena Lakes Ice\" coordinates; area unknown"
+      },
+      "kind": "thickness",
+      "date": "2026-12-01",
+      "iceCm": 38.1,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "the lake at this site has no known area, so the size class would be a guess",
+      "note": "15 in measured at 2026-12-01 21:00:00 UTC (Alaska day 2026-12-01); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:CTLA2:thickness:2026-11-30",
+      "lake": {
+        "id": "aprfc:CTLA2",
+        "name": "Cottonwood Lake",
+        "center": {
+          "lat": 61.6,
+          "lon": -149.317
+        },
+        "depthClass": "small",
+        "areaKm2": 1.055,
+        "region": "Alaska",
+        "note": "APRFC site CTLA2 \"Cottonwood Lake\" coordinates; area 1.05 km² from OpenStreetMap osm:way/218897471 (https://www.openstreetmap.org/way/218897471), the outline that holds the site point"
+      },
+      "kind": "thickness",
+      "date": "2026-11-30",
+      "iceCm": 25.4,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "10 in measured at 2026-12-01 00:30:00 UTC (Alaska day 2026-11-30); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:KZBA2:thickness:2026-10-01",
+      "lake": {
+        "id": "aprfc:KZBA2",
+        "name": "Kotzebue Lake",
+        "center": {
+          "lat": 66.8647,
+          "lon": -162.558
+        },
+        "depthClass": "small",
+        "areaKm2": 1,
+        "region": "Alaska",
+        "note": "APRFC site KZBA2 \"Kotzebue Lake Ice\" coordinates; area unknown"
+      },
+      "kind": "thickness",
+      "date": "2026-10-01",
+      "iceCm": 2.54,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": false,
+      "unscored": "the lake at this site has no known area, so the size class would be a guess",
+      "note": "1 in measured at 2026-10-01 18:00:00 UTC (Alaska day 2026-10-01); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:KZBA2:thickness:2026-11-02",
+      "lake": {
+        "id": "aprfc:KZBA2",
+        "name": "Kotzebue Lake",
+        "center": {
+          "lat": 66.8647,
+          "lon": -162.558
+        },
+        "depthClass": "small",
+        "areaKm2": 1,
+        "region": "Alaska",
+        "note": "APRFC site KZBA2 \"Kotzebue Lake Ice\" coordinates; area unknown"
+      },
+      "kind": "thickness",
+      "date": "2026-11-02",
+      "iceCm": 5.08,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "the lake at this site has no known area, so the size class would be a guess",
+      "note": "2 in measured at 2026-11-02 20:00:00 UTC (Alaska day 2026-11-02); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:KZBA2:thickness:2026-12-01",
+      "lake": {
+        "id": "aprfc:KZBA2",
+        "name": "Kotzebue Lake",
+        "center": {
+          "lat": 66.8647,
+          "lon": -162.558
+        },
+        "depthClass": "small",
+        "areaKm2": 1,
+        "region": "Alaska",
+        "note": "APRFC site KZBA2 \"Kotzebue Lake Ice\" coordinates; area unknown"
+      },
+      "kind": "thickness",
+      "date": "2026-12-01",
+      "iceCm": 40.64,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "the lake at this site has no known area, so the size class would be a guess",
+      "note": "16 in measured at 2026-12-01 18:00:00 UTC (Alaska day 2026-12-01); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:LHIA2:thickness:2026-12-10",
+      "lake": {
+        "id": "aprfc:LHIA2",
+        "name": "Lake Hood",
+        "center": {
+          "lat": 61.1775,
+          "lon": -149.949
+        },
+        "depthClass": "small",
+        "areaKm2": 0.482,
+        "region": "Alaska",
+        "note": "APRFC site LHIA2 \"Lake Hood Ice near Anchorage\" coordinates; area 0.48 km² from OpenStreetMap osm:relation/2314121 (https://www.openstreetmap.org/relation/2314121), found by the name \"Lake Hood, Anchorage\"; the site point is on Campbell Creek in OSM, 1.2 km from the centre of the lake outline"
+      },
+      "kind": "thickness",
+      "date": "2026-12-10",
+      "iceCm": 22.86,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "9 in measured at 2026-12-10 18:00:00 UTC (Alaska day 2026-12-10); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:LMHA2:thickness:2026-11-30",
+      "lake": {
+        "id": "aprfc:LMHA2",
+        "name": "Lake Minchumina",
+        "center": {
+          "lat": 63.9097,
+          "lon": -152.279
+        },
+        "depthClass": "large",
+        "areaKm2": 57.541,
+        "region": "Alaska",
+        "note": "APRFC site LMHA2 \"Lake Minchumina\" coordinates; area 57.54 km² from OpenStreetMap osm:relation/7236841 (https://www.openstreetmap.org/relation/7236841), found by the name; the site point is on the North Fork Kuskokwim River in OSM, 3.0 km from the centre of the lake outline"
+      },
+      "kind": "thickness",
+      "date": "2026-11-30",
+      "iceCm": 25.4,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "10 in measured at 2026-11-30 18:00:00 UTC (Alaska day 2026-11-30); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:LMHA2:thickness:2026-12-01",
+      "lake": {
+        "id": "aprfc:LMHA2",
+        "name": "Lake Minchumina",
+        "center": {
+          "lat": 63.9097,
+          "lon": -152.279
+        },
+        "depthClass": "large",
+        "areaKm2": 57.541,
+        "region": "Alaska",
+        "note": "APRFC site LMHA2 \"Lake Minchumina\" coordinates; area 57.54 km² from OpenStreetMap osm:relation/7236841 (https://www.openstreetmap.org/relation/7236841), found by the name; the site point is on the North Fork Kuskokwim River in OSM, 3.0 km from the centre of the lake outline"
+      },
+      "kind": "thickness",
+      "date": "2026-12-01",
+      "iceCm": 25.4,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "10 in measured at 2026-12-01 18:00:00 UTC (Alaska day 2026-12-01); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:OLNA2:thickness:2026-11-02",
+      "lake": {
+        "id": "aprfc:OLNA2",
+        "name": "Olnes Pond",
+        "center": {
+          "lat": 65.0806,
+          "lon": -147.747
+        },
+        "depthClass": "pond",
+        "areaKm2": 0.06,
+        "region": "Alaska",
+        "note": "APRFC site OLNA2 \"Olnes Lake Ice\" coordinates; area 0.06 km² from OpenStreetMap osm:relation/7371131 (https://www.openstreetmap.org/relation/7371131), found by the name \"Olnes Pond\"; its search point is 0.2 km from the site"
+      },
+      "kind": "thickness",
+      "date": "2026-11-02",
+      "iceCm": 15.24,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "6 in measured at 2026-11-02 22:30:00 UTC (Alaska day 2026-11-02); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:OLNA2:thickness:2026-12-01",
+      "lake": {
+        "id": "aprfc:OLNA2",
+        "name": "Olnes Pond",
+        "center": {
+          "lat": 65.0806,
+          "lon": -147.747
+        },
+        "depthClass": "pond",
+        "areaKm2": 0.06,
+        "region": "Alaska",
+        "note": "APRFC site OLNA2 \"Olnes Lake Ice\" coordinates; area 0.06 km² from OpenStreetMap osm:relation/7371131 (https://www.openstreetmap.org/relation/7371131), found by the name \"Olnes Pond\"; its search point is 0.2 km from the site"
+      },
+      "kind": "thickness",
+      "date": "2026-12-01",
+      "iceCm": 33.02,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "13 in measured at 2026-12-01 23:30:00 UTC (Alaska day 2026-12-01); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:SMLA2:thickness:2026-11-02",
+      "lake": {
+        "id": "aprfc:SMLA2",
+        "name": "Smith Lake",
+        "center": {
+          "lat": 64.8658,
+          "lon": -147.866
+        },
+        "depthClass": "small",
+        "areaKm2": 0.105,
+        "region": "Alaska",
+        "note": "APRFC site SMLA2 \"Smith Lake Ice\" coordinates; area 0.10 km² from OpenStreetMap osm:way/60710149 (https://www.openstreetmap.org/way/60710149), the outline that holds the site point"
+      },
+      "kind": "thickness",
+      "date": "2026-11-02",
+      "iceCm": 15.24,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "6 in measured at 2026-11-03 00:40:00 UTC (Alaska day 2026-11-02); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:SMLA2:thickness:2026-12-01",
+      "lake": {
+        "id": "aprfc:SMLA2",
+        "name": "Smith Lake",
+        "center": {
+          "lat": 64.8658,
+          "lon": -147.866
+        },
+        "depthClass": "small",
+        "areaKm2": 0.105,
+        "region": "Alaska",
+        "note": "APRFC site SMLA2 \"Smith Lake Ice\" coordinates; area 0.10 km² from OpenStreetMap osm:way/60710149 (https://www.openstreetmap.org/way/60710149), the outline that holds the site point"
+      },
+      "kind": "thickness",
+      "date": "2026-12-01",
+      "iceCm": 38.1,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "15 in measured at 2026-12-02 02:00:00 UTC (Alaska day 2026-12-01); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:TUAA2:thickness:2026-10-17",
+      "lake": {
+        "id": "aprfc:TUAA2",
+        "name": "Toolik UAF Weather Station",
+        "center": {
+          "lat": 68.6282,
+          "lon": -149.596
+        },
+        "depthClass": "small",
+        "areaKm2": 1,
+        "region": "Alaska",
+        "note": "APRFC site TUAA2 \"Toolik UAF Weather Station\" coordinates; area unknown"
+      },
+      "kind": "thickness",
+      "date": "2026-10-17",
+      "iceCm": 15.24,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": false,
+      "unscored": "the lake at this site has no known area, so the size class would be a guess",
+      "note": "6 in measured at 2026-10-17 20:00:00 UTC (Alaska day 2026-10-17); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:TWBA2:thickness:2026-11-02",
+      "lake": {
+        "id": "aprfc:TWBA2",
+        "name": "Twin Bears Camp",
+        "center": {
+          "lat": 64.896,
+          "lon": -146.675
+        },
+        "depthClass": "small",
+        "areaKm2": 1,
+        "region": "Alaska",
+        "note": "APRFC site TWBA2 \"Twin Bears Camp\" coordinates; area unknown"
+      },
+      "kind": "thickness",
+      "date": "2026-11-02",
+      "iceCm": 17.78,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "the lake at this site has no known area, so the size class would be a guess",
+      "note": "7 in measured at 2026-11-02 21:15:00 UTC (Alaska day 2026-11-02); map page https://www.weather.gov/aprfc/IceThickness"
+    },
+    {
+      "id": "aprfc:TWBA2:thickness:2026-12-01",
+      "lake": {
+        "id": "aprfc:TWBA2",
+        "name": "Twin Bears Camp",
+        "center": {
+          "lat": 64.896,
+          "lon": -146.675
+        },
+        "depthClass": "small",
+        "areaKm2": 1,
+        "region": "Alaska",
+        "note": "APRFC site TWBA2 \"Twin Bears Camp\" coordinates; area unknown"
+      },
+      "kind": "thickness",
+      "date": "2026-12-01",
+      "iceCm": 40.64,
+      "sourceName": "NWS Alaska-Pacific River Forecast Center, ice thickness map",
+      "sourceUrl": "https://www.weather.gov/source/aprfc/it_2026.json",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "unscored": "the lake at this site has no known area, so the size class would be a guess",
+      "note": "16 in measured at 2026-12-01 22:15:00 UTC (Alaska day 2026-12-01); map page https://www.weather.gov/aprfc/IceThickness"
+    },
     {
       "id": "syke:253:ice-on-29:2026-12-15",
       "lake": {
@@ -43,6 +489,8 @@
         },
         "depthClass": "large",
         "areaKm2": 316.0564,
+        "meanDepthM": 9.71,
+        "depthSource": "SYKE lake register 04.272.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 316.06 km² from the SYKE lake register; mean depth 9.71 m"
       },
@@ -65,6 +513,8 @@
         },
         "depthClass": "large",
         "areaKm2": 316.0564,
+        "meanDepthM": 9.71,
+        "depthSource": "SYKE lake register 04.272.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 316.06 km² from the SYKE lake register; mean depth 9.71 m"
       },
@@ -87,6 +537,8 @@
         },
         "depthClass": "large",
         "areaKm2": 560.42898,
+        "meanDepthM": 9.13,
+        "depthSource": "SYKE lake register 04.211.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 560.43 km² from the SYKE lake register; mean depth 9.13 m"
       },
@@ -153,6 +605,8 @@
         },
         "depthClass": "large",
         "areaKm2": 21.0492,
+        "meanDepthM": 1.11149,
+        "depthSource": "SYKE lake register 63.021.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 21.05 km² from the SYKE lake register; mean depth 1.11149 m"
       },
@@ -176,6 +630,8 @@
         },
         "depthClass": "large",
         "areaKm2": 21.0492,
+        "meanDepthM": 1.11149,
+        "depthSource": "SYKE lake register 63.021.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 21.05 km² from the SYKE lake register; mean depth 1.11149 m"
       },
@@ -198,6 +654,8 @@
         },
         "depthClass": "large",
         "areaKm2": 21.0492,
+        "meanDepthM": 1.11149,
+        "depthSource": "SYKE lake register 63.021.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 21.05 km² from the SYKE lake register; mean depth 1.11149 m"
       },
@@ -220,6 +678,8 @@
         },
         "depthClass": "large",
         "areaKm2": 21.0492,
+        "meanDepthM": 1.11149,
+        "depthSource": "SYKE lake register 63.021.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 21.05 km² from the SYKE lake register; mean depth 1.11149 m"
       },
@@ -242,6 +702,8 @@
         },
         "depthClass": "large",
         "areaKm2": 29.501199999999997,
+        "meanDepthM": 3.81,
+        "depthSource": "SYKE lake register 14.631.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.50 km² from the SYKE lake register; mean depth 3.81 m"
       },
@@ -264,6 +726,8 @@
         },
         "depthClass": "large",
         "areaKm2": 29.501199999999997,
+        "meanDepthM": 3.81,
+        "depthSource": "SYKE lake register 14.631.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.50 km² from the SYKE lake register; mean depth 3.81 m"
       },
@@ -286,6 +750,8 @@
         },
         "depthClass": "large",
         "areaKm2": 168.979,
+        "meanDepthM": 4.85582,
+        "depthSource": "SYKE lake register 14.731.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 168.98 km² from the SYKE lake register; mean depth 4.85582 m"
       },
@@ -308,6 +774,8 @@
         },
         "depthClass": "large",
         "areaKm2": 168.979,
+        "meanDepthM": 4.85582,
+        "depthSource": "SYKE lake register 14.731.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 168.98 km² from the SYKE lake register; mean depth 4.85582 m"
       },
@@ -330,6 +798,8 @@
         },
         "depthClass": "large",
         "areaKm2": 189.179,
+        "meanDepthM": 10.61,
+        "depthSource": "SYKE lake register 14.711.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 189.18 km² from the SYKE lake register; mean depth 10.61 m"
       },
@@ -352,6 +822,8 @@
         },
         "depthClass": "large",
         "areaKm2": 864.8660000000001,
+        "meanDepthM": 14.1369,
+        "depthSource": "SYKE lake register 14.221.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 864.87 km² from the SYKE lake register; mean depth 14.1369 m"
       },
@@ -374,6 +846,8 @@
         },
         "depthClass": "large",
         "areaKm2": 129.94799999999998,
+        "meanDepthM": 4.39,
+        "depthSource": "SYKE lake register 14.932.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 129.95 km² from the SYKE lake register; mean depth 4.39 m"
       },
@@ -396,6 +870,8 @@
         },
         "depthClass": "large",
         "areaKm2": 155.18932,
+        "meanDepthM": 5.47,
+        "depthSource": "SYKE lake register 34.031.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 155.19 km² from the SYKE lake register; mean depth 5.47 m"
       },
@@ -418,6 +894,8 @@
         },
         "depthClass": "large",
         "areaKm2": 45.9284,
+        "meanDepthM": 8.67,
+        "depthSource": "SYKE lake register 35.312.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 45.93 km² from the SYKE lake register; mean depth 8.67 m"
       },
@@ -440,6 +918,8 @@
         },
         "depthClass": "large",
         "areaKm2": 33.18166,
+        "meanDepthM": 3.72,
+        "depthSource": "SYKE lake register 35.152.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 33.18 km² from the SYKE lake register; mean depth 3.72 m"
       },
@@ -462,6 +942,8 @@
         },
         "depthClass": "large",
         "areaKm2": 145.49,
+        "meanDepthM": 6.88,
+        "depthSource": "SYKE lake register 47.031.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 145.49 km² from the SYKE lake register; mean depth 6.88 m"
       },
@@ -484,6 +966,8 @@
         },
         "depthClass": "large",
         "areaKm2": 145.49,
+        "meanDepthM": 6.88,
+        "depthSource": "SYKE lake register 47.031.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 145.49 km² from the SYKE lake register; mean depth 6.88 m"
       },
@@ -506,6 +990,8 @@
         },
         "depthClass": "small",
         "areaKm2": 8.23987,
+        "meanDepthM": 2.2283,
+        "depthSource": "SYKE lake register 35.931.1.007, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 8.24 km² from the SYKE lake register; mean depth 2.2283 m"
       },
@@ -528,6 +1014,8 @@
         },
         "depthClass": "small",
         "areaKm2": 8.23987,
+        "meanDepthM": 2.2283,
+        "depthSource": "SYKE lake register 35.931.1.007, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 8.24 km² from the SYKE lake register; mean depth 2.2283 m"
       },
@@ -616,6 +1104,8 @@
         },
         "depthClass": "large",
         "areaKm2": 121.785,
+        "meanDepthM": 6.27,
+        "depthSource": "SYKE lake register 54.051.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 121.78 km² from the SYKE lake register; mean depth 6.27 m"
       },
@@ -638,6 +1128,8 @@
         },
         "depthClass": "large",
         "areaKm2": 121.785,
+        "meanDepthM": 6.27,
+        "depthSource": "SYKE lake register 54.051.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 121.78 km² from the SYKE lake register; mean depth 6.27 m"
       },
@@ -704,6 +1196,8 @@
         },
         "depthClass": "small",
         "areaKm2": 6.928590000000001,
+        "meanDepthM": 6.64,
+        "depthSource": "SYKE lake register 65.632.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
       },
@@ -726,6 +1220,8 @@
         },
         "depthClass": "small",
         "areaKm2": 6.928590000000001,
+        "meanDepthM": 6.64,
+        "depthSource": "SYKE lake register 65.632.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
       },
@@ -748,6 +1244,8 @@
         },
         "depthClass": "large",
         "areaKm2": 29.0754,
+        "meanDepthM": 5.01,
+        "depthSource": "SYKE lake register 65.592.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.08 km² from the SYKE lake register; mean depth 5.01 m"
       },
@@ -770,6 +1268,8 @@
         },
         "depthClass": "large",
         "areaKm2": 29.0754,
+        "meanDepthM": 5.01,
+        "depthSource": "SYKE lake register 65.592.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.08 km² from the SYKE lake register; mean depth 5.01 m"
       },
@@ -792,6 +1292,8 @@
         },
         "depthClass": "large",
         "areaKm2": 37.3315,
+        "meanDepthM": 19.5,
+        "depthSource": "SYKE lake register 67.640.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
       },
@@ -814,6 +1316,8 @@
         },
         "depthClass": "large",
         "areaKm2": 37.3315,
+        "meanDepthM": 19.5,
+        "depthSource": "SYKE lake register 67.640.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
       },
@@ -836,6 +1340,8 @@
         },
         "depthClass": "large",
         "areaKm2": 50.4458,
+        "meanDepthM": 8.5,
+        "depthSource": "SYKE lake register 71.241.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 50.45 km² from the SYKE lake register; mean depth 8.5 m"
       },
@@ -858,6 +1364,8 @@
         },
         "depthClass": "large",
         "areaKm2": 50.4458,
+        "meanDepthM": 8.5,
+        "depthSource": "SYKE lake register 71.241.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 50.45 km² from the SYKE lake register; mean depth 8.5 m"
       },
@@ -880,6 +1388,8 @@
         },
         "depthClass": "large",
         "areaKm2": 1039.4401,
+        "meanDepthM": 14.3,
+        "depthSource": "SYKE lake register 71.111.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
       },
@@ -902,6 +1412,8 @@
         },
         "depthClass": "large",
         "areaKm2": 1039.4401,
+        "meanDepthM": 14.3,
+        "depthSource": "SYKE lake register 71.111.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
       },
@@ -924,6 +1436,8 @@
         },
         "depthClass": "large",
         "areaKm2": 315.401,
+        "meanDepthM": 3.8,
+        "depthSource": "SYKE lake register 65.931.2.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 315.40 km² from the SYKE lake register; mean depth 3.8 m"
       },
@@ -946,6 +1460,8 @@
         },
         "depthClass": "large",
         "areaKm2": 315.401,
+        "meanDepthM": 3.8,
+        "depthSource": "SYKE lake register 65.931.2.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 315.40 km² from the SYKE lake register; mean depth 3.8 m"
       },
@@ -968,6 +1484,8 @@
         },
         "depthClass": "large",
         "areaKm2": 64.73989999999999,
+        "meanDepthM": 3.56785,
+        "depthSource": "SYKE lake register 51.041.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 64.74 km² from the SYKE lake register; mean depth 3.56785 m"
       },
@@ -990,6 +1508,8 @@
         },
         "depthClass": "large",
         "areaKm2": 64.73989999999999,
+        "meanDepthM": 3.56785,
+        "depthSource": "SYKE lake register 51.041.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 64.74 km² from the SYKE lake register; mean depth 3.56785 m"
       },
@@ -1012,6 +1532,8 @@
         },
         "depthClass": "large",
         "areaKm2": 64.73989999999999,
+        "meanDepthM": 3.56785,
+        "depthSource": "SYKE lake register 51.041.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 64.74 km² from the SYKE lake register; mean depth 3.56785 m"
       },
@@ -1034,6 +1556,8 @@
         },
         "depthClass": "large",
         "areaKm2": 12.85665,
+        "meanDepthM": 4.57,
+        "depthSource": "SYKE lake register 14.181.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 12.86 km² from the SYKE lake register; mean depth 4.57 m"
       },
@@ -1146,6 +1670,8 @@
         },
         "depthClass": "large",
         "areaKm2": 29.501199999999997,
+        "meanDepthM": 3.81,
+        "depthSource": "SYKE lake register 14.631.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.50 km² from the SYKE lake register; mean depth 3.81 m"
       },
@@ -1168,6 +1694,8 @@
         },
         "depthClass": "large",
         "areaKm2": 168.979,
+        "meanDepthM": 4.85582,
+        "depthSource": "SYKE lake register 14.731.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 168.98 km² from the SYKE lake register; mean depth 4.85582 m"
       },
@@ -1190,6 +1718,8 @@
         },
         "depthClass": "large",
         "areaKm2": 145.49,
+        "meanDepthM": 6.88,
+        "depthSource": "SYKE lake register 47.031.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 145.49 km² from the SYKE lake register; mean depth 6.88 m"
       },
@@ -1212,6 +1742,8 @@
         },
         "depthClass": "large",
         "areaKm2": 121.785,
+        "meanDepthM": 6.27,
+        "depthSource": "SYKE lake register 54.051.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 121.78 km² from the SYKE lake register; mean depth 6.27 m"
       },
@@ -1234,6 +1766,8 @@
         },
         "depthClass": "large",
         "areaKm2": 121.785,
+        "meanDepthM": 6.27,
+        "depthSource": "SYKE lake register 54.051.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 121.78 km² from the SYKE lake register; mean depth 6.27 m"
       },
@@ -1300,6 +1834,8 @@
         },
         "depthClass": "large",
         "areaKm2": 46.8157,
+        "meanDepthM": 4.32,
+        "depthSource": "SYKE lake register 59.912.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 46.82 km² from the SYKE lake register; mean depth 4.32 m"
       },
@@ -1322,6 +1858,8 @@
         },
         "depthClass": "large",
         "areaKm2": 29.0754,
+        "meanDepthM": 5.01,
+        "depthSource": "SYKE lake register 65.592.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.08 km² from the SYKE lake register; mean depth 5.01 m"
       },
@@ -1344,6 +1882,8 @@
         },
         "depthClass": "large",
         "areaKm2": 29.0754,
+        "meanDepthM": 5.01,
+        "depthSource": "SYKE lake register 65.592.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.08 km² from the SYKE lake register; mean depth 5.01 m"
       },
@@ -1366,6 +1906,8 @@
         },
         "depthClass": "large",
         "areaKm2": 29.0754,
+        "meanDepthM": 5.01,
+        "depthSource": "SYKE lake register 65.592.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 29.08 km² from the SYKE lake register; mean depth 5.01 m"
       },
@@ -1388,6 +1930,8 @@
         },
         "depthClass": "small",
         "areaKm2": 6.928590000000001,
+        "meanDepthM": 6.64,
+        "depthSource": "SYKE lake register 65.632.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
       },
@@ -1410,6 +1954,8 @@
         },
         "depthClass": "small",
         "areaKm2": 6.928590000000001,
+        "meanDepthM": 6.64,
+        "depthSource": "SYKE lake register 65.632.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
       },
@@ -1432,6 +1978,8 @@
         },
         "depthClass": "small",
         "areaKm2": 6.928590000000001,
+        "meanDepthM": 6.64,
+        "depthSource": "SYKE lake register 65.632.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
       },
@@ -1454,6 +2002,8 @@
         },
         "depthClass": "small",
         "areaKm2": 6.928590000000001,
+        "meanDepthM": 6.64,
+        "depthSource": "SYKE lake register 65.632.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
       },
@@ -1476,6 +2026,8 @@
         },
         "depthClass": "small",
         "areaKm2": 6.928590000000001,
+        "meanDepthM": 6.64,
+        "depthSource": "SYKE lake register 65.632.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 6.93 km² from the SYKE lake register; mean depth 6.64 m"
       },
@@ -1567,6 +2119,8 @@
         },
         "depthClass": "large",
         "areaKm2": 37.3315,
+        "meanDepthM": 19.5,
+        "depthSource": "SYKE lake register 67.640.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
       },
@@ -1589,6 +2143,8 @@
         },
         "depthClass": "large",
         "areaKm2": 37.3315,
+        "meanDepthM": 19.5,
+        "depthSource": "SYKE lake register 67.640.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
       },
@@ -1611,6 +2167,8 @@
         },
         "depthClass": "large",
         "areaKm2": 37.3315,
+        "meanDepthM": 19.5,
+        "depthSource": "SYKE lake register 67.640.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
       },
@@ -1633,6 +2191,8 @@
         },
         "depthClass": "large",
         "areaKm2": 37.3315,
+        "meanDepthM": 19.5,
+        "depthSource": "SYKE lake register 67.640.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 37.33 km² from the SYKE lake register; mean depth 19.5 m"
       },
@@ -1743,6 +2303,8 @@
         },
         "depthClass": "large",
         "areaKm2": 1039.4401,
+        "meanDepthM": 14.3,
+        "depthSource": "SYKE lake register 71.111.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
       },
@@ -1765,6 +2327,8 @@
         },
         "depthClass": "large",
         "areaKm2": 1039.4401,
+        "meanDepthM": 14.3,
+        "depthSource": "SYKE lake register 71.111.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
       },
@@ -1787,6 +2351,8 @@
         },
         "depthClass": "large",
         "areaKm2": 1039.4401,
+        "meanDepthM": 14.3,
+        "depthSource": "SYKE lake register 71.111.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
       },
@@ -1809,6 +2375,8 @@
         },
         "depthClass": "large",
         "areaKm2": 1039.4401,
+        "meanDepthM": 14.3,
+        "depthSource": "SYKE lake register 71.111.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 1039.44 km² from the SYKE lake register; mean depth 14.3 m"
       },
@@ -1831,6 +2399,8 @@
         },
         "depthClass": "large",
         "areaKm2": 76.1623,
+        "meanDepthM": 5.35,
+        "depthSource": "SYKE lake register 74.021.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 76.16 km² from the SYKE lake register; mean depth 5.35 m"
       },
@@ -1853,6 +2423,8 @@
         },
         "depthClass": "large",
         "areaKm2": 76.1623,
+        "meanDepthM": 5.35,
+        "depthSource": "SYKE lake register 74.021.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 76.16 km² from the SYKE lake register; mean depth 5.35 m"
       },
@@ -1875,6 +2447,8 @@
         },
         "depthClass": "large",
         "areaKm2": 76.1623,
+        "meanDepthM": 5.35,
+        "depthSource": "SYKE lake register 74.021.1.001, SyvyysKeski",
         "region": "Finland",
         "note": "site coordinates (DDMMSS text, read as degrees-minutes-seconds); area 76.16 km² from the SYKE lake register; mean depth 5.35 m"
       },
@@ -1887,6 +2461,764 @@
       "inWindow": true
     },
     {
+      "id": "mn:itasca:open:2026-12-07",
+      "lake": {
+        "id": "mn:itasca",
+        "name": "Lake Itasca",
+        "center": {
+          "lat": 47.21553,
+          "lon": -95.20119
+        },
+        "depthClass": "small",
+        "areaKm2": 4.202,
+        "region": "Minnesota",
+        "note": "point of DNR lake 15001600 in the DNR ice-in service (https://maps.dnr.state.mn.us/cgi-bin/climatology/ice_in_by_year.cgi?year=2025); area 4.202 km² of OpenStreetMap relation/899441 found by the name \"Lake Itasca, Minnesota\", read by the app's own Nominatim reader on 2026-12-22 (DNR LakeFinder gives 1,065.11 acres, 4.31 km²)"
+      },
+      "kind": "open",
+      "date": "2026-12-07",
+      "sourceName": "Minnesota DNR State Climatology Office, climate journal \"Late Lake Ice In: 2026\"",
+      "sourceUrl": "https://www.dnr.state.mn.us/climate/journal/late-lake-ice-2026.html",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Photo caption: Lake Itasca in the early stages of freezing over, December 7, 2026. The lake had ice in places and had not frozen over, so the row is scored as a lake not yet frozen over; Nilas shows a whole-lake estimate, so any ice in its band that day counts against it."
+    },
+    {
+      "id": "yk:back-bay:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:back-bay",
+        "name": "Back Bay (Great Slave Lake)",
+        "center": {
+          "lat": 62.473458,
+          "lon": -114.351736
+        },
+        "depthClass": "small",
+        "areaKm2": 1.468,
+        "region": "Northwest Territories",
+        "note": "area 1.468 km² of OpenStreetMap osm:relation/13105340 (https://www.openstreetmap.org/relation/13105340), the bay outline (natural=bay) that holds the Wikidata point of Back Bay (Q22469840); the app's first lookup gives this bay, and the app then looks for a lake around the point, which was not run here, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 17.78,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7 in: 34 Morrison Dr. (Back Bay): 7 in, 150 metres from shore; Wardair Dock (Back Bay): 7 in, 180 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "yk:fault:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:fault",
+        "name": "Fault Lake",
+        "center": {
+          "lat": 62.479736,
+          "lon": -114.364264
+        },
+        "depthClass": "pond",
+        "areaKm2": 0.066,
+        "region": "Northwest Territories",
+        "note": "area 0.066 km² of OpenStreetMap osm:way/104226372 (https://www.openstreetmap.org/way/104226372), found by the name \"Fault Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 15.24,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Fault Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "yk:frame:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:frame",
+        "name": "Frame Lake",
+        "center": {
+          "lat": 62.454958,
+          "lon": -114.390623
+        },
+        "depthClass": "small",
+        "areaKm2": 0.879,
+        "region": "Northwest Territories",
+        "note": "area 0.879 km² of OpenStreetMap osm:relation/1475713 (https://www.openstreetmap.org/relation/1475713), the outline of the app's Frame Lake demo lake, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 17.15,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 6.75 in: Frame Lake (City Hall): 7 in, 250 metres from shore; Frame Lake (Co-op): 6.5 in, 200 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "yk:grace:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:grace",
+        "name": "Grace Lake",
+        "center": {
+          "lat": 62.418771,
+          "lon": -114.447428
+        },
+        "depthClass": "small",
+        "areaKm2": 0.613,
+        "region": "Northwest Territories",
+        "note": "area 0.613 km² of OpenStreetMap osm:relation/13034830 (https://www.openstreetmap.org/relation/13034830), the outline that holds the Wikidata point of Grace Lake (Q22397861), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 26.67,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 10.5 in: Grace Lake (180 Kam Lake Rd.): 10.5 in, 400 metres from shore; Grace Lake (209 Grace Lake Blvd): 10.5 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "yk:jackfish:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:jackfish",
+        "name": "Jackfish Lake",
+        "center": {
+          "lat": 62.467578,
+          "lon": -114.390818
+        },
+        "depthClass": "small",
+        "areaKm2": 0.51,
+        "region": "Northwest Territories",
+        "note": "area 0.510 km² of OpenStreetMap osm:relation/13034824 (https://www.openstreetmap.org/relation/13034824), the outline that holds the Wikidata point of Jackfish Lake (Q22465664); the city names the site \"Stock Lake (Jackfish)\", read here as Jackfish Lake, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 15.24,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Stock Lake (Jackfish) bottom of sliding hill: 6 in, 150 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "yk:kam:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:kam",
+        "name": "Kam Lake",
+        "center": {
+          "lat": 62.421293,
+          "lon": -114.405463
+        },
+        "depthClass": "small",
+        "areaKm2": 2.161,
+        "region": "Northwest Territories",
+        "note": "area 2.161 km² of OpenStreetMap osm:relation/1475883 (https://www.openstreetmap.org/relation/1475883), the outline that holds the Wikidata point of Kam Lake (Q22514507), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 19.69,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.75 in: Kam Lake (City Garage): 7.5 in, 300 metres from shore; Kam Lake (Curry Drive): 8 in, 300 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "yk:long:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:long",
+        "name": "Long Lake",
+        "center": {
+          "lat": 62.477157,
+          "lon": -114.442073
+        },
+        "depthClass": "small",
+        "areaKm2": 1.118,
+        "region": "Northwest Territories",
+        "note": "area 1.118 km² of OpenStreetMap osm:relation/1475718 (https://www.openstreetmap.org/relation/1475718), the outline that holds the Wikidata point of Long Lake (Q22652506), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 18.42,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.25 in: Long Lake (Float Plan Launch): 7.5 in, 210 metres from shore; Long Lake (Boat Launch): 7 in, 270 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "yk:niven:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:niven",
+        "name": "Niven Lake",
+        "center": {
+          "lat": 62.461796,
+          "lon": -114.369548
+        },
+        "depthClass": "small",
+        "areaKm2": 0.103,
+        "region": "Northwest Territories",
+        "note": "area 0.103 km² of OpenStreetMap osm:way/104226515 (https://www.openstreetmap.org/way/104226515), found by the name \"Niven Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 15.24,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Niven Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "yk:range:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:range",
+        "name": "Range Lake",
+        "center": {
+          "lat": 62.447896,
+          "lon": -114.422058
+        },
+        "depthClass": "small",
+        "areaKm2": 0.213,
+        "region": "Northwest Territories",
+        "note": "area 0.213 km² of OpenStreetMap osm:relation/1475717 (https://www.openstreetmap.org/relation/1475717), the outline that holds the Wikidata point of Range Lake (Q22654082), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 18.42,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.25 in: Range Lake (Shell-Gas Station): 8 in, 250 metres from shore; Range Lake (Parker Field): 6.5 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "yk:rat:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:rat",
+        "name": "Rat Lake",
+        "center": {
+          "lat": 62.444617,
+          "lon": -114.364646
+        },
+        "depthClass": "pond",
+        "areaKm2": 0.037,
+        "region": "Northwest Territories",
+        "note": "area 0.037 km² of OpenStreetMap osm:way/104226016 (https://www.openstreetmap.org/way/104226016), found by the name \"Rat Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 15.24,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Rat Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "yk:yellowknife-bay:thickness:2026-12-07",
+      "lake": {
+        "id": "yk:yellowknife-bay",
+        "name": "Yellowknife Bay (Great Slave Lake)",
+        "center": {
+          "lat": 62.463,
+          "lon": -114.34
+        },
+        "depthClass": "large",
+        "areaKm2": 103.291,
+        "region": "Northwest Territories",
+        "note": "area 103.291 km² of OpenStreetMap osm:relation/13105320 (https://www.openstreetmap.org/relation/13105320), the bay outline (natural=bay) that holds a point off Old Town (62.4630, -114.3400) picked by hand; the app's first lookup gives this bay, and the app then looks for a lake around the point, which was not run here, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 19.37,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 4 sites, 7.625 in: Dettah Ice Road (School Draw): 6 in, 400 metres from shore; Yellowknife Bay (Boat Launch): 8 in, 210 metres from shore; Yellowknife Bay (Air Tindi): 8.5 in, 180 metres from shore; Yellowknife Bay (Gov. Dock): 8 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "id": "smhi:70031:ice-on:2026-12-11",
+      "lake": {
+        "id": "smhi:70031",
+        "name": "Allgunnen Lagan",
+        "center": {
+          "lat": 57.2421,
+          "lon": 14.5854
+        },
+        "depthClass": "large",
+        "areaKm2": 13.642,
+        "region": "Sweden",
+        "note": "SMHI station 70031 \"ALLGUNNEN LAGAN\" coordinates; area 13.64 km² from Wikidata Q16496308 (https://www.wikidata.org/wiki/Q16496308), Allgunnen in the Lagan basin, 3.3 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-12-11",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70031/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-12-11, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70031:ice-on:2026-12-13",
+      "lake": {
+        "id": "smhi:70031",
+        "name": "Allgunnen Lagan",
+        "center": {
+          "lat": 57.2421,
+          "lon": 14.5854
+        },
+        "depthClass": "large",
+        "areaKm2": 13.642,
+        "region": "Sweden",
+        "note": "SMHI station 70031 \"ALLGUNNEN LAGAN\" coordinates; area 13.64 km² from Wikidata Q16496308 (https://www.wikidata.org/wiki/Q16496308), Allgunnen in the Lagan basin, 3.3 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-12-13",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70031/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-12-13, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70042:ice-on:2026-12-09",
+      "lake": {
+        "id": "smhi:70042",
+        "name": "Nömmen",
+        "center": {
+          "lat": 57.5668,
+          "lon": 14.8524
+        },
+        "depthClass": "large",
+        "areaKm2": 15.412,
+        "region": "Sweden",
+        "note": "SMHI station 70042 \"NÖMMEN\" coordinates; area 15.41 km² from Wikidata Q18106239 (https://www.wikidata.org/wiki/Q18106239), Nömmen, 3.6 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-12-09",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70042/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-12-09, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70120:ice-on:2026-11-23",
+      "lake": {
+        "id": "smhi:70120",
+        "name": "Hjälmaren Hemfjärden-Delen",
+        "center": {
+          "lat": 59.2803,
+          "lon": 15.3356
+        },
+        "depthClass": "large",
+        "areaKm2": 483,
+        "region": "Sweden",
+        "note": "SMHI station 70120 \"HJÄLMAREN HEMFJÄRDEN-DELEN\" coordinates; area 483.00 km² from Wikidata Q211425 (https://www.wikidata.org/wiki/Q211425), the station sits in Hemfjärden, the western basin of Hjälmaren, 23.8 km from the item point; scored with the whole lake, as the app sizes a lake by its whole outline"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-23",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70120/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-23, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70292:ice-on:2026-12-14",
+      "lake": {
+        "id": "smhi:70292",
+        "name": "Stödesjön",
+        "center": {
+          "lat": 62.3751,
+          "lon": 16.8639
+        },
+        "depthClass": "large",
+        "areaKm2": 16.285,
+        "region": "Sweden",
+        "note": "SMHI station 70292 \"STÖDESJÖN\" coordinates; area 16.29 km² from Wikidata Q18184460 (https://www.wikidata.org/wiki/Q18184460), Stödesjön, 8.5 km from the station (the item point is at the far end of the lake)"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-12-14",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70292/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-12-14, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70314:ice-on:2026-11-07",
+      "lake": {
+        "id": "smhi:70314",
+        "name": "Malmagen",
+        "center": {
+          "lat": 62.5856,
+          "lon": 12.1956
+        },
+        "depthClass": "small",
+        "areaKm2": 2.521,
+        "region": "Sweden",
+        "note": "SMHI station 70314 \"MALMAGEN\" coordinates; area 2.52 km² from Wikidata Q18097247 (https://www.wikidata.org/wiki/Q18097247), Malmagen, 2.3 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-07",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70314/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-07, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70325:ice-on:2026-11-17",
+      "lake": {
+        "id": "smhi:70325",
+        "name": "Sösjön",
+        "center": {
+          "lat": 62.7478,
+          "lon": 15.4988
+        },
+        "depthClass": "small",
+        "areaKm2": 1.703,
+        "region": "Sweden",
+        "note": "SMHI station 70325 \"SÖSJÖN\" coordinates; area 1.70 km² from Wikidata Q18096425 (https://www.wikidata.org/wiki/Q18096425), Sösjön in Jämtland, 2.1 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-17",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70325/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-17, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70357:ice-on:2026-12-18",
+      "lake": {
+        "id": "smhi:70357",
+        "name": "Storsjön",
+        "center": {
+          "lat": 63.1919,
+          "lon": 14.3349
+        },
+        "depthClass": "large",
+        "areaKm2": 456.267,
+        "region": "Sweden",
+        "note": "SMHI station 70357 \"STORSJÖN\" coordinates; area 456.27 km² from Wikidata Q629354 (https://www.wikidata.org/wiki/Q629354), Storsjön in Jämtland, 2.9 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-12-18",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70357/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-12-18, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70398:ice-on:2026-11-24",
+      "lake": {
+        "id": "smhi:70398",
+        "name": "Äcklingen",
+        "center": {
+          "lat": 63.7356,
+          "lon": 13.0133
+        },
+        "depthClass": "small",
+        "areaKm2": 7.858,
+        "region": "Sweden",
+        "note": "SMHI station 70398 \"ÄCKLINGEN\" coordinates; area 7.86 km² from Wikidata Q18103486 (https://www.wikidata.org/wiki/Q18103486), Äcklingen, 4.0 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-24",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70398/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-24, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70446:ice-on:2026-11-29",
+      "lake": {
+        "id": "smhi:70446",
+        "name": "Bygdeträsket",
+        "center": {
+          "lat": 64.3511,
+          "lon": 20.4968
+        },
+        "depthClass": "large",
+        "areaKm2": 29.23,
+        "region": "Sweden",
+        "note": "SMHI station 70446 \"BYGDETRÄSKET\" coordinates; area 29.23 km² from Wikidata Q1018507 (https://www.wikidata.org/wiki/Q1018507), Bygdeträsket, 7.5 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-29",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70446/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-29, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70466:ice-on:2026-11-11",
+      "lake": {
+        "id": "smhi:70466",
+        "name": "Yttre-Klippträsket",
+        "center": {
+          "lat": 64.7514,
+          "lon": 19.418
+        },
+        "depthClass": "small",
+        "areaKm2": 2.399,
+        "region": "Sweden",
+        "note": "SMHI station 70466 \"YTTRE-KLIPPTRÄSKET\" coordinates; area 2.40 km² from Wikidata Q17520716 (https://www.wikidata.org/wiki/Q17520716), Yttre-Klippträsket, 1.0 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-11",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70466/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-11, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70469:ice-on:2026-11-11",
+      "lake": {
+        "id": "smhi:70469",
+        "name": "Inre-Kippträsket",
+        "center": {
+          "lat": 64.7724,
+          "lon": 19.408
+        },
+        "depthClass": "small",
+        "areaKm2": 1.019,
+        "region": "Sweden",
+        "note": "SMHI station 70469 \"INRE-KIPPTRÄSKET\" coordinates; area 1.02 km² from Wikidata Q17543176 (https://www.wikidata.org/wiki/Q17543176), SMHI writes the station \"Inre-Kippträsket\"; Inre-Klippträsket is 1.2 km away"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-11",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70469/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-11, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70490:ice-on:2026-11-11",
+      "lake": {
+        "id": "smhi:70490",
+        "name": "Lilla Skeppträsket",
+        "center": {
+          "lat": 65.2043,
+          "lon": 18.7539
+        },
+        "depthClass": "small",
+        "areaKm2": 2.777,
+        "region": "Sweden",
+        "note": "SMHI station 70490 \"LILLA SKEPPTRÄSKET\" coordinates; area 2.78 km² from Wikidata Q17538490 (https://www.wikidata.org/wiki/Q17538490), SMHI writes the station \"Lilla Skeppträsket\"; Lilla Skäppträsket is 1.3 km away"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-11",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70490/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-11, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70512:ice-on:2026-11-28",
+      "lake": {
+        "id": "smhi:70512",
+        "name": "Göuta",
+        "center": {
+          "lat": 65.6016,
+          "lon": 15.5186
+        },
+        "depthClass": "large",
+        "areaKm2": 31.63,
+        "region": "Sweden",
+        "note": "SMHI station 70512 \"GÖUTA\" coordinates; area 31.63 km² from Wikidata Q17559632 (https://www.wikidata.org/wiki/Q17559632), Wikidata gives Göuta as another name of Geavhta, 8.6 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-28",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70512/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-28, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70520:ice-on:2026-11-17",
+      "lake": {
+        "id": "smhi:70520",
+        "name": "Överstjuktan",
+        "center": {
+          "lat": 65.6997,
+          "lon": 16.2566
+        },
+        "depthClass": "large",
+        "areaKm2": 23.139,
+        "region": "Sweden",
+        "note": "SMHI station 70520 \"ÖVERSTJUKTAN\" coordinates; area 23.14 km² from Wikidata Q3378204 (https://www.wikidata.org/wiki/Q3378204), Wikidata gives Överstjuktan as another name of Överst-Juktan, 10.8 km from the station (a long reservoir)"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-17",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70520/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-17, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70520:ice-on:2026-11-26",
+      "lake": {
+        "id": "smhi:70520",
+        "name": "Överstjuktan",
+        "center": {
+          "lat": 65.6997,
+          "lon": 16.2566
+        },
+        "depthClass": "large",
+        "areaKm2": 23.139,
+        "region": "Sweden",
+        "note": "SMHI station 70520 \"ÖVERSTJUKTAN\" coordinates; area 23.14 km² from Wikidata Q3378204 (https://www.wikidata.org/wiki/Q3378204), Wikidata gives Överstjuktan as another name of Överst-Juktan, 10.8 km from the station (a long reservoir)"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-26",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70520/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-26, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70545:ice-on:2026-11-11",
+      "lake": {
+        "id": "smhi:70545",
+        "name": "Kamlungträsket",
+        "center": {
+          "lat": 66.0023,
+          "lon": 22.8517
+        },
+        "depthClass": "large",
+        "areaKm2": 10.689,
+        "region": "Sweden",
+        "note": "SMHI station 70545 \"KAMLUNGTRÄSKET\" coordinates; area 10.69 km² from Wikidata Q18140328 (https://www.wikidata.org/wiki/Q18140328), Kamlungträsket, 5.8 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-11",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70545/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-11, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70582:ice-on:2026-11-12",
+      "lake": {
+        "id": "smhi:70582",
+        "name": "Tjåmotisjaure",
+        "center": {
+          "lat": 66.9093,
+          "lon": 18.5082
+        },
+        "depthClass": "large",
+        "areaKm2": 16.332,
+        "region": "Sweden",
+        "note": "SMHI station 70582 \"TJÅMOTISJAURE\" coordinates; area 16.33 km² from Wikidata Q18140005 (https://www.wikidata.org/wiki/Q18140005), Tjåmotisjávrre (Tjåmotisjaure), 3.1 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-12",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70582/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-12, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70588:ice-on:2026-10-12",
+      "lake": {
+        "id": "smhi:70588",
+        "name": "Saittajärvi",
+        "center": {
+          "lat": 67.3548,
+          "lon": 22.2842
+        },
+        "depthClass": "small",
+        "areaKm2": 3.519,
+        "region": "Sweden",
+        "note": "SMHI station 70588 \"SAITTAJÄRVI\" coordinates; area 3.52 km² from Wikidata Q10660250 (https://www.wikidata.org/wiki/Q10660250), Saittajärvi near Pajala, 1.4 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-10-12",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70588/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": false,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-10-12, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70588:ice-on:2026-11-10",
+      "lake": {
+        "id": "smhi:70588",
+        "name": "Saittajärvi",
+        "center": {
+          "lat": 67.3548,
+          "lon": 22.2842
+        },
+        "depthClass": "small",
+        "areaKm2": 3.519,
+        "region": "Sweden",
+        "note": "SMHI station 70588 \"SAITTAJÄRVI\" coordinates; area 3.52 km² from Wikidata Q10660250 (https://www.wikidata.org/wiki/Q10660250), Saittajärvi near Pajala, 1.4 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-10",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70588/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-10, quality code O (O: not checked by SMHI)"
+    },
+    {
+      "id": "smhi:70592:ice-on:2026-11-11",
+      "lake": {
+        "id": "smhi:70592",
+        "name": "Jukkasjärvi",
+        "center": {
+          "lat": 67.7971,
+          "lon": 20.806
+        },
+        "depthClass": "large",
+        "areaKm2": 13.426,
+        "region": "Sweden",
+        "note": "SMHI station 70592 \"JUKKASJÄRVI\" coordinates; area 13.43 km² from Wikidata Q2476432 (https://www.wikidata.org/wiki/Q2476432), the lake Jukkasjärvi, 6.2 km from the station"
+      },
+      "kind": "ice-on",
+      "event": "freeze-up",
+      "date": "2026-11-11",
+      "sourceName": "SMHI (Swedish Meteorological and Hydrological Institute), hydrological observations",
+      "sourceUrl": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/5/station/70592/period/corrected-archive/data.csv",
+      "retrieved": "2026-12-22",
+      "inWindow": true,
+      "note": "SMHI season 2026-2027, freeze-up (Isläggning) 2026-11-11, quality code O (O: not checked by SMHI)"
+    },
+    {
       "id": "wisc:mendota:open:2026-12-17",
       "lake": {
         "id": "wisc:mendota",
@@ -1897,8 +3229,10 @@
         },
         "depthClass": "large",
         "areaKm2": 39.9,
+        "meanDepthM": 12.8,
+        "depthSource": "NTL-LTER core study lakes table, https://lter.limnology.wisc.edu/core-study-lakes/",
         "region": "Wisconsin",
-        "note": "demo point and OSM area from notes/rough-run.md"
+        "note": "demo point and OSM area from notes/rough-run.md; mean depth 12.8 m from NTL-LTER"
       },
       "kind": "open",
       "date": "2026-12-17",
@@ -1918,9 +3252,11 @@
           "lon": -89.36
         },
         "depthClass": "large",
-        "areaKm2": 13.3,
+        "areaKm2": 13.6,
+        "meanDepthM": 8.2,
+        "depthSource": "NTL-LTER core study lakes table, https://lter.limnology.wisc.edu/core-study-lakes/",
         "region": "Wisconsin",
-        "note": "point and area written from memory, not looked up"
+        "note": "point written by hand, not checked against the shore; area 13.6 km² and mean depth 8.2 m from NTL-LTER"
       },
       "kind": "open",
       "date": "2026-12-17",
@@ -1941,8 +3277,10 @@
         },
         "depthClass": "small",
         "areaKm2": 1.3,
+        "meanDepthM": 2.7,
+        "depthSource": "NTL-LTER core study lakes table, https://lter.limnology.wisc.edu/core-study-lakes/",
         "region": "Wisconsin",
-        "note": "point written by hand; OSM area from notes/rough-run.md"
+        "note": "point written by hand; OSM area from notes/rough-run.md; mean depth 2.7 m from NTL-LTER"
       },
       "kind": "ice-on",
       "date": "2026-12-16",

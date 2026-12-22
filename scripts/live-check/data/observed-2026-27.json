@@ -1,5 +1,5 @@
 {
-  "about": "Lake ice observations for winter 2026-27 entered by hand from agency web pages, one row per observation. Each row names the page it was read from and the day it was read. kind: thickness (iceCm), ice-on (event), or open (the agency said the lake had not frozen over as of date). lakeId names a lake known to scripts/live-check/observations.ts; other rows write the lake out in full.",
+  "about": "Lake ice observations for winter 2026-27 entered by hand from agency web pages, one row per observation. Each row names the page it was read from and the day it was read. kind: thickness (iceCm), ice-on (event), or open (the agency said the lake had not frozen over as of date). Where an agency lists several sites on one lake on one day, the row holds their mean and the note lists every site. lakeId names a lake known to scripts/live-check/observations.ts; other rows write the lake out in full.",
   "observations": [
     {
       "lakeId": "wisc:wingra",
@@ -28,6 +28,257 @@
       "sourceUrl": "https://climatology.nelson.wisc.edu/are-madisons-lakes-frozen/",
       "retrieved": "2026-12-22",
       "note": "Status page (2026-2027 edition) reads: Lake Monona: Open. The page does not say on which day the status was checked; the date here is the page's last-modified date, 2026-12-17. The history table has no 2026-27 row on 2026-12-22."
+    },
+    {
+      "lake": {
+        "id": "yk:niven",
+        "name": "Niven Lake",
+        "center": {
+          "lat": 62.461796,
+          "lon": -114.369548
+        },
+        "depthClass": "small",
+        "areaKm2": 0.103,
+        "region": "Northwest Territories",
+        "note": "area 0.103 km² of OpenStreetMap osm:way/104226515 (https://www.openstreetmap.org/way/104226515), found by the name \"Niven Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 15.24,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Niven Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "yk:fault",
+        "name": "Fault Lake",
+        "center": {
+          "lat": 62.479736,
+          "lon": -114.364264
+        },
+        "depthClass": "pond",
+        "areaKm2": 0.066,
+        "region": "Northwest Territories",
+        "note": "area 0.066 km² of OpenStreetMap osm:way/104226372 (https://www.openstreetmap.org/way/104226372), found by the name \"Fault Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 15.24,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Fault Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "yk:long",
+        "name": "Long Lake",
+        "center": {
+          "lat": 62.477157,
+          "lon": -114.442073
+        },
+        "depthClass": "small",
+        "areaKm2": 1.118,
+        "region": "Northwest Territories",
+        "note": "area 1.118 km² of OpenStreetMap osm:relation/1475718 (https://www.openstreetmap.org/relation/1475718), the outline that holds the Wikidata point of Long Lake (Q22652506), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 18.42,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.25 in: Long Lake (Float Plan Launch): 7.5 in, 210 metres from shore; Long Lake (Boat Launch): 7 in, 270 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "yk:jackfish",
+        "name": "Jackfish Lake",
+        "center": {
+          "lat": 62.467578,
+          "lon": -114.390818
+        },
+        "depthClass": "small",
+        "areaKm2": 0.51,
+        "region": "Northwest Territories",
+        "note": "area 0.510 km² of OpenStreetMap osm:relation/13034824 (https://www.openstreetmap.org/relation/13034824), the outline that holds the Wikidata point of Jackfish Lake (Q22465664); the city names the site \"Stock Lake (Jackfish)\", read here as Jackfish Lake, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 15.24,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Stock Lake (Jackfish) bottom of sliding hill: 6 in, 150 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "yk:frame",
+        "name": "Frame Lake",
+        "center": {
+          "lat": 62.454958,
+          "lon": -114.390623
+        },
+        "depthClass": "small",
+        "areaKm2": 0.879,
+        "region": "Northwest Territories",
+        "note": "area 0.879 km² of OpenStreetMap osm:relation/1475713 (https://www.openstreetmap.org/relation/1475713), the outline of the app's Frame Lake demo lake, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 17.15,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 6.75 in: Frame Lake (City Hall): 7 in, 250 metres from shore; Frame Lake (Co-op): 6.5 in, 200 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "yk:kam",
+        "name": "Kam Lake",
+        "center": {
+          "lat": 62.421293,
+          "lon": -114.405463
+        },
+        "depthClass": "small",
+        "areaKm2": 2.161,
+        "region": "Northwest Territories",
+        "note": "area 2.161 km² of OpenStreetMap osm:relation/1475883 (https://www.openstreetmap.org/relation/1475883), the outline that holds the Wikidata point of Kam Lake (Q22514507), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 19.69,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.75 in: Kam Lake (City Garage): 7.5 in, 300 metres from shore; Kam Lake (Curry Drive): 8 in, 300 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "yk:grace",
+        "name": "Grace Lake",
+        "center": {
+          "lat": 62.418771,
+          "lon": -114.447428
+        },
+        "depthClass": "small",
+        "areaKm2": 0.613,
+        "region": "Northwest Territories",
+        "note": "area 0.613 km² of OpenStreetMap osm:relation/13034830 (https://www.openstreetmap.org/relation/13034830), the outline that holds the Wikidata point of Grace Lake (Q22397861), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 26.67,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 10.5 in: Grace Lake (180 Kam Lake Rd.): 10.5 in, 400 metres from shore; Grace Lake (209 Grace Lake Blvd): 10.5 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "yk:range",
+        "name": "Range Lake",
+        "center": {
+          "lat": 62.447896,
+          "lon": -114.422058
+        },
+        "depthClass": "small",
+        "areaKm2": 0.213,
+        "region": "Northwest Territories",
+        "note": "area 0.213 km² of OpenStreetMap osm:relation/1475717 (https://www.openstreetmap.org/relation/1475717), the outline that holds the Wikidata point of Range Lake (Q22654082), read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 18.42,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7.25 in: Range Lake (Shell-Gas Station): 8 in, 250 metres from shore; Range Lake (Parker Field): 6.5 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "yk:rat",
+        "name": "Rat Lake",
+        "center": {
+          "lat": 62.444617,
+          "lon": -114.364646
+        },
+        "depthClass": "pond",
+        "areaKm2": 0.037,
+        "region": "Northwest Territories",
+        "note": "area 0.037 km² of OpenStreetMap osm:way/104226016 (https://www.openstreetmap.org/way/104226016), found by the name \"Rat Lake, Yellowknife\", read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 15.24,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Rat Lake: 6 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "yk:back-bay",
+        "name": "Back Bay (Great Slave Lake)",
+        "center": {
+          "lat": 62.473458,
+          "lon": -114.351736
+        },
+        "depthClass": "small",
+        "areaKm2": 1.468,
+        "region": "Northwest Territories",
+        "note": "area 1.468 km² of OpenStreetMap osm:relation/13105340 (https://www.openstreetmap.org/relation/13105340), the bay outline (natural=bay) that holds the Wikidata point of Back Bay (Q22469840); the app's first lookup gives this bay, and the app then looks for a lake around the point, which was not run here, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 17.78,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 2 sites, 7 in: 34 Morrison Dr. (Back Bay): 7 in, 150 metres from shore; Wardair Dock (Back Bay): 7 in, 180 metres from shore. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "yk:yellowknife-bay",
+        "name": "Yellowknife Bay (Great Slave Lake)",
+        "center": {
+          "lat": 62.463,
+          "lon": -114.34
+        },
+        "depthClass": "large",
+        "areaKm2": 103.291,
+        "region": "Northwest Territories",
+        "note": "area 103.291 km² of OpenStreetMap osm:relation/13105320 (https://www.openstreetmap.org/relation/13105320), the bay outline (natural=bay) that holds a point off Old Town (62.4630, -114.3400) picked by hand; the app's first lookup gives this bay, and the app then looks for a lake around the point, which was not run here, read by the app's own Nominatim reader on 2026-12-22"
+      },
+      "kind": "thickness",
+      "date": "2026-12-07",
+      "iceCm": 19.37,
+      "sourceName": "City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)",
+      "sourceUrl": "https://www.yellowknife.ca/ice-safety-information",
+      "retrieved": "2026-12-22",
+      "note": "Table \"Recorded as of December 07, 2026\". Mean of 4 sites, 7.625 in: Dettah Ice Road (School Draw): 6 in, 400 metres from shore; Yellowknife Bay (Boat Launch): 8 in, 210 metres from shore; Yellowknife Bay (Air Tindi): 8.5 in, 180 metres from shore; Yellowknife Bay (Gov. Dock): 8 in, middle. The page does not give the day each site was measured; the row carries the \"as of\" date."
+    },
+    {
+      "lake": {
+        "id": "mn:itasca",
+        "name": "Lake Itasca",
+        "center": {
+          "lat": 47.21553,
+          "lon": -95.20119
+        },
+        "depthClass": "small",
+        "areaKm2": 4.202,
+        "region": "Minnesota",
+        "note": "point of DNR lake 15001600 in the DNR ice-in service (https://maps.dnr.state.mn.us/cgi-bin/climatology/ice_in_by_year.cgi?year=2025); area 4.202 km² of OpenStreetMap relation/899441 found by the name \"Lake Itasca, Minnesota\", read by the app's own Nominatim reader on 2026-12-22 (DNR LakeFinder gives 1,065.11 acres, 4.31 km²)"
+      },
+      "kind": "open",
+      "date": "2026-12-07",
+      "sourceName": "Minnesota DNR State Climatology Office, climate journal \"Late Lake Ice In: 2026\"",
+      "sourceUrl": "https://www.dnr.state.mn.us/climate/journal/late-lake-ice-2026.html",
+      "retrieved": "2026-12-22",
+      "note": "Photo caption: Lake Itasca in the early stages of freezing over, December 7, 2026. The lake had ice in places and had not frozen over, so the row is scored as a lake not yet frozen over; Nilas shows a whole-lake estimate, so any ice in its band that day counts against it."
     }
   ]
 }

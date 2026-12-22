@@ -1,0 +1,88 @@
+﻿Stationsnamn;StationsId;Stationsnät;Stationens latitud;Stationens longitud
+TJÅMOTISJAURE;70582;SMHIs stationsnät;66.9093;18.5082
+
+Parameternamn;Enhet
+Isläggning;-
+
+Säsong;Isläggning;Kvalitet;;
+1872-1873;1872-10-28;O;;;Tidsperiod (fr.o.m.) = 1872-10-27
+1873-1874;1873-10-25;O;;;Tidsperiod (t.o.m.) = 2026-11-11
+1874-1875;1874-11-10;O;;;
+1875-1876;1875-10-21;O;;;Värdet anger det datum under säsongen då händelsen inträffade.
+1876-1877;1876-10-15;O;;;
+1908-1909;1908-11-04;O;;;Kvalitetskoderna:
+1909-1910;1909-10-30;O;;;Grön (G) = Kontrollerade och godkända värden.
+1910-1911;1910-10-23;O;;;Gul (Y) = Grovt kontrollerade värden.
+1911-1912;1911-10-26;O;;;Orange (O) = Okontrollerade värden.
+1912-1913;1912-10-27;O;;;
+1913-1914;1913-10-25;O;;;Nätinformation:
+1915-1916;1915-10-25;O;;;SMHIs stationsnät: Data samlas in och lagras i SMHIs databaser. Data rimlighetskontrolleras vilket innebär att felaktiga data korrigeras och att databortfall kompletteras utifrån expertbedömning där det är möjligt. Fysiska stationer övervakas, inspekteras och underhålls löpande av SMHI.
+1916-1917;1916-10-06;O;;;Övriga stationer: Stationerna ingår ej i SMHIs stationsnät men data samlas in och lagras i SMHIs databaser genom avtal med en tredje part.
+1917-1918;1917-10-31;O;;;
+1918-1919;1918-11-19;O;;;Orsaker till saknade data:
+1919-1920;1919-10-26;O;;;  stationen eller givaren har varit ur funktion.
+1922-1923;1922-10-26;O;;;  kvalitetskontrollerna har felmarkerat data (röd kvalitetskod). Efterföljande manuell granskning godkänner, rättar eller underkänner data.
+1924-1925;1924-11-04;O;
+1925-1926;1925-10-18;O;
+1927-1928;1927-10-25;O;
+1944-1945;1944-11-01;O;
+1945-1946;1945-10-23;O;
+1947-1948;1947-10-22;O;
+1948-1949;1948-10-23;O;
+1949-1950;1949-11-01;O;
+1950-1951;1950-10-26;O;
+1951-1952;1951-10-29;O;
+1952-1953;1952-10-19;O;
+1953-1954;1953-11-13;O;
+1954-1955;1954-10-27;O;
+1955-1956;1955-10-29;O;
+1956-1957;1956-10-31;O;
+1957-1958;1957-10-23;O;
+1958-1959;1958-11-30;O;
+1959-1960;1959-10-30;O;
+1960-1961;1960-10-23;O;
+1961-1962;1961-11-19;O;
+1962-1963;1962-11-02;O;
+1963-1964;1963-11-05;O;
+1964-1965;1964-11-07;O;
+1965-1966;1965-11-10;O;
+1966-1967;1966-10-26;O;
+1967-1968;1967-10-29;O;
+1968-1969;1968-10-24;O;
+1969-1970;1969-11-02;O;
+1970-1971;1970-10-28;O;
+1971-1972;1971-11-07;O;
+1972-1973;1972-10-28;O;
+1973-1974;1973-10-21;O;
+1974-1975;1974-11-04;O;
+1975-1976;1975-11-14;O;
+1976-1977;1976-10-28;O;
+1977-1978;1977-11-10;O;
+1978-1979;1978-10-23;O;
+1979-1980;1979-10-25;O;
+1980-1981;1980-10-27;O;
+1981-1982;1981-10-31;O;
+1982-1983;1982-10-23;O;
+1983-1984;1983-10-27;O;
+1984-1985;1984-11-04;O;
+1985-1986;1985-11-01;O;
+1986-1987;1986-11-03;O;
+1987-1988;1987-11-09;O;
+1988-1989;1988-10-30;O;
+1989-1990;1989-11-23;O;
+1990-1991;1990-11-11;O;
+1991-1992;1991-11-12;O;
+2016-2017;2016-11-06;O;
+2017-2018;2017-10-05;O;
+2018-2019;2018-10-30;O;
+2019-2020;2019-10-30;O;
+2020-2021;2020-10-30;O;
+2020-2021;2020-11-10;O;
+2021-2022;2021-11-01;O;
+2021-2022;2021-11-09;O;
+2022-2023;2022-11-14;O;
+2023-2024;2023-10-23;O;
+2024-2025;2024-11-11;O;
+2024-2025;2024-11-25;O;
+2025-2026;2025-11-14;O;
+2026-2027;2026-11-12;O;

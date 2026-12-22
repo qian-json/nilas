@@ -1,0 +1,13 @@
+﻿Stationsnamn;StationsId;Stationsnät;Stationens latitud;Stationens longitud
+SAITTAJÄRVI;70588;SMHIs stationsnät;67.3548;22.2842
+
+Parameternamn;Enhet
+Isläggning;-
+
+Säsong;Isläggning;Kvalitet;;
+1916-1917;1916-10-03;O;;;Tidsperiod (fr.o.m.) = 1916-10-02
+2024-2025;2024-11-01;O;
+2025-2026;2025-10-21;O;
+2025-2026;2025-11-06;O;
+2026-2027;2026-10-12;O;
+2026-2027;2026-11-10;O;

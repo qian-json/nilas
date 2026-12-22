@@ -213,12 +213,13 @@ describe('hand-entered file', () => {
   const hand = handObservations(handFile, opts);
 
   test('holds the three Madison lakes with State Climatology Office URLs', () => {
-    expect(hand.map((o) => [o.lake.id, o.kind, o.date])).toEqual([
+    const madison = hand.filter((o) => o.lake.id.startsWith('wisc:'));
+    expect(madison.map((o) => [o.lake.id, o.kind, o.date])).toEqual([
       ['wisc:wingra', 'ice-on', '2026-12-16'],
       ['wisc:mendota', 'open', '2026-12-17'],
       ['wisc:monona', 'open', '2026-12-17'],
     ]);
-    for (const o of hand) {
+    for (const o of madison) {
       expect(o.sourceUrl).toMatch(/^https:\/\/climatology\.nelson\.wisc\.edu\//);
       expect(o.retrieved).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(o.inWindow).toBe(true);
@@ -264,7 +265,8 @@ describe('mergeObservations', () => {
   const hand = handObservations(handFile, opts);
 
   test('counts lakes, SYKE sites and kinds', () => {
-    const f = mergeObservations(syke, hand, opts);
+    const madison = hand.filter((o) => o.lake.id.startsWith('wisc:'));
+    const f = mergeObservations(syke, madison, opts);
     expect(f.counts).toEqual({
       rows: 13,
       inWindow: 12,
@@ -281,6 +283,9 @@ describe('mergeObservations', () => {
       'SYKE (Finnish Environment Institute), Hydrology API',
       'Wisconsin State Climatology Office',
     ]);
+    const all = mergeObservations(syke, hand, opts);
+    expect(all.counts.byRegion).toEqual({ Finland: 10, Minnesota: 1, 'Northwest Territories': 11, Wisconsin: 3 });
+    expect(all.sources.map((s) => s.name)).toContain('City of Yellowknife, ice safety information (ice testing with the Great Slave Snowmobile Association)');
   });
 
   test('two rows with the same id are an error', () => {
