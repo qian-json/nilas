@@ -2,6 +2,7 @@
 // day the Great Slave Snowmobile Association measured it, snow and freeze-up
 // beside the ECCC station, two diagnostic runs, and the app's lookup at the bays.
 //   npx vite-node scripts/live-check/yellowknife-report.ts -- --result NEW.json --old OLD.json [--out FILE]
+//       [--heading TEXT] [--model-note TEXT]
 // NEW.json: a live-check result on observations that hold the association's rows.
 // OLD.json: the result that scored the city page's rows on 7 Dec.
 // Everything is read from saved files: weather replies (offline), the ECCC
@@ -54,7 +55,13 @@ function onDay(weather: DayWeather[], ref: LakeRef, date: string, params: ModelP
 async function main(): Promise<void> {
   const { values } = parseArgs({
     args: process.argv.slice(2).filter((a) => a !== '--'),
-    options: { result: { type: 'string' }, old: { type: 'string' }, out: { type: 'string' } },
+    options: {
+      result: { type: 'string' },
+      old: { type: 'string' },
+      out: { type: 'string' },
+      heading: { type: 'string' },
+      'model-note': { type: 'string' },
+    },
   });
   if (!values.result || !values.old) throw new Error('usage: yellowknife-report.ts --result NEW.json --old OLD.json [--out FILE]');
   const res = JSON.parse(await readFile(values.result, 'utf-8')) as ResultFile;
@@ -150,6 +157,8 @@ async function main(): Promise<void> {
     citySnapshots: cdx.slice(1).map((c) => `${c[1].slice(0, 4)}-${c[1].slice(4, 6)}-${c[1].slice(6, 8)}`),
     snapshotQuery: CDX_URL,
     earlierHow: earlier.how,
+    ...(values.heading ? { heading: values.heading } : {}),
+    ...(values['model-note'] ? { modelNote: values['model-note'] } : {}),
   };
   const out = values.out ?? join(DATA, `yellowknife-${res.runDate}.md`);
   await writeFile(out, `${renderYellowknife(facts).join('\n').trim()}\n`);

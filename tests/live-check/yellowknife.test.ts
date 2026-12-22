@@ -151,8 +151,16 @@ describe('the Yellowknife section', () => {
     expect(text).toContain('"Poor white ice"');
     expect(text).toContain('Listed and not scored, but below the low edge: Jackfish Lake on 29 Nov 2026');
     expect(text).toContain('Nilas\'s high estimate showed 8.1 cm of ice');
+    expect(text).toContain('beside 2 sites of Long Lake');
+    expect(text).toContain('With station snow the low edge is 22 cm (still 6.8 cm below); with the earlier freeze-up it is 15.4 cm (still 0.2 cm below).');
+    expect(text).toContain('raises the low edge on 0 scored rows and lowers it on 2 scored rows');
     expect(text).toContain('half an inch (1.27 cm)');
     expect(text).toContain('returns Back Bay, osm:relation/13105340, 1.468 km², size class small');
+  });
+
+  test('takes another heading and a model note', () => {
+    const t = renderYellowknife({ ...facts, heading: 'Yellowknife on another model', modelNote: 'Run on a trial merge.' });
+    expect(t.slice(0, 3)).toEqual(['## Yellowknife on another model', '', 'Run on a trial merge.']);
   });
 
   test('follows the wording rules', () => {

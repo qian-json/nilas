@@ -66,7 +66,7 @@ export function withStationSnow(weather: DayWeather[], station: ReadonlyMap<stri
 /** How earlierFreezeUp moved the freeze-up, in words for the report. */
 export const EARLIER_HOW = {
   thresholds: 'the freeze-up thresholds of the next smaller size class (small lakes freeze like ponds, large ones like small ones)',
-  depth: 'the shallow depth of the size class for all three runs (the early run\'s depth), so each run freezes up as early as the water model allows',
+  depth: 'the shallow depth of the size class, the depth of the early run, for all three runs, so each run freezes up as early as the water model allows',
 } as const;
 
 /**
@@ -147,6 +147,10 @@ export interface YellowknifeFacts {
   snapshotQuery: string;
   /** Which change earlierFreezeUp made. */
   earlierHow: keyof typeof EARLIER_HOW;
+  /** Heading of the section; default "Yellowknife". */
+  heading?: string;
+  /** A paragraph on which model was run, placed under the heading. */
+  modelNote?: string;
 }
 
 const where = (d: number | 'middle') => (d === 'middle' ? 'middle' : `${d} m`);
@@ -181,8 +185,12 @@ export function renderYellowknife(f: YellowknifeFacts): string[] {
   const listedDangerous = f.rows.filter((r) => !r.scored && r.dangerous);
   const days = [...new Set(t3.readings.filter((r) => r.lakeId).map((r) => r.date))].sort();
 
-  L.push('## Yellowknife');
+  L.push(`## ${f.heading ?? 'Yellowknife'}`);
   L.push('');
+  if (f.modelNote) {
+    L.push(f.modelNote);
+    L.push('');
+  }
   L.push(
     `The [City of Yellowknife page](${CITY_URL}) gives every reading "as of" 7 Dec 2026 and no day of measurement. ` +
       `The first scoring used 7 Dec for all ${f.city.length} lakes, and ${cityDangerous.length} of them were below Nilas's low edge. ` +
@@ -209,6 +217,8 @@ export function renderYellowknife(f: YellowknifeFacts): string[] {
   const belowWith = (low: (r: DayRowFacts) => number) => scored.filter((r) => low(r) > r.measuredCm);
   const belowSnow = belowWith((r) => r.lowWithStationSnow);
   const belowFreeze = belowWith((r) => r.lowWithEarlierFreezeUp);
+  const raised = scored.filter((r) => r.lowWithEarlierFreezeUp > r.band.low + 0.05).length;
+  const lowered = scored.filter((r) => r.lowWithEarlierFreezeUp < r.band.low - 0.05).length;
   const openMisses = f.opens.filter((o) => o.dangerous);
   const iced = t1.readings.filter((r) => r.lakeId && r.inches > 0);
   const icedLakes = [...new Set(iced.map((r) => r.lakeId!))];
@@ -226,17 +236,25 @@ export function renderYellowknife(f: YellowknifeFacts): string[] {
   );
   L.push(
     `- Freeze-up date. The association found ${Math.min(...iced.map((r) => r.inches))} to ${Math.max(...iced.map((r) => r.inches))} inches of ice within ${Math.max(...iced.map((r) => (r.distance === 'middle' ? 0 : r.distance)))} m of the shore on 7 and 8 Nov at ${plural(icedLakes.length, 'lake')} of ${f.lakes.length}${noIce.length ? `, and none at ${listWords(noIce.map((l) => l.name))}` : ''}, while Nilas's middle track froze the small lakes on ${day(smallLikely[0])} to ${day(smallLikely[smallLikely.length - 1])}. ` +
-      `Freezing earlier (${EARLIER_HOW[f.earlierHow]}) gives ${plural(belowFreeze.length, 'scored row')} below the low edge${belowFreeze.length ? `: ${listWords(belowFreeze.map((r) => `${r.name} on ${day(r.date)} (low edge ${cm(r.lowWithEarlierFreezeUp)}, measured ${cm(r.measuredCm)})`))}.` : '.'} So an earlier freeze-up alone is not a fix: it lowers some low edges and raises others.`,
+      `Freezing earlier, with ${EARLIER_HOW[f.earlierHow]}, raises the low edge on ${plural(raised, 'scored row')} and lowers it on ${plural(lowered, 'scored row')}, ` +
+      `and gives ${plural(belowFreeze.length, 'scored row')} below the low edge${belowFreeze.length ? `: ${listWords(belowFreeze.map((r) => `${r.name} on ${day(r.date)} (low edge ${cm(r.lowWithEarlierFreezeUp)}, measured ${cm(r.measuredCm)})`))}` : ''}.`,
   );
+  const inOrBelow = (low: number, measured: number) => (low <= measured ? 'inside the band' : `still ${cm(low - measured)} below`);
   for (const r of newDangerous) {
     const notes = t3.readings.filter((x) => x.lakeId === r.lakeId && x.date === r.date && x.note).map((x) => `"${x.note}"`);
     L.push(
       `- What is left: ${r.name} on ${day(r.date)}, ${cm(r.band.low - r.measuredCm)} below the low edge (${cm(r.measuredCm)} measured, low edge ${cm(r.band.low)}). ` +
-        `The association wrote ${notes.length ? listWords(notes) : 'nothing'} beside the site, and its 6 Dec email to Cabin Radio said the thickness there varied between the spots measured. Neither snow nor the freeze-up date explains this row alone.`,
+        `The association wrote ${notes.length ? listWords(notes) : 'nothing'} beside the site, and its 6 Dec email to Cabin Radio said the thickness there varied between the spots measured. ` +
+        `With station snow the low edge is ${cm(r.lowWithStationSnow)} (${inOrBelow(r.lowWithStationSnow, r.measuredCm)}); with the earlier freeze-up it is ${cm(r.lowWithEarlierFreezeUp)} (${inOrBelow(r.lowWithEarlierFreezeUp, r.measuredCm)}). The step of the reading is ${STEP_CM.toFixed(2)} cm.`,
     );
   }
-  for (const o of openMisses)
-    L.push(`- Open water: ${o.name} on ${day(o.date)} had open water beside both test sites, and Nilas's high estimate showed ${cm(o.band.high)} of ice (${o.result}).`);
+  for (const o of openMisses) {
+    const sites = t1.readings.filter((x) => x.lakeId === o.lakeId && x.date === o.date && (x.note === 'open water' || x.note === 'open water visible at a distance from shore'));
+    L.push(
+      `- Open water: on ${day(o.date)} the first table writes open water beside ${sites.length === 1 ? `the ${sites[0].site} site` : `${sites.length} sites`} of ${o.name}, and Nilas's high estimate showed ${cm(o.band.high)} of ice (${o.result}). ` +
+        `The same table gives ${listWords(t1.readings.filter((x) => x.lakeId === o.lakeId && x.date === o.date).map((x) => `${x.inches} in at ${where(x.distance)}`))} at the shore there.`,
+    );
+  }
   L.push(`- The lake behind Kasteel Drive (the city's "Lagoon (Kasteel Drive)") is left out, because neither the city nor the association names the water body.`);
   L.push('');
 
