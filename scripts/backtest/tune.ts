@@ -3,18 +3,37 @@
 //       [--today 2026-12-21] [--json out.json] [--split] [--search-seed] [--heldout] [--survey]
 // Always offline: it reads the sources and weather cached by baseline.ts and fails on a miss.
 // Held-out lakes are scored only with --heldout. Do not use those numbers to choose parameters.
+// Every --heldout run appends a numbered line to notes/accuracy-heldout-looks.md.
+// Each side prints its objective (score.ts objective): feasible or not, and the loss against
+// the app model (MODEL) on the same lakes.
 //   --set tracks.mid.stefanA=2.5      one number; "*" stands for every key at a level
 //   --params file.json                an object shaped like ModelParams with only the changed numbers
+//   --cv k                            also run k-fold lake-grouped cross-validation on the tuning lakes
+//                                     (the fixed parameters on each left-out fold); chooses structure
 //   --split                           print which lakes are on which side, then stop
 //   --search-seed                     with --split: print the smallest balanced seed for this sample
 //   --survey                          give the model each lake's surveyed mean depth where a source has
 //                                     one. The app has none, so reported numbers come from the default
 //                                     (area class only). --area-only is accepted and is the default.
+import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { MODEL } from '../../src/core/ice';
 import { loadSample } from './sample-records';
-import { applyOverrides, combineOverrides, formatScore, memoWeather, parseSet, scoreParams, type Score } from './score';
+import { crossValidate } from './cv';
+import { appendLook, LOOKS_FILE } from './looks';
+import {
+  applyOverrides,
+  combineOverrides,
+  formatObjective,
+  formatScore,
+  memoWeather,
+  objective,
+  parseSet,
+  scoreParams,
+  type Objective,
+  type Score,
+} from './score';
 import {
   assertSplitGroups,
   chooseSeed,
@@ -47,6 +66,7 @@ async function main(): Promise<void> {
       heldout: { type: 'boolean' },
       'area-only': { type: 'boolean' },
       survey: { type: 'boolean' },
+      cv: { type: 'string' },
     },
   });
   const today = values.today ?? TUNE_TODAY;
@@ -91,13 +111,63 @@ async function main(): Promise<void> {
   console.log(`today ${today}; split seed ${SPLIT_SEED}; depth ${depth}; overrides: ${changed}`);
 
   const scores: Record<string, Score> = {};
-  scores.tuning = (await scoreParams(recordsOn(sample.records, 'tuning'), weather, today, params, depth)).score;
-  console.log(formatScore('TUNING LAKES', scores.tuning));
-  if (values.heldout) {
-    scores.heldOut = (await scoreParams(recordsOn(sample.records, 'held-out'), weather, today, params, depth)).score;
-    console.log(formatScore('HELD-OUT LAKES (report only; never tune on these)', scores.heldOut));
+  const objectives: Record<string, Objective> = {};
+  const same = Object.keys(overrides).length === 0;
+  const scoreSide = async (side: 'tuning' | 'held-out') => {
+    const records = recordsOn(sample.records, side);
+    const s = (await scoreParams(records, weather, today, params, depth)).score;
+    const ref = same ? s : (await scoreParams(records, weather, today, MODEL, depth)).score;
+    return { s, o: objective(s, ref) };
+  };
+
+  const tuning = await scoreSide('tuning');
+  scores.tuning = tuning.s;
+  objectives.tuning = tuning.o;
+  console.log(formatScore('TUNING LAKES', tuning.s));
+  console.log(`Objective, tuning lakes: ${formatObjective(tuning.o)}`);
+
+  if (values.cv) {
+    const k = Number(values.cv);
+    const cv = await crossValidate(
+      recordsOn(sample.records, 'tuning'),
+      k,
+      () => params,
+      async (r, p) => (await scoreParams(r, weather, today, p, depth)).result,
+      MODEL,
+    );
+    console.log(`Cross-validation on tuning lakes, ${k} lake-grouped folds (fixed parameters):`);
+    for (const f of cv.folds) console.log(`  fold ${f.fold}: ${f.lakes} lakes; ${formatObjective(f.objective)}`);
+    console.log(`  feasible folds ${cv.feasibleFolds} of ${k}; mean loss ${cv.meanLoss.toFixed(3)}`);
+    console.log(`  pooled left-out predictions (chooses structure): ${formatObjective(cv.pooled)}`);
   }
-  if (values.json) await writeFile(values.json, JSON.stringify({ today, seed: SPLIT_SEED, depth, overrides, scores }, null, 1));
+
+  if (values.heldout) {
+    const held = await scoreSide('held-out');
+    scores.heldOut = held.s;
+    objectives.heldOut = held.o;
+    console.log(formatScore('HELD-OUT LAKES (report only; never tune on these)', held.s));
+    console.log(`Objective, held-out lakes: ${formatObjective(held.o)}`);
+    let commit = 'unknown';
+    try {
+      commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+    } catch {
+      // not a git checkout; keep "unknown"
+    }
+    const old = await readFile(LOOKS_FILE, 'utf8').catch(() => null);
+    const t = held.s.thickness;
+    const { text, n } = appendLook(old, {
+      at: new Date().toISOString(),
+      commit,
+      depth,
+      overrides: changed,
+      objective: formatObjective(held.o),
+      atOrBelow: t.n && t.belowShare !== null ? 1 - t.belowShare : null,
+      iceOnMaeDays: held.s.iceOn.meanAbsDays,
+    });
+    await writeFile(LOOKS_FILE, text);
+    console.log(`held-out look ${n}, logged in ${LOOKS_FILE}`);
+  }
+  if (values.json) await writeFile(values.json, JSON.stringify({ today, seed: SPLIT_SEED, depth, overrides, scores, objectives }, null, 1));
 }
 
 main().catch((e: unknown) => {
