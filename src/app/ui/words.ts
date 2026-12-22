@@ -3,7 +3,7 @@
 // This file imports nothing from format.ts: format.ts works out the numbers
 // and passes them, already written out, to the sentence builders in SAY.
 import { NAME } from '../../brand';
-import type { CautionId, HeldBackReason, Verdict } from '../../core/types';
+import type { CautionId, HeldBackReason, IceStory, Verdict } from '../../core/types';
 
 /**
  * The 4-inch rule, with its source, as two full sentences. It spells out DNR, so every answer
@@ -335,4 +335,28 @@ export const SAFETY_SAY = {
   verdictHeldBack: (amount: string, reason: HeldBackReason) =>
     `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${DNR_RULE} ${HELD_BACK_WORDS[reason]}`,
 } as const;
+
+/**
+ * Every sentence of today's answer, in the order to show them: the answer first,
+ * then one sentence per caution the safety review attached, open water included.
+ * The screen calls this once in place of verdictText, so a held-back answer never
+ * shows the "below the 4-inch minimum" sentence. amount: today's band written out
+ * (iceAmountText(story.today.ice) in format.ts), or null when today has no band.
+ * low: the low end of the same band (SAY.iceLow(p.inLo, p.cmLo) from rangeParts), so
+ * the answer gives the low end with its number. Words here import nothing from
+ * format.ts, so the caller passes both.
+ */
+export function answerSentences(
+  story: Pick<IceStory, 'verdict' | 'heldBack' | 'cautions'>,
+  amount: string | null,
+  low?: string,
+): string[] {
+  let answer: string;
+  if (story.verdict === 'open-water') answer = SAY.verdictOpenWater;
+  else if (!amount) answer = SAY.verdictNoData;
+  else if (story.heldBack) answer = SAFETY_SAY.verdictHeldBack(amount, story.heldBack.reason);
+  else answer = story.verdict === 'maybe-drill' ? SAY.verdictMaybe(amount, low) : SAY.verdictNotYet(amount, low);
+  const cautions = (story.cautions ?? []).map((id) => CAUTION_WORDS[id]).filter((s): s is string => typeof s === 'string');
+  return [answer, ...cautions];
+}
 // ---- end of safety track ----
