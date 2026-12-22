@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import {
   BAND_WORDS, CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
   type CreditPart,
@@ -629,9 +629,10 @@ test('README reads in under 450 words above the Run section', () => {
   expect(words.length).toBeLessThan(450);
 });
 
-test('README accuracy is a marked placeholder or cites the accuracy notes', () => {
+test('README accuracy has measured numbers, labeled as the untuned physics model', () => {
   const acc = readmeSections(README).get('Accuracy') ?? '';
-  expect(acc).toMatch(/ACCURACY-PLACEHOLDER|notes\/(accuracy[^\s`]*|learned[^\s`]*)\.md/);
+  expect(acc).not.toMatch(/PLACEHOLDER/);
+  expect(acc).toContain('untuned physics model');
 });
 
 test('README names each data source with its license and links', () => {
@@ -657,4 +658,113 @@ test('README numbers match the model it describes', () => {
   expect(how).toMatch(/1 September/);
   expect(THRESHOLDS_CM.walk).toBe(10);
   expect(readmeSections(README).get('Answers')).toContain('4 inches (10 cm)');
+});
+
+test('README answers state the white ice and start of today rules with the DNR source', () => {
+  const ans = readmeSections(README).get('Answers') ?? '';
+  expect(ans).toContain('at the start or end of today');
+  expect(ans).toContain('white ice counted at half its thickness');
+  expect(ans).toContain('](https://www.dnr.state.mn.us/safety/ice/thickness.html)');
+  // The old rule, without the two conditions, must not come back.
+  expect(ans).not.toMatch(/^- 4 inches \(10 cm\) or more:/m);
+});
+
+// The README numbers come from notes/ (untracked, shared by the backtest runs). In a clone
+// without notes/ these checks are skipped; where the notes exist, every number must match.
+const NOTES = join(import.meta.dirname, '../../notes');
+const notePath = (f: string) => join(NOTES, f);
+const hasNotes = ['learned.md', 'baseline.md', 'research/04-weather-api.md'].every((f) => existsSync(notePath(f)));
+
+/** Cells of the row for `model` in the first table under `heading` whose header starts with `header`. */
+function tableRow(md: string, heading: RegExp, header: string, model: string): Map<string, string> {
+  const at = md.search(heading);
+  expect(at).toBeGreaterThanOrEqual(0);
+  const rest = md.slice(at);
+  const end = rest.indexOf('\n## ', 1);
+  const section = end < 0 ? rest : rest.slice(0, end);
+  const lines = section.split('\n');
+  const h = lines.findIndex((l) => l.startsWith(header));
+  expect(h).toBeGreaterThanOrEqual(0);
+  const cells = (l: string) => l.split('|').slice(1, -1).map((c) => c.trim());
+  const names = cells(lines[h]!);
+  for (let i = h + 2; i < lines.length && lines[i]!.startsWith('|'); i++) {
+    const row = cells(lines[i]!);
+    if (row[0] === model) return new Map(names.map((n, j) => [n, row[j] ?? '']));
+  }
+  throw new Error(`no ${model} row under ${header}`);
+}
+
+/** Every number in a text, commas removed; season spans such as 2014-15 give 2014 and 15. */
+const numbersIn = (t: string) => (t.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, ''));
+
+describe.skipIf(!hasNotes)('README numbers match the notes they come from', () => {
+  const learned = hasNotes ? readFileSync(notePath('learned.md'), 'utf8') : '';
+  const baseline = hasNotes ? readFileSync(notePath('baseline.md'), 'utf8') : '';
+  const acc = readmeSections(README).get('Accuracy') ?? '';
+  const run = /^## Run of .*leave one lake out, all \d+ lakes/m;
+
+  const thick = hasNotes ? tableRow(learned, run, '| Model | Readings | Bias | MAE', 'physics') : new Map<string, string>();
+  const iceOn = hasNotes ? tableRow(learned, run, '| Model | Dates | Predicted', 'physics') : new Map<string, string>();
+  const dates = /Ice-on \((\d+) observed freeze-up dates, (\d+) lakes, winters (\d{4})-(\d\d) to (\d{4})-(\d\d)\)/.exec(baseline);
+  const readings = /Thickness \(([\d,]+) readings with ice, (\d+) lakes, winters (\d{4})-(\d\d) to (\d{4})-(\d\d)\)/.exec(baseline);
+  const lakes = /(\d+) lakes in \d+ lake groups/.exec(learned);
+
+  test('sample size: dates, readings, lakes and winters', () => {
+    expect(dates && readings && lakes).toBeTruthy();
+    expect(acc).toContain(`${dates![1]} freeze-up dates on ${dates![2]} lakes`);
+    expect(acc).toContain(`${readings![1]} thickness readings above 0 cm on ${readings![2]} lakes`);
+    expect(acc).toContain(`${lakes![1]} lakes in all`);
+    const first = [dates![3]! + '-' + dates![4]!, readings![3]! + '-' + readings![4]!].sort()[0];
+    const last = [dates![5]! + '-' + dates![6]!, readings![5]! + '-' + readings![6]!].sort()[1];
+    expect(acc).toContain(`winters ${first} to ${last}`);
+    // The thickness count in the notes table is the same sample.
+    expect(thick.get('Readings')).toBe(readings![1]!.replace(/,/g, ''));
+    expect(iceOn.get('Dates')).toBe(dates![1]);
+  });
+
+  test('thickness: bias, mean miss, below the low edge, verdict misses', () => {
+    const bias = /^-(\d+\.\d) cm$/.exec(thick.get('Bias') ?? '');
+    expect(bias).toBeTruthy();
+    expect(acc).toContain(`${bias![1]} cm too thin on average`);
+    expect(acc).toContain(`mean miss of ${thick.get('MAE')}`);
+    const below = /^(\d+) \((\d+\.\d)%\)$/.exec(thick.get('Below low') ?? '');
+    expect(below).toBeTruthy();
+    expect(acc).toContain(`${below![1]} readings (${below![2]}%) fall below the low estimate`);
+    expect(acc).toContain(`On ${thick.get('Verdict misses')} days, the low-estimate rule alone gave`);
+    expect(acc).toContain(`less than ${THRESHOLDS_CM.walk} cm of ice`);
+  });
+
+  test('freeze-up: dates predicted, mean miss, share within 7 days', () => {
+    const n = Number(iceOn.get('Dates'));
+    const p = Number(iceOn.get('Predicted'));
+    expect(acc).toContain(`On ${n - p} of ${n} dates the model never froze the lake. On the other ${p},`);
+    const mae = /^(\d+\.\d) d$/.exec(iceOn.get('MAE') ?? '');
+    expect(mae).toBeTruthy();
+    expect(acc).toContain(`misses by ${mae![1]} days on average`);
+    expect(acc).toContain(`${iceOn.get('Within 7 d')} fall within 7 days`);
+  });
+
+  test('every number in the Accuracy section comes from the notes', () => {
+    const allowed = new Set([
+      ...numbersIn([...thick.values(), ...iceOn.values()].join(' ')),
+      ...numbersIn(dates![0] + ' ' + readings![0] + ' ' + lakes![0]),
+      String(Number(iceOn.get('Dates')) - Number(iceOn.get('Predicted'))),
+      String(THRESHOLDS_CM.walk),
+      '0',
+      '7',
+    ]);
+    expect(numbersIn(acc).filter((n) => !allowed.has(n))).toEqual([]);
+  });
+
+  test('grid cell width matches the weather research note', () => {
+    const r04 = readFileSync(notePath('research/04-weather-api.md'), 'utf8');
+    const lim = readmeSections(README).get('Limits') ?? '';
+    const w = /grid cell (\d+) to (\d+) km wide/.exec(lim);
+    expect(w).toBeTruthy();
+    expect(r04).toContain(`IFS ${w![1]} km`);
+    const deg = /ERA5 (\d+\.\d+) deg/.exec(r04);
+    expect(deg).toBeTruthy();
+    // 1 degree of latitude is 111.2 km.
+    expect(Number(w![2])).toBe(Math.round(Number(deg![1]) * 111.2));
+  });
 });

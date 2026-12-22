@@ -2,45 +2,43 @@
 
 ## What
 
-Nilas estimates how thick the ice on a lake is today from the daily weather since the season began, and draws the ice as a 3D block cut open. It runs in your browser with no account or server.
+Nilas estimates today's ice thickness on a lake from the daily weather and draws the ice as a 3D block cut open. It runs in your browser with no account or server.
 
 ## How it works
 
-1. **Lookup.** You search for a lake or tap it on the map. Nilas gets the lake outline from OpenStreetMap and sorts it by area: pond, small lake or large lake.
-2. **Weather.** Nilas downloads daily air temperature, snowfall and snow depth from Open-Meteo, from 1 September (1 March in the south) to 7 days ahead.
-3. **Freeze-up.** Nilas sums the degrees below 0 °C, minus those above. The lake freezes over at 6 °C·days for a pond, 30 for a small lake and 80 for a large lake (middle settings).
-4. **Growth.** Nilas grows the ice by Stefan's law: thickness grows with the square root of the summed cold. 1 cm of snow insulates like 5 to 12 cm of ice.
-5. **White ice and melt.** When snow pushes the ice below the water line, water floods the snow. Nilas freezes the slush into white ice. On warm days Nilas melts the snow, then the ice.
-6. **Band.** Nilas runs steps 3 to 5 three times, with low, middle and high settings.
+1. Nilas finds the lake on OpenStreetMap and sorts it by area: pond, small or large lake.
+2. Nilas downloads daily temperature, snowfall and snow depth from Open-Meteo since 1 September (1 March in the south), and a forecast, which can change, for 7 days ahead.
+3. The lake freezes over when the degrees below 0 °C, minus those above, sum to 6 °C·days for a pond, 30 for a small lake and 80 for a large lake (middle settings).
+4. Ice grows with the square root of the summed cold (Stefan's law). 1 cm of snow insulates like 5 to 12 cm of ice.
+5. Snow that pushes the ice under water freezes into white ice. Warm days melt snow, then ice.
+6. Steps 3 to 5 run with low, middle and high settings.
 
 ## Answers
 
-Nilas answers from today's low estimate:
-
 - No ice in any run: "Nilas estimates that this lake has no ice today."
-- Under 4 inches (10 cm), or no weather for today: "Do not walk on this ice."
-- 4 inches (10 cm) or more: "Drill a hole and measure the ice before you walk on it."
+- Low estimate under the [Minnesota DNR](https://www.dnr.state.mn.us/safety/ice/thickness.html) minimum of 4 inches (10 cm) at the start or end of today, with white ice counted at half its thickness, as the DNR advises: "Do not walk on this ice." Nilas also says this for ice 7 days old or less, after a thaw, rain, slush or heavy snow, and with no weather for today.
+- Otherwise: "Drill a hole and measure the ice before you walk on it."
 
-4 inches is the Minnesota DNR minimum for one person on new, clear ice, and Nilas uses it everywhere. For white ice, the DNR doubles it to 8 inches (20 cm). Nilas never says that ice will hold you.
+Nilas never says that ice will hold you.
 
 ## Accuracy
 
-ACCURACY-PLACEHOLDER: measured accuracy goes here.
+The backtest scores the untuned physics model on 187 freeze-up dates on 20 lakes and 1,308 thickness readings above 0 cm on 17 lakes, 31 lakes in all, winters 2014-15 to 2026-27.
 
-The backtest holds 187 freeze-up dates and 1,308 ice thicknesses measured on 31 lakes from 2014 to 2026.
+- The middle estimate is 14.1 cm too thin on average, with a mean miss of 14.8 cm.
+- 18 readings (1.4%) fall below the low estimate.
+- On 4 days, the low-estimate rule alone gave "Drill a hole" over less than 10 cm of ice.
+- On 3 of 187 dates the model never froze the lake. On the other 184, the date misses by 10.2 days on average, and 59.2% fall within 7 days.
 
 ## Limits
 
-- The weather comes from one grid cell 9 to 25 km wide. Nilas cannot see springs, currents, cracks or ridges, where the ice can be thinner.
-- Area stands in for depth. A small, deep lake can freeze later than Nilas estimates.
-- Early ice is thinner toward the middle of a lake (Minnesota DNR).
-- The days after today come from a forecast that can change.
+- Nilas reads the weather for a grid cell 9 to 28 km wide. It cannot see springs, currents, cracks or ridges.
+- Area stands in for depth, so a small, deep lake can freeze later than estimated.
 
 ## Data and licenses
 
-- Lake outlines, place names and the map are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [ODbL](https://opendatacommons.org/licenses/odbl/). Nilas reads them through [Nominatim](https://nominatim.org/), [Photon](https://photon.komoot.io/) by Komoot and the [Overpass API](https://overpass-api.de/).
-- Nilas uses [weather data by Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- The 4-inch and 8-inch figures come from the [Minnesota DNR](https://dnr.state.mn.us/safety/ice/thickness.html).
+- Lake outlines, place names and the map are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [ODbL](https://opendatacommons.org/licenses/odbl/). Nilas reads them through [Nominatim](https://nominatim.org/), [Photon](https://photon.komoot.io/) and the [Overpass API](https://overpass-api.de/).
+- Nilas uses [weather data by Open-Meteo.com](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Run
 
@@ -49,6 +47,7 @@ npm install
 npm run dev     # http://localhost:5260
 npm test
 npm run build
+npx vite-node scripts/backtest/baseline.ts   # backtest against measured ice (downloads public data)
 ```
 
 ## License
