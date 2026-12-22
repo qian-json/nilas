@@ -105,17 +105,20 @@ export interface DepthRange {
 /**
  * Mean depth by area class, for a lake with no surveyed depth (the app knows the area
  * from OpenStreetMap, almost never the depth). The 10th, 50th and 90th percentile of
- * mean depth among surveyed lakes of the class: 57 lakes of the SYKE lake register
- * (Finland), 177 of the NSIDC LIAG lake table (mostly North America and Europe) and
- * 10 of MN DNR LakeFinder, with the backtest's held-out lakes left out. Counts: pond
- * 16, small 79, large 163. Fewer than 3 surveyed lakes are under 0.1 km², so the pond
+ * mean depth among surveyed lakes of the class: 52 lakes of the SYKE lake register
+ * (Finland), 135 of the NSIDC LIAG lake table (mostly North America and Europe) and
+ * 6 of MN DNR LakeFinder. Left out: the backtest's held-out lakes (split seed 279) by
+ * their own id and, under any source, every row within 0.05 degrees of a held-out lake
+ * (or with the same name within 0.5 degrees), 14 LIAG rows; and 28 LIAG rows that repeat
+ * a SYKE register lake, so each lake counts once.
+ * Counts: pond 12, small 66, large 126. Fewer than 3 surveyed lakes are under 0.1 km², so the pond
  * row uses every lake under 1 km²; real ponds are likely shallower than it says.
  * Reproduce: npx vite-node scripts/backtest/depth-classes.ts
  */
 export const DEPTH_BY_CLASS: Record<DepthClass, DepthRange> = {
-  pond: { shallow: 2.4, typical: 5.6, deep: 14.1 },
-  small: { shallow: 2.9, typical: 5.5, deep: 16.3 },
-  large: { shallow: 3.4, typical: 7, deep: 18.3 },
+  pond: { shallow: 3.4, typical: 7.2, deep: 17 },
+  small: { shallow: 3, typical: 5.7, deep: 19.3 },
+  large: { shallow: 2.9, typical: 7, deep: 24.1 },
 };
 
 /** The ICE numbers as plain numbers, so a tuning run can swap them. */

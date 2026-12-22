@@ -106,7 +106,7 @@ describe('stats', () => {
     verdict: high <= 0 ? 'open-water' : low < 10 ? 'not-yet' : 'maybe-drill',
   });
 
-  test('thickness: 0 cm readings count like any other; false-safe and thin-but-maybe counted', () => {
+  test('thickness: 0 cm readings count like any other; below-the-band and thin-but-maybe counted', () => {
     const rs = [th(8, 12, 15, 20), th(20, 10, 18, 25), th(30, 10, 18, 25), th(5, 2, 4, 6), th(0, 1, 3, 5), th(0, 0, 0, 2)];
     const s = thicknessStats(rs, 10);
     expect(s.n).toBe(6);

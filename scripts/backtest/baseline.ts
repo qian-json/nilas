@@ -61,7 +61,7 @@ async function main(): Promise<void> {
   const frost = new Map<string, Map<string, number>>();
   const grow: GrowFn = (weather, lake, to) => {
     const story = growIce(weather, lake, to);
-    const id = (lake as { id?: string }).id ?? '';
+    const id = lake.id;
     if (weather.length) stories.set(`${id}#${seasonOf(weather[0].date)}`, story);
     frost.set(`${id}#${seasonOf(weather[0]?.date ?? to)}`, frostByDate(weather));
     return story;

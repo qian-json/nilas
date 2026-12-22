@@ -160,14 +160,14 @@ export function scoreResult(result: BacktestResult, walkCm: number = THRESHOLDS_
 
 /**
  * Runs the app's growIce with `params` over every lake-season in `records` and scores it.
- * `depth` "area-only" hides surveyed depths from the model, as the app has none.
+ * `depth` defaults to "area-only": surveyed depths are hidden from the model, as the app has none.
  */
 export async function scoreParams(
   records: RecordSet,
   weather: WeatherSource,
   today: string,
   params: ModelParams = MODEL,
-  depth: DepthMode = 'survey',
+  depth: DepthMode = 'area-only',
 ): Promise<{ score: Score; result: BacktestResult }> {
   const result = await runBacktest(records, {
     weather,

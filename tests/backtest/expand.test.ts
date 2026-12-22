@@ -8,7 +8,18 @@ import { addDays, planRuns, runBacktest, runEnd, weatherPlan } from '../../scrip
 import { scoreResult } from '../../scripts/backtest/score';
 import { capSeasons, SEASON_SEED } from '../../scripts/backtest/sources/sample';
 import { permanentFreezeUrl, seasonOf, sykeRecords, type SykeRaw } from '../../scripts/backtest/sources/syke';
-import { sideOf, splitKey, SPLIT_GROUPS } from '../../scripts/backtest/split';
+import {
+  assertSplitGroups,
+  CELL_DEG,
+  isBalanced,
+  sideOf,
+  splitKey,
+  SPLIT_GROUPS,
+  SPLIT_SEED,
+  strataCounts,
+  weatherCellConflicts,
+  weatherCellGroups,
+} from '../../scripts/backtest/split';
 import type { GrowFn, IceOnRecord, LakeRef, RecordSet, ThicknessRecord } from '../../scripts/backtest/types';
 import {
   cacheFile,
@@ -142,7 +153,7 @@ describe('split groups', () => {
     for (const [id, g] of Object.entries(SPLIT_GROUPS)) groups.set(g, [...(groups.get(g) ?? []), id]);
     for (const ids of groups.values()) {
       expect(ids.length).toBeGreaterThan(1);
-      for (const seed of [1, 7, 190, 1145]) {
+      for (const seed of [1, 7, 190, 279, 1145]) {
         const sides = new Set(ids.map((id) => sideOf(id, seed)));
         expect(sides.size).toBe(1);
       }
@@ -152,6 +163,59 @@ describe('split groups', () => {
   test('a lake outside every group hashes its own id', () => {
     expect(splitKey('syke:458')).toBe('syke:458');
     expect(splitKey('syke:402')).toBe('group:saimaa');
+    expect(splitKey('wisc:wingra')).toBe('group:cell:wisc:mendota');
+  });
+
+  // Made-up lakes: a, b and c chain within one weather cell each; d is far away.
+  const at = (id: string, lat: number, lon: number) => ({ id, center: { lat, lon } });
+  const chain = [at('t:a', 45, -93), at('t:b', 45.2, -93.1), at('t:c', 45.4, -93.2), at('t:d', 47, -95)];
+
+  test('lakes within one weather cell join, transitively', () => {
+    expect(CELL_DEG).toBe(0.25);
+    expect(weatherCellGroups(chain)).toEqual([['t:a', 't:b', 't:c']]);
+    expect(weatherCellGroups([at('t:a', 45, -93), at('t:e', 45, -93.26)])).toEqual([]);
+  });
+
+  test('lakes of one weather cell that the table does not group are reported, and scoring refuses them', () => {
+    expect(weatherCellConflicts(chain)).toEqual([
+      ['t:a', 't:b'],
+      ['t:b', 't:c'],
+    ]);
+    expect(() => assertSplitGroups(chain)).toThrow(/t:a and t:b/);
+    expect(() => assertSplitGroups([at('t:a', 45, -93), at('t:d', 47, -95)])).not.toThrow();
+  });
+
+  test('the Madison lakes, which share a weather cell, are grouped and pass the check', () => {
+    const madison = [at('wisc:mendota', 43.105, -89.42), at('wisc:monona', 43.065, -89.36), at('wisc:wingra', 43.053, -89.418)];
+    expect(weatherCellConflicts(madison)).toEqual([]);
+    expect(new Set(madison.map((l) => sideOf(l.id))).size).toBe(1);
+  });
+
+  test('every weather-cell group in the table names one of its own lakes', () => {
+    const groups = new Map<string, string[]>();
+    for (const [id, g] of Object.entries(SPLIT_GROUPS)) groups.set(g, [...(groups.get(g) ?? []), id]);
+    for (const [g, ids] of groups) {
+      if (!g.startsWith('cell:')) continue;
+      expect(ids.length).toBeGreaterThan(1);
+      expect(g).toBe(`cell:${[...ids].sort()[0]}`);
+    }
+  });
+
+  test('balance counts a group once, in the stratum of its largest lake', () => {
+    const l = (id: string, areaKm2: number): LakeRef => ({
+      id,
+      name: null,
+      center: { lat: 60, lon: 25 },
+      depthClass: areaKm2 >= 10 ? 'large' : 'small',
+      areaKm2,
+    });
+    const lakes = [l('mndnr:18031000', 30), l('mndnr:18007000', 2), l('mndnr:01014600', 1)];
+    const counts = strataCounts(lakes, SPLIT_SEED);
+    expect(counts).toHaveLength(1);
+    expect(counts[0].stratum).toBe('mndnr/large');
+    expect(counts[0].groups).toBe(1);
+    expect(counts[0].lakes).toBe(3);
+    expect(typeof isBalanced(lakes, SPLIT_SEED)).toBe('boolean');
   });
 });
 
