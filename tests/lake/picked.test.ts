@@ -19,7 +19,7 @@ import lookupMonona from './fixtures/nominatim-lookup-monona.json';
 import photonReverse from './fixtures/photon-reverse-monona.json';
 import reverseRiver from './fixtures/nominatim-reverse-land.json';
 import reverseMendota from './fixtures/nominatim-reverse-mendota.json';
-import { clearLakeCache, lakeAt, searchPlaces } from '../../src/core/lake';
+import { OtherWaterError, clearLakeCache, lakeAt, searchPlaces } from '../../src/core/lake';
 import { nominatimGate } from '../../src/core/lake/http';
 import { lookupUrl, parseOsmRef, waterFromLookup, waterFromReverse } from '../../src/core/lake/nominatim';
 
@@ -169,11 +169,16 @@ describe('waterFromLookup', () => {
 });
 
 describe('lakeAt with a picked lake', () => {
-  test('the failing case: reverse gives a river, Photon leaves the lake out, Overpass has nothing', async () => {
-    const f = stubFetch({ reverse: reverseRiver, photon: photonMiss, lookup: [], overpass: { elements: [] } });
-    expect(await lakeAt(MONONA)).toBeNull();
+  test('the failing case: reverse gives a river, Photon leaves the lake out, Overpass is down', async () => {
+    // The Yahara River flows through Lake Monona; its line is 192 m from the
+    // search centre. With the lake missed and Overpass down, the point alone
+    // reads as the river, marked not sure (the UI then says to search by name).
+    const f = stubFetch({ reverse: reverseRiver, photon: photonMiss, lookup: [], overpass: 504 });
+    const e = await lakeAt(MONONA).then(() => null, (err: unknown) => err);
+    expect(e).toBeInstanceOf(OtherWaterError);
+    expect((e as OtherWaterError).water).toMatchObject({ name: 'Yahara River', evidence: 'line', sure: false });
     expect(f.reverses()).toHaveLength(1);
-    expect(f.overpass()).toHaveLength(1);
+    expect(f.overpass().length).toBeGreaterThan(0);
   });
 
   test('with the search result id, one Nominatim lookup finds Lake Monona', async () => {
@@ -195,9 +200,9 @@ describe('lakeAt with a picked lake', () => {
     expect(f.calls).toHaveLength(1);
   });
 
-  test('a cached miss for the bare point does not hide the picked lake', async () => {
+  test('a cached answer for the bare point does not hide the picked lake', async () => {
     const f = stubFetch({ reverse: reverseRiver, photon: photonMiss, lookup: [], overpass: { elements: [] } });
-    expect(await lakeAt(MONONA)).toBeNull();
+    await expect(lakeAt(MONONA)).rejects.toBeInstanceOf(OtherWaterError);
     f.calls.length = 0;
     vi.unstubAllGlobals();
     stubFetch({ lookup: lookupMonona });
@@ -257,10 +262,12 @@ describe('a miss is not cached after a failure', () => {
   });
 
   test('a miss where every service answered is cached', async () => {
+    // The State Capitol, on land about 2 km from the Yahara River line.
+    const capitol = { lat: 43.0747, lon: -89.3841 };
     const f = stubFetch({ reverse: reverseRiver, photon: photonMiss, lookup: [], overpass: { elements: [] } });
-    expect(await lakeAt(MONONA)).toBeNull();
+    expect(await lakeAt(capitol)).toBeNull();
     const n = f.calls.length;
-    expect(await lakeAt(MONONA)).toBeNull();
+    expect(await lakeAt(capitol)).toBeNull();
     expect(f.calls).toHaveLength(n);
   });
 });

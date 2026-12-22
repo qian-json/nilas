@@ -18,6 +18,15 @@
 // tornetrask, mjosa, femunden, tekapo, te-anau, nahuel-huapi; prestvannet was
 // moved the same way after its search text gained "Tromsø"). `query` is
 // what a person would type to find the lake.
+//
+// River points: on 22 December 2026 four of the first six river points
+// were on land (Nominatim's reverse lookup at zoom 18 named an apartment
+// building in Krasnoyarsk, a car park in Budapest, Huntington Place in
+// Detroit and the granite ball on the Strelka in St Petersburg). They were
+// moved onto the river's own centre line, a vertex of the waterway line
+// Nominatim returns for that river; the six rivers and the canal added
+// that day were placed the same way. stlaw-quebec is left about 300 m off
+// the centre line on purpose, as a tap that is not on the line.
 import type { LatLon } from '../../src/core/types';
 
 export type ExpectKind = 'lake' | 'river' | 'sea' | 'land';
@@ -63,6 +72,10 @@ export const POINTS: SweepPoint[] = [
   P('louise', 'Lake Louise, Alberta', 'Canada', 51.4166, -116.225, 'lake', ['small', 'mountain'], /Louise/i, 'Lake Louise Alberta'),
   P('manic-island', 'Manicouagan Reservoir, island centre', 'Canada', 51.38, -68.7, 'land', ['island', 'reservoir']),
   P('stlaw-quebec', 'St. Lawrence River at Quebec City', 'Canada', 46.8, -71.2, 'river', ['river']),
+  P('red-winnipeg', 'Red River at Winnipeg', 'Canada', 49.88964, -97.12578, 'river', ['river']),
+  P('mackenzie', 'Mackenzie River at Fort Providence', 'Canada', 61.34165, -117.66581, 'river', ['river', 'arctic']),
+  P('yukon-dawson', 'Yukon River at Dawson City', 'Canada', 64.07244, -139.43019, 'river', ['river', 'arctic']),
+  P('rideau', 'Rideau Canal, Ottawa', 'Canada', 45.42277, -75.6897, 'river', ['river', 'canal']),
   P('hudson-bay', 'Hudson Bay', 'Canada', 58.5, -85.0, 'sea', ['salt']),
   P('james-bay', 'James Bay', 'Canada', 52.5, -80.0, 'sea', ['salt']),
   P('fundy', 'Bay of Fundy', 'Canada', 45.0, -65.5, 'sea', ['salt', 'tidal']),
@@ -81,7 +94,7 @@ export const POINTS: SweepPoint[] = [
   P('saginaw', 'Lake Huron, Saginaw Bay', 'Great Lakes', 43.85, -83.65, 'lake', ['bay'], /Huron|Saginaw/i),
   P('erie', 'Lake Erie', 'Great Lakes', 42.2, -81.2, 'lake', ['huge', 'border'], /Erie/i, 'Lake Erie'),
   P('ontario', 'Lake Ontario', 'Great Lakes', 43.6, -77.5, 'lake', ['huge', 'border'], /Ontario/i, 'Lake Ontario'),
-  P('detroit-river', 'Detroit River at Detroit', 'Great Lakes', 42.325, -83.05, 'river', ['river', 'border']),
+  P('detroit-river', 'Detroit River at Detroit', 'Great Lakes', 42.31896, -83.06032, 'river', ['river', 'border']),
 
   // ---------------------------------------------------------- northern US
   P('mendota', 'Lake Mendota, Madison', 'US', 43.105, -89.42, 'lake', [], /Mendota/i, 'Lake Mendota'),
@@ -119,6 +132,7 @@ export const POINTS: SweepPoint[] = [
   P('inari', 'Inarijärvi', 'Finland', 69.05, 27.95, 'lake', ['arctic', 'polar-night'], /Inari|Aanaar|Anár/i, 'Inarijärvi'),
   P('nasijarvi', 'Näsijärvi, Tampere', 'Finland', 61.6, 23.72, 'lake', [], /Näsijärvi/i, 'Näsijärvi'),
   P('gulf-finland', 'Gulf of Finland off Helsinki', 'Finland', 60.12, 24.95, 'sea', ['salt']),
+  P('kemijoki', 'Kemijoki at Rovaniemi', 'Finland', 66.49657, 25.73776, 'river', ['river', 'arctic']),
 
   // -------------------------------------------------------------- Sweden
   P('vanern', 'Vänern', 'Sweden', 58.9, 13.3, 'lake', ['huge'], /Vänern/i, 'Vänern'),
@@ -141,8 +155,9 @@ export const POINTS: SweepPoint[] = [
   P('ladoga', 'Lake Ladoga', 'Russia', 60.9, 31.5, 'lake', ['huge'], /Ladoga|Ладож/i, 'Lake Ladoga'),
   P('onega', 'Lake Onega', 'Russia', 61.7, 35.4, 'lake', ['huge'], /Onega|Онежск/i, 'Lake Onega'),
   P('rybinsk', 'Rybinsk Reservoir', 'Russia', 58.4, 38.5, 'lake', ['reservoir', 'huge'], /Rybinsk|Рыбинск/i, 'Rybinsk Reservoir'),
-  P('neva', 'Neva River, St Petersburg', 'Russia', 59.944, 30.31, 'river', ['river']),
-  P('yenisei', 'Yenisei River, Krasnoyarsk', 'Russia', 56.01, 92.88, 'river', ['river']),
+  P('neva', 'Neva River, St Petersburg', 'Russia', 59.94566, 30.31686, 'river', ['river']),
+  P('yenisei', 'Yenisei River, Krasnoyarsk', 'Russia', 56.00704, 92.89089, 'river', ['river']),
+  P('amur', 'Amur at Khabarovsk', 'Russia', 48.46594, 135.04688, 'river', ['river']),
   P('peipus', 'Lake Peipus', 'Estonia / Russia', 58.7, 27.5, 'lake', ['border'], /Peipus|Peipsi|Чудское|Псковско/i, 'Lake Peipus'),
   P('curonian', 'Curonian Lagoon', 'Lithuania / Russia', 55.3, 21.1, 'lake', ['border', 'lagoon'], /Kur|Курш|Curonian/i, 'Curonian Lagoon'),
   P('elgygytgyn', 'Lake Elgygytgyn, Chukotka', 'Russia', 67.49, 172.08, 'lake', ['arctic', 'date-line', 'polar-night'], /Elgygytgyn|Эльгыгытгын/i, 'Elgygytgyn'),
@@ -171,7 +186,7 @@ export const POINTS: SweepPoint[] = [
   P('bled', 'Lake Bled', 'Alps', 46.363, 14.09, 'lake', ['small'], /Blejsko|Bled/i, 'Lake Bled'),
   P('hallstatt', 'Hallstätter See', 'Alps', 47.57, 13.66, 'lake', ['mountain'], /Hallstätter/i, 'Hallstätter See'),
   P('rhine-basel', 'Rhine at Basel', 'Alps', 47.56, 7.59, 'river', ['river', 'border']),
-  P('danube-budapest', 'Danube at Budapest', 'Europe', 47.4988, 19.0459, 'river', ['river']),
+  P('danube-budapest', 'Danube at Budapest', 'Europe', 47.50005, 19.04321, 'river', ['river']),
   P('serpentine', 'The Serpentine, London', 'Europe', 51.5051, -0.1685, 'lake', ['pond'], /Serpentine/i, 'Serpentine London'),
   P('prespa', 'Lake Prespa', 'Europe', 40.92, 21.03, 'lake', ['border'], /Prespa|Преспа|Πρέσπα/i, 'Lake Prespa'),
 

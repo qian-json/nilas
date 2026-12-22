@@ -8,7 +8,11 @@ import { hedge, nominatimGate } from '../../src/core/lake/http';
 // These tests cover the Overpass path, so the faster Nominatim lookup is switched off.
 vi.mock('../../src/core/lake/nominatim', () => ({
   reverseWater: async () => { throw new Error('Nominatim off in these tests'); },
+  reverseAnswer: async () => { throw new Error('Nominatim off in these tests'); },
   nearbyWater: async () => { throw new Error('Photon off in these tests'); },
+  nearbyAnswer: async () => { throw new Error('Photon off in these tests'); },
+  flowingFrom: () => null,
+  waterClass: () => 'other',
   lakeFromReverse: () => null,
   waterFromReverse: () => null,
   waterCandidates: () => [],
@@ -102,12 +106,14 @@ describe('pickLake', () => {
     expect(lake.depthClass).toBe('large');
   });
 
-  test('the query asks for lakes, not rivers', () => {
+  test('the query asks for water areas that hold the point, and still water nearby', () => {
     const q = buildQuery(MENDOTA);
     expect(q).toContain('is_in(43.107000,-89.420000)');
-    expect(q).toContain('[natural=water]');
-    expect(q).toMatch(/water!~"\^\(river\|/);
-    expect(q).toContain('around:250');
+    expect(q).toContain('rel(pivot.a)[natural=water]');
+    expect(q).toContain('rel(pivot.a)[waterway=riverbank]');
+    // Nearby water must be still and not intermittent.
+    expect(q).toMatch(/around:250,[^;]*\[water!~"\^\(river\|/);
+    expect(q).toMatch(/around:250,[^;]*\[intermittent!=yes\]/);
   });
 });
 

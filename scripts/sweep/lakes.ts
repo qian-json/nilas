@@ -10,7 +10,8 @@
 // --today D        the date the estimate is for (default: today in UTC)
 // --offline        use saved answers only; a missing one is an error
 // --retry-failed H ask again where the saved answer was a timeout, a network
-//                  error, HTTP 429 or a 5xx, for hosts containing H ('all': any)
+//                  error, HTTP 429 or a 5xx, for hosts containing H (a comma
+//                  list of texts is allowed; 'all': any host)
 // --only a,b       run these points only (slugs from points.ts)
 // --no-write       print the table; write no notes, results or fixtures
 //
@@ -22,7 +23,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { clearLakeCache, lakeAt, searchPlaces, type Place } from '../../src/core/lake';
+import { OtherWaterError, clearLakeCache, lakeAt, searchPlaces, type FlowingWater, type Place } from '../../src/core/lake';
 import { pointInRing } from '../../src/core/lake/geo';
 import { nominatimGate } from '../../src/core/lake/http';
 import type { DayWeather, Lake } from '../../src/core/types';
@@ -65,7 +66,9 @@ const retry = args['retry-failed'];
 const net = createSweepFetch({
   dir: CACHE_DIR,
   offline: args.offline,
-  retryFailed: retry === undefined ? undefined : retry === 'all' ? () => true : (host) => host.includes(retry),
+  retryFailed: retry === undefined
+    ? undefined
+    : retry === 'all' ? () => true : (host) => retry.split(',').some((h) => h !== '' && host.includes(h)),
 });
 globalThis.fetch = net.fetch as typeof fetch;
 // The sweep's own fetch spaces live Nominatim requests 1.1 s apart, and
@@ -93,6 +96,8 @@ interface Row {
   point: SweepPoint;
   lake: Lake | null;
   lakeError: string | null;
+  /** Set when lakeAt answered that the point is on flowing water. */
+  river: FlowingWater | null;
   outcome: LakeOutcome;
   /** What Nominatim's reverse lookup named at the point. */
   said: string;
@@ -150,16 +155,18 @@ async function runPoint(p: SweepPoint, timings: Timings): Promise<Row> {
   let t0 = Date.now();
   let lake: Lake | null = null;
   let lakeError: string | null = null;
+  let river: FlowingWater | null = null;
   try {
     lake = await lakeAt(p.at);
   } catch (e) {
-    lakeError = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+    if (e instanceof OtherWaterError) river = e.water;
+    else lakeError = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
   }
   const lookupWall = Date.now() - t0;
   const lakeX = net.log.slice(mark);
   const t = (timings[p.slug] ??= {});
   if (allLive(lakeX)) t.lookupMs = lookupWall;
-  const outcome = judgeLake(p.expect, p.name, lake, lakeError !== null);
+  const outcome = judgeLake(p.expect, p.name, lake, lakeError !== null, river ? 'river' : null);
   const reverse = lakeX.find((x) => x.saved.url.includes('/reverse') && x.host.startsWith('nominatim'));
 
   // ---- search by name and open the top result, as a person would
@@ -223,6 +230,7 @@ async function runPoint(p: SweepPoint, timings: Timings): Promise<Row> {
     point: p,
     lake,
     lakeError,
+    river,
     outcome,
     said: !reverse ? '' : reverse.saved.outcome === 'answer' ? reverseSaid(parse(reverse)) : `no answer (${reverse.saved.outcome} after ${reverse.saved.ms} ms)`,
     via: viaOf(lake, lakeX),
@@ -249,7 +257,13 @@ const esc = (s: string) => s.replace(/\|/g, '\\|');
 const km = (r: Row, c: GridCell | null) => (c ? distanceKm(r.point.at, c).toFixed(1) : '');
 const offsetH = (c: GridCell | null) => (c?.utcOffsetS === null || c?.utcOffsetS === undefined ? '' : String(c.utcOffsetS / 3600));
 
+function riverCell(f: FlowingWater): string {
+  const how = f.evidence === 'area' ? 'inside its outline' : `line ${f.distanceM} m away`;
+  return `river: ${esc(f.name ?? '(no name)')} (${f.type}, ${how}${f.sure === false ? ', not sure' : ''})`;
+}
+
 function foundCell(r: Row): string {
+  if (r.river) return riverCell(r.river);
   if (r.lakeError) return `error`;
   if (!r.lake) return 'none';
   return `${esc(r.lake.name ?? '(no name)')} (${r.lake.id.replace('osm:', '')}, ${r.lake.areaKm2.toFixed(r.lake.areaKm2 < 10 ? 2 : 0)} km²)`;
@@ -329,6 +343,11 @@ function failures(rows: Row[]): string {
   group('Lake lookup: a lake returned for land', by('land-as-lake'), (r) => `${name(r)}: found ${foundCell(r)} via ${r.via}.`);
   group('Lake lookup: river or sea refused, but the person is told only "no lake"', by('no-reason'), (r) =>
     `${name(r)} (expected ${r.point.expect}): Nominatim reverse said ${r.said || 'nothing'}.`);
+  const asRiver = rows.filter((r) => r.outcome.endsWith('-as-river'));
+  group('Lake lookup: a lake, land or sea point answered as flowing water', asRiver, (r) =>
+    `${name(r)} (expected ${r.point.expect}): ${foundCell(r)}; Nominatim reverse said ${r.said || 'nothing'}.`);
+  group('Lake lookup: flowing water answered as flowing water (pass)', rows.filter((r) => r.river && r.outcome === 'pass'), (r) =>
+    `${name(r)}: ${foundCell(r)}.`);
   const errs = by('error');
   group('Lake lookup on a lake: an error instead of the lake', errs.filter((r) => r.point.expect === 'lake'), (r) =>
     `${name(r)}: Nominatim reverse said ${r.said || 'nothing'}; point inside the outline found by name: ${r.search?.pointInside === true ? 'yes' : r.search?.pointInside === false ? 'no' : 'unknown'}; ${r.lakeError}`);
@@ -354,7 +373,10 @@ function failures(rows: Row[]): string {
 
 function summary(rows: Row[], live: number, cached: number, wallS: number): string {
   const count = (f: (r: Row) => boolean) => rows.filter(f).length;
-  const outcomes = ['pass', 'wrong-water', 'miss', 'river-as-lake', 'salt-as-lake', 'land-as-lake', 'no-reason', 'error'] as const;
+  const outcomes = [
+    'pass', 'wrong-water', 'miss', 'river-as-lake', 'salt-as-lake', 'land-as-lake', 'no-reason',
+    'lake-as-river', 'land-as-river', 'sea-as-river', 'error',
+  ] as const;
   const kinds = ['lake', 'river', 'sea', 'land'] as const;
   const lines = [
     `Run for ${today}: ${rows.length} points (${kinds.map((k) => `${count((r) => r.point.expect === k)} ${k}`).join(', ')}).`,
@@ -404,7 +426,8 @@ async function writeFixtures(rows: Row[]): Promise<{ written: string[]; leftOut:
   };
   for (const r of rows) {
     const p = r.point;
-    const lake = r.outcome !== 'pass' ? fits(p.slug, 'tap', r.exchanges.lake) : null;
+    // River points are kept even when they pass, so the replay test holds the river answers.
+    const lake = r.outcome !== 'pass' || p.expect === 'river' ? fits(p.slug, 'tap', r.exchanges.lake) : null;
     const search = r.search && r.search.outcome !== 'pass' ? fits(p.slug, 'search', r.exchanges.search) : null;
     if (lake || search) {
       const fx = {

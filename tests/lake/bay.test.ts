@@ -113,7 +113,7 @@ describe('a bay of a big lake', () => {
     ]);
   });
 
-  test('lakes come before bays, whatever the box size', () => {
+  test('lakes come before bays, and flowing water comes last, whatever the box size', () => {
     const feature = (id: number, key: string, value: string, extent: number[]) =>
       ({ properties: { osm_type: 'R', osm_id: id, osm_key: key, osm_value: value, extent } });
     const cs = waterCandidates({
@@ -123,7 +123,8 @@ describe('a bay of a big lake', () => {
         feature(3, 'water', 'river', [-1, 1, 1, -1]),
       ],
     }, { lat: 0, lon: 0 });
-    expect(cs.map((c) => c.osmId)).toEqual([2, 1]);
+    expect(cs.map((c) => c.osmId)).toEqual([2, 1, 3]);
+    expect(cs[2].flowing).toBe(true);
   });
 
   test('the outline lookup asks for every candidate in one request', () => {

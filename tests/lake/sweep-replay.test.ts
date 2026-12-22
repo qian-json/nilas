@@ -10,7 +10,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { retryPolicy } from '../../src/core/lake/retry';
-import { clearLakeCache, lakeAt, searchPlaces, type Place } from '../../src/core/lake';
+import { OtherWaterError, clearLakeCache, lakeAt, searchPlaces, type Place } from '../../src/core/lake';
 import { nominatimGate } from '../../src/core/lake/http';
 import { cacheKey } from '../../scripts/sweep/net';
 import { judgeLake, judgeSearch } from '../../scripts/sweep/classify';
@@ -56,13 +56,35 @@ function replayFetch(reqs: FixtureRequest[], missing: string[]) {
       missing.push(`${method} ${url}`);
       throw new TypeError('not in fixture');
     }
-    // A saved hang or network failure: the lookup sees a failed request.
+    // A saved network failure fails at once. A saved hang never answers and
+    // ends only when the caller aborts (its timeout, the lookup's deadline or
+    // a lost hedge), as in the sweep, so the time limits play out as they did.
+    if (r.outcome === 'hang') {
+      return new Promise<Response>((_, reject) => {
+        const signal = init?.signal;
+        if (signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'));
+        signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+      });
+    }
     if (r.outcome !== 'answer') throw new TypeError(`saved ${r.outcome}`);
     return new Response(r.text ?? '', { status: r.status ?? 200 });
   };
 }
 
+/**
+ * Settles `p` with fake timers running: saved hangs wait for timeouts and
+ * deadlines of up to 12 s, which pass here in no real time.
+ */
+async function settle<T>(p: Promise<T>): Promise<T> {
+  let done = false;
+  const q = p.finally(() => { done = true; });
+  q.catch(() => {});
+  for (let i = 0; i < 400 && !done; i++) await vi.advanceTimersByTimeAsync(100);
+  return q;
+}
+
 beforeEach(() => {
+  vi.useFakeTimers();
   // These tests read HTTP 503 as a service being down; retries have their own tests in retry.test.ts.
   retryPolicy.retries = 0;
   clearLakeCache();
@@ -72,6 +94,7 @@ beforeEach(() => {
 afterEach(() => {
   retryPolicy.retries = 2;
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('sweep fixtures', () => {
@@ -88,13 +111,15 @@ describe('sweep fixtures', () => {
       vi.stubGlobal('fetch', replayFetch(fx.lake!, missing));
       let lake: Lake | null = null;
       let threw = false;
+      let river = false;
       try {
-        lake = await lakeAt(fx.at);
-      } catch {
-        threw = true;
+        lake = await settle(lakeAt(fx.at));
+      } catch (e) {
+        if (e instanceof OtherWaterError) river = true;
+        else threw = true;
       }
       expect(missing).toEqual([]);
-      expect(judgeLake(fx.expect, name, lake, threw)).toBe(fx.outcome);
+      expect(judgeLake(fx.expect, name, lake, threw, river ? 'river' : null)).toBe(fx.outcome);
     });
 
     if (fx.search && fx.query && fx.searchOutcome) {
@@ -104,7 +129,7 @@ describe('sweep fixtures', () => {
         let places: Place[] = [];
         let threw = false;
         try {
-          places = await searchPlaces(fx.query!);
+          places = await settle(searchPlaces(fx.query!));
         } catch {
           threw = true;
         }
@@ -112,7 +137,7 @@ describe('sweep fixtures', () => {
         let picked: Lake | null = null;
         if (top) {
           clearLakeCache();
-          picked = await lakeAt(top.center, undefined, top.osmId ? { osmId: top.osmId } : {}).catch(() => null);
+          picked = await settle(lakeAt(top.center, undefined, top.osmId ? { osmId: top.osmId } : {})).catch(() => null);
         }
         expect(missing).toEqual([]);
         expect(judgeSearch(top, picked, name, threw, fx.at)).toBe(fx.searchOutcome);
