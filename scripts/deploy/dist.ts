@@ -14,6 +14,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, relative, resolve } from 'node:path';
 import { parseSiteUrl, type SiteAddress } from './site-url';
+import { FAULT_DIR } from './outage';
 
 /**
  * Files the published site must contain, relative to the site folder.
@@ -213,6 +214,10 @@ export function checkDist(dir: string, required: readonly string[] = REQUIRED_FI
     if (!existsSync(join(dir, file))) problems.push({ file, message: 'This required file is missing.' });
   }
   for (const file of listFiles(dir)) {
+    if (file.startsWith(`${FAULT_DIR}/`)) {
+      problems.push({ file, message: 'This file is from the local outage rehearsal (fault-inject.ts). Build again before you publish.' });
+      continue;
+    }
     const ext = posix.extname(file);
     if (ext === '.ts' || ext === '.tsx') {
       problems.push({ file, message: 'A TypeScript source file is in the site folder.' });
