@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { Credits } from '../../src/app/ui/credits';
-import { createHowSheet, heldOutText, HELD_OUT, howButton, lineText, longDate, sheetSections } from '../../src/app/ui/howSheet';
+import { createHowSheet, heldOutText, HELD_OUT, howButton, lineText, longDate, sheetSections, TEST_WORDS } from '../../src/app/ui/howSheet';
 import { createMore } from '../../src/app/ui/more';
 import { HOW_LINKS, HOW_WORDS } from '../../src/app/ui/words';
 import { readRepo, rule } from './css';
@@ -18,10 +18,13 @@ const CREDITS: Credits = {
   search: ['Search by ', { text: 'Nominatim', href: 'https://nominatim.org/' }, '.'],
 };
 
+/** The bias of the middle estimate in inches: the 8.8 cm of the notes. */
+const THIN_IN = (Math.abs(HELD_OUT.midBiasCm) / 2.54).toFixed(1);
+
 /** Every sentence of the sheet as plain text, section by section. */
 const sectionText = (credits: Credits | null = null) =>
   Object.fromEntries(sheetSections(credits).map((s) => [s.id,
-    [s.heading, ...s.paras, ...(s.list ?? []), ...(s.after ?? [])].map((x) => (typeof x === 'string' ? x : lineText(x))).join('\n')]));
+    [s.heading, ...(s.figures ?? []).map((f) => `${f.value} ${f.rest}`), ...s.paras, ...(s.list ?? []), ...(s.after ?? [])].map((x) => (typeof x === 'string' ? x : lineText(x))).join('\n')]));
 
 /** The wording rules (notes/wording.md) that a sheet sentence can break; copy's full guard runs on integrate. */
 function wordingProblems(text: string): string[] {
@@ -40,9 +43,9 @@ function wordingProblems(text: string): string[] {
 }
 
 describe('what the sheet says', () => {
-  test('the sections come in order: method, what Nilas cannot see, the lines, the test, then the credits', () => {
-    expect(sheetSections(null).map((s) => s.id)).toEqual(['method', 'unseen', 'lines', 'tested']);
-    expect(sheetSections(CREDITS).map((s) => s.id)).toEqual(['method', 'unseen', 'lines', 'tested', 'credits']);
+  test('the sections come in order: method, the test, what Nilas cannot see, the lines, then the credits', () => {
+    expect(sheetSections(null).map((s) => s.id)).toEqual(['method', 'tested', 'unseen', 'lines']);
+    expect(sheetSections(CREDITS).map((s) => s.id)).toEqual(['method', 'tested', 'unseen', 'lines', 'credits']);
   });
 
   test('the method is three sentences', () => {
@@ -75,36 +78,36 @@ describe('what the sheet says', () => {
     for (const p of all) if (typeof p !== 'string') expect(p.href).toMatch(/^https:\/\//);
   });
 
-  test('the test section names held-out test 3 and gives the current model, then the untuned model', () => {
+  test('the test section starts with three figures, then says what the test leaves out', () => {
+    const s = sheetSections(null).find((x) => x.id === 'tested')!;
+    expect(s.figures!.map((f) => f.value)).toEqual(['57 lakes', '98.1%', '9.7 days']);
     const t = sectionText().tested;
-    expect(t).toContain('Nilas estimated the ice on 57 lakes where people measured it.');
-    expect(t).toContain('The model was tuned on other lakes. No number in the model came from these lakes.');
-    expect(t).toContain('This is held-out test 3, run on 22 December 2026.');
-    expect(t).toContain('There were 1,681 readings of ice thickness.');
-    expect(t).toContain('In 98.1% of them, the low end of the estimate was at or below the measured ice.');
-    expect(t).toContain('The middle estimate was 8.8 cm too thin on average.');
-    expect(t).toContain('Nilas also estimated 184 freeze-over dates on 32 lakes.');
-    expect(t).toContain('The estimated date was 9.7 days off on average.');
-    expect(t).toContain('In each of these winters, Nilas estimated a freeze-over date.');
-    expect(t).toContain('North America has 247 readings on 21 lakes.');
+    expect(t).toContain('57 lakes have 1,681 readings of measured ice in this test. The model was tuned on other lakes.');
+    // The share under the low end is said too: the ice was thinner there than the least Nilas gave.
+    expect(t).toContain('98.1% of the readings were at or above the low end of the estimate. In the rest, the ice was thinner than the low end.');
+    expect(t).toContain('9.7 days is the average error of the freeze-over date, for 184 dates on 32 lakes.');
+    expect(t).toContain('The middle estimate was 3.5 inches (8.8 cm) too thin on average.');
+    expect(t).toContain('Most of the readings are from Finland: 1,434 of 1,681, on 14 lakes.');
+    expect(t).toContain('North America has 247 readings on 21 lakes, and 178 of them are from 4 lakes in Canada, in 10 winters between 1979-80 and 2015-16.');
     expect(t).toContain('So the test says little about lakes in Canada and the US today.');
+    expect(t).toContain('This is held-out test 3, run on 22 December 2026.');
   });
 
   test('no sentence calls the run untuned; the untuned numbers come only after the sentence that names that model', () => {
     const all = Object.values(sectionText(CREDITS)).join('\n');
     expect(all).not.toContain('before any tuning');
-    const s = HOW_WORDS.tested.sentences(heldOutText());
-    const first = s.indexOf('The first version of the model had no tuned numbers. It was tested on the same lakes.');
+    const n = heldOutText();
+    const first = all.indexOf('The first version of Nilas had no tuned numbers. On the same lakes,');
     expect(first).toBeGreaterThan(0);
-    const old = [heldOutText().roughFreezeMissDays, heldOutText().roughLowAtOrBelowPct, '3 winters'];
-    s.forEach((x, i) => { for (const o of old) if (x.includes(o)) expect(i, x).toBeGreaterThan(first); });
-    expect(s.slice(first + 1).join(' ')).toContain('Its dates were 11.8 days off on average.');
-    expect(s.slice(first + 1).join(' ')).toContain('In 3 winters, it estimated no freeze-over while the lake froze.');
+    for (const old of [n.roughFreezeMissDays, `${n.roughLowAtOrBelowPct}%`]) {
+      expect(all.indexOf(old), old).toBeGreaterThan(first);
+      expect(TEST_WORDS.run(n).at(-1)).toContain(old);
+    }
   });
 
   test('every number in the test section is one of the held-out numbers (or its date)', () => {
     const n = heldOutText();
-    const allowed = new Set([...Object.values(n).flatMap((v) => v.split(/[ -]/)), '22', '2026']);
+    const allowed = new Set([...Object.values(n).flatMap((v) => v.split(/[ -]/)), '22', '2026', THIN_IN]);
     const nums = sectionText().tested.match(/\d[\d,.]*\d|\d/g) ?? [];
     expect(nums.length).toBeGreaterThan(15);
     for (const x of nums) expect(allowed, x).toContain(x);
