@@ -16,10 +16,11 @@ import { FORECAST_DAYS, weatherPoint } from '../src/app/ui/flow';
 import { addDays } from '../src/app/ui/format';
 import { lakeAt } from '../src/core/lake';
 import { APP_WEATHER, createWeather, seasonStart } from '../src/core/weather';
-import { encodeSnapshot, MAX_RING_POINTS, snapshotSlug, SNAPSHOT_SLUGS } from '../src/data';
+import { encodeSnapshot, MAX_RING_POINTS, SAVED_LAKES, snapshotSlug, SNAPSHOT_SLUGS } from '../src/data';
 
 const GAP_MS = 1100;
-const USER_AGENT = 'Nilas-snapshot/0.1 (saves demo lake data for an offline demo)';
+// Brief rule 7: scripts identify as nilas-backtest, with no contact details.
+const USER_AGENT = 'nilas-backtest';
 const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data');
 
 let last = 0;
@@ -46,6 +47,19 @@ function installThrottle(): void {
   };
 }
 
+/** The SAVED_LAKES row (src/data/index.ts) for an outline; with no ring, the row as it stands. */
+function savedLakeRow(slug: string, id: string | undefined, ring: [number, number][] | null): string {
+  const b = ring
+    ? [
+        Math.min(...ring.map((q) => q[0])),
+        Math.min(...ring.map((q) => q[1])),
+        Math.max(...ring.map((q) => q[0])),
+        Math.max(...ring.map((q) => q[1])),
+      ]
+    : (SAVED_LAKES[slug]?.bounds ?? []);
+  return `'${slug}': { id: '${id}', bounds: [${b.join(', ')}] },`;
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: { today: { type: 'string' }, only: { type: 'string' } },
@@ -65,7 +79,8 @@ async function main(): Promise<void> {
     if (!SNAPSHOT_SLUGS.includes(slug)) throw new Error(`src/data/index.ts has no entry for ${slug}`);
     console.error(`${d.name}:`);
     try {
-      const lake = await lakeAt(d.at);
+      // saved: false, or lakeAt would answer with the old saved outline.
+      const lake = await lakeAt(d.at, undefined, { saved: false });
       if (!lake) throw new Error('the lookup found no lake at the demo point');
       if (lake.id !== d.lakeId) console.error(`  note: lake id ${lake.id}, demo.ts says ${d.lakeId}`);
       const wx = weatherPoint(d.at, lake);
@@ -76,6 +91,10 @@ async function main(): Promise<void> {
       const text = `${JSON.stringify(file)}\n`;
       await writeFile(path, text);
       const back = JSON.parse(await readFile(path, 'utf8'));
+      const row = savedLakeRow(slug, back.lake.id, back.lake.ring);
+      if (row !== savedLakeRow(slug, SAVED_LAKES[slug]?.id, null)) {
+        console.error(`  the outline changed: set this row in SAVED_LAKES in src/data/index.ts\n    ${row}`);
+      }
       console.error(
         `  wrote ${path}: ${(text.length / 1024).toFixed(1)} KB, ${back.lake.ring.length} outline points ` +
           `(of ${lake.ring.length}, at most ${MAX_RING_POINTS}), ${days.length} days ${days[0].date} to ${days[days.length - 1].date}`,

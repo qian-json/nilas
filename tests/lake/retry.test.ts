@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import reverseMendota from './fixtures/nominatim-reverse-mendota.json';
 import overpassMendota from './fixtures/overpass-mendota.json';
 import searchMonona from './fixtures/nominatim-search-monona.json';
-import { LAKE_DEADLINE_MS, LakeError, clearLakeCache, lakeAt, mainError, searchPlaces } from '../../src/core/lake';
+import { LAKE_DEADLINE_MS, LakeError, clearLakeCache, lakeAt, mainError, savedLakes, searchPlaces } from '../../src/core/lake';
 import { Gate, fetchJson, gatedFetchJson, nominatimGate } from '../../src/core/lake/http';
 import { deadline, parseRetryAfter, retryDelayMs, retryPolicy, serviceOf, sleep } from '../../src/core/lake/retry';
 import { classifyError } from '../../src/app/ui/flow';
@@ -45,6 +45,10 @@ function sequence(replies: (() => Promise<Response>)[]) {
 function fakeClock(): void {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
 }
+
+// These tests are about the live lookup, and use points inside the saved demo
+// lakes: turn off the saved outlines (tests/lake/saved.test.ts covers them).
+savedLakes.use = false;
 
 beforeEach(() => {
   clearLakeCache();

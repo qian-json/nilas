@@ -19,7 +19,7 @@ import lookupMonona from './fixtures/nominatim-lookup-monona.json';
 import photonReverse from './fixtures/photon-reverse-monona.json';
 import reverseRiver from './fixtures/nominatim-reverse-land.json';
 import reverseMendota from './fixtures/nominatim-reverse-mendota.json';
-import { OtherWaterError, clearLakeCache, lakeAt, searchPlaces } from '../../src/core/lake';
+import { OtherWaterError, clearLakeCache, lakeAt, savedLakes, searchPlaces } from '../../src/core/lake';
 import { nominatimGate } from '../../src/core/lake/http';
 import { lookupUrl, parseOsmRef, waterFromLookup, waterFromReverse } from '../../src/core/lake/nominatim';
 
@@ -64,6 +64,10 @@ function stubFetch(r: Routes) {
     overpass: () => calls.filter((u) => !u.includes('nominatim') && !u.includes('photon') && !u.includes('open-meteo')),
   };
 }
+
+// These tests are about the live lookup, and use points inside the saved demo
+// lakes: turn off the saved outlines (tests/lake/saved.test.ts covers them).
+savedLakes.use = false;
 
 beforeEach(() => {
   // These tests read HTTP 503 as a service being down; retries have their own tests in retry.test.ts.

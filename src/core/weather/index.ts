@@ -5,6 +5,7 @@ import { WeatherCache, defaultStorage, type StorageLike } from './cache';
 import { addDays, daysBetween, isIsoDate, isoDay, maxDate, minDate } from './dates';
 import { WeatherError } from './errors';
 import { deadline } from '../lake/retry';
+import { savedCopyAt } from '../../data';
 import {
   MAX_FORECAST_DAYS,
   MAX_PAST_DAYS,
@@ -48,6 +49,17 @@ export interface WeatherDeps {
    * Default false, so bulk callers such as the backtest keep their own retry rules. The app uses APP_WEATHER (true).
    */
   retry?: boolean;
+  /**
+   * Other limits for some points, asked once per fetchWeather call that
+   * misses the cache: the fields it returns replace hedgeMs and deadlineMs.
+   * The app's default client uses it for the demo lakes (SAVED_COPY_WEATHER).
+   */
+  limitsFor?: (at: LatLon) => WeatherLimits | null | Promise<WeatherLimits | null>;
+}
+
+export interface WeatherLimits {
+  hedgeMs?: number;
+  deadlineMs?: number;
 }
 
 /**
@@ -65,6 +77,20 @@ export const WEATHER_DEADLINE_MS = 25_000;
  */
 export const APP_WEATHER = { hedgeMs: HEDGE_MS, deadlineMs: WEATHER_DEADLINE_MS, retry: true } as const;
 
+/**
+ * Limits for a point inside a demo lake, which has a saved copy of the
+ * weather (src/data): the app stops waiting after 7 s and shows the saved
+ * copy, so a hung network costs a judge 7 s, not 25 s. A second copy of a
+ * request goes out after 3 s. The 22 Dec sweep measured the three demo
+ * lakes' weather at 136 ms, 145 ms and 474 ms (notes/reliability.md).
+ */
+export const SAVED_COPY_WEATHER = { hedgeMs: 3_000, deadlineMs: 7_000 } as const;
+
+/** SAVED_COPY_WEATHER for a point inside a saved demo lake's outline, else null. */
+export async function savedCopyLimits(at: LatLon): Promise<WeatherLimits | null> {
+  return (await savedCopyAt(at)) ? SAVED_COPY_WEATHER : null;
+}
+
 export interface WeatherClient {
   fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]>;
   clearCache(): void;
@@ -74,8 +100,7 @@ export function createWeather(deps: WeatherDeps = {}): WeatherClient {
   const fetchFn: FetchLike = deps.fetch ?? ((url, init) => globalThis.fetch(url, init));
   const now = deps.now ?? Date.now;
   const cache = new WeatherCache(deps.storage === undefined ? defaultStorage() : deps.storage);
-  const { timeoutMs, hedgeMs, retry = false } = deps;
-  const deadlineMs = deps.deadlineMs ?? Number.POSITIVE_INFINITY;
+  const { timeoutMs, retry = false, limitsFor } = deps;
 
   async function fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]> {
     validate(at, from, to);
@@ -89,6 +114,10 @@ export function createWeather(deps: WeatherDeps = {}): WeatherClient {
     const hit = cache.get(key, nowMs, ttl);
     if (hit) return hit;
 
+    const limits = limitsFor ? await limitsFor(at) : null;
+    if (signal?.aborted) throw new WeatherError('aborted');
+    const hedgeMs = limits?.hedgeMs ?? deps.hedgeMs;
+    const deadlineMs = limits?.deadlineMs ?? deps.deadlineMs ?? Number.POSITIVE_INFINITY;
     const dl = deadline(deadlineMs, signal);
     const get = (url: string) => getJson(fetchFn, url, dl.signal, { timeoutMs, retry, hedgeMs });
     const archiveEnd = minDate(to, addDays(today, -1));
@@ -208,7 +237,7 @@ function validate(at: LatLon, from: string, to: string): void {
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
-const defaultClient = createWeather(APP_WEATHER);
+const defaultClient = createWeather({ ...APP_WEATHER, limitsFor: savedCopyLimits });
 
 export function fetchWeather(at: LatLon, from: string, to: string, signal?: AbortSignal): Promise<DayWeather[]> {
   return defaultClient.fetchWeather(at, from, to, signal);
