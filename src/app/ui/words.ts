@@ -282,7 +282,8 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   // The 7 days are THAW_WINDOW_DAYS in src/core/safety/rules.ts.
   'decaying-ice':
     `${NAME} estimates that this ice is thinner than it was at its thickest this season. ` +
-    'On a thaw day, some ice melts or the air is above 0 °C (32 °F) on average over the day. ' +
+    `A thaw day is a day when ${NAME} estimates that some ice melts. ` +
+    'A day when the air is above 0 °C (32 °F) on average is a thaw day too. ' +
     'There was a thaw day on at least 1 of the last 7 days, today included. ' +
     'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. ' +
     'Honeycomb ice forms when ice starts to melt.',

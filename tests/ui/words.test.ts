@@ -522,7 +522,9 @@ test('held-back and caution sentences state what the safety rules test, and mark
   // Case 1: the reason fires only when this estimate holds white ice.
   expect(HELD_BACK_WORDS['white-ice']).toMatch(/^Nilas estimates that part of this ice is white ice\. /);
   // Case 4: a thaw day is a day with a mean above 0 °C or a day any estimate thinned, in a window that includes today.
-  expect(HELD_BACK_WORDS['decaying-ice']).toContain('On a thaw day, some ice melts or the air is above 0 °C (32 °F) on average over the day.');
+  expect(HELD_BACK_WORDS['decaying-ice']).toContain(
+    `A thaw day is a day when ${NAME} estimates that some ice melts. A day when the air is above 0 °C (32 °F) on average is a thaw day too.`,
+  );
   expect(HELD_BACK_WORDS['decaying-ice']).toContain('There was a thaw day on at least 1 of the last 7 days, today included.');
   // Case 7: slush is model output, so the sentence says Nilas estimates it.
   expect(HELD_BACK_WORDS.slush).toMatch(/^Nilas estimates that there is slush on this ice today\. /);
@@ -718,7 +720,9 @@ describe.skipIf(!hasNotes)('README numbers match the notes they come from', () =
   const learned = hasNotes ? readFileSync(notePath('learned.md'), 'utf8') : '';
   const baseline = hasNotes ? readFileSync(notePath('baseline.md'), 'utf8') : '';
   const acc = readmeSections(README).get('Accuracy') ?? '';
-  const run = /^## Run of .*leave one lake out, all \d+ lakes/m;
+  // Pinned to one run: a later run of the learned-model notes (tuned physics, more lakes) gets its
+  // own heading, so it cannot change the untuned numbers the README gives.
+  const run = /^## Run of 22 Dec 2026, leave one lake out, all 31 lakes$/m;
 
   const thick = hasNotes ? tableRow(learned, run, '| Model | Readings | Bias | MAE', 'physics') : new Map<string, string>();
   const iceOn = hasNotes ? tableRow(learned, run, '| Model | Dates | Predicted', 'physics') : new Map<string, string>();
@@ -759,6 +763,21 @@ describe.skipIf(!hasNotes)('README numbers match the notes they come from', () =
     expect(mae).toBeTruthy();
     expect(acc).toContain(`misses by ${mae![1]} days on average`);
     expect(acc).toContain(`${iceOn.get('Within 7 d')} fall within 7 days`);
+  });
+
+  test('the run the README cites is the untuned model of notes/baseline.md', () => {
+    // baseline.md is the frozen run of the hand-set model. Its "All" ice-on row and its thickness
+    // summary must agree with the physics row, or the README's "untuned" label is false.
+    const all = /^\| All \| (\d+) \| \d+ \| (\d+) \| ([+-]\d+\.\d) d \| (\d+\.\d) d \|.*\| (\d+)% \| \d+% \|$/m.exec(baseline);
+    expect(all).toBeTruthy();
+    expect(iceOn.get('Dates')).toBe(all![1]);
+    expect(iceOn.get('Predicted')).toBe(all![2]);
+    expect(iceOn.get('Bias')).toBe(`${all![3]} d`);
+    expect(iceOn.get('MAE')).toBe(`${all![4]} d`);
+    expect(Math.round(parseFloat(iceOn.get('Within 7 d') ?? ''))).toBe(Number(all![5]));
+    expect(baseline).toContain(`The band's middle is ${(thick.get('Bias') ?? '').replace(/^-| cm$/g, '')} cm thinner`);
+    expect(baseline).toContain(`mean absolute error ${thick.get('MAE')}`);
+    expect(baseline).toContain(`${(thick.get('Below low') ?? '').split(' ')[0]} of ${thick.get('Readings')!.replace(/\B(?=(\d{3})+$)/g, ',')} readings`);
   });
 
   test('every number in the Accuracy section comes from the notes', () => {
