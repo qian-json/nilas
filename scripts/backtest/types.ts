@@ -24,6 +24,8 @@ export interface ThicknessRecord {
   date: string; // YYYY-MM-DD
   iceCm: number;
   source: string;
+  /** Snow on the ice at the hole, cm, where the source records it (ECCC Ice Thickness Program). */
+  snowCm?: number;
 }
 
 /** An observed ice-on (freeze-up) date. */

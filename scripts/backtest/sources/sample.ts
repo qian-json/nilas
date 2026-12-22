@@ -1,12 +1,13 @@
 // Which lakes and seasons go into the baseline. Every rule here looks only at the
 // measurements' place, size and record length, never at how the model scores on them.
 import { ecccRecords, type EcccOptions } from './eccc';
+import { ECCC_ITP_LAKES, ecccItpRecords, seasonStart as itpSeasonStart, type EcccItpRaw, type ItpGroup } from './eccc-itp';
 import { liagIceOn, liagLakes, liagRecords } from './liag';
 import { ACRE_KM2, dnrRecords, type DnrIceIn, type DnrLakeInfo } from './mndnr';
 import { seasonOf, sykeLakeRefs, sykeRecords, type SykeRaw } from './syke';
 import { madisonRecords, type MadisonLake } from './wisc';
-import { hashUnit } from '../split';
-import type { IceOnRecord, RecordSet, ThicknessRecord } from '../types';
+import { chooseSeed, hashUnit, lakesOf } from '../split';
+import type { IceOnRecord, LakeRef, RecordSet, ThicknessRecord } from '../types';
 
 export interface SampleWindow {
   firstSeason: number;
@@ -40,11 +41,27 @@ export const SEASON_SEED = 2026;
  * The rule looks at ids and dates only, never at scores, and each lake gets its own set of
  * winters, so across lakes every winter stays in the sample. Skipped rows are kept as they are.
  */
-export function capSeasons(records: RecordSet, perLake: number, keepAll: ReadonlySet<string>, seed = SEASON_SEED): RecordSet {
+export function capSeasons(
+  records: RecordSet,
+  perLake: number,
+  keepAll: ReadonlySet<string>,
+  seed = SEASON_SEED,
+  /** A season can be picked only with at least this many readings above 0 cm (0: any season with a record). */
+  minReadings: (lakeId: string) => number = () => 0,
+): RecordSet {
+  const positive = new Map<string, number>();
+  for (const t of records.thickness) {
+    if (t.iceCm <= 0) continue;
+    const k = `${t.lake.id}#${seasonOf(t.date)}`;
+    positive.set(k, (positive.get(k) ?? 0) + 1);
+  }
   const seasons = new Map<string, Set<string>>();
   const add = (id: string, date: string) => {
+    const season = seasonOf(date);
+    const min = minReadings(id);
+    if (min > 0 && !keepAll.has(id) && (positive.get(`${id}#${season}`) ?? 0) < min) return;
     const s = seasons.get(id) ?? new Set<string>();
-    s.add(seasonOf(date));
+    s.add(season);
     seasons.set(id, s);
   };
   for (const t of records.thickness) add(t.lake.id, t.date);
@@ -258,4 +275,49 @@ export function liagSample(dates: string, lakes: string, w: SampleWindow, minSea
   }
   const iceOn = [...byRegion.values()].flat();
   return { thickness: [] as ThicknessRecord[], iceOn, skipped: [], regions: [...byRegion.keys()].sort() };
+}
+
+// ---------- ECCC Ice Thickness Program ----------
+
+/**
+ * Station groups taken from the ECCC Ice Thickness Program: lakes away from the Great Lakes.
+ * The Great Lakes shore stations are left out: ECCC does not say whether the hole is in a
+ * harbour or bay, and the lake's whole area would make the model treat it as open water of
+ * a Great Lake.
+ */
+export const ITP_GROUPS: readonly ItpGroup[] = ['inland', 'ontario-survey'];
+/** Seasons kept per station (the weather budget: one Open-Meteo request per lake-season). */
+export const ITP_SEASONS_PER_LAKE = 4;
+/**
+ * A season can be picked only with this many readings above 0 cm: 3 at a weekly station, so
+ * a picked winter has a growth curve; 1 at an Ontario survey lake, which was measured once a year.
+ */
+export const itpMinReadings = (lakeId: string): number =>
+  ECCC_ITP_LAKES[lakeId.slice('eccc-itp:'.length)]?.group === 'ontario-survey' ? 1 : 3;
+
+/** The station group of an eccc-itp lake id, or null. */
+export const itpGroupOf = (lakeId: string): ItpGroup | null =>
+  lakeId.startsWith('eccc-itp:') ? (ECCC_ITP_LAKES[lakeId.slice('eccc-itp:'.length)]?.group ?? null) : null;
+
+/** The strata the eccc-itp source seed is balanced on: station group by size class. */
+export const itpStratum = (lake: Pick<LakeRef, 'id' | 'depthClass'>): string => `${itpGroupOf(lake.id) ?? 'other'}/${lake.depthClass}`;
+
+/** The smallest seed that balances the eccc-itp lakes alone on itpStratum (SOURCE_SEEDS in split.ts). */
+export const chooseItpSeed = (lakes: LakeRef[]): number | null =>
+  chooseSeed(lakes.filter((l) => l.id.startsWith('eccc-itp:')), 1, 100_000, itpStratum);
+
+/**
+ * The ECCC Ice Thickness Program part of the sample: inland and Ontario survey stations,
+ * the loader's own window (1979 to 2016 in practice) and filters, and ITP_SEASONS_PER_LAKE
+ * seasons per station by seeded hash. Each record carries the measured snow depth.
+ */
+export function itpSample(raw: EcccItpRaw, perLake = ITP_SEASONS_PER_LAKE): RecordSet & { lakes: LakeRef[] } {
+  const all = ecccItpRecords(raw, { groups: [...ITP_GROUPS], source: 'ECCC Ice Thickness Program' });
+  const thickness: ThicknessRecord[] = all.readings.map((r) => (r.snowCm === null ? r.record : { ...r.record, snowCm: r.snowCm }));
+  const capped = capSeasons({ thickness, iceOn: [], skipped: all.skipped }, perLake, new Set(), SEASON_SEED, itpMinReadings);
+  // The loader and seasonOf agree on September as the season start; checked here once.
+  for (const t of capped.thickness) {
+    if (Number(seasonOf(t.date).slice(0, 4)) !== itpSeasonStart(t.date)) throw new Error(`season start differs for ${t.date}`);
+  }
+  return { ...capped, lakes: lakesOf(capped) };
 }
