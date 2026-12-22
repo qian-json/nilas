@@ -136,8 +136,14 @@ export const WORDS = {
    * True when the low estimate is 0 too: the band then starts at the water surface.
    */
   bandNote: `${NAME} estimates that the bottom of the ice is somewhere in the pale striped band. The top of the band is the low estimate. The white line at the bottom of the band is the high estimate. The dashed white line is the middle estimate.`,
-  /** In place of linesNote on days the estimate has no ice: the scene hides the depth lines and labels the top line "Water surface". */
-  linesNoteOpen: `The top line marks the water surface. ${NAME} draws the orange depth lines only on days when it estimates some ice.`,
+  /**
+   * In place of linesNote on days the scene hides the depth lines (depthLinesShown false) and labels
+   * the top line "Water surface". That happens with no ice and on trace days too: no ice is drawn when
+   * the low end is about 0 and the high end is under 0.3 cm (RANGE_MIN_CM in scene layout.ts). So this
+   * says what the estimate is on the shown day, and does not imply "no lines, so no ice" on a trace day
+   * whose readout says "Under ½ in (under 1 cm)". ⅛ inch is 0.32 cm, so "less than ⅛ inch (0.3 cm)" holds.
+   */
+  linesNoteOpen: `The top line marks the water surface. On this day, ${NAME} estimates no ice or less than ⅛ inch (0.3 cm) of ice, so it draws no depth lines.`,
   steps: {
     lake: `${NAME} is looking up the outline of the lake on OpenStreetMap.`,
     weather: `${NAME} is downloading the daily weather at this lake since the start of the ice season.`,

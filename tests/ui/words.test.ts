@@ -909,7 +909,10 @@ describe('the legend under the 3D block (estimate band, depth lines, open water)
   test('the open-water legend names the water surface and says why no depth lines show', () => {
     const o = WORDS.linesNoteOpen;
     expect(o).toContain('The top line marks the water surface.');
-    expect(o).toContain('Nilas draws the orange depth lines only on days when it estimates some ice.');
+    // True on a trace day too (high end above 0 but under 0.3 cm), where the readout shows a trace of ice
+    // and the scene still hides the lines: the sentence must not read as "no lines, so no ice".
+    expect(o).toContain('On this day, Nilas estimates no ice or less than ⅛ inch (0.3 cm) of ice, so it draws no depth lines.');
+    expect(o).not.toMatch(/only on days when it estimates some ice/);
     expect(o).not.toMatch(/top of the ice|mark depths/);
   });
 
