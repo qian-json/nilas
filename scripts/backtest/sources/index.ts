@@ -1,9 +1,11 @@
 // Downloads every measurement source once into scripts/backtest/cache/sources/.
 import { fetchEccc } from './eccc';
+import { ECCC_ITP_LICENCE, ECCC_ITP_WINDOW, ecccItpRecords, fetchEcccItp } from './eccc-itp';
 import type { Downloader } from './http';
 import { fetchLiag } from './liag';
 import { fetchDnrYears, type DnrIceIn } from './mndnr';
 import { fetchSyke, type SykeRaw } from './syke';
+import { fetchSmhi, SMHI_LICENCE, SMHI_WINDOW, smhiRecords } from './smhi';
 import { fetchMadison, type MadisonLake } from './wisc';
 
 export * from './http';
@@ -31,3 +33,28 @@ export async function fetchAllSources(dl: Downloader): Promise<RawSources> {
     liag: await fetchLiag(dl),
   };
 }
+
+/**
+ * Sources outside the baseline sample. Each carries its own season window, because most
+ * of their records are older than FIRST_SEASON; fetchAllSources leaves them out so the
+ * baseline stays the same. Use: `const raw = await EXTRA_SOURCES.smhi.fetch(dl)`, then
+ * `EXTRA_SOURCES.smhi.records(raw, { window, keepZero })`.
+ */
+export const EXTRA_SOURCES = {
+  smhi: {
+    label: 'SMHI',
+    region: 'Sweden',
+    licence: SMHI_LICENCE,
+    window: SMHI_WINDOW,
+    fetch: fetchSmhi,
+    records: smhiRecords,
+  },
+  ecccItp: {
+    label: 'ECCC Ice Thickness Program',
+    region: 'Canada',
+    licence: ECCC_ITP_LICENCE,
+    window: ECCC_ITP_WINDOW,
+    fetch: fetchEcccItp,
+    records: ecccItpRecords,
+  },
+} as const;
