@@ -26,7 +26,7 @@ import { clearLakeCache, lakeAt, searchPlaces, type Place } from '../../src/core
 import { pointInRing } from '../../src/core/lake/geo';
 import { nominatimGate } from '../../src/core/lake/http';
 import type { DayWeather, Lake } from '../../src/core/types';
-import { createWeather, isWeatherError, seasonStart } from '../../src/core/weather';
+import { APP_WEATHER, createWeather, isWeatherError, seasonStart } from '../../src/core/weather';
 import { addDays } from '../../src/core/weather/dates';
 import {
   cellInLake, checkWeather, distanceKm, gridCell, judgeLake, judgeSearch, localDate, reverseSaid,
@@ -71,7 +71,8 @@ globalThis.fetch = net.fetch as typeof fetch;
 // The sweep's own fetch spaces live Nominatim requests 1.1 s apart, and
 // saved answers need no spacing, so the app's gate is switched off here.
 nominatimGate.gapMs = 0;
-const weather = createWeather({ fetch: (url, init) => net.fetch(url, init), now: () => nowMs, storage: null });
+// The app's limits (10 s per request, retries, 20 s in all), so the sweep measures what a person gets.
+const weather = createWeather({ fetch: (url, init) => net.fetch(url, init), now: () => nowMs, storage: null, ...APP_WEATHER });
 
 // ---------------------------------------------------------------- timings
 

@@ -12,6 +12,7 @@
 //   photon-reverse-monona.json    Photon reverse at 43.06780, -89.36420 (water, natural:water, natural:bay)
 // nominatim-reverse-land.json (Yahara River) is the reverse answer that misses.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { retryPolicy } from '../../src/core/lake/retry';
 import photonSearch from './fixtures/photon-search-monona.json';
 import nominatimSearch from './fixtures/nominatim-search-monona.json';
 import lookupMonona from './fixtures/nominatim-lookup-monona.json';
@@ -63,11 +64,14 @@ function stubFetch(r: Routes) {
 }
 
 beforeEach(() => {
+  // These tests read HTTP 503 as a service being down; retries have their own tests in retry.test.ts.
+  retryPolicy.retries = 0;
   clearLakeCache();
   nominatimGate.reset();
   nominatimGate.gapMs = 0;
 });
 afterEach(() => {
+  retryPolicy.retries = 2;
   vi.unstubAllGlobals();
   nominatimGate.gapMs = APP_GAP_MS;
 });
