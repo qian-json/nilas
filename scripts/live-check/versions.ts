@@ -36,6 +36,8 @@ export interface RowChange {
   after: RowResult['onDay'];
   bandChanged: boolean;
   answerChanged: boolean;
+  /** The answer stayed held back, but for another reason. Only when both result files record a reason. */
+  reasonChanged: boolean;
 }
 
 const sameBand = (a: RowResult['onDay'], b: RowResult['onDay']) =>
@@ -65,7 +67,8 @@ export function rowChanges(before: ResultFile, after: ResultFile): RowChange[] {
     if (!b.onDay && !r.onDay) return;
     const bandChanged = !sameBand(b.onDay, r.onDay);
     const answerChanged = b.onDay?.verdict !== r.onDay?.verdict;
-    if (!bandChanged && !answerChanged) return;
+    const reasonChanged = !answerChanged && !!b.onDay?.heldBack && !!r.onDay?.heldBack && b.onDay.heldBack !== r.onDay.heldBack;
+    if (!bandChanged && !answerChanged && !reasonChanged) return;
     out.push({
       id: r.id,
       lakeName: r.lakeName,
@@ -75,6 +78,7 @@ export function rowChanges(before: ResultFile, after: ResultFile): RowChange[] {
       after: r.onDay,
       bandChanged,
       answerChanged,
+      reasonChanged,
     });
   });
   return out;
@@ -113,6 +117,8 @@ function changeLine(c: RowChange): string {
   const parts: string[] = [];
   if (c.bandChanged) parts.push(`band from ${c.before ? band(c.before.band) : 'none'} to ${c.after ? band(c.after.band) : 'none'}`);
   if (c.answerChanged) parts.push(`answer from ${answerText(c.before)} to ${answerText(c.after, c.before)}`);
+  if (c.reasonChanged && c.before?.heldBack && c.after?.heldBack)
+    parts.push(`answer stays ${ANSWER[c.after.verdict]}, held back now because ${HELD_BACK[c.after.heldBack]} (before: ${HELD_BACK[c.before.heldBack]})`);
   return `- ${c.lakeName ?? c.id}, ${day(c.date)} (${what}): ${parts.join('; ')}.`;
 }
 
@@ -158,7 +164,7 @@ export function renderVersions(entries: VersionEntry[]): string[] {
     const changes = rowChanges(entries[i - 1].result, entries[i].result);
     L.push(`### ${entries[i].label} (\`${short(entries[i].result.stamp.commit, 7)}\`): what changed`);
     L.push('');
-    if (changes.length === 0) L.push('No band and no answer changed on any observation.');
+    if (changes.length === 0) L.push('No band, no answer and no held-back reason changed on any observation.');
     else L.push(...changes.map(changeLine));
     L.push('');
   }

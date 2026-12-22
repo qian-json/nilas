@@ -99,6 +99,16 @@ describe('comparing model versions', () => {
     expect(b).toHaveLength(1);
     expect(b[0]).toMatchObject({ id: 't', bandChanged: true, answerChanged: false });
     expect(rowChanges(rough, rough)).toEqual([]);
+    const slush = result('eeeeeee', { band: bA, verdict: 'not-yet', forecastWeather: false, heldBack: 'slush' }, 'not-yet');
+    const c = rowChanges(reviewed, slush);
+    expect(c).toHaveLength(1);
+    expect(c[0]).toMatchObject({ bandChanged: false, answerChanged: false, reasonChanged: true });
+    expect(versionRows([entries[1], { label: 'Slush', result: slush }])[1]).toMatchObject({ bandsChanged: 0, answersChanged: 0 });
+    expect(renderVersions([entries[1], { label: 'Slush', result: slush }]).join('\n')).toContain(
+      'answer stays not yet, held back now because slush on the ice (before: the ice formed 7 days ago or less).',
+    );
+    // An older file with no reason recorded is not a reason change.
+    expect(rowChanges(result('fffffff', { band: bA, verdict: 'not-yet', forecastWeather: false }, 'not-yet'), slush)).toEqual([]);
   });
 
   test('one row per version with counts, run-date answers and changes from the row above', () => {
