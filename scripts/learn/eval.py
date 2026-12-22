@@ -14,7 +14,7 @@ numpy and scikit-learn (python3 -m venv venv && venv/bin/pip install numpy sciki
     python scripts/learn/eval.py                       # physics + reference rows
     python scripts/learn/eval.py --expect-baseline     # also check the physics row
     python scripts/learn/eval.py --folds 5 --json out.json --out out.md
-    python scripts/learn/eval.py --tuning-held-out 190 # score only lakes the physics tuning held out
+    python scripts/learn/eval.py --tuning-held-out     # score only lakes the physics tuning holds out
 """
 from __future__ import annotations
 
@@ -43,13 +43,25 @@ EARLY_DAYS = 30  # "first 30 days after freeze-up"
 # Two lakes this close in both latitude and longitude share an ERA5 weather cell (0.25 deg),
 # so their seasons move together; they are held out together.
 CELL_DEG = 0.25
-# Basins of one water body with separate lake ids, as SPLIT_GROUPS in scripts/backtest/split.ts
-# (a test checks the two lists agree).
-WATER_BODIES = {
-    "syke:402": "saimaa", "syke:405": "saimaa", "syke:412": "saimaa",
-    "syke:473": "nasijarvi", "syke:474": "nasijarvi",
-    "syke:503": "oulujarvi", "syke:2585": "oulujarvi",
-}
+SPLIT_TS = HERE.parent / "backtest" / "split.ts"
+
+
+def read_split_ts(path: Path = SPLIT_TS) -> tuple[int, dict[str, int], dict[str, str]]:
+    """SPLIT_SEED, SOURCE_SEEDS and SPLIT_GROUPS as scripts/backtest/split.ts declares them, so
+    the held-out scope and the lake groups here always follow the physics tuning's split."""
+    text = path.read_text(encoding="utf-8")
+
+    def block(name: str) -> str:
+        start = text.index(f"export const {name}")
+        return text[start:text.index("};", start)]
+
+    seed = int(re.search(r"export const SPLIT_SEED = (\d+);", text).group(1))
+    source_seeds = {k: int(v) for k, v in re.findall(r"'([^']+)': (\d+),", block("SOURCE_SEEDS"))}
+    groups = dict(re.findall(r"'([^']+)': '([^']+)',", block("SPLIT_GROUPS")))
+    return seed, source_seeds, groups
+
+
+SPLIT_SEED, SOURCE_SEEDS, SPLIT_GROUPS = read_split_ts()
 # Two ids with the same normalized name this close (great-circle km) are one lake. Long lakes
 # such as Tornetrask (about 70 km) are measured at points far apart; two different lakes that
 # share a name this close are merged too, which only costs a group.
@@ -173,7 +185,7 @@ def lake_groups(lakes: dict[str, tuple[str, float, float]]) -> dict[str, str]:
         for b in ids[a_i + 1:]:
             nb, lb, lob = lakes[b]
             near = abs(la - lb) <= CELL_DEG and abs(lo - lob) <= CELL_DEG
-            basin = a in WATER_BODIES and WATER_BODIES[a] == WATER_BODIES.get(b)
+            basin = a in SPLIT_GROUPS and SPLIT_GROUPS[a] == SPLIT_GROUPS.get(b)
             same = (
                 normalize_name(na) != ""
                 and normalize_name(na) == normalize_name(nb)
@@ -567,8 +579,20 @@ def _hash32(text: str) -> int:
     return h
 
 
-def tuning_held_out(lake_id: str, seed: int, share: float = 1 / 3) -> bool:
-    return _hash32(f"{seed}:{lake_id}") / 2**32 < share
+def split_key(lake_id: str) -> str:
+    g = SPLIT_GROUPS.get(lake_id)
+    return f"group:{g}" if g else lake_id
+
+
+def seed_for(lake_id: str) -> int:
+    return SOURCE_SEEDS.get(lake_id.split(":", 1)[0], SPLIT_SEED)
+
+
+def tuning_held_out(lake_id: str, seed: int | None = None, share: float = 1 / 3) -> bool:
+    """sideOf in split.ts: the split key hashed with the lake's source seed. A given seed
+    replaces the source seeds (for old runs such as seed 190, which hashed raw ids)."""
+    key = lake_id if seed is not None else split_key(lake_id)
+    return _hash32(f"{seed if seed is not None else seed_for(lake_id)}:{key}") / 2**32 < share
 
 
 # ---------------------------------------------------------------- baseline check
@@ -706,7 +730,7 @@ def markdown(run: dict) -> str:
 # ---------------------------------------------------------------- main
 
 
-def run(models: list[str], k: int | None, t: Table, o: Table, scope_seed: int | None = None) -> dict:
+def run(models: list[str], k: int | None, t: Table, o: Table, scope_seed: int | str | None = None) -> dict:
     lakes = lakes_of(t, o)
     groups = lake_groups(lakes)
     sizes: dict[str, int] = {}
@@ -718,10 +742,11 @@ def run(models: list[str], k: int | None, t: Table, o: Table, scope_seed: int | 
     t_idx = o_idx = None
     scope = None
     if scope_seed is not None:
-        held = {i for i in lakes if tuning_held_out(i, scope_seed)}
+        held = {i for i in lakes if tuning_held_out(i, None if scope_seed == "split" else int(scope_seed))}
         t_idx = np.flatnonzero([i in held for i in t["lakeId"]])
         o_idx = np.flatnonzero([i in held for i in o["lakeId"]])
-        scope = f"the lakes the physics tuning held out (scripts/backtest/split.ts, seed {scope_seed}): {', '.join(sorted(held))}"
+        seeds = (f"seed {SPLIT_SEED}, source seeds {SOURCE_SEEDS}" if scope_seed == "split" else f"seed {scope_seed}")
+        scope = f"the lakes the physics tuning held out (scripts/backtest/split.ts, {seeds}): {', '.join(sorted(held))}"
 
     preds = {name: cross_validate(MODELS[name], t, o, folds) for name in dict.fromkeys(["physics", *models])}
     base = preds["physics"]
@@ -759,8 +784,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--iceon", type=Path, default=DATA / "iceon.csv")
     ap.add_argument("--models", default="shift,scale", help="comma list from: " + ", ".join(MODELS))
     ap.add_argument("--folds", type=int, default=None, help="number of folds; default one per lake group")
-    ap.add_argument("--tuning-held-out", type=int, default=None, metavar="SEED",
-                    help="score only the lakes scripts/backtest/split.ts holds out from physics tuning under this seed")
+    ap.add_argument("--tuning-held-out", nargs="?", const="split", default=None, metavar="SEED",
+                    help="score only the lakes scripts/backtest/split.ts holds out from physics tuning: with no value, "
+                         "its split in use (split keys, SPLIT_SEED and SOURCE_SEEDS); with a number, that seed over raw lake ids")
     ap.add_argument("--expect-baseline", action="store_true",
                     help="fail unless the physics row reproduces notes/baseline.md")
     ap.add_argument("--harness-results", type=Path, default=None,
