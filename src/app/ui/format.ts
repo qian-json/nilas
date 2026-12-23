@@ -3,7 +3,7 @@
 import type { Band, IceDay, IceStory } from '../../core/types';
 import { SAY, WORDS, type DayKind } from './words';
 import { THRESHOLDS_CM } from '../../core/ice';
-import { highInches } from '../scene/layout';
+import { highInches } from '../ice/depths';
 
 const CM_PER_IN = 2.54;
 const DAY_MS = 86_400_000;

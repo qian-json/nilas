@@ -1,0 +1,144 @@
+/*
+ * The home screen (home.ts): the ice with the search box on it, the ice cut open, the example lakes, the
+ * test and the map. First what both layouts share, then wide screens, then phones and tablets.
+ * The colours of the picture itself are in src/app/ice/shader.ts, read from tokens.css.
+ */
+.home { background: var(--c-page); }
+.home h1 { font: var(--w-sign) var(--t-hero) / 0.94 var(--font-sign); letter-spacing: -0.025em; text-wrap: balance; }
+.home > :not(.land) h2 { font: var(--w-sign) var(--t-mark) / 1.02 var(--font-sign); letter-spacing: -0.015em; text-wrap: balance; }
+
+/* ---------- The picture: it stays while the page scrolls past it ---------- */
+.land { position: relative; height: 520svh; background: var(--c-water); }
+.land-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--c-water) url('/ice-top.webp') center / cover; }
+.land-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.land.drawn canvas { opacity: 1; }
+/* No WebGL: the still picture, and the page goes on under it. */
+.land.flat { height: auto; }
+.land.flat .land-stage { position: absolute; inset: 0; height: auto; }
+.land.flat :is(canvas, .land-cut) { display: none; }
+
+/* ---------- The first screen ---------- */
+.land-top {
+  position: absolute; inset: 0 0 auto; min-height: 100svh; color: var(--c-page); --ring: var(--c-page);
+  display: grid; grid-template-rows: minmax(0, 1fr) auto auto; pointer-events: none;
+  padding: calc(var(--s5) + env(safe-area-inset-top)) var(--page) calc(var(--s6) + env(safe-area-inset-bottom));
+}
+.land.flat .land-top { position: relative; }
+.land-top :is(button, input, a, .find) { pointer-events: auto; }
+.land-top .intro { display: grid; grid-template-rows: auto minmax(var(--s6), 1fr) auto; }
+.land-top h1 { grid-row: 3; }
+.land-top .wordmark { color: var(--c-page); }
+.land-top .promise { font-weight: var(--w-ui); text-wrap: pretty; }
+.land-top .search input { height: var(--field-land); border-color: var(--c-page); color: var(--c-ink); padding-right: calc(var(--field-land) + var(--tap)); }
+.land-top .search .go { width: var(--field-land); height: var(--field-land); background: var(--c-drill); color: var(--c-ink); }
+.land-top .search .go:hover { background: var(--c-pale); }
+.land-top .search .clear { top: calc((var(--field-land) - var(--tap)) / 2); right: var(--field-land); color: var(--c-ink); }
+.land-top .locate { color: var(--c-page); }
+.land-top :is(.status:not(:empty), .results:not(:empty)) { padding: var(--s3) var(--s4); background: var(--c-page); color: var(--c-ink); --ring: var(--c-water); }
+.land-top .results:not(:empty) { max-height: 48svh; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-m); }
+.land-top .results li:first-child { border-top: 0; }
+.land-top .results li:last-child { border-bottom: 0; }
+.land-top .status:not(:empty) { border-radius: var(--r-m); }
+
+.recent h2 { font-size: var(--t-small); font-weight: var(--w-ui); }
+.recent ul { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
+.recent button { padding: var(--s2) 0; text-align: left; line-height: var(--lh-snug); }
+.recent strong { display: block; font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
+.recent span { font-size: var(--t-small); }
+
+/* ---------- The cut ---------- */
+.land-cut { position: absolute; inset: 0; opacity: var(--cut); color: var(--c-ink); --ring: var(--c-ink); }
+.land-day h2 { font-size: var(--t-body); font-weight: var(--w-strong); }
+.land-range { font: var(--w-sign) var(--t-mark) / 1 var(--font-sign); letter-spacing: -0.015em; white-space: nowrap; }
+.land-when, .land-air { font-variant-numeric: tabular-nums; }
+/* The names of the depths, each on the line it names. */
+.land-mark { position: absolute; left: 0; padding: var(--s1) var(--s3) var(--s1) var(--page); background: var(--c-page); font-size: var(--t-small); line-height: var(--lh-snug); transform: translateY(-50%); }
+.land-mark strong { display: block; font-weight: var(--w-strong); font-size: var(--t-body); }
+.land-mark.min { top: var(--y-min); }
+/* On the other side of the screen, so they never cover the 4 inch line's name. */
+.land-mark:is(.low, .high) { left: auto; right: 0; padding: var(--s1) var(--page) var(--s1) var(--s3); font-weight: var(--w-strong); font-size: var(--t-body); }
+.land-mark.low { top: var(--y-low); }
+.land-mark.high { top: var(--y-high); }
+.land-open {
+  position: absolute; display: grid; gap: var(--s1); padding: var(--s4) var(--s5); border-radius: 0; text-align: left; background: var(--c-drill); color: var(--c-ink);
+  opacity: var(--drilled); transition: opacity var(--dur-fast) var(--ease);
+}
+.land-answer { font: var(--w-sign) var(--t-figure) / 1.1 var(--font-sign); text-wrap: balance; }
+.land-go { font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
+.land-open:hover .land-go { text-decoration-thickness: var(--line-strong); }
+
+/* ---------- The example lakes: ice hanging from one water line ---------- */
+.hang { background: var(--c-water); color: var(--c-page); --ring: var(--c-page); padding: var(--gap-part) var(--page); }
+.hang-box { position: relative; margin-top: var(--s6); --names: 60px; }
+.hang-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hang-gap); }
+.hang-lake { position: relative; display: block; width: 100%; height: calc(var(--names) + var(--deep) + 116px); padding: 0; border-radius: 0; text-align: left; color: var(--c-page); }
+.hang-name { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--names) + var(--s3)); line-height: var(--lh-snug); }
+.hang-name strong { display: block; font: var(--w-sign) var(--t-title) / var(--lh-snug) var(--font-sign); }
+.hang-name span { font-size: var(--t-small); }
+.hang-ice { position: absolute; left: 0; right: 0; top: var(--names); height: var(--deep); border-top: var(--line-focus) solid var(--c-page); }
+.hang-low { position: absolute; inset: 0 0 auto; height: var(--h-low); background: var(--c-ice) url('/ice-cut.webp') 0 0 / auto calc(var(--deep) * 1.08); }
+.hang-high {
+  position: absolute; left: 0; right: 0; top: var(--h-low); height: calc(var(--h-high) - var(--h-low));
+  background: repeating-linear-gradient(45deg, var(--c-ice) 0 3px, transparent 3px 13px); box-shadow: inset 0 calc(-1 * var(--line-strong)) var(--c-ice);
+}
+.hang-says { position: absolute; z-index: var(--z-raise); left: 0; right: 0; top: calc(var(--names) + var(--deep) * var(--h-end-n, 0) + var(--s3)); display: grid; justify-items: start; gap: var(--s2); }
+/* The answer stands over the 4 inch line where they meet. */
+.hang-range { font: var(--w-sign) var(--t-figure) / 1.05 var(--font-sign); }
+.hang-answer { padding: var(--s1) var(--s3); font-size: var(--t-title); font-weight: var(--w-strong); line-height: var(--lh-snug); background: var(--c-page); color: var(--c-ink); }
+[data-tone='drill'] .hang-answer { background: var(--c-drill); }
+[data-tone='stop'] .hang-answer { background: var(--c-stop); color: var(--c-page); }
+[data-tone='water'] .hang-answer { background: var(--c-page); }
+.hang-lake:hover .hang-name strong { text-decoration: underline; text-underline-offset: 4px; }
+.hang-min { position: absolute; left: calc(-1 * var(--page)); right: calc(-1 * var(--page)); top: calc(var(--names) + var(--deep) * var(--h-min-n, 0)); height: 0; border-top: var(--line-focus) solid var(--c-stop); pointer-events: none; }
+.hang-min span { position: absolute; right: 0; bottom: 0; padding: var(--s1) var(--page) var(--s1) var(--s3); background: var(--c-page); color: var(--c-ink); font-size: var(--t-small); font-weight: var(--w-strong); }
+.hang-key { margin-top: var(--s5); font-size: var(--t-small); }
+
+/* ---------- The test ---------- */
+.proof { padding: var(--gap-part) var(--page); display: grid; }
+.dots svg { display: block; width: 100%; height: auto; }
+.dots .d { fill: var(--c-ice); }
+.dots .thin { fill: var(--c-stop); }
+.proof-text { display: grid; gap: var(--s4); justify-items: start; align-content: end; }
+.proof-act { font-weight: var(--w-strong); }
+
+/* ---------- The end ---------- */
+.home-end { padding: var(--gap-part) var(--page) calc(var(--s6) + env(safe-area-inset-bottom)); display: grid; gap: var(--s5); justify-items: start; }
+.home-end > :last-child { width: 100%; }
+
+/* ---------- Wide screens ---------- */
+@media (min-width: 1024px) {
+  .home { --page: max(48px, (100vw - 1680px) / 2); --gap-part: 128px; --field-land: 72px; --deep: 520px; --hang-gap: clamp(32px, 6vw, 112px); }
+  .land-top { gap: var(--s5); }
+  .land-act { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 25em); gap: var(--s2) var(--s6); align-items: start; }
+  .land-act .find { margin-top: 0; }
+  .land-act .promise { padding-top: 10px; }
+  .land-day { position: absolute; left: var(--page); top: calc(var(--s6) + var(--s2)); display: grid; }
+  .land-range { margin: var(--s2) 0 var(--s3); }
+  .land-open { right: var(--page); top: calc(var(--s6) + var(--s2)); max-width: 21em; }
+  .proof { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 96px; }
+  .home-map { position: relative; height: 86vh; min-height: 560px; }
+  .home-map .map { height: 100%; }
+  .map-says { position: absolute; left: 0; top: 0; z-index: var(--z-map-chrome); max-width: 34rem; padding: var(--s5) var(--s6) var(--s5) var(--page); background: var(--c-page); display: grid; gap: var(--s2); }
+}
+
+/* ---------- Phones and tablets ---------- */
+@media (max-width: 1023.98px) {
+  .land-stage { background-image: url('/ice-top-phone.webp'); }
+  .home { --page: var(--gutter); --gap-part: 72px; --field-land: 60px; --deep: 340px; --hang-gap: 10px; }
+  .land { height: 440svh; }
+  .land-top { gap: var(--s4); padding-bottom: calc(var(--s5) + env(safe-area-inset-bottom)); }
+  .land-act { display: grid; gap: var(--s3); }
+  .land-act .find { margin-top: 0; }
+  .land-act .locate { min-height: var(--tap); }
+  .land-day { position: absolute; left: var(--page); right: var(--page); top: calc(var(--s5) + env(safe-area-inset-top)); display: grid; }
+  .land-range { margin: var(--s1) 0 var(--s2); }
+  .land-mark strong, .land-mark:is(.low, .high) { font-size: var(--t-small); }
+  /* In the sky, under the day: over the ice it would cover the depths. */
+  .land-open { left: 0; right: 0; top: calc(160px + env(safe-area-inset-top)); gap: 0; padding: var(--s2) var(--page); }
+  .land-answer { font-size: var(--t-title); }
+  .hang-box { --names: 112px; }
+  .hang-min span { right: auto; left: 0; padding: var(--s1) var(--s3) var(--s1) var(--page); }
+  .hang-lake { height: calc(var(--names) + var(--deep) + 160px); }
+  .proof { gap: var(--s6); }
+  .home-map { display: none; }
+}

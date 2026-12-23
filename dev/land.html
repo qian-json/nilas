@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Nilas: the ice on the home screen</title>
+<!-- Draws one frame: ?a=cut,low,high,snow,drill in inches, and &plain=1 without the 4 inch line.
+     The still pictures in public/ (ice-top, ice-top-phone, ice-cut) come from this page. -->
+<style>html, body { margin: 0; height: 100%; } canvas { width: 100vw; height: 100vh; display: block; }</style>
+<canvas></canvas>
+<script type="module">
+  import '../src/app/style/tokens.css';
+  import { createIceStage } from '../src/app/ice/stage.ts';
+  import { viewAt } from '../src/app/ice/camera.ts';
+  const q = new URLSearchParams(location.search);
+  const [cut, low, high, snow, drill] = (q.get('a') || '0,0,4,0,0').split(',').map(Number);
+  const canvas = document.querySelector('canvas');
+  const stage = createIceStage(canvas, () => {});
+  const draw = () => stage.draw({ view: viewAt(0.03 + 0.21 * cut), shown: { day: 0, low, high, snow, drill, cut }, plain: q.has('plain') });
+  draw();
+  /** The frame as a picture; top and height are parts of the canvas. */
+  window.still = (width, top = 0, height = 1, quality = 0.82) => new Promise((done) => {
+    draw();
+    requestAnimationFrame(() => {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = Math.round((width * canvas.height * height) / canvas.width);
+      c.getContext('2d').drawImage(canvas, 0, canvas.height * top, canvas.width, canvas.height * height, 0, 0, c.width, c.height);
+      c.toBlob(done, 'image/webp', quality);
+    });
+  });
+</script>

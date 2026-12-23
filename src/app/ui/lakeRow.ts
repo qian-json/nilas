@@ -1,12 +1,7 @@
-// A lake in a list: its name and its answer first, then its place and range, and a bar on a scale that
-// every row shares, so the rows compare. The red mark on the bar is 4 inches.
+// A lake in a list, and its range in words.
 import type { Band, Verdict } from '../../core/types';
-import { h } from './dom';
 import { rangeParts } from './format';
-import { gauge } from './gauge';
-import { ANSWER_WORDS, HOME_WORDS, ROW_ANSWER, WORDS } from './words';
-
-export { gauge, sharedScale } from './gauge';
+import { ANSWER_WORDS, WORDS } from './words';
 
 export interface RowResult {
   verdict: Verdict;
@@ -29,19 +24,4 @@ export function rowRange(r: RowResult): string {
   const p = band ? rangeParts(band) : null;
   if (p) return ANSWER_WORDS.inches(p.inLo, p.inHi);
   return r.verdict === 'open-water' ? WORDS.noIce : '';
-}
-
-/** One row: a button that opens the lake. */
-export function lakeRow(row: LakeRow, scaleCm: number, onOpen: () => void): HTMLLIElement {
-  const r = row.result;
-  const tone = !r ? 'none' : r.verdict === 'maybe-drill' ? 'drill' : r.verdict === 'open-water' ? 'water' : 'stop';
-  const b = h('button', { type: 'button', class: 'lake-row', 'data-tone': tone },
-    h('span', { class: 'name' }, row.name), ' ',
-    h('span', { class: 'verdict' }, r ? ROW_ANSWER[r.verdict] : HOME_WORDS.noResult), ' ',
-    h('span', { class: 'where' }, row.where), ' ',
-    h('span', { class: 'amount' }, r ? rowRange(r) : ''),
-    gauge(r, scaleCm),
-  );
-  b.addEventListener('click', onOpen);
-  return h('li', null, b);
 }

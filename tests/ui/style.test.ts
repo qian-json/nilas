@@ -13,12 +13,12 @@ const MAP_CSS = readRepo('src/app/map/map.css');
 const COLOUR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i;
 
 describe('style files', () => {
-  test('src/app/style holds exactly the four sheets', () => {
+  test('src/app/style holds exactly these sheets', () => {
     const dir = fileURLToPath(new URL('../../src/app/style/', import.meta.url));
     expect(readdirSync(dir).sort()).toEqual([...STYLE_FILES].sort());
   });
 
-  test('main.ts imports tokens, base, desktop and mobile in that order', () => {
+  test('main.ts imports them in that order', () => {
     const main = readRepo('src/main.ts');
     const at = STYLE_FILES.map((f) => main.indexOf(`import './app/style/${f}';`));
     for (const i of at) expect(i).toBeGreaterThanOrEqual(0);
@@ -26,7 +26,7 @@ describe('style files', () => {
   });
 
   test('no colour literal outside tokens.css, comments included', () => {
-    for (const [name, css] of [['base.css', SHEETS['base.css']], ['desktop.css', SHEETS['desktop.css']],
+    for (const [name, css] of [['base.css', SHEETS['base.css']], ['desktop.css', SHEETS['desktop.css']], ['landing.css', SHEETS['landing.css']],
       ['mobile.css', SHEETS['mobile.css']], ['map.css', MAP_CSS]] as const) {
       const hit = css.split('\n').find((line) => COLOUR_LITERAL.test(line));
       expect(hit, `${name}: ${hit}`).toBeUndefined();
@@ -90,20 +90,20 @@ describe('type scale', () => {
   const t = tokens();
   const steps = [...t.keys()].filter((k) => k.startsWith('--t-'));
 
-  test('five sizes, and one for the answer', () => {
-    expect(steps).toEqual(['--t-small', '--t-body', '--t-title', '--t-figure', '--t-display', '--t-answer']);
+  test('five sizes, one for the answer, and two for the home screen', () => {
+    expect(steps).toEqual(['--t-small', '--t-body', '--t-title', '--t-figure', '--t-display', '--t-answer', '--t-mark', '--t-hero']);
   });
 
   test('every font size in the sheets is a token', () => {
     for (const css of [...Object.values(SHEETS), MAP_CSS]) {
       const text = stripComments(css);
       for (const m of text.matchAll(/font-size\s*:\s*([^;}]+)/g)) {
-        expect(m[1].trim()).toMatch(/^var\(--t-(small|body|title|figure|display|answer)\)$/);
+        expect(m[1].trim()).toMatch(/^var\(--t-(small|body|title|figure|display|answer|mark|hero)\)$/);
       }
       // The font shorthand must name a size token too (or inherit the parent's).
       for (const m of text.matchAll(/(?<![\w-])font\s*:\s*([^;}]+)/g)) {
         if (m[1].trim() === 'inherit') continue;
-        expect(m[1]).toMatch(/var\(--t-(small|body|title|figure|display|answer)\)/);
+        expect(m[1]).toMatch(/var\(--t-(small|body|title|figure|display|answer|mark|hero)\)/);
       }
     }
   });
@@ -124,7 +124,7 @@ describe('every var() has a definition', () => {
   }
 
   test('the TypeScript scan finds the properties the components set', () => {
-    for (const name of ['--walk', '--hi', '--lo', '--snow', '--g-low', '--g-high', '--g-min']) {
+    for (const name of ['--walk', '--hi', '--lo', '--snow', '--h-low', '--h-high', '--h-min-n']) {
       expect(fromTs.has(name), name).toBe(true);
     }
   });

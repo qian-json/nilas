@@ -3,7 +3,7 @@
 // the 4 inch line.
 import { THRESHOLDS_CM } from '../../core/ice/params';
 import type { IceDay, IceStory } from '../../core/types';
-import { dodgeLabels, edgeLabels, LAYER_LABELS, minimumLabel, RANGE_LABEL, rangeLabelDepth } from '../scene/layout';
+import { dodgeLabels, edgeLabels, LAYER_LABELS, minimumLabel, RANGE_LABEL, rangeLabelDepth } from '../ice/depths';
 import { h, setText, setVars } from './dom';
 import type { NightWindow } from './flow';
 

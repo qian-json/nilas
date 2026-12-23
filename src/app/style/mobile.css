@@ -7,29 +7,27 @@
   :root { --gutter: max(16px, (100vw - 640px) / 2, env(safe-area-inset-left), env(safe-area-inset-right)); }
 
   /* ---------- Home ---------- */
-  .home-map { display: none; }
-  .home-col { padding: calc(var(--s4) + env(safe-area-inset-top)) var(--gutter) calc(var(--s6) + env(safe-area-inset-bottom)); display: grid; gap: var(--s6); }
-  .intro { gap: var(--s5); }
   .find { margin-top: calc(-1 * var(--s4)); display: grid; gap: var(--s1); }
   .find .results:not(:empty) { margin-top: var(--s3); }
   .find .locate { justify-self: start; }
   .find .locate.choose { display: inline-flex; margin-top: calc(-1 * var(--s1)); }
 
-  /* Searching: back, then the box, at the top edge; under it the message, the results or the lakes opened before. */
-  .home.searching :is(.intro, .examples, .about, .row-more) { display: none; }
-  .home.searching .home-col { padding-top: calc(var(--s3) + env(safe-area-inset-top)); gap: var(--s5); }
-  .home.searching .find { margin-top: 0; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  /* Searching: back, then the box, at the top edge of a white page; under it the message, the results or the lakes opened before. */
+  .home.searching :is(.intro, .promise, .land-stage, .hang, .proof, .home-end > .link, .row-more) { display: none; }
+  .home.searching .land { height: auto; background: none; }
+  .home.searching .land-top { position: static; min-height: 0; grid-template-rows: auto; gap: var(--s5); padding: calc(var(--s3) + env(safe-area-inset-top)) var(--gutter) 0; color: var(--c-ink); --ring: var(--c-water); }
+  .home.searching .land-top .search input { border-color: var(--c-water); }
+  .home.searching .land-top :is(.locate, .leave) { color: var(--c-water); }
+  .home.searching .land-top :is(.status:not(:empty), .results:not(:empty)) { padding: 0; }
+  .home.searching .land-top .results:not(:empty) { max-height: none; border-radius: 0; }
+  .home.searching .home-end { padding-top: var(--s6); }
+  .home.searching .find { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
   .home.searching .find > * { grid-column: 1 / -1; }
   .home.searching .find > .leave { display: inline-grid; grid-column: 1; margin-left: calc(-1 * var(--s3)); }
   .home.searching .find > .search { grid-column: 2; }
-  .home.searching:has(.results li) :is(.locate, .lists) { display: none; }
+  .home.searching:has(.results li) :is(.locate, .recent) { display: none; }
   /* The last result has a rule under it. */
   .home.searching:has(.results li) .credit-line { border-top: 0; padding-top: 0; }
-  .home h2 { margin-bottom: var(--s3); }
-  .lists { display: grid; gap: var(--s6); }
-  .lists .lake-list + .key { margin-top: var(--s3); }
-  .about { display: grid; gap: var(--s3); }
-  .about h2 { margin-bottom: 0; }
 
   /* ---------- Lake ---------- */
   .field { padding: env(safe-area-inset-top) var(--gutter) var(--s5); }

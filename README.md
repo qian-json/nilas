@@ -2,7 +2,7 @@
 
 ## What
 
-Nilas estimates today's ice thickness on a lake from the daily weather and draws the ice as a 3D block cut open. It runs in your browser with no account or server.
+Nilas estimates today's ice thickness on a lake from the daily weather and draws the ice cut open. It runs in your browser with no account or server.
 
 ## How it works
 

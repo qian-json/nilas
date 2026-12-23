@@ -1,10 +1,8 @@
-// "Lakes you opened" and the bars in the lake lists.
+// "Lakes you opened", and a lake's range in words.
 import { describe, expect, test } from 'vitest';
-import { gauge, sharedScale } from '../../src/app/ui/gauge';
 import { rowRange } from '../../src/app/ui/lakeRow';
 import { addRecent, loadRecent, RECENT_KEY, RECENT_MAX, rememberLake, type RecentLake, type Store } from '../../src/app/ui/recent';
 import { readRepo } from './css';
-import { installFakeDom } from './fakeDom';
 
 const lake = (name: string, lat = 45): RecentLake => ({ name, at: { lat, lon: -90 }, date: '2026-12-22', verdict: 'not-yet', low: 2, high: 12 });
 
@@ -51,22 +49,7 @@ describe('recent lakes', () => {
   });
 });
 
-describe('bars', () => {
-  test('all rows share one scale, at least 12 inches deep', () => {
-    expect(sharedScale([{ result: null }, { result: { low: 0, high: 10 } }])).toBeCloseTo(30.48);
-    expect(sharedScale([{ result: { low: 20, high: 60 } }])).toBeCloseTo(63);
-  });
-
-  test('the bar marks low, high and 4 inches as shares of the scale', () => {
-    const { uninstall } = installFakeDom();
-    try {
-      const el = gauge({ low: 20, high: 30 }, 40) as unknown as { style: { getPropertyValue(k: string): string } };
-      expect(['--g-low', '--g-high', '--g-min'].map((k) => el.style.getPropertyValue(k))).toEqual(['50.00%', '75.00%', '25.00%']);
-    } finally {
-      uninstall();
-    }
-  });
-
+describe('rows', () => {
   test('the range in words', () => {
     expect(rowRange({ verdict: 'not-yet', low: 0, high: 17 })).toBe('0 to 7 inches');
     expect(rowRange({ verdict: 'open-water', low: null, high: null })).toBe('No ice');

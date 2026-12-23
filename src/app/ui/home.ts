@@ -1,6 +1,6 @@
-// The home screen: find a lake first, then the lakes opened before, then the example lakes with the
-// answer each one gets from its saved weather. On wide screens a map beside the column takes a click,
-// and marks the lakes of the lists, or the results of a search.
+// The home screen: the ice from above with the search box on it and the lakes opened before (landing.ts),
+// the same ice cut open, the example lakes with the answer each one gets from its saved weather, the
+// held-out test, and on wide screens a map that takes a click and marks these lakes or the results.
 import { NAME } from '../../brand';
 import { homePins, type MapPin } from '../map/pins';
 import { growIce } from '../../core/ice/index';
@@ -10,13 +10,17 @@ import type { Credits } from './credits';
 import { HOME_LAKES } from './demo';
 import { h, setText } from './dom';
 import { createFinder } from './finder';
+import { testDots } from './dots';
 import { dayLabel, dayLabelWithYear } from './format';
-import { lakeRow, rowRange, sharedScale, type RowResult } from './lakeRow';
+import { drawColumns, minLine } from './hang';
+import { HELD_OUT, heldOutText, howButton } from './howSheet';
+import { createLanding } from './landing';
+import { rowRange, type RowResult } from './lakeRow';
 import { layoutHome } from './layout';
 import { createMore } from './more';
 import { loadRecent } from './recent';
 import { MAX_RESULTS, type Place } from './search';
-import { HOME_WORDS, WORDS } from './words';
+import { HOME_WORDS, HOW_WORDS, LAND_WORDS, WORDS } from './words';
 
 export type { Place } from './search';
 
@@ -59,30 +63,54 @@ export function placePins(found: readonly Place[], onPick: (p: Place) => void): 
   });
 }
 
+/** The lake whose winter the cut shows. */
+const REPLAY = HOME_LAKES[0];
+
 /** Renders the home screen into root and returns its cleanup. */
 export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   let disposed = false;
   const finder = createFinder({ searchPlaces: opts.searchPlaces, onOpen: opts.onOpen, onFound: () => markPlaces() });
   const { search, locate } = finder;
 
-  const opened = loadRecent();
-  // An example lake that is already in the list above is not listed twice.
-  const shownLakes = HOME_LAKES.filter((d) => !opened.some((l) => l.name === d.name));
-  // The key to the bars comes once, over the first bar on the screen.
-  const recentList = h('ul', { class: 'lake-list' });
-  const recentDay = opened[0]?.date;
+  // The lakes opened before: one tap from the first screen.
+  const opened = loadRecent().slice(0, 3);
   const recent = opened.length
-    ? h('section', { class: 'recent', 'aria-labelledby': 'recent-heading' }, h('div', { class: 'recent-head' }, h('h2', { id: 'recent-heading' }, HOME_WORDS.recent), h('p', null, dayLabel(recentDay))),
-      h('p', { class: 'key' }, HOME_WORDS.gaugeKey), recentList)
+    ? h('section', { class: 'recent', 'aria-labelledby': 'recent-heading' }, h('h2', { id: 'recent-heading' }, HOME_WORDS.recent),
+      h('ul', null, ...opened.map((l) => {
+        const b = h('button', { type: 'button' }, h('strong', null, l.name), ' ',
+          h('span', null, `${rowRange({ verdict: l.verdict, low: l.low, high: l.high })}, ${dayLabel(l.date)}`));
+        b.addEventListener('click', () => opts.onOpen(l.at, true, undefined, l.name));
+        return h('li', null, b);
+      })))
     : null;
 
-  const exampleList = h('ul', { class: 'lake-list' });
-  const examplesDate = h('p', { class: 'key' });
-  const sample = h('button', { type: 'button', class: 'link' }, WORDS.sample);
-  sample.addEventListener('click', () => opts.onSample());
-  const examples = h('section', { class: 'examples', 'aria-labelledby': 'examples-heading' },
-    h('h2', { id: 'examples-heading' }, WORDS.demos), opened.length ? null : h('p', { class: 'key' }, HOME_WORDS.gaugeKey), exampleList, examplesDate);
-  examples.hidden = !shownLakes.length;
+  const top = h('div', { class: 'land-top' },
+    h('header', { class: 'intro' }, h('p', { class: 'wordmark' }, NAME), h('h1', null, HOME_WORDS.title)),
+    h('div', { class: 'land-act' },
+      h('section', { class: 'find' }, search.form, search.status, search.results, locate),
+      h('p', { class: 'promise' }, HOME_WORDS.promise)),
+    recent,
+  );
+  const openReplay = () => opts.onOpen(REPLAY.at, true, undefined, REPLAY.name);
+  const landing = createLanding(top, openReplay);
+
+  // The example lakes, on one scale.
+  const lakesTitle = h('h2', { id: 'lakes-heading' }, LAND_WORDS.lakesNoDate);
+  const list = h('ul', { class: 'hang-list' });
+  const line = minLine();
+  const lakes = h('section', { class: 'hang', 'aria-labelledby': 'lakes-heading' },
+    lakesTitle, h('div', { class: 'hang-box' }, list, line), h('p', { class: 'hang-key' }, LAND_WORDS.lakesKey));
+
+  // The held-out test, with its misses first.
+  const n = heldOutText();
+  const thinner = 100 - HELD_OUT.lowAtOrBelowPct;
+  const how = opts.onHow ? howButton('btn', opts.onHow) : null;
+  const proof = h('section', { class: 'proof', 'aria-labelledby': 'proof-heading' },
+    testDots(HELD_OUT.readings, thinner),
+    h('div', { class: 'proof-text' },
+      h('h2', { id: 'proof-heading' }, LAND_WORDS.tested(thinner.toFixed(1))),
+      h('p', null, LAND_WORDS.testedDots(n.readings, n.lakes), ' ', LAND_WORDS.testedWhere),
+      h('p', { class: 'proof-act' }, HOW_WORDS.unseen.action), how));
 
   let lakePins: MapPin[] = [];
   /** Marks the results on the map and moves the map to them. */
@@ -91,64 +119,50 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     else homePins.set(lakePins);
   }
 
-  /** The row under the pointer or the focus lights its mark. offset: the index of the list's first mark. */
-  function lightFrom(list: HTMLElement, offset: number): void {
-    const light = (e: Event) => {
-      const row = (e.target as Element).closest('li');
-      homePins.light(row ? offset + [...list.children].indexOf(row) : null);
-    };
-    const dark = () => homePins.light(null);
-    for (const on of ['pointerover', 'focusin']) list.addEventListener(on, light);
-    for (const off of ['pointerleave', 'focusout']) list.addEventListener(off, dark);
-  }
-
-  /** Draws both lists on one scale, so every bar on the screen compares. */
-  function drawRows(results: (RowResult | null)[]): void {
-    const mine = opened.map((l) => ({
-      name: l.name, where: l.date === recentDay ? l.place ?? '' : HOME_WORDS.openedOn(dayLabel(l.date)), result: { verdict: l.verdict, low: l.low, high: l.high },
+  function drawLakes(results: (RowResult | null)[]): void {
+    const rows = HOME_LAKES.map((d, i) => ({
+      name: d.name, where: d.place, at: d.at, result: results[i], onOpen: () => opts.onOpen(d.at, true, undefined, d.name),
     }));
-    const theirs = shownLakes.map((d, i) => ({ name: d.name, where: d.place, result: results[i] }));
-    const scale = sharedScale([...mine, ...theirs]);
-    recentList.replaceChildren(...mine.map((r, i) => lakeRow(r, scale, () => opts.onOpen(opened[i].at, true, undefined, r.name))));
-    exampleList.replaceChildren(...theirs.map((r, i) => lakeRow(r, scale, () => opts.onOpen(shownLakes[i].at, true, undefined, r.name))));
-    lakePins = [...mine.map((r, i) => ({ ...r, at: opened[i].at })), ...theirs.map((r, i) => ({ ...r, at: shownLakes[i].at }))]
-      .map((l) => lakePin(l, () => opts.onOpen(l.at, true, undefined, l.name)));
+    drawColumns(list, line, rows);
+    const mine = opened.filter((l) => !HOME_LAKES.some((d) => d.name === l.name)).map((l) => ({
+      name: l.name, at: l.at, result: { verdict: l.verdict, low: l.low, high: l.high }, onOpen: () => opts.onOpen(l.at, true, undefined, l.name),
+    }));
+    lakePins = [...mine, ...rows].map((l) => lakePin(l, l.onOpen));
     if (!search.results.childElementCount) homePins.set(lakePins);
   }
 
   if (search.results.childElementCount) markPlaces();
-  drawRows(shownLakes.map(() => null));
-  lightFrom(recentList, 0);
-  lightFrom(exampleList, opened.length);
-  lightFrom(search.results, 0);
-  void Promise.all(shownLakes.map((d) => loadSnapshot(d.name))).then((snaps) => {
+  drawLakes(HOME_LAKES.map(() => null));
+  void Promise.all(HOME_LAKES.map((d) => loadSnapshot(d.name))).then((snaps) => {
     if (disposed) return;
-    drawRows(snaps.map((s) => (s ? rowResult(growIce(s.weather, s.lake, s.savedOn)) : null)));
+    const stories = snaps.map((s) => (s ? growIce(s.weather, s.lake, s.savedOn) : null));
+    drawLakes(stories.map((s) => (s ? rowResult(s) : null)));
+    const [first, story] = [snaps[0], stories[0]];
+    if (first && story) landing.setStory(story, first.weather, first.savedOn);
     // The three copies are saved in one run; the oldest day is the one to name if they ever differ.
     const days = snaps.flatMap((s) => (s ? [s.savedOn] : [])).sort();
-    if (days.length) setText(examplesDate, HOME_WORDS.examplesDate(dayLabelWithYear(days[0])));
+    if (days.length) setText(lakesTitle, LAND_WORDS.lakes(dayLabelWithYear(days[0])));
   });
 
-  const more = createMore(opts.credits, opts.onHow?.bind(opts));
+  const sample = h('button', { type: 'button', class: 'link' }, WORDS.sample);
+  sample.addEventListener('click', () => opts.onSample());
+  // The sheet "How Nilas estimates the ice" opens from the test above.
+  const more = createMore(opts.credits);
   const mapEl = h('div', { class: 'map' });
   root.append(
     h('main', { class: 'home' },
-      h('div', { class: 'home-col' },
-        h('header', { class: 'intro' }, h('p', { class: 'wordmark' }, NAME), h('h1', null, HOME_WORDS.title)),
-        h('section', { class: 'find' }, search.form, search.status, search.results, locate),
-        h('div', { class: 'lists' }, recent, examples),
-        h('section', { class: 'about', 'aria-labelledby': 'about-heading' },
-          h('h2', { id: 'about-heading' }, HOME_WORDS.aboutHeading),
-          h('p', null, WORDS.homeIntro), h('p', null, WORDS.estimate), sample),
-        more.el,
-      ),
-      h('div', { class: 'home-map' }, h('p', { class: 'map-hint' }, HOME_WORDS.mapHint), mapEl),
+      landing.el, lakes, proof,
+      h('section', { class: 'home-map', 'aria-labelledby': 'map-heading' },
+        h('div', { class: 'map-says' }, h('h2', { id: 'map-heading' }, LAND_WORDS.map), h('p', { class: 'map-hint' }, HOME_WORDS.mapHint)), mapEl),
+      h('div', { class: 'home-end' },
+        sample, more.el),
     ),
   );
   const unLayout = layoutHome({ root, search: search.input, map: mapEl, onPick: (at) => opts.onOpen(at, true) });
 
   return () => {
     disposed = true;
+    landing.dispose();
     finder.dispose();
     unLayout();
   };

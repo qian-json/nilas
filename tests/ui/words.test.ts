@@ -1,8 +1,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import {
-  ANSWER_WORDS, BLOCK_WORDS, CAUTION_SHORT, CHART_WORDS, CREDIT_LINE, HOME_WORDS, MORE_WORDS, PHONE_WORDS, RESULT_WORDS, ROW_ANSWER, STEP_WORDS,
+  ANSWER_WORDS, BLOCK_WORDS, CAUTION_SHORT, CHART_WORDS, CREDIT_LINE, HOME_WORDS, LAND_WORDS, MORE_WORDS, PHONE_WORDS, RESULT_WORDS, ROW_ANSWER, STEP_WORDS,
   CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_SHORT, HELD_BACK_WORDS, heldBackShort, HOW_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
   type CreditPart, type HeldOutText,
 } from '../../src/app/ui/words';
@@ -75,7 +76,9 @@ function allShown(): string[] {
     ...riverAnswers(),
     ...creditLines().map(creditText),
     ...sheetShown(),
-    ...strings(HOME_WORDS), HOME_WORDS.examplesDate('21 December 2026'), HOME_WORDS.openedOn('22 December'),
+    ...strings(HOME_WORDS), HOME_WORDS.openedOn('22 December'),
+    ...strings(LAND_WORDS), LAND_WORDS.estimateFor('21 December'), LAND_WORDS.air('\u221223', '\u221210'), LAND_WORDS.low(10), LAND_WORDS.high(18),
+    LAND_WORDS.lakes('21 December 2026'), LAND_WORDS.tested('2.6'), LAND_WORDS.testedDots('1,681', '57'),
     ...strings(ROW_ANSWER), ...strings(CAUTION_SHORT), ...strings(STEP_WORDS), ...strings(MORE_WORDS),
     ...strings(ANSWER_WORDS), ANSWER_WORDS.noIce('today'), ANSWER_WORDS.noIce('on 21 December'),
     ANSWER_WORDS.reasonStop(ANSWER_WORDS.low(0, 0)), ANSWER_WORDS.reasonStop(ANSWER_WORDS.low(0, 2)),
@@ -426,7 +429,7 @@ test('a 12-year-old can read every answer: each sentence scores grade 7 or lower
 
 test('messages are full sentences that end with a full stop', () => {
   const sentences = [
-    WORDS.homeIntro, WORDS.searching, WORDS.noResults, WORDS.searchFailed, WORDS.locating, WORDS.noLocation,
+    WORDS.searching, WORDS.noResults, WORDS.searchFailed, WORDS.locating, WORDS.noLocation,
     WORDS.copied, WORDS.sampleBadge, WORDS.estimate, WORDS.tapLake, WORDS.noLake, WORDS.offline, WORDS.busy,
     WORDS.failed, WORDS.noFreeze, ...Object.values(WORDS.steps), ...Object.values(VERDICT_WORDS), DNR_RULE,
     WORDS.estimateShort, ...Object.values(VERDICT_SHORT), SAY.savedWeather('21 December 2026'),
@@ -445,7 +448,10 @@ test('the 4-inch rule names its source wherever it appears', () => {
     'The Minnesota DNR (Department of Natural Resources) says to stay off ice thinner than 4 inches (10 cm). ' +
       'Nilas uses this number for lakes in every state and country.',
   );
-  for (const s of allShown()) if (/4 inches/.test(s)) expect(s, s).toMatch(/Minnesota DNR/);
+  // The line on the home screen has its source as a second element, on every width.
+  expect(LAND_WORDS.minSource).toBe('Minnesota DNR minimum');
+  expect(readFileSync(fileURLToPath(new URL('../../src/app/ui/landing.ts', import.meta.url)), 'utf8')).toMatch(/LAND_WORDS\.min\), h\('span', null, LAND_WORDS\.minSource\)/);
+  for (const s of allShown()) if (/4 inches/.test(s) && s !== LAND_WORDS.min) expect(s, s).toMatch(/Minnesota DNR/);
 });
 
 test('the 4-inch rule is full sentences with no colon', () => {

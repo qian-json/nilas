@@ -1,7 +1,7 @@
-// The block: the 3D cut through the ice (loaded on demand), the flat cut for browsers without WebGL,
-// and the key under them. The scene loads only when a story with ice is shown.
+// The picture on the lake screen: the ice cut open (ice/cut.ts, loaded on demand), the flat cut for
+// browsers without WebGL 2, and the key under them. It loads only when a story with ice is shown.
 import type { IceDay, IceStory } from '../../core/types';
-import { RANGE_KEY } from '../scene/layout';
+import { RANGE_KEY } from '../ice/depths';
 import { h, setText } from './dom';
 import { createFlatCut } from './flatCut';
 import type { NightWindow } from './flow';
@@ -31,9 +31,6 @@ export function createIceStage(): IceStage {
   const flat = createFlatCut();
   const stage = h('div', { class: 'stage', role: 'img' }, canvas, flat.el);
   const dayName = h('p', { class: 'stage-day', hidden: '' });
-  // Under the labels, where the drawing leaves room: at the top it would sit on the snow or on "Low".
-  dayName.style.setProperty('top', 'auto');
-  dayName.style.setProperty('bottom', 'var(--s3)');
   // The red line, the snow and the two ends have their names in the drawing, so the key says only what the hatched part is.
   const key = h('figcaption', { class: 'key' }, RANGE_KEY);
   const el = h('figure', { class: 'ice' }, h('div', { class: 'stage-box' }, stage, dayName), key);
@@ -48,10 +45,21 @@ export function createIceStage(): IceStage {
   function load(): void {
     if (asked) return;
     asked = true;
-    import('../scene/index')
-      .then(({ createIceScene }) => {
+    const goFlat = () => {
+      if (disposed) return;
+      scene?.dispose();
+      scene = null;
+      ro?.disconnect();
+      canvas.hidden = true;
+      flat.el.hidden = false;
+      flat.show(shown);
+      ro = new ResizeObserver(() => flat.show(shown));
+      ro.observe(stage);
+    };
+    import('../ice/cut')
+      .then(({ createIceCut }) => {
         if (disposed) return;
-        scene = createIceScene(canvas);
+        scene = createIceCut(canvas, goFlat);
         if (story) {
           scene.setStory(story);
           scene.setDay(day);
@@ -60,13 +68,9 @@ export function createIceStage(): IceStage {
         ro.observe(stage);
       })
       .catch((e) => {
-        // No WebGL: draw the same layers flat.
+        // No WebGL 2: draw the same layers flat.
         console.warn(e);
-        canvas.hidden = true;
-        flat.el.hidden = false;
-        flat.show(shown);
-        ro = new ResizeObserver(() => flat.show(shown));
-        ro.observe(stage);
+        goFlat();
       });
   }
 

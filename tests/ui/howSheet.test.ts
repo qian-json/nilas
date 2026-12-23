@@ -327,9 +327,9 @@ describe('the openers', () => {
     const app = readRepo('src/app/ui/app.ts');
     expect(app.match(/createHowSheet\(CREDITS\)/g)).toHaveLength(1);
     expect(app.match(/^\s+onHow,$/gm)).toHaveLength(2);
-    for (const f of ['lakeView.ts', 'home.ts']) {
-      expect(readRepo(`src/app/ui/${f}`)).toContain('createMore(opts.credits, opts.onHow?.bind(opts))');
-    }
+    // On the lake screen it is a row at the end; on the home screen a button beside the test.
+    expect(readRepo('src/app/ui/lakeView.ts')).toContain('createMore(opts.credits, opts.onHow?.bind(opts))');
+    expect(readRepo('src/app/ui/home.ts')).toContain("opts.onHow ? howButton('btn', opts.onHow) : null");
   });
 });
 

@@ -1,28 +1,15 @@
+// The numbers behind the cut through the ice: the ice of a day, the names of the depths, the growth.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import type { IceDay, IceStory } from '../../src/core/types';
-import { THRESHOLDS_CM } from '../../src/core/ice';
+import { growIce, THRESHOLDS_CM } from '../../src/core/ice';
+import { decodeSnapshot, type SnapshotFile } from '../../src/data';
 import {
-  depthY,
-  dodgeLabels,
-  easeOutCubic,
-  extentFor,
-  growMs,
-  growthAt,
-  growthLayers,
-  growthSeconds,
-  growthStartIndex,
-  iceBottomY,
-  sampleAt,
-  sampleDay,
-  spansFor,
-  startDayIndex,
-  minimumLabel,
-  edgeLabels,
-  highInches,
-  LAYER_LABELS,
-  labelPx,
-  tweenSeconds,
-} from '../../src/app/scene/layout';
+  clampDay, dodgeLabels, easeOutCubic, edgeLabels, growMs, growthAt, growthStartIndex, highInches, iceTotal, LAYER_LABELS,
+  minimumLabel, RANGE_KEY, RANGE_LABEL, rangeLabelDepth, sampleAt, sampleDay, startDayIndex, tweenSeconds,
+} from '../../src/app/ice/depths';
+import { labelShifts } from '../../src/app/ui/flatCut';
 
 function day(date: string, mid: number, white = 0, snow = 0, forecast = false): IceDay {
   return {
@@ -52,62 +39,6 @@ const grow = story([
   day('2025-12-05', 9, 2, 5, true),
 ]);
 
-describe('scale: everything is measured down from the top of the ice', () => {
-  test('a line sits at its depth below the top surface', () => {
-    expect(depthY(10)).toBe(-10);
-    expect(depthY(0)).toBe(-0);
-  });
-
-  test('the middle of a 3 to 7 inch estimate lies past the 4 inch line', () => {
-    // 3 to 7 in is about 7.6 to 17.8 cm. The solid ice ends at the low estimate (range.test.ts).
-    const d: IceDay = { date: 'x', frozen: true, ice: { low: 7.6, mid: 12.7, high: 17.8 }, whiteIceCm: 3, snowOnTopCm: 6, forecast: false };
-    const s = sampleDay(d);
-    expect(iceBottomY(s)).toBeCloseTo(-12.7);
-    expect(iceBottomY(s)).toBeLessThan(depthY(THRESHOLDS_CM.walk));
-  });
-
-  test('ice spans run from the top surface down to the underside, at the same scale as the lines', () => {
-    const s = sampleAt(grow, 3);
-    const spans = spansFor(growthLayers(grow), s).sort((a, b) => b.top - a.top);
-    expect(spans[0].top).toBeCloseTo(0);
-    expect(spans[spans.length - 1].bottom).toBeCloseTo(iceBottomY(s));
-    expect(iceBottomY(s)).toBeCloseTo(-7);
-  });
-
-  test('snow is separate and sits above the ice', () => {
-    const s = sampleDay(day('x', 7, 1, 3));
-    expect(s.snow).toBe(3);
-    expect(s.clear + s.white).toBe(7);
-  });
-});
-
-describe('growth layers', () => {
-  test('one layer per night that grows, stacked without gaps', () => {
-    const clear = growthLayers(grow).filter((l) => l.kind === 'clear');
-    expect(clear.map((l) => [l.from, l.to])).toEqual([
-      [0, 2],
-      [2, 4],
-      [4, 6],
-      [6, 7],
-    ]);
-    const white = growthLayers(grow).filter((l) => l.kind === 'white');
-    expect(white.map((l) => [l.from, l.to, l.forecast])).toEqual([
-      [0, 1, false],
-      [1, 2, true],
-    ]);
-  });
-
-  test('a thaw trims the rings, and the ice that grows back belongs to the nights it grew on', () => {
-    const s = story([day('a', 5), day('b', 3), day('c', 4), day('d', 6)]);
-    expect(growthLayers(s).map((l) => [l.day, l.from, l.to, l.showFrom, l.showUntil])).toEqual([
-      [0, 0, 5, 0, 2],
-      [0, 0, 3, 2, Infinity],
-      [2, 3, 4, 2, Infinity],
-      [3, 4, 6, 3, Infinity],
-    ]);
-  });
-});
-
 describe('sampling', () => {
   test('open water is all zero', () => {
     expect(sampleDay(day('x', 0))).toEqual({ clear: 0, white: 0, snow: 0, low: 0, high: 0 });
@@ -125,53 +56,6 @@ describe('sampling', () => {
     expect(sampleAt(grow, -4).clear).toBe(0);
     expect(sampleAt(grow, 99).clear).toBeCloseTo(7);
     expect(sampleAt(story([]), 3).clear).toBe(0);
-  });
-});
-
-describe('spans', () => {
-  test('fill the ice from the top down with no gaps', () => {
-    const layers = growthLayers(grow);
-    for (const t of [0, 1, 2.3, 3, 3.6, 4]) {
-      const s = sampleAt(grow, t);
-      const spans = spansFor(layers, s).sort((a, b) => b.top - a.top);
-      const total = s.clear + s.white;
-      if (total === 0) {
-        expect(spans).toEqual([]);
-        continue;
-      }
-      expect(spans[0].top).toBeCloseTo(0);
-      expect(spans[spans.length - 1].bottom).toBeCloseTo(-total);
-      for (let i = 1; i < spans.length; i++) expect(spans[i].top).toBeCloseTo(spans[i - 1].bottom);
-      for (const sp of spans) expect(sp.top).toBeGreaterThan(sp.bottom);
-    }
-  });
-
-  test('white ice sits above clear ice', () => {
-    const spans = spansFor(growthLayers(grow), sampleAt(grow, 3));
-    const lowestWhite = Math.min(...spans.filter((s) => s.kind === 'white').map((s) => s.bottom));
-    const highestClear = Math.max(...spans.filter((s) => s.kind === 'clear').map((s) => s.top));
-    expect(lowestWhite).toBeCloseTo(-1);
-    expect(highestClear).toBeCloseTo(-1);
-  });
-
-  test('visible layers of each kind come first, so instance slots stay a prefix', () => {
-    const layers = growthLayers(grow);
-    const spans = spansFor(layers, sampleAt(grow, 2));
-    const clearIdx = layers.map((l, i) => (l.kind === 'clear' ? i : -1)).filter((i) => i >= 0);
-    const shown = spans.filter((s) => s.kind === 'clear').map((s) => s.layer);
-    expect(shown).toEqual(clearIdx.slice(0, shown.length));
-  });
-});
-
-describe('extent', () => {
-  test('the block holds the snow, the deepest guess, every reference line and water below', () => {
-    const e = extentFor(grow, [10, 13, 15, 20]);
-    expect(e.snowTop).toBe(5);
-    expect(e.deepest).toBe(20);
-    expect(e.waterBottom).toBeLessThan(-20);
-    const deep = extentFor(story([day('a', 40)]), [10, 20]);
-    expect(deep.deepest).toBeCloseTo(52);
-    expect(deep.waterBottom).toBeLessThan(-52);
   });
 });
 
@@ -201,10 +85,6 @@ describe('labels', () => {
     expect(LAYER_LABELS).toEqual({ snow: 'Snow', zero: '0 in', white: 'White ice' });
   });
 
-  test('labels are never under 14 px', () => {
-    for (const w of [320, 375, 583, 882, 1440]) expect(labelPx(w)).toBeGreaterThanOrEqual(14);
-  });
-
   test('labels of different heights keep half of each between their centres', () => {
     const ys = dodgeLabels([100, 101, 102], [20, 40, 20]);
     expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(30);
@@ -227,9 +107,38 @@ describe('labels', () => {
     expect(ys[1]).toBeLessThan(ys[0]);
     expect(ys[0] - ys[1]).toBeGreaterThanOrEqual(20);
   });
+
+  test('in the flat cut, labels that would touch move apart and labels with room stay on their lines', () => {
+    expect(labelShifts([0, 0.4, 0.9], [1, 2, 1], 300)).toEqual([0, 0, 0]);
+    const by = labelShifts([0.38, 0.4, 0.42], [1, 2, 1], 300);
+    expect(by[0]).toBeLessThanOrEqual(0);
+    expect(by[2]).toBeGreaterThan(0);
+  });
 });
 
-describe('the growth replay', () => {
+describe('the words on the range', () => {
+  const at = (low: number, high: number, need = 3) => rangeLabelDepth(high > low ? { top: -low, bottom: -high } : null, THRESHOLDS_CM.walk, need);
+
+  test('they say that the ice can end there, and claim nothing about its strength', () => {
+    expect(RANGE_LABEL).toBe('The ice can end here');
+    expect(RANGE_KEY).toMatch(/can end .* from Low to High\.$/);
+    expect(RANGE_KEY).not.toMatch(/safe|solid/i);
+  });
+
+  test('they sit in the middle of the range, off the red line', () => {
+    expect(at(26, 46)).toBeCloseTo(36);
+    // The red line at 10 cm crosses 0 to 17 cm: the words go in the wider part, above it.
+    expect(at(0, 17)).toBeCloseTo(5);
+    expect(at(0, 30)).toBeCloseTo(20);
+  });
+
+  test('a range too thin for the words, or no range, has none', () => {
+    expect(at(26, 28)).toBeNull();
+    expect(at(0, 0)).toBeNull();
+  });
+});
+
+describe('the growth', () => {
   test('starts on the open-water night before freeze-up and opens on today', () => {
     expect(growthStartIndex(grow)).toBe(0);
     expect(growthStartIndex(story([day('a', 0), day('b', 0), day('c', 1)]))).toBe(1);
@@ -245,8 +154,6 @@ describe('the growth replay', () => {
     expect(growMs(40)).toBe(3000);
     expect(growMs(400)).toBe(3000);
     expect(growMs(3)).toBeGreaterThanOrEqual(1200);
-    expect(growthSeconds(grow)).toBeCloseTo(growMs(3) / 1000);
-    expect(growthSeconds(story([day('a', 4)]))).toBe(0);
   });
 
   test('steps night by night and stops exactly on the target', () => {
@@ -277,6 +184,32 @@ describe('the growth replay', () => {
   });
 });
 
+/** The saved copies of the example lakes (src/data), grown by the model as the app does. */
+function savedLake(file: string): IceStory {
+  const raw = JSON.parse(readFileSync(fileURLToPath(new URL(`../../src/data/${file}.json`, import.meta.url)), 'utf8')) as SnapshotFile;
+  const s = decodeSnapshot(raw);
+  return growIce(s.weather, s.lake, s.savedOn);
+}
+
+describe('the growth on the saved example lakes', () => {
+  test('Lake Bemidji, where only the high estimate has ice, still grows from freeze-up', () => {
+    const s = savedLake('lake-bemidji');
+    const today = startDayIndex(s);
+    // The middle estimate has no ice up to today; the high estimate does.
+    expect(s.days.slice(0, today + 1).every((d) => iceTotal(sampleDay(d)) === 0)).toBe(true);
+    expect(sampleDay(s.days[today]).high).toBeGreaterThan(10);
+    const from = growthStartIndex(s);
+    expect(from).toBeLessThan(today);
+    expect(sampleDay(s.days[from]).high).toBe(0);
+    expect(sampleDay(s.days[from + 1]).high).toBeGreaterThan(0);
+  });
+
+  test('a story with no ice has nothing to grow, so the picture is still', () => {
+    const s = savedLake('lake-mendota');
+    expect(growthStartIndex(s)).toBeGreaterThanOrEqual(startDayIndex(s));
+  });
+});
+
 describe('motion', () => {
   test('easing starts at 0, ends at 1 and clamps', () => {
     expect(easeOutCubic(0)).toBe(0);
@@ -290,5 +223,24 @@ describe('motion', () => {
     expect(tweenSeconds(3, 3)).toBe(0);
     expect(tweenSeconds(0, 1)).toBeLessThan(tweenSeconds(0, 20));
     expect(tweenSeconds(0, 1000)).toBeLessThanOrEqual(0.4);
+  });
+});
+
+describe('the day of a setDay call', () => {
+  const st = story([day('a', 0), day('b', 2), day('c', 4)]);
+
+  test('steps land on a day, clamped to the story', () => {
+    expect(clampDay(st, 1.4)).toBe(1);
+    expect(clampDay(st, 1.6)).toBe(2);
+    expect(clampDay(st, -3)).toBe(0);
+    expect(clampDay(st, 99)).toBe(2);
+    expect(clampDay(st, Number.NaN)).toBe(0);
+    expect(clampDay(story([]), 4)).toBe(0);
+  });
+
+  test('dragging may land between days, clamped to the story', () => {
+    expect(clampDay(st, 1.4, true)).toBeCloseTo(1.4);
+    expect(clampDay(st, 99, true)).toBe(2);
+    expect(clampDay(st, -1, true)).toBe(0);
   });
 });

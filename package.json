@@ -12,12 +12,10 @@
   },
   "dependencies": {
     "@fontsource-variable/national-park": "^5.3.1",
-    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
-    "three": "^0.187.0"
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/three": "^0.187.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vite-node": "^6.0.0",

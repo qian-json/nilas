@@ -103,7 +103,6 @@ export function creditText(parts: readonly CreditPart[]): string {
 
 export const WORDS = {
   // Home
-  homeIntro: `${NAME} estimates how thick the ice on a lake is from the daily weather since the lake froze over.`,
   searchLabel: 'Lake name or nearby town',
   searchPlaceholder: 'Lake name or town',
   searchGo: 'Search',
@@ -113,7 +112,6 @@ export const WORDS = {
   locate: 'Use my location',
   locating: `${NAME} is asking your browser for your location.`,
   noLocation: `Your browser did not give ${NAME} your location. Search for the lake by name instead.`,
-  demos: 'Example lakes',
   sample: 'Show the sample lake',
 
   // Lake screen
@@ -313,12 +311,10 @@ export const SAY = {
 /** Words on the home screen. */
 export const HOME_WORDS = {
   /** The one large sentence on the home screen, over the search box. */
-  title: 'Estimate how thick the ice on your lake is.',
+  title: 'You cannot see how thick the ice is.',
+  /** Beside the search box: what Nilas does about it. */
+  promise: `${NAME} estimates it from the weather since your lake froze. It does not measure the ice.`,
   recent: 'Lakes you opened',
-  /** Under the example lakes. date arrives written out with the year. */
-  examplesDate: (date: string) => `${NAME} made these estimates from weather that it saved on ${date}.`,
-  /** The key to the bars in the rows, over the first one. */
-  gaugeKey: 'Each bar runs from the low to the high estimate. The red mark is 4 inches (10 cm), the Minnesota DNR minimum for new, clear ice.',
   /** What a row says when its saved copy cannot load. */
   noResult: 'Open to estimate',
   /** Under the name of a lake opened before, when its day is not the day beside the heading. */
@@ -326,8 +322,31 @@ export const HOME_WORDS = {
   mapHint: 'Choose a lake on the map to estimate its ice.',
   /** In its place while the map shows a large area, where a click or a tap zooms in (PICK_MIN_ZOOM in map/index.ts). */
   mapHintZoom: 'Choose a place on the map to zoom in.',
-  aboutHeading: `How ${NAME} works`,
   clearSearch: 'Clear the search box',
+} as const;
+
+/** The rest of the home screen: the ice cut open, the example lakes, the test. Dates arrive written out. */
+export const LAND_WORDS = {
+  replayTitle: 'Frame Lake, Yellowknife',
+  estimateFor: (date: string) => `Estimate for ${date}`,
+  /** The mean air temperature of the day. Both numbers arrive with a minus sign where they need one. */
+  air: (c: string, f: string) => `Mean air temperature ${c} °C (${f} °F)`,
+  /** On the red line, always with minSource under it; the columns further down repeat it alone. */
+  min: '4 inches (10 cm)',
+  minSource: 'Minnesota DNR minimum',
+  low: (inches: number) => `Low ${inches} in`,
+  high: (inches: number) => `High ${inches} in`,
+  drill: 'Drill a hole and measure the ice.',
+  openReplay: 'Open Frame Lake',
+  /** Over the example lakes. date has the year. */
+  lakes: (date: string) => `Three lakes on ${date}`,
+  lakesNoDate: 'Three example lakes',
+  lakesKey: 'The ice can end anywhere in the hatched part.',
+  /** Over the dots. pct: "2.6". */
+  tested: (pct: string) => `In ${pct}% of the readings, the ice was thinner than the low end.`,
+  testedDots: (readings: string, lakes: string) => `Each dot is one reading of measured ice. There are ${readings}, from ${lakes} lakes.`,
+  testedWhere: 'Most of them are from Finland.',
+  map: 'Choose a lake on the map',
 } as const;
 
 /** The answer in two or three words, for a row in a list. The lake screen has the full sentence. */

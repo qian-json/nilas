@@ -18,14 +18,14 @@ const FIRST_VIEW = { center: { lat: 46.4, lon: -91.4 }, zoom: 5 };
 const NEAR_ZOOM = 10;
 const PICK_ZOOM = 12;
 
-/** The browser's own bar takes the colour of the answer field while a lake is open. */
-function followField(field: Element | null): () => void {
+/** The browser's own bar takes the colour at the top of the screen: the answer field, or the ice on the home screen. */
+function followField(field: Element | null, watch = field): () => void {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (!field || !meta || typeof MutationObserver !== 'function') return () => {};
+  if (!field || !watch || !meta || typeof MutationObserver !== 'function') return () => {};
   const before = meta.content;
-  const paint = () => { meta.content = getComputedStyle(field).backgroundColor; };
+  const paint = () => { meta.content = field.closest('.searching') ? before : getComputedStyle(field).backgroundColor; };
   const seen = new MutationObserver(paint);
-  seen.observe(field, { attributes: true, attributeFilter: ['data-tone'] });
+  seen.observe(watch, { attributes: true, attributeFilter: ['data-tone', 'class'] });
   paint();
   return () => {
     seen.disconnect();
@@ -58,6 +58,7 @@ export const mobile: Layout = {
     // It starts with a tap or a typed letter, not with focus, which a page can set by itself.
     const leave = h('button', { type: 'button', class: 'icon-btn leave', 'aria-label': PHONE_WORDS.leaveSearch, title: PHONE_WORDS.leaveSearch }, icon('back'));
     form.before(leave);
+    const bar = followField(root.querySelector('.land'), home);
     const setSearching = (on: boolean) => {
       if (home.classList.contains('searching') === on) return;
       home.classList.toggle('searching', on);
@@ -78,7 +79,10 @@ export const mobile: Layout = {
     // Back from a lake to a list that search.ts kept.
     if (results.childElementCount) start();
 
-    return () => screen.dispose();
+    return () => {
+      bar();
+      screen.dispose();
+    };
   },
 
   lake({ root, view, onPick }) {
