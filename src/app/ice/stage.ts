@@ -2,7 +2,8 @@
 // It draws a frame only when something changed.
 import { THRESHOLDS_CM } from '../../core/ice/params';
 import { ease, type Shown, type View } from './camera';
-import { ICE_FRAG, PATTERN_FRAG, VERT } from './shader';
+import { compile, pattern, rgb } from './gl';
+import { ICE_FRAG, VERT } from './shader';
 
 export interface IceFrame {
   view: View;
@@ -27,50 +28,6 @@ const SLOW_MS = 22;
 const HOLE_RADIUS_IN = 3;
 const COLOURS = { cWater: '--c-water', cIce: '--c-ice', cInk: '--c-ink', cFrost: '--c-frost', cReed: '--c-reed', cStop: '--c-stop', cPage: '--c-page' } as const;
 
-function program(gl: WebGL2RenderingContext, frag: string): WebGLProgram {
-  const prog = gl.createProgram();
-  for (const [kind, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
-    const s = gl.createShader(kind)!;
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    gl.attachShader(prog, s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
-    gl.deleteShader(s);
-  }
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(prog) ?? 'program');
-  return prog;
-}
-
-/** "#a7d4e4" as three numbers from 0 to 1. */
-export function rgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.trim().replace('#', ''), 16);
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
-
-/** The repeating pattern of fractures and noise, drawn once into a texture. */
-function pattern(gl: WebGL2RenderingContext, side: number): WebGLTexture {
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texStorage2D(gl.TEXTURE_2D, Math.log2(side) + 1, gl.RGBA8, side, side);
-  const fb = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-  const prog = program(gl, PATTERN_FRAG);
-  gl.useProgram(prog);
-  gl.uniform1f(gl.getUniformLocation(prog, 'uSize'), side);
-  gl.viewport(0, 0, side, side);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.deleteFramebuffer(fb);
-  gl.deleteProgram(prog);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-  return tex;
-}
-
 /** Returns null when the browser has no WebGL 2; the page then keeps its still picture. onLost: the picture is gone. */
 export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): IceStage | null {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
@@ -78,7 +35,7 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
   let prog: WebGLProgram;
   try {
     pattern(gl, canvas.clientWidth > 900 ? PATTERN.wide : PATTERN.phone);
-    prog = program(gl, ICE_FRAG);
+    prog = compile(gl, VERT, ICE_FRAG);
   } catch (e) {
     console.warn(e);
     return null;
@@ -120,7 +77,7 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     gl.uniform4f(u('uLens'), Math.cos(view.pitch), Math.sin(view.pitch), view.half, view.shift);
     gl.uniform1f(u('uCut'), view.cut);
     gl.uniform1f(u('uTop'), 10);
-    gl.uniform2f(u('uIce'), shown.low, shown.high);
+    gl.uniform4f(u('uSides'), shown.low, shown.high, shown.right ?? shown.low, shown.right ?? shown.high);
     gl.uniform1f(u('uSnow'), shown.snow * ease((shown.cut - 0.5) / 0.5));
     // On wide screens the hole is right of the middle, clear of the depth labels.
     gl.uniform4f(u('uHole'), wide ? 10 : 1.5, HOLE_RADIUS_IN, shown.drill * (shown.low + (shown.high - shown.low) * 0.5), 0);

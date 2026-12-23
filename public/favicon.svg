@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<title>Nilas</title>
-<clipPath id="c"><rect width="64" height="64" rx="12"/></clipPath>
-<g clip-path="url(#c)">
-<rect width="64" height="64" fill="#eaf5f9"/>
-<rect y="15.0" width="64" height="28.0" fill="#a7d4e4"/>
-<rect y="43.0" width="64" height="21.0" fill="#064f6e"/>
-<rect x="22.0" y="15.0" width="20.0" height="5.0" fill="#eaf5f9"/>
-<rect x="22.0" y="20.0" width="20.0" height="24.0" fill="#064f6e"/>
-<rect x="14.0" y="28.0" width="36.0" height="6.0" fill="#da525d"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><path fill="#064f6e" d="M0 0h160v160h-160z"/><path fill="#eaf5f9" d="M27 0L66.2 0L98 33.3L98 0L133 0L133 138L98 138L98 76L93.8 76L62 42.7L62 76L27 76Z"/><path fill="#da525d" d="M0 92h160v11h-160z"/></svg>

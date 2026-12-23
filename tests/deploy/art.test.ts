@@ -116,7 +116,9 @@ describe('words on the image and in the <head> lines', () => {
 describe('the image files', () => {
   test('social.png is a 1200 x 630 PNG with no transparency, small enough for link previews', () => {
     const buf = readFileSync(join(site, 'social.png'));
-    expect(pngInfo(buf)).toEqual({ width: 1200, height: 630, colourType: 2 });
+    // A palette keeps the noise of the ice under the size limit; a tRNS chunk would make parts see-through.
+    expect(pngInfo(buf)).toEqual({ width: 1200, height: 630, colourType: 3 });
+    expect(buf.includes('tRNS')).toBe(false);
     expect(buf.length).toBeLessThan(300_000);
   });
 
@@ -130,7 +132,7 @@ describe('the image files', () => {
 
   test('favicon.svg is square, self-contained and has no text', () => {
     const svg = readFileSync(join(site, 'favicon.svg'), 'utf8');
-    expect(svg).toMatch(/<svg[^>]*viewBox="0 0 64 64"/);
+    expect(svg).toMatch(/<svg[^>]*viewBox="0 0 160 160"/);
     expect(svg).not.toMatch(/<text\b|href=|<script/);
     expect(statSync(join(site, 'favicon.svg')).size).toBeLessThan(10_000);
   });

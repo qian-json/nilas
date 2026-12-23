@@ -1,19 +1,22 @@
-// The home screen: the ice from above with the search box on it and the lakes opened before (landing.ts),
-// the same ice cut open, the example lakes with the answer each one gets from its saved weather, the
-// held-out test, and on wide screens a map that takes a click and marks these lakes or the results.
+// The home screen: the logo as ice with the search box under it (hero.ts), the question of the two sides
+// and one winter day by day (landing.ts), the example lakes with the answer each one gets from its saved
+// weather, the held-out test, on wide screens a map that takes a click and marks these lakes or the
+// results, and what the name means.
 import { NAME } from '../../brand';
+import { logoSvg } from '../../logo';
 import { homePins, type MapPin } from '../map/pins';
 import { growIce } from '../../core/ice/index';
 import type { IceStory, LatLon } from '../../core/types';
 import { loadSnapshot } from '../../data';
 import type { Credits } from './credits';
 import { HOME_LAKES } from './demo';
-import { h, setText } from './dom';
+import { h, prefersStill, setText } from './dom';
 import { createFinder } from './finder';
 import { testDots } from './dots';
 import { dayLabel, dayLabelWithYear } from './format';
 import { drawColumns, minLine } from './hang';
 import { HELD_OUT, heldOutText, howButton } from './howSheet';
+import { createHero } from './hero';
 import { createLanding } from './landing';
 import { rowRange, type RowResult } from './lakeRow';
 import { layoutHome } from './layout';
@@ -85,21 +88,22 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     : null;
 
   const top = h('div', { class: 'land-top' },
-    h('header', { class: 'intro' }, h('p', { class: 'wordmark' }, NAME), h('h1', null, HOME_WORDS.title)),
+    h('h1', null, HOME_WORDS.title),
     h('div', { class: 'land-act' },
-      h('section', { class: 'find' }, search.form, search.status, search.results, locate),
-      h('p', { class: 'promise' }, HOME_WORDS.promise)),
+      h('p', { class: 'promise' }, HOME_WORDS.promise),
+      h('section', { class: 'find' }, search.form, search.status, search.results, locate)),
     recent,
   );
   const openReplay = () => opts.onOpen(REPLAY.at, true, undefined, REPLAY.name);
-  const landing = createLanding(top, openReplay);
+  const hero = createHero(NAME, top);
+  const landing = createLanding(openReplay);
 
   // The example lakes, on one scale.
   const lakesTitle = h('h2', { id: 'lakes-heading' }, LAND_WORDS.lakesNoDate);
   const list = h('ul', { class: 'hang-list' });
   const line = minLine();
   const lakes = h('section', { class: 'hang', 'aria-labelledby': 'lakes-heading' },
-    lakesTitle, h('div', { class: 'hang-box' }, list, line), h('p', { class: 'hang-key' }, LAND_WORDS.lakesKey));
+    h('div', { class: 'hang-says-what' }, lakesTitle, h('p', null, LAND_WORDS.lakesUse)), h('div', { class: 'hang-box' }, list, line), h('p', { class: 'hang-key' }, LAND_WORDS.lakesKey));
 
   // The held-out test, with its misses first.
   const n = heldOutText();
@@ -108,8 +112,8 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   const proof = h('section', { class: 'proof', 'aria-labelledby': 'proof-heading' },
     testDots(HELD_OUT.readings, thinner),
     h('div', { class: 'proof-text' },
-      h('h2', { id: 'proof-heading' }, LAND_WORDS.tested(thinner.toFixed(1))),
-      h('p', null, LAND_WORDS.testedDots(n.readings, n.lakes), ' ', LAND_WORDS.testedWhere),
+      h('h2', { id: 'proof-heading' }, LAND_WORDS.tested(n.readings)),
+      h('p', null, LAND_WORDS.testedDots(n.lowAtOrBelowPct, thinner.toFixed(1), n.lakes), ' ', LAND_WORDS.testedWhere),
       h('p', { class: 'proof-act' }, HOW_WORDS.unseen.action), how));
 
   let lakePins: MapPin[] = [];
@@ -146,14 +150,26 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
 
   const sample = h('button', { type: 'button', class: 'link' }, WORDS.sample);
   sample.addEventListener('click', () => opts.onSample());
+  // What the name means, and the way back to the search box.
+  const logo = h('div', { class: 'logo' });
+  logo.innerHTML = logoSvg();
+  const again = h('button', { type: 'button', class: 'btn' }, LAND_WORDS.find);
+  again.addEventListener('click', () => {
+    scrollTo({ top: 0, behavior: prefersStill() ? 'auto' : 'smooth' });
+    search.input.focus({ preventScroll: true });
+  });
+  const word = h('section', { class: 'word' }, logo,
+    h('div', { class: 'word-text' }, h('h2', null, LAND_WORDS.word), h('p', { class: 'land-source' }, LAND_WORDS.wordSource),
+      h('p', null, LAND_WORDS.free), again));
   // The sheet "How Nilas estimates the ice" opens from the test above.
   const more = createMore(opts.credits);
   const mapEl = h('div', { class: 'map' });
   root.append(
     h('main', { class: 'home' },
-      landing.el, lakes, proof,
+      hero.el, landing.el, lakes, proof,
       h('section', { class: 'home-map', 'aria-labelledby': 'map-heading' },
         h('div', { class: 'map-says' }, h('h2', { id: 'map-heading' }, LAND_WORDS.map), h('p', { class: 'map-hint' }, HOME_WORDS.mapHint)), mapEl),
+      word,
       h('div', { class: 'home-end' },
         sample, more.el),
     ),
@@ -162,6 +178,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
 
   return () => {
     disposed = true;
+    hero.dispose();
     landing.dispose();
     finder.dispose();
     unLayout();

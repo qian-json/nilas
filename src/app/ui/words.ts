@@ -311,9 +311,9 @@ export const SAY = {
 /** Words on the home screen. */
 export const HOME_WORDS = {
   /** The one large sentence on the home screen, over the search box. */
-  title: 'You cannot see how thick the ice is.',
+  title: 'Estimate how thick the ice is before you step on it.',
   /** Beside the search box: what Nilas does about it. */
-  promise: `${NAME} estimates it from the weather since your lake froze. It does not measure the ice.`,
+  promise: `${NAME} uses the weather since your lake froze. It does not measure the ice. Drill a hole and measure before you walk.`,
   recent: 'Lakes you opened',
   /** What a row says when its saved copy cannot load. */
   noResult: 'Open to estimate',
@@ -325,15 +325,29 @@ export const HOME_WORDS = {
   clearSearch: 'Clear the search box',
 } as const;
 
-/** The rest of the home screen: the ice cut open, the example lakes, the test. Dates arrive written out. */
+/** The rest of the home screen: the two sides, the ice cut open, the example lakes, the test, the name. Dates arrive written out. */
 export const LAND_WORDS = {
-  replayTitle: 'Frame Lake, Yellowknife',
+  /** The question over two sides of a lake that look the same. */
+  ask: 'One side is 2 inches thick. The other is 12.',
+  askHow: 'This is a drawing of lake ice from above. Choose the side with 12 inches.',
+  side: { left: 'Left side', right: 'Right side' },
+  chose: (inches: number) => `You chose the side with ${inches} inches.`,
+  inches: (n: number) => `${n} inches`,
+  looked: 'From above, both sides look the same.',
+  // Minnesota DNR, https://www.dnr.state.mn.us/safety/ice/index.html , read 23 Dec 2026.
+  appearance: 'The Minnesota DNR says you cannot judge the strength of ice by its appearance alone.',
+  // Minnesota DNR release, https://www.dnr.state.mn.us/news/2026/12/17/ice-begins-form-minnesota-dnr-urges-extreme-caution
+  deaths: ['275 people', 'have died falling through the ice in Minnesota in the past 50 years.'],
+  deathsSource: 'Minnesota DNR, 17 December 2026',
+  how: `${NAME} grows the ice from the weather.`,
+  howWhy: 'Cold days add ice, snow slows the growth, and warm days melt it.',
+  replayTitle: 'Frame Lake, Yellowknife, this winter',
   estimateFor: (date: string) => `Estimate for ${date}`,
   /** The mean air temperature of the day. Both numbers arrive with a minus sign where they need one. */
   air: (c: string, f: string) => `Mean air temperature ${c} °C (${f} °F)`,
   /** On the red line, always with minSource under it; the columns further down repeat it alone. */
   min: '4 inches (10 cm)',
-  minSource: 'Minnesota DNR minimum',
+  minSource: 'Minnesota DNR minimum for walking',
   low: (inches: number) => `Low ${inches} in`,
   high: (inches: number) => `High ${inches} in`,
   drill: 'Drill a hole and measure the ice.',
@@ -341,12 +355,20 @@ export const LAND_WORDS = {
   /** Over the example lakes. date has the year. */
   lakes: (date: string) => `Three lakes on ${date}`,
   lakesNoDate: 'Three example lakes',
+  lakesUse: `Look up your lake before you leave home. ${NAME} gives a low and a high estimate. Then it tells you to stay off the ice, or to drill a hole and measure it.`,
   lakesKey: 'The ice can end anywhere in the hatched part.',
-  /** Over the dots. pct: "2.6". */
-  tested: (pct: string) => `In ${pct}% of the readings, the ice was thinner than the low end.`,
-  testedDots: (readings: string, lakes: string) => `Each dot is one reading of measured ice. There are ${readings}, from ${lakes} lakes.`,
+  /** Over the dots. readings: "1,681". */
+  tested: (readings: string) => `Checked against ${readings} measurements of real ice.`,
+  /** under: "97.4". over: "2.6". */
+  testedDots: (under: string, over: string, lakes: string) =>
+    `In ${under}% of them the ice was at least as thick as the low end of the estimate. The red dots are the other ${over}%, where it was thinner. The measurements come from ${lakes} lakes.`,
   testedWhere: 'Most of them are from Finland.',
   map: 'Choose a lake on the map',
+  /** The end of the page. The word is in the NSIDC glossary: https://nsidc.org/learn/cryosphere-glossary/nilas */
+  word: `${NAME} is the word for sea ice less than 4 inches (10 cm) thick. The Minnesota DNR says to stay off ice that thin.`,
+  wordSource: 'National Snow and Ice Data Center, glossary',
+  free: `${NAME} is free and needs no account.`,
+  find: 'Find your lake',
 } as const;
 
 /** The answer in two or three words, for a row in a list. The lake screen has the full sentence. */

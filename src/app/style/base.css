@@ -5,7 +5,7 @@
  * The day chart and the bars in the lists are in chart.css.
  */
 @import '@fontsource-variable/schibsted-grotesk/wght.css';
-@import '@fontsource-variable/national-park/wght.css';
+@import '@fontsource-variable/big-shoulders/wght.css';
 
 :root {
   font: var(--w-body) var(--t-body) / var(--lh-body) var(--font);
@@ -44,7 +44,10 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
 .key, .map-hint { font-size: var(--t-small); line-height: var(--lh-body); color: var(--c-ink-72); }
 
 /* ---------- Finding a lake. The rest of the home screen is in landing.css ---------- */
-.wordmark { font: var(--w-sign) var(--t-figure) / 1 var(--font-sign); }
+.logo svg { display: block; width: 100%; height: auto; }
+.logo .line { fill: var(--c-stop); }
+/* Words for a screen reader, where the picture shows them. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The search box and its buttons are one control. */
 .search { position: relative; }

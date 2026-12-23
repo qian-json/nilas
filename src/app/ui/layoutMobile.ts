@@ -58,7 +58,7 @@ export const mobile: Layout = {
     // It starts with a tap or a typed letter, not with focus, which a page can set by itself.
     const leave = h('button', { type: 'button', class: 'icon-btn leave', 'aria-label': PHONE_WORDS.leaveSearch, title: PHONE_WORDS.leaveSearch }, icon('back'));
     form.before(leave);
-    const bar = followField(root.querySelector('.land'), home);
+    const bar = followField(root.querySelector('.hero'), home);
     const setSearching = (on: boolean) => {
       if (home.classList.contains('searching') === on) return;
       home.classList.toggle('searching', on);

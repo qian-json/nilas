@@ -28,22 +28,22 @@
   --c-reed-60: color-mix(in srgb, var(--c-reed) 60%, transparent); /* rules between sections */
   --c-page-90: color-mix(in srgb, var(--c-page) 90%, transparent); /* map controls */
 
-  /* ---------- Type: National Park for display, Schibsted Grotesk for text ---------- */
+  /* ---------- Type: Big Shoulders for display, Schibsted Grotesk for text ---------- */
   --font: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-sign: 'National Park Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --font-sign: 'Big Shoulders Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
   --t-small: 0.875rem; /* 14 px: dates, keys, credits */
   --t-body: 1.0625rem; /* 17 px: sentences, buttons, the search box */
   --t-title: 1.25rem; /* 20 px: lake names, section headings, messages in the field */
   --t-figure: 1.625rem; /* 26 px: the range in the field */
   --t-display: 2rem; /* 32 px: the figures in the sheet */
   --t-answer: clamp(2.25rem, 11vw, 2.75rem); /* 36 to 44 px on phones; desktop.css sets 56 px */
-  --t-mark: clamp(2.5rem, 4.6vw, 4.5rem); /* 40 to 72 px: the headings of the home screen and the range over the cut */
-  --t-hero: clamp(3.4rem, 8.4vw, 9rem); /* 54 to 144 px: the one sentence on the first screen */
+  --t-mark: clamp(2.6rem, min(5vw, 8.4vh), 5.25rem); /* 42 to 84 px: the headings of the home screen and the range over the cut */
+  --t-hero: clamp(2.5rem, min(4vw, 6.6vh), 5.5rem); /* 40 to 88 px: the sentence on the first screen */
 
   --w-body: 420;
   --w-ui: 550;
   --w-strong: 700;
-  --w-sign: 750;
+  --w-sign: 850;
 
   --lh-tight: 1.02;
   --lh-snug: 1.25;

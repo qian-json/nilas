@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/national-park": "^5.3.1",
+    "@fontsource-variable/big-shoulders": "^5.3.1",
     "@fontsource-variable/schibsted-grotesk": "^5.3.1"
   },
   "devDependencies": {

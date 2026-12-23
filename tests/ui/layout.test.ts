@@ -47,7 +47,7 @@ describe('phone layout', () => {
 
   test('searching hides the rest of the home screen but never the credit line', () => {
     const hidden = /\.home\.searching :is\(([^)]*)\) \{ display: none/.exec(css)?.[1] ?? '';
-    expect(hidden).toContain('.intro');
+    for (const c of ['.hero canvas', 'h1', '.land', '.word']) expect(hidden, c).toContain(c);
     expect(hidden).not.toMatch(/credit|\.more|\.find|\.status/);
   });
 

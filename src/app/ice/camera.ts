@@ -8,8 +8,15 @@ const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const ease = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
 
-/** The parts of the scroll, 0 to 1: the camera goes down, the days pass, the hole is drilled. */
-export const BEATS = { down: [0.03, 0.24], days: [0.28, 0.84], drill: [0.87, 0.97] } as const;
+/**
+ * The parts of the scroll, 0 to 1: the camera goes down and shows two sides of different ice, that ice
+ * goes away, the days of one winter pass, the hole is drilled.
+ */
+export const BEATS = { down: [0.03, 0.19], clear: [0.36, 0.43], days: [0.46, 0.87], drill: [0.9, 0.98] } as const;
+
+/** The two sides of the first picture, inches of ice. */
+export const SIDES = { thin: 2, thick: 12 } as const;
+export type Side = 'left' | 'right';
 
 const part = (p: number, [a, b]: readonly [number, number]) => clamp((p - a) / (b - a));
 
@@ -61,10 +68,12 @@ export interface Shown {
   drill: number;
   /** 1 when the camera has reached the cut view. */
   cut: number;
+  /** While the picture has two sides: the ice right of the middle, inches; low and high are then the left side. */
+  right?: number;
 }
 
 /** What the picture shows at p. The words change with the day; the ice moves between the days. */
-export function shownAt(p: number, days: readonly ReplayDay[]): Shown {
+export function shownAt(p: number, days: readonly ReplayDay[], thin: Side = 'left'): Shown {
   const last = Math.max(0, days.length - 1);
   const at = part(p, BEATS.days) * last;
   const i = Math.min(last, Math.floor(at));
@@ -73,6 +82,11 @@ export function shownAt(p: number, days: readonly ReplayDay[]): Shown {
   const inch = (a: number, b: number) => mix(a, b, f) / CM_PER_IN;
   const a = days[i];
   const b = days[j];
+  const two = 1 - ease(part(p, BEATS.clear));
+  if (two > 0) {
+    const [left, right] = thin === 'left' ? [SIDES.thin, SIDES.thick] : [SIDES.thick, SIDES.thin];
+    return { day: 0, low: left * two, high: left * two, right: right * two, snow: 0, drill: 0, cut: part(p, BEATS.down) };
+  }
   return {
     day: Math.round(at),
     low: a && b ? inch(a.ice.low, b.ice.low) : 0,
