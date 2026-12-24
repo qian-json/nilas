@@ -83,9 +83,10 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     gl.uniform4f(u('uSides'), shown.low, shown.high, shown.right ?? shown.low, shown.right ?? shown.high);
     gl.uniform1f(u('uSnow'), shown.snow * ease((shown.cut - 0.5) / 0.5));
     gl.uniform1f(u('uMark'), last.plain ? 0 : ease((shown.cut - 0.7) / 0.3));
-    const calm = 1 - ease(shown.cut / 0.6);
-    if (wide) gl.uniform4f(u('uCalm'), 0.34, 0.26, 0.85, calm);
-    else gl.uniform4f(u('uCalm'), 0.42, 0.3, 1.0, calm);
+    // Dark, quiet ice under the question at the top left, while the camera looks down.
+    const calm = ease((view.pitch - 0.45) / 0.4);
+    if (wide) gl.uniform4f(u('uCalm'), 0.2, 0.95, 0.72, calm);
+    else gl.uniform4f(u('uCalm'), 0.42, 0.98, 1.05, calm);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     painting = false;
   }

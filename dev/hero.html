@@ -5,19 +5,21 @@
 <!-- Draws the letters alone: ?eye=x,y (each -1 to 1) and &grown=0 to 1.
      With &words the sentence stands under them: public/social.png is this page at 1200 x 630. -->
 <style>html, body { margin: 0; height: 100%; } canvas { width: 100vw; height: 100vh; display: block; }
-  h1 { position: absolute; left: 48px; bottom: 40px; margin: 0; color: #fff; font: 850 76px/0.94 var(--font-sign); letter-spacing: -0.01em; }</style>
+  h1 { position: absolute; left: 48px; bottom: 40px; margin: 0; color: #fff; font: 850 66px/0.94 var(--font-sign); letter-spacing: -0.01em; }
+  small { display: block; margin-top: 14px; font: 600 27px/1.2 var(--font); letter-spacing: 0; }</style>
 <canvas></canvas>
 <script type="module">
   import '../src/app/style/tokens.css';
   import '@fontsource-variable/big-shoulders/wght.css';
+  import '@fontsource-variable/schibsted-grotesk/wght.css';
   import { HOME_WORDS } from '../src/app/ui/words.ts';
   import { createLetters } from '../src/app/ice/letters.ts';
   const q = new URLSearchParams(location.search);
   const stage = createLetters(document.querySelector('canvas'), () => {});
-  stage.draw((q.get('eye') || '0,0').split(',').map(Number), Number(q.get('grown') ?? 1));
+  stage.draw({ eye: (q.get('eye') || '0,0').split(',').map(Number), grown: Number(q.get('grown') ?? 1), time: Number(q.get('time') ?? 6), sheen: q.has('sheen') ? Number(q.get('sheen')) : null });
   if (q.has('words')) {
     const h1 = document.createElement('h1');
-    h1.innerHTML = HOME_WORDS.title.replace(' the ice', '<br>the ice');
+    h1.innerHTML = HOME_WORDS.title.join('<br>') + `<small>${HOME_WORDS.promise}</small>`;
     document.body.append(h1);
   }
 </script>

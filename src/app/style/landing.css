@@ -47,15 +47,27 @@
 .hero-line strong { display: block; font-size: var(--t-body); font-weight: var(--w-strong); }
 
 .land-top :is(button, input, a) { pointer-events: auto; }
+/* The opening: the words freeze down in turn, like the ice. */
+.home h1 span { display: block; }
+.promise { font-size: var(--t-title); font-weight: var(--w-ui); line-height: var(--lh-snug); text-wrap: balance; }
+.hero.hush :is(h1 span, .promise, .find, .recent, .hero-line, .hero-down) { opacity: 0; }
+.hero.told :is(h1 span, .promise, .find, .recent, .hero-line > *, .hero-down) { animation: tell var(--dur-tell) var(--ease) var(--at-1) both; }
+.hero.told h1 span + span { animation-delay: var(--at-2); }
+.hero.told :is(.promise, .hero-line > *) { animation-delay: var(--at-3); }
+.hero.told :is(.find, .recent, .hero-down) { animation-delay: var(--at-4); }
+.hero.told.now :is(h1 span, .promise, .find, .recent, .hero-line > *, .hero-down) { animation: none; }
+@keyframes tell { from { opacity: 0; clip-path: inset(0 0 100% 0); } 60% { opacity: 1; } to { opacity: 1; clip-path: inset(0 0 -20% 0); } }
 /* The arrow moves a little, so that the page shows it goes on. */
 .hero-line { transform: translateY(var(--sink, 0px)); }
 .hero-down { position: absolute; left: calc(50% - var(--tap) / 2); bottom: max(var(--s0), env(safe-area-inset-bottom)); color: var(--c-page); }
 .hero-down .icon { animation: nod var(--dur-nod) ease-in-out infinite; }
 @keyframes nod { 0%, 55%, 100% { transform: none; } 75% { transform: translateY(6px); } }
-.land-top .search input { height: var(--field-land); border-color: var(--c-page); border-radius: 0; color: var(--c-ink); padding-right: calc(var(--field-land) + var(--tap)); }
-.land-top .search .go { width: var(--field-land); height: var(--field-land); border-radius: 0; background: var(--c-drill); color: var(--c-ink); }
+.land-top .search input { height: var(--field-land); border-color: var(--c-page); border-radius: 0; color: var(--c-ink); padding-right: calc(var(--go) + var(--tap)); }
+/* The room for the button that clears the box, only when there is something to clear. */
+.land-top .search input:placeholder-shown { padding-right: calc(var(--go) + var(--s2)); }
+.land-top .search .go { width: var(--go); height: var(--field-land); font: var(--w-sign) var(--t-figure) / 1 var(--font-sign); border-radius: 0; background: var(--c-drill); color: var(--c-ink); }
 .land-top .search .go:hover { background: var(--c-pale); }
-.land-top .search .clear { top: calc((var(--field-land) - var(--tap)) / 2); right: var(--field-land); color: var(--c-ink); }
+.land-top .search .clear { top: calc((var(--field-land) - var(--tap)) / 2); right: var(--go); color: var(--c-ink); }
 .land-top .locate { color: var(--c-page); }
 .land-top :is(.status:not(:empty), .results:not(:empty)) { padding: var(--s3) var(--s4); background: var(--c-page); color: var(--c-ink); --ring: var(--c-water); }
 .land-top .results:not(:empty) { max-height: 36svh; overflow-y: auto; overscroll-behavior: contain; }
@@ -79,7 +91,7 @@
 
 /* The question. */
 .land-ask { position: absolute; left: var(--page); right: var(--page); display: grid; gap: var(--s4); opacity: var(--ask); color: var(--c-page); }
-.land-ask p { font-size: var(--t-figure); line-height: var(--lh-snug); font-weight: var(--w-ui); }
+.land-ask p { font-size: var(--t-figure); line-height: var(--lh-snug); font-weight: var(--w-strong); }
 
 /* The answer: both sides cut open. The numbers stand on the ice. */
 .land-sides { position: absolute; inset: 0; opacity: var(--sides); color: var(--c-ink); }
@@ -174,7 +186,7 @@
 
 /* ---------- Wide screens ---------- */
 @media (min-width: 1024px) {
-  .home { --page: max(48px, (100vw - 1680px) / 2); --gap-part: 128px; --field-land: 72px; --deep: 520px; --hang-gap: clamp(32px, 6vw, 112px); }
+  .home { --page: max(48px, (100vw - 1680px) / 2); --gap-part: 128px; --field-land: 72px; --go: 188px; --deep: 520px; --hang-gap: clamp(32px, 6vw, 112px); }
   .home { --inset: 48px; --ask-h: calc(var(--t-mark) + 150px); }
   .land-top { position: absolute; left: var(--page); bottom: var(--s6); width: calc(var(--logo-w, 60vw) * 0.52); display: grid; gap: var(--s5); }
   /* Left of the long leg of the N. */
@@ -201,12 +213,19 @@
   .map-says { position: absolute; left: 0; top: 0; z-index: var(--z-map-chrome); max-width: 34rem; padding: var(--s5) var(--s6) var(--s5) var(--page); background: var(--c-page); display: grid; gap: var(--s2); }
 }
 
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .home { --go: 130px; --field-land: 60px; }
+  .land-top { width: calc(var(--logo-w, 60vw) * 0.56); }
+  .land-top .search .go { font-size: var(--t-title); }
+}
+
 /* ---------- Phones and tablets ---------- */
 @media (max-width: 1023.98px) {
   .land-stage { background-image: url('/ice-top-phone.webp'); }
-  .home { --page: var(--gutter); --gap-part: 72px; --field-land: 60px; --deep: 340px; --hang-gap: 10px; }
+  .home { --page: var(--gutter); --gap-part: 72px; --field-land: 60px; --go: 132px; --deep: 340px; --hang-gap: 10px; }
   .home { --inset: var(--s4); --ask-h: calc(var(--t-mark) + 150px); }
   .land-top { position: relative; padding: calc(var(--deep-y, 48svh) + var(--s5)) var(--page) calc(var(--tap) + var(--s2) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); }
+  .land-top .search .go { font-size: var(--t-title); }
   .land-top .find { margin-top: 0; gap: var(--s2); }
   .land-top .locate { min-height: var(--tap); }
   /* No room beside the long leg of the N: the name of the line stands under it, with a piece of the line. */

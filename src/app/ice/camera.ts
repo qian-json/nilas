@@ -46,6 +46,13 @@ export function restFor(p: number, dir: 1 | -1): number | null {
   return dir > 0 ? (f > NUDGE ? b : a) : f < 1 - NUDGE ? a : b;
 }
 
+/** The next complete picture from p in this direction, or null in the winter and after it, where every day is one. */
+export function nextRest(p: number, dir: 1 | -1): number | null {
+  const last = RESTS[RESTS.length - 1]!;
+  if (dir > 0) return RESTS.find((r) => r > p + 1e-3) ?? null;
+  return p > last + 1e-3 ? null : RESTS.findLast((r) => r < p - 1e-3) ?? null;
+}
+
 /** The two sides of the first picture, inches of ice. */
 export const SIDES = { thin: 2, thick: 12 } as const;
 export type Side = 'left' | 'right';

@@ -20,26 +20,35 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The word Nilas in blocks of ice that hang from a frozen lake into dark water. A red line marks 4 inches. The words under it say: Nilas estimates how thick the ice on your lake is." />
+    <meta property="og:image:alt" content="The word Nilas in blocks of ice that hang from a frozen lake into dark water. A red line marks 4 inches. The words under it say: Your lake froze. Would you walk on it? Nilas estimates how thick the ice is, from the weather." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Nilas" />
     <meta name="twitter:description" content="Nilas estimates how thick the ice on a lake is from the weather since it froze. The answer is an estimate. Drill a hole and measure the ice before you walk on it." />
     <meta name="twitter:image" content="./social.png" />
-    <meta name="twitter:image:alt" content="The word Nilas in blocks of ice that hang from a frozen lake into dark water. A red line marks 4 inches. The words under it say: Nilas estimates how thick the ice on your lake is." />
+    <meta name="twitter:image:alt" content="The word Nilas in blocks of ice that hang from a frozen lake into dark water. A red line marks 4 inches. The words under it say: Your lake froze. Would you walk on it? Nilas estimates how thick the ice is, from the weather." />
     <style>
       html { background: #fff; color: #03293a; }
-      /* The loading screen; src/app/ui/cover.ts takes it away. If the script never runs, it goes by itself. */
-      #cover { position: fixed; inset: 0; z-index: 99; display: grid; justify-items: center; background: #04344a; transition: opacity 0.35s; animation: cover-go 0.35s 9s forwards; }
-      #cover.up { opacity: 0; pointer-events: none; }
-      #cover svg { width: 132px; height: 200px; animation: cover-grow 1s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-      @keyframes cover-grow { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+      /* The loading screen; src/app/ui/cover.ts takes it away. If the script never runs, it goes by itself.
+         The line lies where src/app/ice/letters.ts puts the 4 inch line. */
+      @property --dawn { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+      #cover { --w: calc(100vw - 2 * max(48px, (100vw - 1680px) / 2)); --y: max(56px, 9svh); --deep: max(var(--w) * 0.3277, min(var(--w) * 0.4958, 75svh - var(--y)));
+        position: fixed; inset: 0; z-index: 99; overflow: hidden; pointer-events: none; animation: cover-go 0.35s 9s forwards; }
+      #cover i { position: absolute; inset: 0; background: #02202e; -webkit-mask-image: radial-gradient(120% 130% at 50% 0, transparent calc(var(--dawn) - 60%), #000 var(--dawn)); mask-image: radial-gradient(120% 130% at 50% 0, transparent calc(var(--dawn) - 60%), #000 var(--dawn)); }
+      #cover b { position: absolute; left: 0; top: calc(var(--y) + var(--deep) * 0.59); height: calc(var(--w) * 0.0084); width: 0; transform: translateY(-50%); background: #da525d; animation: cover-line 5s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }
+      #cover b::after { content: ''; position: absolute; right: -2px; top: 50%; width: 4px; height: 300%; transform: translateY(-50%); background: #fff; border-radius: 50%; box-shadow: 0 0 18px 6px #da525d, 0 0 60px 16px #da525d; transition: opacity 0.5s 0.2s; }
+      #cover.up b { animation: none; width: 100%; transition: width 0.45s cubic-bezier(0.5, 0, 0.2, 1); }
+      #cover.up b::after { opacity: 0; }
+      #cover.dawn i { --dawn: 170%; transition: --dawn 1.8s 0.25s cubic-bezier(0.35, 0, 0.3, 1); }
+      #cover.plain { opacity: 0; transition: opacity 0.35s; }
+      @media (max-width: 1023.98px) { #cover { --w: calc(100vw - 2 * max(16px, (100vw - 640px) / 2)); --y: max(48px, 6.2svh); --deep: max(var(--w) * 0.3277, 41svh); } }
+      @keyframes cover-line { to { width: 82%; } }
       @keyframes cover-go { to { opacity: 0; visibility: hidden; } }
-      @media (prefers-reduced-motion: reduce) { #cover { transition: none; } #cover svg { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { #cover b { animation: none; width: 100%; } #cover b::after, #cover.up { display: none; } }
     </style>
   </head>
   <body>
     <div id="app"></div>
-    <div id="cover" aria-hidden="true"><svg viewBox="0 0 160 242"><path fill="#eaf5f9" d="M27 0L66.2 0L98 33.3L98 0L133 0L133 138L98 138L98 76L93.8 76L62 42.7L62 76L27 76Z"/><path fill="#da525d" d="M0 92h160v11h-160z"/></svg></div>
+    <div id="cover" aria-hidden="true"><i></i><b></b></div>
     <noscript><style>#cover { display: none; }</style>This page needs JavaScript.</noscript>
     <script type="module" src="./src/main.ts"></script>
   </body>

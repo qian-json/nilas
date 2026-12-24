@@ -137,7 +137,7 @@ vec3 iceTop(vec3 p, vec3 rd, float thick, float calm) {
   vec3 c = mix(mix(cInk, cWater, 0.42), cWater, smoothstep(0.25, 0.72, deep));
   float glow = clamp(0.5 + dot(p.xz - vec2(0.0, 8.0), vec2(0.0085, -0.0125)), 0.0, 1.0);
   c = mix(c, mix(cWater, cIce, 0.62), glow * glow * 0.9 + glow * 0.12);
-  c = mix(c, cInk, calm * 0.34);
+  c = mix(c, mix(cInk, cWater, 0.18), calm * 0.86);
 
   float j = jit(), veil = 0.0, reach = min(thick, 11.0);
   const int N = 14;
@@ -150,7 +150,7 @@ vec3 iceTop(vec3 p, vec3 rd, float thick, float calm) {
     float e = sheet(tl(q.yx * 0.47 + vec2(0.1, 0.3) * d + 53.0, 1.0).g, 0.03) * smoothstep(7.0, 0.0, d);
     veil += (a * 0.43 + b * 0.215 + e * 0.19) * fall * (1.0 - veil);
   }
-  float quiet = 1.0 - 0.72 * calm;
+  float quiet = 1.0 - 0.86 * calm;
   c = mix(c, mix(cIce, cPage, 0.35), veil * quiet * (1.0 - far));
   c = mix(c, mix(cIce, cPage, 0.72), bubbles(p.xz, slope, thick) * quiet * (1.0 - far));
   // Where a fracture meets the top.
@@ -160,11 +160,11 @@ vec3 iceTop(vec3 p, vec3 rd, float thick, float calm) {
 
   // The top reflects the sky, more at a low angle.
   float f = 0.02 + 0.98 * pow(1.0 - max(dot(-rd, n), 0.0), 5.0);
-  c = mix(c, sky(reflect(rd, n)), min(f, 0.72));
+  c = mix(c, sky(reflect(rd, n)), min(f, 0.72) * (1.0 - 0.7 * calm));
 
   // Snow the wind left.
   float drift = tx(p.xz * vec2(0.42, 0.95) + 13.0).b * 0.78 + tx(p.xz * vec2(0.7, 2.6)).a * 0.17 + t.a * 0.05;
-  float bare = mix(0.545, 0.05, smoothstep(0.1, 1.6, uSnow)) + calm * 0.2 - glow * 0.05;
+  float bare = mix(0.545, 0.05, smoothstep(0.1, 1.6, uSnow)) + calm * 0.5 - glow * 0.05;
   float s = smoothstep(bare, bare + 0.045, drift);
   float lit = clamp(0.62 + (drift - tx((p.xz + vec2(1.1, 1.3)) * vec2(0.42, 0.95) + 13.0).b * 0.78 - 0.11) * 5.0, 0.0, 1.0);
   vec3 snow = mix(mix(cIce, cFrost, 0.45), cPage, lit);

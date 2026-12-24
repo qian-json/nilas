@@ -85,8 +85,12 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       })))
     : null;
 
+  const go = search.form.querySelector<HTMLButtonElement>('.go');
+  go?.replaceChildren(HOME_WORDS.go);
+  for (const a of ['aria-label', 'title']) go?.removeAttribute(a);
   const top = h('div', { class: 'land-top' },
-    h('h1', null, HOME_WORDS.title),
+    h('h1', null, h('span', null, HOME_WORDS.title[0]), ' ', h('span', null, HOME_WORDS.title[1])),
+    h('p', { class: 'promise' }, HOME_WORDS.promise),
     h('section', { class: 'find' }, search.form, search.status, search.results, locate),
     recent,
   );

@@ -94,7 +94,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
 
   window.addEventListener('popstate', fromLocation);
   fromLocation();
-  void uncover();
+  void uncover(parseRoute(location.search).kind === 'home');
   countVisit();
 
   return () => {

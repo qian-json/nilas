@@ -313,8 +313,12 @@ export const SAY = {
 
 /** Words on the home screen. */
 export const HOME_WORDS = {
-  /** The one large sentence on the home screen, over the search box: what Nilas does. */
-  title: `${NAME} estimates how thick the ice on your lake is.`,
+  /** The first words on the home screen: the moment before a person walks out. The question shows a beat later. */
+  title: ['Your lake froze.', 'Would you walk on it?'],
+  /** Under them: what Nilas is. */
+  promise: `${NAME} estimates how thick the ice is, from the weather.`,
+  /** On the button of the search box. */
+  go: 'Check the ice',
   recent: 'Lakes you opened',
   /** In its place once a lake is saved. */
   saved: 'Your saved lakes',

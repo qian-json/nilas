@@ -69,6 +69,11 @@
   /* ---------- Motion: only the ice moves ---------- */
   --dur-fast: 120ms;
   --dur-busy: 1.4s; /* one sweep of the loading bar */
+  --dur-tell: 900ms; /* one line of words in the opening of the first screen, and when each one starts */
+  --at-1: 700ms;
+  --at-2: 1800ms;
+  --at-3: 2500ms;
+  --at-4: 2800ms;
   --dur-nod: 2.6s; /* the arrow on the first screen */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 

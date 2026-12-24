@@ -4,7 +4,7 @@
 // the saved weather of Frame Lake. camera.ts says what each point of the scroll shows, stage.ts draws it,
 // and settle.ts finishes a move that the scroll left half way.
 import {
-  BEATS, depthToScreen, ease, edgeAt, part, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt, type ReplayDay, type Shown, type Side,
+  BEATS, depthToScreen, ease, edgeAt, nextRest, part, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt, type ReplayDay, type Shown, type Side,
 } from '../ice/camera';
 import type { IceStage } from '../ice/stage';
 import { THRESHOLDS_CM } from '../../core/ice/params';
@@ -59,7 +59,7 @@ export function tempBars(days: readonly ReplayDay[]): string {
 }
 
 /** ms in which the picture catches up with the scroll. It takes the steps out of a mouse wheel. */
-const FOLLOW_MS = 70;
+const FOLLOW_MS = 45;
 
 /** hero: the first screen. The rise of the camera carries its letters down and off the screen. */
 export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'left' : 'right'): Landing {
@@ -170,16 +170,21 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     '--ask': 0, '--ask-room': 1, '--split': 0, '--sides': 0, '--cut': 0, '--min': 0, '--done': '100%',
   });
 
-  const free = calm ? () => {} : settleScroll((y, dir) => {
+  const rest = (find: (p: number, dir: 1 | -1) => number | null) => (y: number, dir: 1 | -1) => {
     if (!stage || !land.offsetHeight) return null;
     const { from, room } = track();
-    const to = restFor((y - from) / room, dir);
-    return to === null ? null : from + to * room;
-  });
+    const to = find((y - from) / room, dir);
+    // A first screen taller than the window scrolls freely until its end shows.
+    if (to === null || (dir < 0 && y <= from)) return null;
+    return from + to * room;
+  };
+  const settle = calm ? null : settleScroll({ next: rest(nextRest), from: rest(restFor) });
   /** The first rest under the first screen: the question. */
   hero.onDown(() => {
     const { from, room } = track();
-    scrollTo({ top: stage ? from + RESTS[1] * room : land.getBoundingClientRect().top + scrollY, behavior: calm ? 'auto' : 'smooth' });
+    const to = stage ? from + RESTS[1] * room : land.getBoundingClientRect().top + scrollY;
+    if (settle) settle.go(to);
+    else scrollTo({ top: to, behavior: 'auto' });
   });
 
   /** Without the drawing the two screens stand one under the other, and the facts stand on the still picture. */
@@ -217,7 +222,7 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     dispose() {
       disposed = true;
       cancelAnimationFrame(queued);
-      free();
+      settle?.dispose();
       removeEventListener('scroll', queue);
       removeEventListener('resize', queue);
       stage?.dispose();

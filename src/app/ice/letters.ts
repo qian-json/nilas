@@ -58,7 +58,10 @@ uniform vec2 uRes;
 uniform vec4 uPlace;   // x, y of the N, px from the top left; px for one unit; depth of the S
 uniform vec4 uBox;
 uniform vec2 uEye;     // the point straight ahead of the eye, units
-uniform float uGrow;   // how deep the ice is now, units
+uniform float uFront;  // how far the ice has grown, 0 to 1
+uniform float uTime;   // seconds; the light and the bubbles move with it
+uniform vec3 uLamp;    // the light at the pointer: x, y, strength
+uniform float uSheen;  // where the gleam that crosses the letters is, units
 uniform float uLine;
 uniform vec3 cWater, cIce, cInk, cFrost, cReed, cStop, cPage;
 uniform sampler2D uTex, uDist;
@@ -66,8 +69,19 @@ out vec4 o;
 const float AWAY = 640.0, THICK = 170.0;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec4 tl(vec2 p, float l) { return textureLod(uTex, p / 96.0, l); }
-// The ice grows down, so the letters end where the ice ends now.
-float dist(vec2 p) { return max(textureLod(uDist, (p - uBox.xy) / uBox.zw, 0.0).r, p.y - uGrow); }
+float shape(vec2 p) { return textureLod(uDist, (p - uBox.xy) / uBox.zw, 0.0).r; }
+// Where the ice ends at x while it grows, from the N on.
+float depth(float x) { return 3.0 + (uPlace.w + 4.0) * clamp(uFront * 1.5 - 0.5 * x / ${LOGO_WIDE}.0, 0.0, 1.0); }
+// The freezing edge runs ahead of that in needles, as new ice does.
+float front(float x) {
+  float g = clamp(uFront * 1.5 - 0.5 * x / ${LOGO_WIDE}.0, 0.0, 1.0), k = x / 5.5;
+  float needle = (1.0 - abs(fract(k) - 0.5) * 2.0) * (4.0 + 20.0 * h21(vec2(floor(k), 7.0)));
+  return depth(x) + needle * smoothstep(0.0, 0.10, g) * smoothstep(1.0, 0.88, g);
+}
+// The sides of the blocks, without the needles, which are too thin to follow a line of sight through.
+float body(vec2 p) { return uFront < 1.0 ? max(shape(p), p.y - depth(p.x)) : shape(p); }
+// The letters end where the ice ends now.
+float dist(vec2 p) { return uFront < 1.0 ? max(shape(p), p.y - front(p.x)) : shape(p); }
 vec2 slope(vec2 p) { vec2 e = vec2(0.7, 0.0); return normalize(vec2(dist(p + e.xy) - dist(p - e.xy), dist(p + e.yx) - dist(p - e.yx)) + 1e-5); }
 
 // The water, and the underside of the frozen lake overhead.
@@ -77,8 +91,10 @@ vec3 water(vec2 p) {
   vec3 c = mix(mix(cWater, cIce, 0.10), mix(cInk, cWater, 0.30), smoothstep(0.0, 0.75, down));
   // Light comes through the ice in shafts that spread from one place over the lake.
   float a = atan(p.x - 330.0, p.y + 260.0);
-  float ray = tl(vec2(a * 150.0, 17.0), 1.0).b * 0.65 + tl(vec2(a * 420.0, 57.0), 1.0).b * 0.35;
-  c = mix(c, mix(cWater, cIce, 0.55), smoothstep(0.40, 0.70, ray) * 0.75 * exp(-down * 1.7));
+  float ray = tl(vec2(a * 150.0 + uTime * 0.9, 17.0), 1.0).b * 0.65 + tl(vec2(a * 420.0 - uTime * 1.6, 57.0), 1.0).b * 0.35;
+  c = mix(c, mix(cWater, cIce, 0.55), smoothstep(0.40, 0.70, ray) * 0.85 * exp(-down * 1.5));
+  vec2 l = p - uLamp.xy;
+  c = mix(c, mix(cWater, cIce, 0.75), uLamp.z * 0.34 * exp(-dot(l, l) / 5200.0));
   if (v.y < -0.5) {
     float far = uEye.y / -v.y;
     vec2 q = vec2(uEye.x + v.x * far, (far - 1.0) * AWAY);
@@ -91,6 +107,19 @@ vec3 water(vec2 p) {
     c = mix(c, lid, dim * 0.92);
   }
   return c;
+}
+// Small bubbles that rise through the water, in three sizes.
+float motes(vec2 p) {
+  float m = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float f = float(i), size = 30.0 - 8.0 * f;
+    vec2 g = vec2(p.x + sin(uTime * 0.5 + p.y * 0.04 + f * 2.0) * 3.0, p.y + uTime * (4.0 + 3.5 * f)) / size + f * 5.3, id = floor(g);
+    if (h21(id + 1.0) > 0.30) continue;
+    vec2 b = (fract(g) - 0.3 - 0.4 * vec2(h21(id + 2.0), h21(id + 5.0))) * size;
+    float r = 0.45 + 0.95 * h21(id + 8.0), d = length(b);
+    m += smoothstep(r, r * 0.4, d) * (0.25 + 0.6 * h21(id + 3.0));
+  }
+  return min(m, 1.0) * smoothstep(3.0, 26.0, p.y);
 }
 vec3 sky(vec2 p) {
   float up = -p.y;
@@ -124,16 +153,17 @@ void main() {
     c = water(p);
     vec2 v = p - uEye;
     float d = dist(p);
+    if (d > 0.0) c = mix(c, mix(cIce, cPage, 0.6), motes(p) * 0.7);
     // The sides: follow the line of sight back until it meets a letter.
     float speed = length(v) / AWAY, z = 0.0, hit = -1.0;
     vec2 w = p;
     if (d > 0.0) {
-      float dd = d;
+      float dd = body(p);
       for (int i = 0; i < 26; i++) {
         z += max(dd / max(speed, 0.02), 1.2);
         if (z > THICK) break;
         w = p + v * (z / AWAY);
-        dd = dist(w);
+        dd = body(w);
         if (dd < 0.12) { hit = z; break; }
       }
       // Light that the ice gives back to the water round it.
@@ -182,7 +212,19 @@ void main() {
       float lit = -0.86 * n.y - 0.5 * n.x;
       float rim = smoothstep(-2.7, -1.1, d);
       f = mix(f, lit > 0.0 ? cPage : mix(cWater, cIce, 0.45), rim * min(1.0, 0.25 + abs(lit) * 0.8));
+      // The light at the pointer, and the gleam: both show most on the edges and in the fractures.
+      vec2 l = p - uLamp.xy;
+      float lamp = uLamp.z * exp(-dot(l, l) / 6400.0), s = (p.x + p.y * 0.45 - uSheen) / 24.0;
+      f = mix(f, cPage, min(0.92, (lamp + 0.9 * exp(-s * s)) * (0.24 + 0.6 * rim + 1.1 * veil + 0.5 * lip)));
       c = mix(c, f, in01);
+    }
+    if (uFront < 1.0) {
+      // The freezing edge gives off light, and it flares where it meets the line.
+      float raw = shape(p), at = front(p.x), live = smoothstep(0.0, 0.05, uFront) * smoothstep(1.0, 0.92, uFront), off = abs(p.y - at);
+      c = mix(c, cPage, live * smoothstep(2.5, -2.0, raw) * exp(-off / 6.0) * 0.96);
+      c = mix(c, mix(cIce, cPage, 0.45), live * exp(-max(raw, 0.0) / 15.0 - off / 30.0) * 0.5);
+      float meet = live * exp(-abs(at - uLine) / 15.0) * exp(-max(raw, 0.0) / 18.0 - abs(p.y - uLine) / 13.0);
+      c = mix(c, mix(cStop, cPage, 0.55), min(0.95, meet * 1.25));
     }
     // 4 inches, in front of everything.
     float at = abs(p.y - uLine);
@@ -192,9 +234,21 @@ void main() {
   o = vec4(c + (h21(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
 
+export interface LettersFrame {
+  /** Where the viewer looks from, each axis -1 to 1. */
+  eye: readonly [number, number];
+  /** How far the ice has grown, 0 to 1. */
+  grown: number;
+  /** Seconds; the light and the bubbles move with it. */
+  time?: number;
+  /** The light at the pointer: CSS px from the top left of the picture, and its strength. */
+  lamp?: readonly [number, number, number];
+  /** How far the gleam has crossed the letters, 0 to 1; null for none. */
+  sheen?: number | null;
+}
+
 export interface LettersStage {
-  /** eye: where the viewer looks from, each axis -1 to 1. grown: 0 to 1. */
-  draw(eye: readonly [number, number], grown: number): void;
+  draw(f: LettersFrame): void;
   resize(): void;
   dispose(): void;
 }
@@ -225,8 +279,7 @@ export function createLetters(canvas: HTMLCanvasElement, onLost: () => void): Le
 
   let place: LettersPlace | null = null;
   let ratio = 1;
-  let last: [readonly [number, number], number] = [[0, 0], 0];
-  let queued = 0;
+  let last: LettersFrame = { eye: [0, 0], grown: 0 };
 
   /** Draws the distance to the edges of the letters at this depth. */
   function shapes(deep: number): void {
@@ -268,35 +321,34 @@ export function createLetters(canvas: HTMLCanvasElement, onLost: () => void): Le
     if (!place || Math.abs(place.deep - next.deep) > 0.5) shapes(next.deep);
     place = next;
     // A new size clears the canvas, so it is drawn again before the browser shows it.
-    cancelAnimationFrame(queued);
     paint();
   }
 
   function paint(): void {
-    queued = 0;
     if (!gl || !place || gl.isContextLost()) return;
-    const [eye, grown] = last;
+    const { eye, grown, time = 0, lamp = [0, 0, 0], sheen = null } = last;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u(prog, 'uRes'), canvas.width, canvas.height);
     gl.uniform4f(u(prog, 'uPlace'), place.x * ratio, place.y * ratio, place.scale * ratio, place.deep);
     gl.uniform2f(u(prog, 'uEye'), LOGO_WIDE * (0.40 + 0.34 * eye[0]), place.deep * (0.50 + 0.22 * eye[1]));
-    gl.uniform1f(u(prog, 'uGrow'), 6 + (place.deep + 4) * grown);
+    gl.uniform1f(u(prog, 'uFront'), grown);
+    gl.uniform1f(u(prog, 'uTime'), time);
+    gl.uniform3f(u(prog, 'uLamp'), (lamp[0] - place.x) / place.scale, (lamp[1] - place.y) / place.scale, lamp[2]);
+    gl.uniform1f(u(prog, 'uSheen'), sheen === null ? -999 : -80 + (LOGO_WIDE + place.deep * 0.45 + 160) * sheen);
     gl.uniform1f(u(prog, 'uLine'), place.deep * LINE);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  const ask = () => { if (!queued) queued = requestAnimationFrame(paint); };
   const lost = (e: Event) => { e.preventDefault(); onLost(); };
   canvas.addEventListener('webglcontextlost', lost);
   resize();
 
   return {
-    draw(eye, grown) {
-      last = [eye, grown];
-      ask();
+    draw(f) {
+      last = f;
+      paint();
     },
     resize,
     dispose() {
-      cancelAnimationFrame(queued);
       canvas.removeEventListener('webglcontextlost', lost);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
