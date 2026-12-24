@@ -425,11 +425,11 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   }
 
   /**
-   * On a small map in a column the wheel scrolls the page, so the map does not stop the page under the
-   * pointer. It zooms a map that fills most of the window, one that has the focus, and any map on a pinch.
+   * The wheel scrolls the page past a map that is part of it. A pinch on a trackpad, the wheel with Ctrl or
+   * Cmd, and the + and - buttons zoom it. The map in its own window (mapScreen.ts) has no page to scroll.
    */
   function wheelZooms(e: WheelEvent): boolean {
-    return e.ctrlKey || document.activeElement === canvas || view.height >= window.innerHeight * 0.6;
+    return e.ctrlKey || e.metaKey || canvas.closest('dialog') !== null;
   }
 
   function onWheel(e: WheelEvent): void {

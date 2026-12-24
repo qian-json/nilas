@@ -7,6 +7,28 @@
 .home h1 { font: var(--w-sign) var(--t-hero) / 0.92 var(--font-sign); letter-spacing: -0.012em; text-wrap: balance; }
 .home > :not(.land) h2, .land h2 { font: var(--w-sign) var(--t-mark) / 0.96 var(--font-sign); letter-spacing: -0.008em; text-wrap: balance; }
 
+/*
+ * The first screen and the picture under it share one place. The first screen stays while the camera rises,
+ * and its water goes down with the camera (hero.ts). .apart: no WebGL, so they stand one under the other.
+ */
+.journey { display: grid; }
+.journey:not(.apart) > * { grid-area: 1 / 1; }
+.journey:not(.apart) > .hero { position: sticky; top: calc(-1 * var(--extra, 0px)); align-self: start; z-index: var(--z-raise); }
+.hero.leaving { pointer-events: none; }
+.hero.leaving > .land-top { pointer-events: none; }
+.hero.leaving :is(button, input, a) { pointer-events: none; }
+.hero.drawn canvas {
+  transform: translateY(var(--sink, 0px)) scaleY(var(--squash, 1)); transform-origin: 0 var(--logo-y);
+}
+/* The sky over the letters is the one of the picture under them, so the camera leaves from it without a cut. */
+.journey:not(.apart):has(> .land.drawn) > .hero.drawn { background-image: none; background-color: transparent; }
+.journey:not(.apart):has(> .land.drawn) > .hero canvas { mask-image: linear-gradient(transparent var(--logo-y), var(--c-ink) calc(var(--logo-y) + 1px)); }
+.hero.gone canvas { visibility: hidden; }
+/* On a phone with lakes in the list this screen is taller than the window: its water goes on under the drawing. */
+.hero::before { content: ''; position: absolute; inset: 100svh 0 0; background: var(--deep); transform: translateY(var(--sink, 0px)); }
+.hero.gone::before { visibility: hidden; }
+.hero > :is(.land-top, .hero-line, .hero-down) { opacity: var(--said, 1); }
+
 /* ---------- The first screen: the logo as ice (hero.ts sets the places) ---------- */
 .hero {
   --deep: color-mix(in srgb, var(--c-water) 30%, var(--c-ink)); --sky: color-mix(in srgb, var(--c-ice) 58%, var(--c-page));
@@ -25,7 +47,11 @@
 .hero-line strong { display: block; font-size: var(--t-body); font-weight: var(--w-strong); }
 
 .land-top :is(button, input, a) { pointer-events: auto; }
-.land-top .promise { font-weight: var(--w-ui); text-wrap: pretty; }
+/* The arrow moves a little, so that the page shows it goes on. */
+.hero-line { transform: translateY(var(--sink, 0px)); }
+.hero-down { position: absolute; left: calc(50% - var(--tap) / 2); bottom: max(var(--s0), env(safe-area-inset-bottom)); color: var(--c-page); }
+.hero-down .icon { animation: nod var(--dur-nod) ease-in-out infinite; }
+@keyframes nod { 0%, 55%, 100% { transform: none; } 75% { transform: translateY(6px); } }
 .land-top .search input { height: var(--field-land); border-color: var(--c-page); border-radius: 0; color: var(--c-ink); padding-right: calc(var(--field-land) + var(--tap)); }
 .land-top .search .go { width: var(--field-land); height: var(--field-land); border-radius: 0; background: var(--c-drill); color: var(--c-ink); }
 .land-top .search .go:hover { background: var(--c-pale); }
@@ -37,50 +63,39 @@
 .land-top .results li:last-child { border-bottom: 0; }
 
 .recent h2 { font-size: var(--t-small); font-weight: var(--w-ui); }
-.home > .hero .recent h2 { font: var(--w-ui) var(--t-small) / var(--lh-snug) var(--font); letter-spacing: 0; }
+.home .hero .recent h2 { font: var(--w-ui) var(--t-small) / var(--lh-snug) var(--font); letter-spacing: 0; }
 .recent ul { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
 .recent button { padding: var(--s2) 0; text-align: left; line-height: var(--lh-snug); }
 .recent strong { display: block; font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
 .recent span { font-size: var(--t-small); }
 
 /* ---------- The picture that stays while the page scrolls past it ---------- */
-.land { position: relative; height: 640svh; background: var(--c-water); }
+.land { position: relative; height: calc(100svh + var(--screens, 5) * 100svh + var(--extra, 0px)); background: var(--c-water); }
 .land-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--c-water) url('/ice-top.webp') center / cover; }
 .land-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .land.drawn canvas { opacity: 1; }
-.land-split { position: absolute; left: 50%; top: calc(var(--ask) * var(--ask-h)); bottom: 0; width: var(--s1); margin-left: -2px; background: var(--c-page); opacity: var(--split); }
+.land-split { position: absolute; left: 50%; top: calc(var(--ask-room) * var(--ask-h) + (1 - var(--ask-room)) * (var(--y-top) - 15%)); bottom: 0; width: var(--s1); margin-left: -2px; background: var(--c-page); opacity: var(--split); }
 .land-source { font-size: var(--t-small); }
 
-/* The question. Each side of the picture is one button. */
-.land-ask { position: absolute; inset: 0; opacity: var(--ask); color: var(--c-page); --ring: var(--c-drill); }
-.land-says { position: absolute; left: var(--page); right: var(--page); pointer-events: none; display: grid; gap: var(--s4); }
-.land-says p { font-weight: var(--w-ui); font-size: var(--t-title); }
-.land-says h2, .land-says p { justify-self: start; }
-.land-side { position: absolute; top: 0; bottom: 0; width: 50%; padding: 0; border-radius: 0; display: grid; align-items: end; justify-items: center; }
-.land-side.left { left: 0; }
-.land-side.right { right: 0; }
-.land-side span { display: grid; place-items: center; min-width: 9em; min-height: var(--field-land); margin-bottom: calc(var(--s6) + env(safe-area-inset-bottom)); padding: 0 var(--s5); background: var(--c-drill); color: var(--c-ink); font: var(--w-sign) var(--t-figure) / 1 var(--font-sign); }
-.land-side:hover { box-shadow: inset 0 0 0 var(--s2) var(--c-drill); }
-.land-side:hover span { background: var(--c-pale); }
-.land-side:focus-visible { outline-offset: calc(-1 * var(--s2)); }
+/* The question. */
+.land-ask { position: absolute; left: var(--page); right: var(--page); display: grid; gap: var(--s4); opacity: var(--ask); color: var(--c-page); }
+.land-ask p { font-size: var(--t-figure); line-height: var(--lh-snug); font-weight: var(--w-ui); }
 
 /* The answer: both sides cut open. The numbers stand on the ice. */
 .land-sides { position: absolute; inset: 0; opacity: var(--sides); color: var(--c-ink); }
-.land-looked { position: absolute; left: var(--page); right: var(--page); display: grid; }
-.land-chose { font-weight: var(--w-strong); font-size: var(--t-title); }
-.land-chose:empty { display: none; }
+.land-sides h2 { position: absolute; left: var(--page); right: var(--page); }
 .land-thick { position: absolute; bottom: calc(100% - var(--y-top) + var(--s3)); font: var(--w-sign) var(--t-mark) / 0.8 var(--font-sign); }
 .land-thick.left { left: var(--page); }
 .land-thick.right { left: calc(50% + var(--inset)); }
 .land-facts { position: absolute; top: calc(var(--y-min) + var(--s6) + var(--s4)); display: grid; gap: var(--s2); color: var(--c-page); }
 .land-facts.left { left: var(--page); right: calc(50% + var(--inset)); }
 .land-facts.right { left: calc(50% + var(--inset)); right: var(--page); }
-.land-deaths { font-size: var(--t-title); font-weight: var(--w-ui); line-height: var(--lh-snug); text-wrap: pretty; }
+.land-deaths { font-size: var(--t-title); font-weight: var(--w-ui); line-height: var(--lh-snug); text-wrap: balance; }
 .land-deaths strong { display: block; margin-bottom: var(--s2); font: var(--w-sign) var(--t-mark) / 0.9 var(--font-sign); }
 
 /* The winter. */
-.land-cut { position: absolute; inset: 0; opacity: var(--cut); color: var(--c-ink); --ring: var(--c-ink); }
-.land-how { opacity: calc(1 - var(--drilled)); transition: opacity var(--dur-fast) var(--ease); display: grid; }
+.land-cut { position: absolute; inset: 0; opacity: var(--cut); color: var(--c-ink); }
+.land-how { display: grid; }
 .land-day h3 { font-size: var(--t-body); font-weight: var(--w-strong); line-height: var(--lh-snug); }
 .land-range { font: var(--w-sign) var(--t-mark) / 1 var(--font-sign); white-space: nowrap; }
 .land-when, .land-air { font-variant-numeric: tabular-nums; }
@@ -99,20 +114,13 @@
 .land-mark:is(.low, .high) { left: auto; right: 0; padding: var(--s1) var(--page) var(--s1) var(--s3); font-weight: var(--w-strong); font-size: var(--t-body); }
 .land-mark.low { top: var(--y-low); }
 .land-mark.high { top: var(--y-high); }
-.land-open {
-  position: absolute; display: grid; align-content: center; gap: var(--s2); border-radius: 0; text-align: left; background: var(--c-drill); color: var(--c-ink);
-  opacity: var(--drilled); transition: opacity var(--dur-fast) var(--ease);
-}
-.land-answer { font: var(--w-sign) var(--t-mark) / 0.94 var(--font-sign); text-wrap: balance; }
-.land-go { font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
-.land-open:hover .land-go { text-decoration-thickness: var(--line-strong); }
 
 /* No WebGL: the facts on the still picture, and the page goes on. */
 .land.undrawn { height: auto; }
 .land.undrawn .land-stage { position: relative; height: auto; padding: var(--gap-part) var(--page); }
-.land.undrawn :is(canvas, .land-split, .land-mark, .land-ask, .land-cut, .land-thick, .land-looked h2) { display: none; }
+.land.undrawn :is(canvas, .land-split, .land-mark, .land-ask, .land-cut, .land-thick, h2) { display: none; }
 .land.undrawn .land-sides { position: static; opacity: 1; display: grid; gap: var(--s5); color: var(--c-page); }
-.land.undrawn :is(.land-looked, .land-facts) { position: static; max-width: 40rem; }
+.land.undrawn .land-facts { position: static; max-width: 40rem; }
 
 /* ---------- The example lakes: ice hanging from one water line ---------- */
 .hang { background: var(--c-water); color: var(--c-page); --ring: var(--c-page); padding: var(--gap-part) var(--page); }
@@ -140,7 +148,6 @@
 .hang-lake:hover .hang-name strong { text-decoration: underline; text-underline-offset: 4px; }
 .hang-min { position: absolute; left: calc(-1 * var(--page)); right: calc(-1 * var(--page)); top: calc(var(--names) + var(--deep) * var(--h-min-n, 0)); height: 0; border-top: var(--line-focus) solid var(--c-stop); pointer-events: none; }
 .hang-min span { position: absolute; right: 0; bottom: 0; padding: var(--s1) var(--page) var(--s1) var(--s3); background: var(--c-page); color: var(--c-ink); font-size: var(--t-small); font-weight: var(--w-strong); }
-.hang-key { margin-top: var(--s5); font-size: var(--t-small); }
 
 /* ---------- The test ---------- */
 .proof { padding: var(--gap-part) var(--page); display: grid; }
@@ -148,7 +155,11 @@
 .dots .d { fill: var(--c-ice); }
 .dots .thin { fill: var(--c-stop); }
 .proof-text { display: grid; gap: var(--s4); justify-items: start; align-content: end; }
-.proof-act { font-weight: var(--w-strong); }
+.proof-key { display: grid; gap: var(--s2); font-size: var(--t-title); font-weight: var(--w-ui); line-height: var(--lh-snug); }
+.proof-key li { display: grid; grid-template-columns: var(--s4) minmax(0, 1fr); gap: var(--s3); }
+.proof-key li::before { content: ''; height: var(--s4); margin-top: var(--s1); background: var(--c-ice); }
+.proof-key .thin::before { background: var(--c-stop); }
+.proof-where { font-size: var(--t-small); }
 
 /* ---------- The name ---------- */
 .word { padding: var(--gap-part) var(--page); display: grid; background: var(--c-water); color: var(--c-page); --ring: var(--c-page); }
@@ -164,25 +175,21 @@
 /* ---------- Wide screens ---------- */
 @media (min-width: 1024px) {
   .home { --page: max(48px, (100vw - 1680px) / 2); --gap-part: 128px; --field-land: 72px; --deep: 520px; --hang-gap: clamp(32px, 6vw, 112px); }
-  .home { --inset: 48px; --ask-h: calc(var(--t-mark) * 2 + 150px); }
-  .land-top { position: absolute; left: var(--page); bottom: var(--s6); width: calc(var(--logo-w, 60vw) * 0.52); display: grid; gap: var(--s4); }
-  .hero .promise { max-width: 34em; }
+  .home { --inset: 48px; --ask-h: calc(var(--t-mark) + 150px); }
+  .land-top { position: absolute; left: var(--page); bottom: var(--s6); width: calc(var(--logo-w, 60vw) * 0.52); display: grid; gap: var(--s5); }
+  /* Left of the long leg of the N. */
+  .hero-line { max-width: calc(var(--logo-w, 60vw) * 0.145 - var(--s3)); }
   /* Under the last letter, where the picture is empty. */
   .hero .recent { position: absolute; left: calc(var(--logo-w) * 0.576); bottom: 0; width: calc(var(--logo-w) * 0.424); }
-  .land-act { display: grid; gap: var(--s4); }
-  .land-act .find { margin-top: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s5); }
-  .land-act .find > :is(.status, .results) { grid-column: 1; grid-row: 2; }
-  .land-says { top: calc(var(--s6) + var(--s5)); }
-  .land-says h2 { max-width: 11em; }
-  .land-looked { top: var(--s6); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: calc(2 * var(--inset)); align-items: start; }
-  .land-looked .land-chose { grid-column: 1 / -1; margin-bottom: var(--s2); }
-  .land-looked p:last-child { padding-top: var(--s2); font-size: var(--t-title); font-weight: var(--w-ui); line-height: var(--lh-snug); max-width: 24em; }
+  .land-top .find { margin-top: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s5); }
+  .land-top .find > :is(.status, .results) { grid-column: 1; grid-row: 2; }
+  .land-ask { top: calc(var(--s6) + var(--s5)); }
+  .land-sides h2 { top: calc(var(--s6) + var(--s4)); }
   .land-facts { max-width: 34rem; }
   .land-how { position: absolute; left: var(--page); right: calc(50% + var(--s6)); top: var(--s6); gap: var(--s4); }
   .land-how p { font-size: var(--t-title); text-wrap: balance; }
   .land-day { position: absolute; left: calc(50% + var(--s6)); right: var(--page); top: var(--s6); display: grid; }
-  .land-bars { height: 12svh; margin: var(--s4) 0 var(--s3); }
-  .land-open { left: 0; right: calc(50% + var(--s5)); top: 0; height: calc(var(--y-top) - 11%); padding: var(--s5) var(--s6) var(--s5) var(--page); }
+  .land-bars { height: 12svh; margin: var(--s2) 0 0; }
   .hang-says-what { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(2 * var(--inset)); align-items: end; }
   .hang { padding-top: 80px; }
   .word { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(2 * var(--inset)); align-items: end; }
@@ -196,27 +203,24 @@
 @media (max-width: 1023.98px) {
   .land-stage { background-image: url('/ice-top-phone.webp'); }
   .home { --page: var(--gutter); --gap-part: 72px; --field-land: 60px; --deep: 340px; --hang-gap: 10px; }
-  .home { --inset: var(--s4); --ask-h: calc(var(--t-mark) * 3 + 130px); }
-  .land { height: 560svh; }
-  .land-top { position: relative; padding: calc(var(--deep-y, 48svh) + var(--s5)) var(--page) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); }
-  .land-act { display: grid; gap: var(--s3); }
-  .land-act .find { margin-top: 0; }
-  .land-act .locate { min-height: var(--tap); }
-  .hero-line { max-width: calc(var(--logo-w, 100vw) * 0.34); }
+  .home { --inset: var(--s4); --ask-h: calc(var(--t-mark) + 150px); }
+  .land-top { position: relative; padding: calc(var(--deep-y, 48svh) + var(--s5)) var(--page) calc(var(--tap) + var(--s2) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); }
+  .land-top .find { margin-top: 0; gap: var(--s2); }
+  .land-top .locate { min-height: var(--tap); }
+  /* No room beside the long leg of the N: the name of the line stands under it, with a piece of the line. */
+  .hero-line { top: calc(var(--leg-y) + var(--s3)); display: grid; }
+  .hero-line::before { content: ''; width: var(--s5); height: var(--s1); margin-bottom: var(--s2); background: var(--c-stop); }
   .hero-line strong { font-size: var(--t-small); }
-  .land-says { top: calc(var(--s6) + env(safe-area-inset-top)); }
-  .land-says p, .land-deaths { font-size: var(--t-body); }
-  .land-side span { min-width: 0; padding: 0 var(--s4); margin-bottom: calc(var(--s5) + env(safe-area-inset-bottom)); }
-  .land-looked { top: calc(var(--s5) + env(safe-area-inset-top)); gap: var(--s2); }
+  .land-ask { top: calc(var(--s6) + env(safe-area-inset-top)); gap: var(--s3); }
+  .land-deaths { font-size: var(--t-body); }
+  .land-sides h2 { top: calc(var(--s5) + env(safe-area-inset-top)); }
   .land-how, .land-day { position: absolute; left: var(--page); right: var(--page); }
   .land-how { top: calc(var(--s4) + env(safe-area-inset-top)); gap: var(--s1); }
   .land-how h2 { font-size: var(--t-display); }
-  .land-day { bottom: calc(100% - var(--y-top) + var(--s6)); display: grid; }
-  .land-bars { height: 7svh; margin: var(--s2) 0 var(--s1); }
+  .land-day { bottom: calc(100% - var(--y-top) + 7svh); display: grid; }
+  .land-bars { height: 7svh; margin: var(--s2) 0 0; }
   .land-mark strong, .land-mark:is(.low, .high) { font-size: var(--t-small); }
-  .land-mark.min { max-width: 11.5em; }
-  .land-open { left: 0; right: 0; top: 0; padding: calc(var(--s4) + env(safe-area-inset-top)) var(--page) var(--s3); }
-  .land-answer { font-size: var(--t-display); }
+  .land-mark.min { max-width: 13em; }
   .hang-says-what { gap: var(--s4); }
   .hang-says-what p { font-size: var(--t-body); }
   .word { gap: var(--s6); }

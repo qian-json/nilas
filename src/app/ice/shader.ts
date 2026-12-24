@@ -63,7 +63,6 @@ uniform vec4 uLens;      // cos pitch, sin pitch, half height at distance 1, shi
 uniform float uCut, uTop; // z of the cut face; how thick the ice is where only its top shows
 uniform vec4 uSides;      // low and high estimate left of the middle, then right of it
 uniform float uSnow;
-uniform vec4 uHole;      // x, radius, drilled depth, unused
 uniform float uMin, uMark; // 4 inches, and how much of its line shows
 uniform vec2 uSun;
 uniform vec4 uCalm;      // the part of the screen under the text: x, y, radius, strength
@@ -251,19 +250,6 @@ void main() {
     }
     if (f.y > 0.0) c = mix(cPage, mix(cIce, cPage, 0.5), smoothstep(top * 0.7, 0.0, f.y) * 0.75 + tl(f.xy * 4.0, 0.0).a * 0.12);
 
-    // The drilled hole, cut through its middle.
-    float hx = f.x - uHole.x, R = uHole.y;
-    if (uHole.z > 0.01 && abs(hx) < R && f.y > -uHole.z && f.y < top) {
-      float e = abs(hx) / R, open = smoothstep(uIce.x - 0.6, uIce.x, uHole.z);
-      float level = -0.085 * uIce.x;
-      vec3 wall = cutIce(vec2(uHole.x + asin(clamp(hx / R, -1.0, 1.0)) * R, min(f.y, 0.0)), rd);
-      wall = mix(wall, mix(cWater, cIce, 0.35), 0.28 + 0.5 * e * e);
-      vec3 wet = mix(wall, water(f.x, f.y), 0.70);
-      c = f.y < level ? mix(wall, wet, open) : mix(wall, cPage, 0.25);
-      c = mix(c, cPage, smoothstep(px * 2.2, px, abs(f.y - level)) * 0.85 * open);
-      c = mix(c, cPage, smoothstep(R - px * 2.4, R - px * 1.2, abs(hx)) * 0.8);
-      c = mix(c, cPage, smoothstep(px * 2.4, px, f.y + uHole.z) * 0.8 * (1.0 - open));
-    }
     // 4 inches.
     c = mix(c, cPage, smoothstep(px * 3.4, px * 2.6, abs(f.y + uMin)) * uMark);
     c = mix(c, cStop, smoothstep(px * 2.3, px * 1.5, abs(f.y + uMin)) * uMark);

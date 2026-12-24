@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { growIce, THRESHOLDS_CM } from '../../src/core/ice';
 import { decodeSnapshot, type SnapshotFile } from '../../src/data';
-import { BEATS, depthToScreen, lakeCut, shownAt, SURFACE, viewAt, type ReplayDay, type View } from '../../src/app/ice/camera';
+import { BEATS, depthToScreen, edgeAt, lakeCut, restFor, RESTS, shownAt, SURFACE, viewAt, type ReplayDay, type View } from '../../src/app/ice/camera';
 import { dotCounts } from '../../src/app/ui/dots';
 import { sharedScale } from '../../src/app/ui/hang';
 import { airText, calmScroll, replayDays } from '../../src/app/ui/landing';
@@ -23,21 +23,62 @@ function frameLake() {
 const onScreen = (v: View, y: number) => 0.5 - ((y - v.cam[1]) / v.cam[2] - v.shift) / (2 * v.half);
 
 describe('the scroll', () => {
-  test('the camera starts over the ice, looking down, and ends level in front of the cut', () => {
-    const [a, b] = [viewAt(0), viewAt(1)];
-    expect(a.pitch).toBeGreaterThan(0.8);
-    expect(b.pitch).toBe(0);
-    expect(b.cut).toBe(0);
-    for (let p = 0.02; p <= 1; p += 0.02) {
-      expect(viewAt(p).cam[1]).toBeLessThanOrEqual(viewAt(p - 0.02).cam[1]);
+  test('the camera rises from the water, looks down at the question and ends level in front of the cut', () => {
+    const [low, top, end] = [viewAt(0), viewAt(RESTS[1]), viewAt(1)];
+    expect(low.pitch).toBe(0);
+    expect(low.cam[1]).toBeLessThan(1);
+    expect(top.pitch).toBeGreaterThan(0.8);
+    expect(end.pitch).toBe(0);
+    expect(end.cut).toBe(0);
+    for (let p = 0.01; p <= 1; p += 0.01) {
+      const up = viewAt(p).cam[1] - viewAt(p - 0.01).cam[1];
+      if (p <= BEATS.rise[1]) expect(up).toBeGreaterThan(0);
+      else if (p - 0.01 >= BEATS.down[0]) expect(up).toBeLessThanOrEqual(0);
       expect(Object.values(viewAt(p)).flat().every(Number.isFinite)).toBe(true);
     }
+  });
+
+  test('the rise starts at the top of the letters and takes them down and off the screen, never up', () => {
+    for (const edge of [-0.08, 0.06, 0.09, 0.12]) {
+      expect(edgeAt(viewAt(0, edge))).toBeCloseTo(edge);
+      let last = edge;
+      for (let p = 0; p <= RESTS[1]; p += RESTS[1] / 60) {
+        const at = edgeAt(viewAt(p, edge));
+        expect(at, `${edge} ${p}`).toBeGreaterThanOrEqual(last - 1e-3);
+        last = at;
+      }
+      expect(edgeAt(viewAt(RESTS[1] - 1e-6, edge))).toBeGreaterThan(1);
+    }
+    // The two parts of the path meet: no jump at the question.
+    const [a, b] = [viewAt(RESTS[1] - 1e-9), viewAt(RESTS[1])];
+    for (const k of ['pitch', 'shift', 'cut', 'half'] as const) expect(a[k]).toBeCloseTo(b[k], 4);
+    expect(a.cam[1]).toBeCloseTo(b.cam[1], 3);
+  });
+
+  test('no stretch of the scroll is dead: every hundredth of it changes the picture', () => {
+    const { days } = frameLake();
+    const seen = (p: number) => { const v = viewAt(p); const s = shownAt(p, days); return [v.cam[1], v.pitch * 60, v.cut, s.low, s.high, s.right ?? 0, s.day]; };
+    for (let p = 0; p < 0.995; p += 0.01) {
+      const [a, b] = [seen(p), seen(p + 0.01)];
+      expect(Math.max(...a.map((x, i) => Math.abs(x - b[i]!))), p.toFixed(2)).toBeGreaterThan(0.04);
+    }
+  });
+
+  test('a scroll that stops half way goes on to a complete picture in its own direction', () => {
+    const [, ask, cut, winter] = RESTS;
+    expect(restFor(ask * 0.4, 1)).toBe(ask);
+    expect(restFor(ask * 0.4, -1)).toBe(0);
+    expect(restFor(ask * 0.02, 1)).toBe(0);
+    expect(restFor((ask + cut) / 2, 1)).toBe(cut);
+    expect(restFor((ask + cut) / 2, -1)).toBe(ask);
+    expect(restFor((cut + winter) / 2, 1)).toBe(winter);
+    for (const p of [...RESTS, (winter + 1) / 2, 1]) expect(restFor(p, 1), String(p)).toBeNull();
   });
 
   test('once the camera is down it stays, so only the ice moves', () => {
     expect(viewAt(BEATS.down[1])).toEqual(viewAt(1));
     expect(BEATS.down[1]).toBeLessThan(BEATS.days[0]);
-    expect(BEATS.days[1]).toBeLessThan(BEATS.drill[0]);
+    expect(BEATS.days[1]).toBe(1);
   });
 
   test('the names of the depths are where the camera draws them', () => {
@@ -48,7 +89,7 @@ describe('the scroll', () => {
   test('with less motion asked for, the camera never stops half way', () => {
     for (let p = 0; p <= 1; p += 0.01) {
       const q = calmScroll(p);
-      expect(q === 0 || q >= BEATS.down[1], String(p)).toBe(true);
+      expect(RESTS.some((r) => r === q) || q >= BEATS.days[0], String(p)).toBe(true);
     }
     expect(calmScroll(1)).toBe(1);
   });
@@ -64,13 +105,11 @@ describe('the winter of Frame Lake', () => {
     expect(days.every((d) => d.tMean !== null)).toBe(true);
   });
 
-  test('the last beat shows the estimate of the last day, and the drill waits for it', () => {
+  test('the end of the scroll shows the estimate of the last day', () => {
     const end = shownAt(1, days);
     expect(end.day).toBe(days.length - 1);
     expect(end.low).toBeCloseTo((story.today?.ice.low ?? 0) / 2.54);
     expect(end.high).toBeCloseTo((story.today?.ice.high ?? 0) / 2.54);
-    expect(end.drill).toBe(1);
-    expect(shownAt(BEATS.days[1], days).drill).toBe(0);
   });
 
   test('the words and the ice agree: the drawn ice is within half a day of the named day', () => {
@@ -83,12 +122,12 @@ describe('the winter of Frame Lake', () => {
   });
 
   test('no days yet: the picture has no ice and no error', () => {
-    expect(shownAt(0.5, [] as ReplayDay[])).toMatchObject({ day: 0, low: 0, high: 0, snow: 0 });
+    expect(shownAt(0.8, [] as ReplayDay[])).toMatchObject({ day: 0, low: 0, high: 0, snow: 0 });
   });
 
   test('temperatures have a real minus sign and no minus zero', () => {
-    expect(airText(-23.2)).toBe('Mean air temperature \u221223 °C (\u221210 °F)');
-    expect(airText(-0.2)).toContain(' 0 °C (32 °F)');
+    expect(airText(-23.2)).toBe('Air \u221210 °F (\u221223 °C)');
+    expect(airText(-0.2)).toContain('32 °F (0 °C)');
   });
 });
 

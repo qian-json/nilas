@@ -67,7 +67,7 @@ export function createIceCut(canvas: HTMLCanvasElement, onLost: () => void): Ice
     const ice = s.high >= MIN_CM;
     stage!.draw({
       view: cut.view,
-      shown: { day: 0, low: s.low / CM_PER_IN, high: ice ? s.high / CM_PER_IN : 0, snow: s.low > 0 ? s.snow / CM_PER_IN : 0, drill: 0, cut: 1 },
+      shown: { day: 0, low: s.low / CM_PER_IN, high: ice ? s.high / CM_PER_IN : 0, snow: s.low > 0 ? s.snow / CM_PER_IN : 0, cut: 1 },
       plain: !ice,
     });
     const h = canvas.clientHeight || 1;

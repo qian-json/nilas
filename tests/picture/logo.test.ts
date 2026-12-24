@@ -1,11 +1,18 @@
-// The logo: the first two letters end above the 4 inch line and the last three pass it, at any depth.
+// The logo: the N stands on both sides of the 4 inch line like the mark, I ends above it, L, A and S pass it.
 import { describe, expect, test } from 'vitest';
 import { lineAt, placeLetters } from '../../src/app/ice/letters';
-import { LINE, LOGO_WIDE, logoLoops, logoSvg, MARK, markSvg, STEPS } from '../../src/logo';
+import { LEGS, LINE, LOGO_WIDE, logoLoops, logoSvg, MARK, markSvg, STEPS } from '../../src/logo';
 
 describe('the logo', () => {
-  test('N and I end above the line; L, A and S pass it, each deeper than the one before', () => {
-    expect(STEPS.map((s) => s > LINE)).toEqual([false, false, true, true, true]);
+  test('the N of the logo is the N of the mark: the same legs against the same line', () => {
+    const ends = [Math.min(...MARK.loop.map(([, y]) => y).filter((y) => y > 60)), Math.max(...MARK.loop.map(([, y]) => y))];
+    const line = (MARK.line[0] + MARK.line[1]) / 2;
+    expect(LEGS[0] / LINE).toBeCloseTo(ends[0]! / line, 1);
+    expect(LEGS[1] / LINE).toBeCloseTo(ends[1]! / line, 1);
+  });
+
+  test('I ends above the line; L, A and S pass it, each deeper than the one before', () => {
+    expect(STEPS.map((s) => s > LINE)).toEqual([false, true, true, true]);
     expect([...STEPS].sort((a, b) => a - b)).toEqual([...STEPS]);
   });
 

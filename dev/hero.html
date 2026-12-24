@@ -17,7 +17,7 @@
   stage.draw((q.get('eye') || '0,0').split(',').map(Number), Number(q.get('grown') ?? 1));
   if (q.has('words')) {
     const h1 = document.createElement('h1');
-    h1.innerHTML = HOME_WORDS.title.replace(' is before', '<br>is before');
+    h1.innerHTML = HOME_WORDS.title.replace(' the ice', '<br>the ice');
     document.body.append(h1);
   }
 </script>

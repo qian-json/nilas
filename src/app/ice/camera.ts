@@ -8,17 +8,50 @@ const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const ease = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
 
+/** How far the picture is for a part of the scroll: slower at the ends, but it moves from the first pixel on. */
+export const go = (x: number) => (clamp(x) + ease(x)) / 2;
+
 /**
- * The parts of the scroll, 0 to 1: the camera goes down and shows two sides of different ice, that ice
- * goes away, the days of one winter pass, the hole is drilled.
+ * The parts of the scroll and how long each one is, in hundredths of the screen's height. They follow each
+ * other without a gap, so every pixel of the scroll moves something: the camera rises from the letters in
+ * the water to a view of the lake from above (rise), it goes down to the cut through both sides (down),
+ * that ice goes away (clear), and the days of one winter pass (days).
  */
-export const BEATS = { down: [0.03, 0.19], clear: [0.36, 0.43], days: [0.46, 0.87], drill: [0.9, 0.98] } as const;
+export const LENGTHS = { rise: 110, down: 115, clear: 80, days: 215 } as const;
+const TOTAL = LENGTHS.rise + LENGTHS.down + LENGTHS.clear + LENGTHS.days;
+/** The length of the whole scroll in screens. */
+export const SCREENS = TOTAL / 100;
+const E1 = LENGTHS.rise / TOTAL;
+const E2 = E1 + LENGTHS.down / TOTAL;
+const E3 = E2 + LENGTHS.clear / TOTAL;
+export const BEATS = { rise: [0, E1], down: [E1, E2], clear: [E2, E3], days: [E3, 1] } as const;
+
+/** Where the picture stands complete: the letters, the question, both sides cut open, the start of the winter. */
+export const RESTS = [0, E1, E2, E3] as const;
+
+/** Less of a move than this goes back. More of it goes on to the end, in the direction of the scroll. */
+const NUDGE = 0.06;
+
+/**
+ * Where the scroll goes on to when it stops at p, or null when the picture is complete there. The winter
+ * can stop on any day. dir: the direction of the last scroll, 1 down, -1 up.
+ */
+export function restFor(p: number, dir: 1 | -1): number | null {
+  const last = RESTS[RESTS.length - 1]!;
+  if (p <= 0 || p >= last) return null;
+  const i = RESTS.findLastIndex((r) => r <= p);
+  const [a, b] = [RESTS[i]!, RESTS[i + 1]!];
+  const f = (p - a) / (b - a);
+  if (f < 1e-3 || f > 1 - 1e-3) return null;
+  return dir > 0 ? (f > NUDGE ? b : a) : f < 1 - NUDGE ? a : b;
+}
 
 /** The two sides of the first picture, inches of ice. */
 export const SIDES = { thin: 2, thick: 12 } as const;
 export type Side = 'left' | 'right';
 
-const part = (p: number, [a, b]: readonly [number, number]) => clamp((p - a) / (b - a));
+/** How far p is through a part of the scroll, 0 to 1. */
+export const part = (p: number, [a, b]: readonly [number, number]) => clamp((p - a) / (b - a));
 
 /** Distance from the cut face at the end, and half the height of the view there: 36 inches from top to bottom. */
 const NEAR = 60;
@@ -39,13 +72,34 @@ export interface View {
   cut: number;
 }
 
-export function viewAt(p: number): View {
-  const t = ease(part(p, BEATS.down));
+/** The eye at the start of the rise, inches over the ice: as low as the one that sees the letters. */
+const RISE_EYE = 0.8;
+/** Where the letters' top edge is on the screen when nobody says it, from the top. */
+const TOP_EDGE = 0.09;
+
+/** Where the front edge of the top of the ice is on the screen, from the top edge. Over 1 is under the screen. */
+export function edgeAt(v: View): number {
+  const l = Math.tan(v.pitch - Math.atan2(v.cam[1], v.cam[2] - v.cut));
+  return 0.5 - (l - v.shift) / v.half / 2;
+}
+
+/** edge: where the top of the letters is on the screen; the rise starts with the front of the ice there. */
+export function viewAt(p: number, edge = TOP_EDGE): View {
+  const half = HALF / NEAR;
+  if (p < BEATS.rise[1]) {
+    const t = part(p, BEATS.rise);
+    // The eye goes up first, then it looks down.
+    const v: View = { cam: [0, mix(RISE_EYE, START.y, go(t) ** 1.6), NEAR], pitch: START.pitch * ease((t - 0.12) / 0.88), half, shift: 0, cut: START.cut * ease(t) };
+    const level = Math.tan(-Math.atan2(RISE_EYE, NEAR)) - (1 - 2 * edge) * half;
+    v.shift = level * (1 - ease(t / 0.9));
+    return v;
+  }
+  const t = go(part(p, BEATS.down));
   const atSurface = (0.5 - SURFACE) * 2 * HALF;
   return {
     cam: [0, mix(START.y, LOW_EYE, t), NEAR],
     pitch: START.pitch * (1 - t),
-    half: HALF / NEAR,
+    half,
     shift: (-(LOW_EYE + atSurface) / NEAR) * ease((t - 0.2) / 0.8),
     cut: START.cut * (1 - ease(t / 0.8)),
   };
@@ -64,8 +118,6 @@ export interface Shown {
   low: number;
   high: number;
   snow: number;
-  /** How far the drill is, 0 to 1. */
-  drill: number;
   /** 1 when the camera has reached the cut view. */
   cut: number;
   /** While the picture has two sides: the ice right of the middle, inches; low and high are then the left side. */
@@ -82,17 +134,16 @@ export function shownAt(p: number, days: readonly ReplayDay[], thin: Side = 'lef
   const inch = (a: number, b: number) => mix(a, b, f) / CM_PER_IN;
   const a = days[i];
   const b = days[j];
-  const two = 1 - ease(part(p, BEATS.clear));
+  const two = 1 - go(part(p, BEATS.clear));
   if (two > 0) {
     const [left, right] = thin === 'left' ? [SIDES.thin, SIDES.thick] : [SIDES.thick, SIDES.thin];
-    return { day: 0, low: left * two, high: left * two, right: right * two, snow: 0, drill: 0, cut: part(p, BEATS.down) };
+    return { day: 0, low: left * two, high: left * two, right: right * two, snow: 0, cut: part(p, BEATS.down) };
   }
   return {
     day: Math.round(at),
     low: a && b ? inch(a.ice.low, b.ice.low) : 0,
     high: a && b ? inch(a.ice.high, b.ice.high) : 0,
     snow: a && b ? inch(a.snowOnTopCm, b.snowOnTopCm) : 0,
-    drill: ease(part(p, BEATS.drill)),
     cut: part(p, BEATS.down),
   };
 }

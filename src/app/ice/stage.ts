@@ -14,6 +14,8 @@ export interface IceFrame {
 
 export interface IceStage {
   draw(f: IceFrame): void;
+  /** Draws at once, for a caller that is in an animation frame and moves other things with the picture. */
+  drawNow(f: IceFrame): void;
   dispose(): void;
 }
 
@@ -24,8 +26,6 @@ const MAX_PIXELS = 2_000_000;
 const MAX_RATIO = 1.75;
 /** A frame slower than this, ms, lowers the resolution one step. */
 const SLOW_MS = 22;
-/** A six inch auger. */
-const HOLE_RADIUS_IN = 3;
 const COLOURS = { cWater: '--c-water', cIce: '--c-ice', cInk: '--c-ink', cFrost: '--c-frost', cReed: '--c-reed', cStop: '--c-stop', cPage: '--c-page' } as const;
 
 /** Returns null when the browser has no WebGL 2; the page then keeps its still picture. onLost: the picture is gone. */
@@ -56,10 +56,13 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
   let quality = 1;
   let before = 0;
   let slow = 0;
+  /** A slow frame makes the canvas smaller inside paint, which then goes on to draw it. */
+  let painting = false;
 
   function paint(now: number): void {
     queued = 0;
     if (!last || !gl || gl.isContextLost()) return;
+    painting = true;
     // Frames that follow each other tell how fast this device draws.
     if (now - before < 200 && now - before > SLOW_MS) slow++;
     else slow = Math.max(0, slow - 1);
@@ -79,13 +82,12 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     gl.uniform1f(u('uTop'), 10);
     gl.uniform4f(u('uSides'), shown.low, shown.high, shown.right ?? shown.low, shown.right ?? shown.high);
     gl.uniform1f(u('uSnow'), shown.snow * ease((shown.cut - 0.5) / 0.5));
-    // On wide screens the hole is right of the middle, clear of the depth labels.
-    gl.uniform4f(u('uHole'), wide ? 10 : 1.5, HOLE_RADIUS_IN, shown.drill * (shown.low + (shown.high - shown.low) * 0.5), 0);
     gl.uniform1f(u('uMark'), last.plain ? 0 : ease((shown.cut - 0.7) / 0.3));
     const calm = 1 - ease(shown.cut / 0.6);
     if (wide) gl.uniform4f(u('uCalm'), 0.34, 0.26, 0.85, calm);
     else gl.uniform4f(u('uCalm'), 0.42, 0.3, 1.0, calm);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    painting = false;
   }
 
   const ask = () => { if (!queued) queued = requestAnimationFrame(paint); };
@@ -99,7 +101,11 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     if (canvas.width === pw && canvas.height === ph) return;
     canvas.width = pw;
     canvas.height = ph;
-    ask();
+    // A new size clears the canvas, so it is drawn again before the browser shows it.
+    if (!painting && last) {
+      cancelAnimationFrame(queued);
+      paint(performance.now());
+    }
   }
   const seen = new ResizeObserver(size);
   seen.observe(canvas);
@@ -111,6 +117,11 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     draw(f) {
       last = f;
       ask();
+    },
+    drawNow(f) {
+      last = f;
+      cancelAnimationFrame(queued);
+      paint(performance.now());
     },
     dispose() {
       cancelAnimationFrame(queued);

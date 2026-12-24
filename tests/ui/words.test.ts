@@ -77,8 +77,8 @@ function allShown(): string[] {
     ...creditLines().map(creditText),
     ...sheetShown(),
     ...strings(HOME_WORDS), HOME_WORDS.openedOn('22 December'),
-    ...strings(LAND_WORDS), LAND_WORDS.estimateFor('21 December'), LAND_WORDS.air('\u221223', '\u221210'), LAND_WORDS.low(10), LAND_WORDS.high(18),
-    LAND_WORDS.lakes('21 December 2026'), LAND_WORDS.tested('1,681'), LAND_WORDS.testedDots('97.4', '2.6', '57'), LAND_WORDS.chose(2), LAND_WORDS.inches(12),
+    ...strings(LAND_WORDS), LAND_WORDS.air('\u221210', '\u221223'), LAND_WORDS.depth(10),
+    LAND_WORDS.lakesOn('21 December 2026'), LAND_WORDS.tested('1,681'), LAND_WORDS.testedThick('97.4'), LAND_WORDS.testedThin('2.6'), LAND_WORDS.testedWhere('57'), LAND_WORDS.inches(12),
     ...strings(ROW_ANSWER), ...strings(CAUTION_SHORT), ...strings(STEP_WORDS), ...strings(MORE_WORDS),
     ...strings(ANSWER_WORDS), ANSWER_WORDS.noIce('today'), ANSWER_WORDS.noIce('on 21 December'),
     ANSWER_WORDS.reasonStop(ANSWER_WORDS.low(0, 0)), ANSWER_WORDS.reasonStop(ANSWER_WORDS.low(0, 2)),
@@ -449,7 +449,7 @@ test('the 4-inch rule names its source wherever it appears', () => {
       'Nilas uses this number for lakes in every state and country.',
   );
   // The line on the home screen has its source as a second element, on every width.
-  expect(LAND_WORDS.minSource).toBe('Minnesota DNR minimum for walking');
+  expect(LAND_WORDS.minSource).toBe('Minimum for walking, Minnesota DNR');
   expect(readFileSync(fileURLToPath(new URL('../../src/app/ui/landing.ts', import.meta.url)), 'utf8')).toMatch(/LAND_WORDS\.min\), h\('span', null, LAND_WORDS\.minSource\)/);
   for (const s of allShown()) if (/4 inches/.test(s) && s !== LAND_WORDS.min) expect(s, s).toMatch(/Minnesota DNR/);
 });

@@ -23,7 +23,7 @@ import { layoutHome } from './layout';
 import { createMore } from './more';
 import { loadRecent } from './recent';
 import { MAX_RESULTS, type Place } from './search';
-import { HOME_WORDS, HOW_WORDS, LAND_WORDS, WORDS } from './words';
+import { HOME_WORDS, LAND_WORDS, WORDS } from './words';
 
 export type { Place } from './search';
 
@@ -66,9 +66,6 @@ export function placePins(found: readonly Place[], onPick: (p: Place) => void): 
   });
 }
 
-/** The lake whose winter the cut shows. */
-const REPLAY = HOME_LAKES[0];
-
 /** Renders the home screen into root and returns its cleanup. */
 export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   let disposed = false;
@@ -89,21 +86,18 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
 
   const top = h('div', { class: 'land-top' },
     h('h1', null, HOME_WORDS.title),
-    h('div', { class: 'land-act' },
-      h('p', { class: 'promise' }, HOME_WORDS.promise),
-      h('section', { class: 'find' }, search.form, search.status, search.results, locate)),
+    h('section', { class: 'find' }, search.form, search.status, search.results, locate),
     recent,
   );
-  const openReplay = () => opts.onOpen(REPLAY.at, true, undefined, REPLAY.name);
   const hero = createHero(NAME, top);
-  const landing = createLanding(openReplay);
+  const landing = createLanding(hero);
 
   // The example lakes, on one scale.
-  const lakesTitle = h('h2', { id: 'lakes-heading' }, LAND_WORDS.lakesNoDate);
+  const lakesDate = h('p', null, LAND_WORDS.lakesKey);
   const list = h('ul', { class: 'hang-list' });
   const line = minLine();
   const lakes = h('section', { class: 'hang', 'aria-labelledby': 'lakes-heading' },
-    h('div', { class: 'hang-says-what' }, lakesTitle, h('p', null, LAND_WORDS.lakesUse)), h('div', { class: 'hang-box' }, list, line), h('p', { class: 'hang-key' }, LAND_WORDS.lakesKey));
+    h('div', { class: 'hang-says-what' }, h('h2', { id: 'lakes-heading' }, LAND_WORDS.lakes), lakesDate), h('div', { class: 'hang-box' }, list, line));
 
   // The held-out test, with its misses first.
   const n = heldOutText();
@@ -113,8 +107,8 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     testDots(HELD_OUT.readings, thinner),
     h('div', { class: 'proof-text' },
       h('h2', { id: 'proof-heading' }, LAND_WORDS.tested(n.readings)),
-      h('p', null, LAND_WORDS.testedDots(n.lowAtOrBelowPct, thinner.toFixed(1), n.lakes), ' ', LAND_WORDS.testedWhere),
-      h('p', { class: 'proof-act' }, HOW_WORDS.unseen.action), how));
+      h('ul', { class: 'proof-key' }, h('li', { class: 'thick' }, LAND_WORDS.testedThick(n.lowAtOrBelowPct)), h('li', { class: 'thin' }, LAND_WORDS.testedThin(thinner.toFixed(1)))),
+      h('p', { class: 'proof-where' }, LAND_WORDS.testedWhere(n.lakes)), how));
 
   let lakePins: MapPin[] = [];
   /** Marks the results on the map and moves the map to them. */
@@ -145,7 +139,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     if (first && story) landing.setStory(story, first.weather, first.savedOn);
     // The three copies are saved in one run; the oldest day is the one to name if they ever differ.
     const days = snaps.flatMap((s) => (s ? [s.savedOn] : [])).sort();
-    if (days.length) setText(lakesTitle, LAND_WORDS.lakes(dayLabelWithYear(days[0])));
+    if (days.length) setText(lakesDate, `${LAND_WORDS.lakesOn(dayLabelWithYear(days[0]))} ${LAND_WORDS.lakesKey}`);
   });
 
   const sample = h('button', { type: 'button', class: 'link' }, WORDS.sample);
@@ -166,9 +160,9 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   const mapEl = h('div', { class: 'map' });
   root.append(
     h('main', { class: 'home' },
-      hero.el, landing.el, lakes, proof,
+      landing.el, lakes, proof,
       h('section', { class: 'home-map', 'aria-labelledby': 'map-heading' },
-        h('div', { class: 'map-says' }, h('h2', { id: 'map-heading' }, LAND_WORDS.map), h('p', { class: 'map-hint' }, HOME_WORDS.mapHint)), mapEl),
+        h('div', { class: 'map-says' }, h('h2', { id: 'map-heading' }, LAND_WORDS.map), h('p', { class: 'map-hint' })), mapEl),
       word,
       h('div', { class: 'home-end' },
         sample, more.el),

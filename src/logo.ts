@@ -1,6 +1,6 @@
-// The Nilas logo. Five letters hang from the top of the ice, each one deeper than the last, and a red
-// line crosses them at 4 inches: the first two letters end above it, the last three go past it.
-// The mark is the N alone, with one leg on each side of the line.
+// The Nilas logo. Five letters hang from the top of the ice, and a red line crosses them at 4 inches. The N
+// has one leg on each side of the line, and the same N alone is the mark. After it the letters get deeper:
+// the I ends above the line, and L, A and S go past it.
 // The letters are polygons, so the same shapes make the icons, the inline logo and the ice of the first
 // screen (src/app/ice/letters.ts). Lengths are units; y goes down from the top of the ice.
 export type Pt = readonly [number, number];
@@ -16,8 +16,10 @@ const BAR = 26;
 /** The corners cut off A and S. */
 const CORNER = 16;
 
-/** Each letter's depth as a part of the deepest one, and the depth of the line. */
-export const STEPS = [0.39, 0.53, 0.74, 0.86, 1] as const;
+/** The two legs of the N, as parts of the deepest letter. They stand to the line as the legs of the mark do. */
+export const LEGS = [0.46, 0.84] as const;
+/** The depth of I, L, A and S as a part of the deepest one, and the depth of the line. */
+export const STEPS = [0.5, 0.75, 0.88, 1] as const;
 export const LINE = 0.59;
 /** Depth of the last letter where the logo has its own size. */
 export const DEEP = 230;
@@ -64,8 +66,8 @@ export function logoLoops(deep = DEEP): Loop[] {
   let x = 0;
   const next = (w: number) => { const at = x; x += w + GAP; return at; };
   return [
-    letterN(next(WIDE), d[0]!, d[0]!), ...letterI(next(STEM), d[1]!), ...letterL(next(L_WIDE), d[2]!),
-    ...letterA(next(WIDE), d[3]!), ...letterS(next(WIDE), d[4]!),
+    letterN(next(WIDE), LEGS[0] * deep, LEGS[1] * deep), ...letterI(next(STEM), d[0]!), ...letterL(next(L_WIDE), d[1]!),
+    ...letterA(next(WIDE), d[2]!), ...letterS(next(WIDE), d[3]!),
   ];
 }
 

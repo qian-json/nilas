@@ -267,7 +267,9 @@ export function createLetters(canvas: HTMLCanvasElement, onLost: () => void): Le
     canvas.height = Math.round(h * ratio);
     if (!place || Math.abs(place.deep - next.deep) > 0.5) shapes(next.deep);
     place = next;
-    ask();
+    // A new size clears the canvas, so it is drawn again before the browser shows it.
+    cancelAnimationFrame(queued);
+    paint();
   }
 
   function paint(): void {
