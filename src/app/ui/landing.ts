@@ -12,6 +12,7 @@ import type { DayWeather, IceStory } from '../../core/types';
 import { h, prefersStill, setText, setVars } from './dom';
 import { addDays, dayLabel, rangeParts } from './format';
 import { rowRange } from './lakeRow';
+import { coverUntil } from './cover';
 import type { Hero } from './hero';
 import { settleScroll } from './settle';
 import { ANSWER_WORDS, LAND_WORDS } from './words';
@@ -191,14 +192,14 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     el.classList.add('apart');
     hero.rise(0, hero.edge(0), 1);
   };
-  void import('../ice/stage').then(({ createIceStage }) => {
+  coverUntil(import('../ice/stage').then(({ createIceStage }) => {
     if (disposed) return;
     stage = createIceStage(canvas, flat);
     if (!stage) return flat();
     land.classList.add('drawn');
     show(0, 0);
     queue();
-  }).catch((e: unknown) => { console.warn(e); flat(); });
+  }).catch((e: unknown) => { console.warn(e); flat(); }));
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
   hero.onPlaced(queue);

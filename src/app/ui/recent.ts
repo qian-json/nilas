@@ -1,4 +1,4 @@
-// "Lakes you opened": up to five lakes with the estimate they had, kept in this browser only.
+// "Lakes you opened", and the lakes a person saved: each with the estimate it had, kept in this browser only.
 // The place stored is the one in the share link (the lake, or the point tapped on it), never the
 // person's own location.
 import type { LatLon, Verdict } from '../../core/types';
@@ -18,6 +18,9 @@ export interface RecentLake {
 
 export const RECENT_KEY = 'nilas.recent';
 export const RECENT_MAX = 5;
+export const SAVED_KEY = 'nilas.saved';
+/** The saved lakes have no smaller limit than what a person can look through. */
+export const SAVED_MAX = 30;
 /** Two entries closer than this, in degrees, with the same name are the same lake. */
 const SAME_DEG = 0.2;
 
@@ -42,28 +45,52 @@ function isRecent(x: unknown): x is RecentLake {
     (e.low === null || num(e.low)) && (e.high === null || num(e.high));
 }
 
-/** The stored lakes, newest first. Anything unreadable is dropped. */
-export function loadRecent(store: Store | null = browserStore()): RecentLake[] {
+function load(store: Store | null, key: string, max: number): RecentLake[] {
   try {
-    const list: unknown = JSON.parse(store?.getItem(RECENT_KEY) ?? '[]');
-    return Array.isArray(list) ? list.filter(isRecent).slice(0, RECENT_MAX) : [];
+    const list: unknown = JSON.parse(store?.getItem(key) ?? '[]');
+    return Array.isArray(list) ? list.filter(isRecent).slice(0, max) : [];
   } catch {
     return [];
   }
 }
 
+/** The stored lakes, newest first. Anything unreadable is dropped. */
+export const loadRecent = (store: Store | null = browserStore()): RecentLake[] => load(store, RECENT_KEY, RECENT_MAX);
+/** The saved lakes, the last one saved first. */
+export const loadSaved = (store: Store | null = browserStore()): RecentLake[] => load(store, SAVED_KEY, SAVED_MAX);
+
+/** Two entries for one lake. */
+export const sameLake = (a: Pick<RecentLake, 'name' | 'at'>, b: Pick<RecentLake, 'name' | 'at'>): boolean =>
+  a.name === b.name && Math.abs(a.at.lat - b.at.lat) < SAME_DEG && Math.abs(a.at.lon - b.at.lon) < SAME_DEG;
+
 /** Puts a lake first and drops its older entry. A place that is not known this time is taken from that entry. */
 export function addRecent(list: readonly RecentLake[], lake: RecentLake): RecentLake[] {
-  const same = (e: RecentLake) =>
-    e.name === lake.name && Math.abs(e.at.lat - lake.at.lat) < SAME_DEG && Math.abs(e.at.lon - lake.at.lon) < SAME_DEG;
+  const same = (e: RecentLake) => sameLake(e, lake);
   const place = lake.place ?? list.find(same)?.place;
   return [place ? { ...lake, place } : lake, ...list.filter((e) => !same(e))].slice(0, RECENT_MAX);
 }
 
-export function rememberLake(lake: RecentLake, store: Store | null = browserStore()): void {
+function write(store: Store | null, key: string, list: readonly RecentLake[]): void {
   try {
-    store?.setItem(RECENT_KEY, JSON.stringify(addRecent(loadRecent(store), lake)));
+    store?.setItem(key, JSON.stringify(list));
   } catch {
     // Storage is full or blocked: the list stays as it was.
   }
+}
+
+/** Puts an opened lake first in "Lakes you opened". A saved lake gets the new estimate in its place. */
+export function rememberLake(lake: RecentLake, store: Store | null = browserStore()): void {
+  write(store, RECENT_KEY, addRecent(loadRecent(store), lake));
+  const saved = loadSaved(store);
+  if (saved.some((e) => sameLake(e, lake))) write(store, SAVED_KEY, saved.map((e) => (sameLake(e, lake) ? addRecent([e], lake)[0]! : e)));
+}
+
+export const isSaved = (lake: Pick<RecentLake, 'name' | 'at'>, store: Store | null = browserStore()): boolean => loadSaved(store).some((e) => sameLake(e, lake));
+
+/** Saves the lake, or takes it off the list. Returns whether it is saved now, as the browser kept it. */
+export function toggleSaved(lake: RecentLake, store: Store | null = browserStore()): boolean {
+  const list = loadSaved(store);
+  const on = list.some((e) => sameLake(e, lake));
+  write(store, SAVED_KEY, on ? list.filter((e) => !sameLake(e, lake)) : [lake, ...list].slice(0, SAVED_MAX));
+  return isSaved(lake, store);
 }

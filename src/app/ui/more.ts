@@ -1,5 +1,6 @@
 // The end of a screen: rows that open for more (why this answer, the method, the licenses), and the
 // credit line that is always visible.
+import { counting } from '../count';
 import { creditRuns, creditsLines, type Credits, type CreditPiece } from './credits';
 import { h } from './dom';
 import { howButton } from './howSheet';
@@ -36,7 +37,7 @@ export function createMore(credits: Credits | null | undefined, onHow?: (opener:
   why.hidden = true;
   const how = onHow ? howButton('row-more how-open', onHow) : null;
   how?.append(icon('next'));
-  const licenses = credits ? moreRow(credits.heading, ...creditsLines(credits)) : null;
+  const licenses = credits ? moreRow(credits.heading, ...creditsLines(credits), ...(counting ? [h('p', null, MORE_WORDS.counts)] : [])) : null;
   const el = h('section', { class: 'more' }, why, how, licenses, creditLine());
   const body = why.children[1];
   return {

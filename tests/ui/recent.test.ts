@@ -1,7 +1,7 @@
 // "Lakes you opened", and a lake's range in words.
 import { describe, expect, test } from 'vitest';
 import { rowRange } from '../../src/app/ui/lakeRow';
-import { addRecent, loadRecent, RECENT_KEY, RECENT_MAX, rememberLake, type RecentLake, type Store } from '../../src/app/ui/recent';
+import { addRecent, isSaved, loadRecent, loadSaved, RECENT_KEY, RECENT_MAX, rememberLake, SAVED_KEY, toggleSaved, type RecentLake, type Store } from '../../src/app/ui/recent';
 import { readRepo } from './css';
 
 const lake = (name: string, lat = 45): RecentLake => ({ name, at: { lat, lon: -90 }, date: '2026-12-22', verdict: 'not-yet', low: 2, high: 12 });
@@ -54,5 +54,44 @@ describe('rows', () => {
     expect(rowRange({ verdict: 'not-yet', low: 0, high: 17 })).toBe('0 to 7 inches');
     expect(rowRange({ verdict: 'open-water', low: null, high: null })).toBe('No ice');
     expect(rowRange({ verdict: 'not-yet', low: null, high: null })).toBe('');
+  });
+});
+
+describe('saved lakes', () => {
+  /** A store with a place for each key, like the browser's. */
+  const keyed = () => {
+    const m = new Map<string, string>();
+    return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+  };
+
+  test('a tap saves the lake, a second tap takes it off, and the opened lakes stay as they were', () => {
+    const s = keyed();
+    rememberLake(lake('A'), s);
+    expect(loadSaved(s)).toEqual([]);
+    expect(toggleSaved(lake('A'), s)).toBe(true);
+    expect(toggleSaved(lake('B'), s)).toBe(true);
+    expect(loadSaved(s).map((l) => l.name)).toEqual(['B', 'A']);
+    expect(isSaved(lake('A'), s)).toBe(true);
+    expect(isSaved(lake('A', 60), s)).toBe(false);
+    expect(toggleSaved(lake('A'), s)).toBe(false);
+    expect(loadSaved(s).map((l) => l.name)).toEqual(['B']);
+    expect(loadRecent(s).map((l) => l.name)).toEqual(['A']);
+  });
+
+  test('opening a saved lake brings its new estimate and keeps its place in the list', () => {
+    const s = keyed();
+    for (const n of ['A', 'B', 'C']) toggleSaved(lake(n), s);
+    rememberLake({ ...lake('B'), date: '2026-12-24', high: 20 }, s);
+    expect(loadSaved(s).map((l) => [l.name, l.date, l.high])).toEqual([['C', '2026-12-22', 12], ['B', '2026-12-24', 20], ['A', '2026-12-22', 12]]);
+    // Opening a lake never saves it.
+    rememberLake(lake('D'), s);
+    expect(loadSaved(s)).toHaveLength(3);
+  });
+
+  test('with storage blocked the button says that the lake is not saved', () => {
+    const blocked = { getItem: () => null, setItem: () => { throw new Error('blocked'); } };
+    expect(toggleSaved(lake('A'), blocked)).toBe(false);
+    expect(toggleSaved(lake('A'), null)).toBe(false);
+    expect(loadSaved({ getItem: (k: string) => (k === SAVED_KEY ? '{' : null), setItem() {} })).toEqual([]);
   });
 });

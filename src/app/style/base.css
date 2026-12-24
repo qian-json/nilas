@@ -93,8 +93,8 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
 /* 20 px bold, so white on the red field stays readable (3.9 to 1). */
 .back { display: inline-flex; align-items: center; gap: var(--s1); padding: 0 var(--s2) 0 0; font-size: var(--t-title); font-weight: var(--w-strong); }
 .copied { flex: 1; text-align: right; font-size: var(--t-title); font-weight: var(--w-strong); line-height: 1.1; }
-.share { margin-left: auto; }
-.copied:not(:empty) + .share { margin-left: 0; }
+.save { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap); padding: 0 var(--s2); font-size: var(--t-title); font-weight: var(--w-strong); }
+.save[aria-pressed='true'] svg { fill: currentColor; }
 .lake-name { font: var(--w-sign) var(--t-title) / var(--lh-snug) var(--font-sign); overflow-wrap: anywhere; }
 .answer { font: var(--w-sign) var(--t-answer) / var(--lh-tight) var(--font-sign); letter-spacing: -0.01em; text-wrap: balance; }
 .range { font: var(--w-sign) var(--t-figure) / var(--lh-snug) var(--font-sign); }

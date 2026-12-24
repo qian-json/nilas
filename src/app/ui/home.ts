@@ -21,7 +21,7 @@ import { createLanding } from './landing';
 import { rowRange, type RowResult } from './lakeRow';
 import { layoutHome } from './layout';
 import { createMore } from './more';
-import { loadRecent } from './recent';
+import { loadRecent, loadSaved, sameLake } from './recent';
 import { MAX_RESULTS, type Place } from './search';
 import { HOME_WORDS, LAND_WORDS, WORDS } from './words';
 
@@ -72,10 +72,11 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   const finder = createFinder({ searchPlaces: opts.searchPlaces, onOpen: opts.onOpen, onFound: () => markPlaces() });
   const { search, locate } = finder;
 
-  // The lakes opened before: one tap from the first screen.
-  const opened = loadRecent().slice(0, 3);
+  // The saved lakes, or the ones opened before: one tap from the first screen.
+  const saved = loadSaved();
+  const opened = saved.length ? saved : loadRecent().slice(0, 3);
   const recent = opened.length
-    ? h('section', { class: 'recent', 'aria-labelledby': 'recent-heading' }, h('h2', { id: 'recent-heading' }, HOME_WORDS.recent),
+    ? h('section', { class: 'recent', 'aria-labelledby': 'recent-heading' }, h('h2', { id: 'recent-heading' }, saved.length ? HOME_WORDS.saved : HOME_WORDS.recent),
       h('ul', null, ...opened.map((l) => {
         const b = h('button', { type: 'button' }, h('strong', null, l.name), ' ',
           h('span', null, `${rowRange({ verdict: l.verdict, low: l.low, high: l.high })}, ${dayLabel(l.date)}`));
@@ -122,7 +123,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       name: d.name, where: d.place, at: d.at, result: results[i], onOpen: () => opts.onOpen(d.at, true, undefined, d.name),
     }));
     drawColumns(list, line, rows);
-    const mine = opened.filter((l) => !HOME_LAKES.some((d) => d.name === l.name)).map((l) => ({
+    const mine = opened.filter((l) => !HOME_LAKES.some((d) => sameLake(d, l))).map((l) => ({
       name: l.name, at: l.at, result: { verdict: l.verdict, low: l.low, high: l.high }, onOpen: () => opts.onOpen(l.at, true, undefined, l.name),
     }));
     lakePins = [...mine, ...rows].map((l) => lakePin(l, l.onOpen));

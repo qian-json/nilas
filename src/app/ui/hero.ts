@@ -5,6 +5,7 @@
 import { LEGS, LINE, LOGO_WIDE, logoSvg } from '../../logo';
 import type { LettersStage } from '../ice/letters';
 import { ease } from '../ice/camera';
+import { coverUntil, uncovered } from './cover';
 import { h, prefersStill, setVars } from './dom';
 import { iconButton } from './icons';
 import { LAND_WORDS } from './words';
@@ -58,7 +59,8 @@ export function createHero(name: string, text: HTMLElement): Hero {
   function frame(now: number): void {
     queued = 0;
     if (disposed || !stage) return;
-    if (grown < 1) {
+    // The ice waits for the loading screen to go.
+    if (grown < 1 && open) {
       from ||= now;
       const t = Math.min(1, (now - from) / GROW_MS);
       grown = t >= 1 ? 1 : 1 - (1 - t) ** 3;
@@ -72,7 +74,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
       if (Math.abs(d) > 0.002) near = false;
     }
     stage.draw(eye, grown);
-    if (!near || grown < 1) ask();
+    if (!near || (grown < 1 && open)) ask();
   }
   const ask = () => { if (!queued && stage) queued = requestAnimationFrame(frame); };
 
@@ -112,7 +114,9 @@ export function createHero(name: string, text: HTMLElement): Hero {
     layout();
   };
 
-  void import('../ice/letters').then((m) => {
+  let open = false;
+  void uncovered.then(() => { open = true; ask(); });
+  coverUntil(import('../ice/letters').then((m) => {
     if (disposed) return;
     place = m.placeLetters;
     stage = m.createLetters(canvas, goFlat);
@@ -120,7 +124,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
     if (!stage) return;
     el.classList.add('drawn');
     ask();
-  }).catch((e: unknown) => console.warn(e));
+  }).catch((e: unknown) => console.warn(e)));
   el.addEventListener('pointermove', move);
   // The search box stays in reach of the Tab key; the page goes back to it.
   el.addEventListener('focusin', () => { if (risen > 0.3) scrollTo({ top: 0, behavior: 'auto' }); });

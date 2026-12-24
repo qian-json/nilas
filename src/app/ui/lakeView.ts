@@ -16,7 +16,8 @@ import { layoutLake } from './layout';
 import { createLead } from './lead';
 import { shareLink, type Route } from './link';
 import { createMore } from './more';
-import { rememberLake } from './recent';
+import { count } from '../count';
+import { isSaved, rememberLake, toggleSaved, type RecentLake } from './recent';
 import { SAMPLE_LAKE, SAMPLE_STORY, SAMPLE_TODAY } from './sample';
 import { lakeState, lakeStatus, type LakeOutcome } from './screenState';
 import { createSteps } from './steps';
@@ -120,12 +121,15 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     }
     map.showLake(lake);
     if (route.kind === 'lake') {
-      rememberLake({
+      const entry: RecentLake = {
         name: lake.name ?? WORDS.unnamed, at: route.at,
         place: demoLakeFor(route.at, lake.id)?.place ?? (osmId ? opts.placeOf?.(osmId) : undefined), date: today, verdict: story.verdict,
         low: a.range && story.today ? story.today.ice.low : null, high: a.range && story.today ? story.today.ice.high : null,
-      });
-    }
+      };
+      rememberLake(entry);
+      count('lake');
+      field.setSave({ on: isSaved(entry), toggle: () => { const on = toggleSaved(entry); if (on) count('save'); return on; } });
+    } else field.setSave(null);
     opts.onRoute(route, osmId);
   }
 
@@ -137,6 +141,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
     chart.clear();
     stage.clear();
     field.setLink(null);
+    field.setSave(null);
     setView('loading');
   }
 

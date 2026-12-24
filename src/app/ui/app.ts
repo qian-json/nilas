@@ -3,6 +3,8 @@ import { growIce } from '../../core/ice/index';
 import { lakeAt, searchPlaces } from '../../core/lake/index';
 import type { LatLon } from '../../core/types';
 import { fetchWeather, seasonStart } from '../../core/weather/index';
+import { countVisit } from '../count';
+import { uncover } from './cover';
 import type { Credits } from './credits';
 import { h } from './dom';
 import type { StoryDeps } from './flow';
@@ -92,6 +94,8 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
 
   window.addEventListener('popstate', fromLocation);
   fromLocation();
+  void uncover();
+  countVisit();
 
   return () => {
     window.removeEventListener('popstate', fromLocation);

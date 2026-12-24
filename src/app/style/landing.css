@@ -181,6 +181,8 @@
   .hero-line { max-width: calc(var(--logo-w, 60vw) * 0.145 - var(--s3)); }
   /* Under the last letter, where the picture is empty. */
   .hero .recent { position: absolute; left: calc(var(--logo-w) * 0.576); bottom: 0; width: calc(var(--logo-w) * 0.424); }
+  /* Many saved lakes scroll in their place. */
+  .hero .recent ul { max-height: min(34svh, 260px); overflow-y: auto; overscroll-behavior: contain; }
   .land-top .find { margin-top: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s5); }
   .land-top .find > :is(.status, .results) { grid-column: 1; grid-row: 2; }
   .land-ask { top: calc(var(--s6) + var(--s5)); }

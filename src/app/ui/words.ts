@@ -119,6 +119,9 @@ export const WORDS = {
   /** The accessible name of the back button; it holds the visible word. */
   backLabel: 'Back to the list of lakes',
   unnamed: 'Unnamed lake',
+  /** The button that keeps a lake on the first screen, before and after a tap. */
+  save: 'Save',
+  saved: 'Saved',
   share: 'Copy a link to this lake',
   copied: `${NAME} copied the link.`,
   sharePrompt: 'Copy this link to share this lake:',
@@ -313,6 +316,8 @@ export const HOME_WORDS = {
   /** The one large sentence on the home screen, over the search box: what Nilas does. */
   title: `${NAME} estimates how thick the ice on your lake is.`,
   recent: 'Lakes you opened',
+  /** In its place once a lake is saved. */
+  saved: 'Your saved lakes',
   /** What a row says when its saved copy cannot load. */
   noResult: 'Open to estimate',
   /** Under the name of a lake opened before, when its day is not the day beside the heading. */
@@ -466,6 +471,8 @@ export const STEP_WORDS = {
 
 /** The collapsed rows at the end of the lake screen. */
 export const MORE_WORDS = {
+  /** Among the licenses, on a page that counts its visits (count.ts). */
+  counts: `${NAME} counts visits, lakes opened and lakes saved. It does not keep your name, your place or which lake it was.`,
   why: `Why ${NAME} gives this answer`,
   mapHeading: 'Lake outline',
   mapHint: 'Choose another lake on the map to estimate its ice.',

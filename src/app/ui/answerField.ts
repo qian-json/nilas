@@ -20,6 +20,8 @@ export interface AnswerField {
   showStatus(view: StatusView, name: string | null): void;
   /** Shows the share button. link: the address to copy, or null to hide the button. */
   setLink(link: (() => string) | null): void;
+  /** Shows the save button. toggle: saves the lake or takes it off the list, and says which. Null hides the button. */
+  setSave(save: { on: boolean; toggle(): boolean } | null): void;
   dispose(): void;
 }
 
@@ -28,6 +30,10 @@ export function createAnswerField(onBack: () => void, onAction: (a: StatusAction
   const copied = h('p', { class: 'copied', role: 'status' });
   const share = iconButton('share', WORDS.share, 'share');
   share.hidden = true;
+
+  const saveText = h('span');
+  const save = h('button', { type: 'button', class: 'save' }, icon('save'), saveText);
+  save.hidden = true;
 
   const name = h('h1', { class: 'lake-name' });
   const answer = h('p', { class: 'answer' });
@@ -39,7 +45,7 @@ export function createAnswerField(onBack: () => void, onAction: (a: StatusAction
   const acts = h('div', { class: 'acts' });
   // One live region: a screen reader hears each load step, then the answer.
   const body = h('div', { class: 'field-body', 'aria-live': 'polite' }, name, answer, range, sub, msg);
-  const el = h('header', { class: 'field', 'data-tone': 'frost' }, h('div', { class: 'bar' }, back, copied, share), body, acts);
+  const el = h('header', { class: 'field', 'data-tone': 'frost' }, h('div', { class: 'bar' }, back, copied, save, share), body, acts);
 
   let link: (() => string) | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -50,6 +56,12 @@ export function createAnswerField(onBack: () => void, onAction: (a: StatusAction
     p.hidden = !text;
   }
 
+  let toggle: (() => boolean) | null = null;
+  function showSaved(on: boolean): void {
+    save.setAttribute('aria-pressed', String(on));
+    setText(saveText, on ? WORDS.saved : WORDS.save);
+  }
+  save.addEventListener('click', () => { if (toggle) showSaved(toggle()); });
   back.addEventListener('click', () => onBack());
   share.addEventListener('click', async () => {
     if (!link) return;
@@ -100,6 +112,11 @@ export function createAnswerField(onBack: () => void, onAction: (a: StatusAction
     setLink(l) {
       link = l;
       share.hidden = !l;
+    },
+    setSave(s) {
+      toggle = s?.toggle ?? null;
+      save.hidden = !s;
+      if (s) showSaved(s.on);
     },
     dispose() {
       if (timer !== null) clearTimeout(timer);
