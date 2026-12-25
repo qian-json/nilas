@@ -127,6 +127,7 @@
 .globe-credit { position: absolute; right: 0; bottom: 0; padding: var(--s0) var(--s2); background: var(--c-page-90); color: var(--c-ink); font-size: var(--t-small); }
 .globe.in-hero { z-index: auto; opacity: var(--said, 1); }
 .land-top :is(h1, .promise, .locate) { opacity: var(--words, 1); }
+.hero .recent, .hero > :is(.hero-line, .hero-down) { opacity: min(var(--words, 1), var(--said, 1)); }
 .hero > :is(.land-top, .hero-line, .hero-down), .hero .recent { transition: opacity var(--dur-fast); }
 /* The button turns while it searches. */
 .search.busy .go { color: transparent; }

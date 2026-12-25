@@ -104,6 +104,10 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
   let landing: Pick<Landing, 'view'> | null = null;
   let passed: (() => void) | null = null;
   let pace = OUT_MS;
+  /** The place under the globe where the flight ends, or starts on the way back. */
+  let over: LatLon = TO;
+  /** The way back began on a map, which is bright, so the words wait until the letters are there. */
+  let bright = false;
 
   const span = (a: number, b: number) => ease((k - a) / (b - a));
 
@@ -114,14 +118,15 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       const start = landing.view();
       const c = climbAt(k, start, w, h, { x: room.x + room.w / 2, y: room.y + room.h / 2 }, globe.radius(room));
       const s = span(0.72, 1);
-      globe.rise(c, { lat: FROM.lat + (TO.lat - FROM.lat) * s, lon: FROM.lon + (TO.lon - FROM.lon) * s }, room, k >= 1);
+      globe.rise(c, { lat: FROM.lat + (over.lat - FROM.lat) * s, lon: FROM.lon + (over.lon - FROM.lon) * s }, room, k >= 1 && to === 1);
       const face = k > 0 && k < PASSED ? faceMatrix(start, c, w, h) : null;
       hero.stand(face);
       hero.rest(k > 0 && !face);
-      if (k >= 1) rising = false;
+      // On the way back it starts at 1 too.
+      if (k >= 1 && to) rising = false;
     }
     // The words go before the bright ice and sky come behind them.
-    setVars(hero.el, { '--words': (1 - span(0.03, 0.13) + span(0.76, 0.92)).toFixed(3) });
+    setVars(hero.el, { '--words': (1 - span(0.03, 0.13) + (bright ? 0 : span(0.76, 0.92))).toFixed(3) });
     if (k >= THERE && passed) {
       const f = passed;
       [k, rising, passed] = [1, false, null];
@@ -131,7 +136,8 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
 
   function step(now: number): void {
     tick = 0;
-    const dt = Math.min(50, now - (before || now));
+    // The first frame moves too.
+    const dt = Math.min(50, now - (before || now - 8));
     before = now;
     k = to ? Math.min(1, k + dt / pace) : Math.max(0, k - dt / BACK_MS);
     pose();
@@ -176,18 +182,21 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
   /** Goes out to the globe, from wherever the camera is. */
   function openIn(host: Hero, ms = OUT_MS): void {
     if (!globe) return;
-    [open, to, pace] = [true, 1, ms];
+    [open, to, pace, bright] = [true, 1, ms, false];
     if (!globe.el.classList.contains('in-hero') || !globe.el.isConnected) {
       lift(globe);
       globe.el.className = 'globe in-hero';
       host.el.prepend(globe.el);
       globe.run(true);
-      [k, rising] = [0, true];
+      [k, rising, over] = [0, true, TO];
       pose();
     } else if (!rising) globe.out(900);
     host.el.classList.add('orbit');
     if (rising) run();
   }
+
+  /** The same place, counted so that the way to it from FROM is the short one. */
+  const near = (p: LatLon): LatLon => ({ lat: p.lat, lon: FROM.lon + ((((p.lon - FROM.lon + 180) % 360) + 360) % 360) - 180 });
 
   /** Goes back to the letters: first to the whole globe, then the same flight the other way. */
   function close(): void {
@@ -195,11 +204,18 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
     [open, to, passed] = [false, 0, null];
     hero?.el.classList.remove('orbit');
     if (rising) return run();
-    void globe.home(TO, 520).then(() => {
+    const down = () => {
       if (open || to || !globe?.el.classList.contains('in-hero')) return;
       [k, rising] = [1, true];
       run();
-    });
+    };
+    // The whole globe is there already: down from where it is. From a map it goes out first.
+    const eye = globe.eye();
+    bright = !eye.whole;
+    over = eye.whole ? near(eye) : TO;
+    if (eye.whole) return down();
+    setVars(hero?.el ?? globe.el, { '--words': 0 });
+    void globe.home(TO, 520).then(down);
   }
 
   const goalFor = (at: LatLon) => (known?.at.lat === at.lat && known.at.lon === at.lon ? { at, lake: known.lake, zoom: zoomForArea(known.lake.areaKm2) } : { at, zoom: 12 });

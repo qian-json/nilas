@@ -31,6 +31,8 @@ export interface Globe {
   rise(c: Climb, over: LatLon, room: Room, last: boolean): void;
   /** How large the whole globe is in a room, px. */
   radius(room: Room): number;
+  /** The place under the eye, and whether the whole globe shows and nothing moves it. */
+  eye(): LatLon & { whole: boolean };
   /** Turns back to the whole globe over a place. */
   home(over: LatLon, ms: number): Promise<void>;
   /** The whole globe, turning. */
@@ -351,6 +353,7 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
       draw(performance.now());
     },
     radius: (room) => whole(room),
+    eye: () => ({ lat: eye.lat, lon: eye.lon, whole: !fly && Math.abs(eye.r / whole() - 1) < 0.02 }),
     home(over, ms) {
       [goal, marks] = [null, []];
       return move({ ...over, r: whole() }, place, ms, ms);
