@@ -2,12 +2,12 @@
 // there. ui/voyage.ts says when. It draws only while something moves.
 import type { Lake, LatLon } from '../../core/types';
 import { climbAt, ease, EARTH_IN, groundScale, offMap, seenAt, viewAt, type Climb } from '../ice/camera';
-import { clamp, tileUrl, type Pt } from '../map/geo';
+import { clamp, project, TILE, tileUrl, type Pt } from '../map/geo';
 import { pointInRing } from '../../core/lake/geo';
 import { TileCache, type Loader } from '../map/tiles';
 import { createGlobeDraw, type GlobeDraw } from './draw';
 import {
-  angle, along, fitPlaces, fitRing, flight, frameOf, middle, radiusFor, tilesIn, toScreen, unit, zoomFor, type Eye, type Flight, type Room, type TileAt, type Vec,
+  angle, along, fitPlaces, fitRing, flight, frameOf, middle, radiusFor, shift, tilesIn, toPlace, toScreen, unit, zoomAt, zoomFor, type Eye, type Flight, type Room, type TileAt, type Vec,
 } from './sphere';
 
 export type { Room } from './sphere';
@@ -19,6 +19,17 @@ export interface Goal {
   lake?: Lake | null;
   /** Where on the screen it ends; without it, where it is now. */
   room?: Room;
+}
+
+/** What is at a point of the picture. */
+export interface Spot {
+  at: LatLon;
+  /** The number of the mark there, or -1. */
+  mark: number;
+  /** In the outlined lake. */
+  lake: boolean;
+  /** The map shows a lake there, large enough to be meant. False when it is not loaded. */
+  water: boolean;
 }
 
 export interface Globe {
@@ -45,6 +56,22 @@ export interface Globe {
   go(goal: Goal, ms?: readonly [number, number]): Promise<void>;
   /** Outlines the lake at the place it flew to. zoom: the closest look at it. */
   outline(lake: Lake, zoom: number): void;
+  /** Stops the map under the hand. */
+  grab(): void;
+  /** Moves the picture with the hand, px. */
+  drag(dx: number, dy: number): void;
+  /** The hand let go at this speed, px a ms: it runs out. */
+  release(vx: number, vy: number): void;
+  /** Zooms at a point, by dz levels. now: without a delay. How many times the whole globe it will be. */
+  zoom(dz: number, at?: Pt, now?: boolean): number;
+  /** Flies closer to a place. How many times the whole globe it will be. */
+  closer(at: LatLon): number;
+  /** What is at a point; null beside the globe. */
+  spot(at: Pt): Spot | null;
+  /** Where a mark is on the screen, or null. */
+  markAt(i: number): Pt | null;
+  /** A person moved it since the last flight. */
+  loose(): boolean;
   /** Turns the colours to the ones of the lake screen (1) or back (0). */
   day(on: boolean, ms: number): void;
   /** Goes down into the lake. */
@@ -75,6 +102,17 @@ const LINE_MS = 750;
 const PAD = 24;
 /** Under this height the lake of the flight has its own size again, inches. */
 const LOW = 24_000;
+
+/** The hand can go in to this zoom of the flat map. */
+const CLOSEST = 17;
+/** A zoom by the wheel follows its goal in this time, and a map that was let go runs out in that, ms. */
+const ZOOM_MS = 70;
+const RUN_MS = 230;
+/** From this zoom on a press chooses a lake (PICK_MIN_ZOOM of the flat map); further out it goes closer. */
+const PICKS_FROM = 8.5;
+const LARGE_FROM = 6.4;
+/** A press this near to a mark is on it, px. */
+const ON_MARK = 16;
 
 const inOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const out = (t: number) => 1 - (1 - t) ** 3;
@@ -132,6 +170,13 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
   let tint: { t0: number; ms: number; from: number; to: number } | null = null;
   let fly: { way: Flight; to: Eye; t0: number; ms: number; ease(t: number): number; rooms: [Room, Room]; done(): void } | null = null;
 
+  /** What the hand still does: the zoom goes to this size at this point, and the map runs on at this speed. */
+  let toward: { r: number; at: Pt } | null = null;
+  let run: { x: number; y: number } | null = null;
+  let loose = false;
+  /** One pixel, to read the colour of the map. */
+  const probe = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+
   const cache = new TileCache<Shown>({ url: tileUrl, load, onReady: () => ask(), maxItems: 220 });
   const whole = (r = place) => (Math.min(r.w, r.h) / 2) * FILL;
 
@@ -149,8 +194,13 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
     running = false;
     cancelAnimationFrame(frame);
     frame = 0;
+    still();
+    held = null;
+  }
+  /** Nothing moves it any more. */
+  function still(): void {
     fly?.done();
-    [fly, held] = [null, null];
+    [fly, toward, run, turning] = [null, null, null, false];
   }
 
   /** The eye for a goal in a room. */
@@ -182,8 +232,8 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
     const risen = climb !== null;
     held = null;
     if (climb) { climb = null; size(); }
-    fly?.done();
-    turning = false;
+    still();
+    loose = false;
     const way = flight(eye, to, w, whole(room));
     const ms = clamp(way.length * 210, least, most);
     return new Promise((done) => {
@@ -205,9 +255,31 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
   const seen = new ResizeObserver(() => { size(); if (running) paint(); });
   seen.observe(el);
 
+  /** Whether the map is blue there, so water. */
+  function blue(p: Pt): boolean {
+    const at = toPlace(frameOf(eye), eye.r, middle(place), p);
+    const z = clamp(Math.round(zoomFor(eye.r, eye.lat)), FIRST_LEVEL, 19);
+    for (let l = z; at && probe && l >= Math.max(FIRST_LEVEL, z - 3); l--) {
+      const q = project(at, l);
+      const [x, y] = [Math.floor(q.x / TILE), Math.floor(q.y / TILE)];
+      const got = cache.peek(l, x, y);
+      if (!got) continue;
+      probe.drawImage(got.image, -Math.floor(q.x - x * TILE), -Math.floor(q.y - y * TILE));
+      const [r, g, b] = probe.getImageData(0, 0, 1, 1).data as unknown as [number, number, number];
+      return b - r > 28 && b >= g;
+    }
+    return false;
+  }
+  /** How many of the point and the eight points around it, r px away, are water. */
+  function wet(p: Pt, r: number): number {
+    let n = blue(p) ? 1 : 0;
+    for (let i = 0; i < 8; i++) if (blue({ x: p.x + r * Math.cos((i * Math.PI) / 4), y: p.y + r * Math.sin((i * Math.PI) / 4) })) n++;
+    return n;
+  }
+
   /** With nothing to look at it turns. */
   function turn(): void {
-    if (running && !fly && !goal && !marks.length) { turning = true; ask(); }
+    if (running && !fly && !loose && !goal && !marks.length) { turning = true; ask(); }
   }
 
   /** The tiles to load: the ones at the end of the way first, then the ones here when the eye is slow. */
@@ -269,6 +341,18 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
       eye = fly.way.at(k);
       place = { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), w: mix(a.w, b.w, k), h: mix(a.h, b.h, k) };
       if (t === 1) { landed = fly.done; fly = null; }
+    } else if (toward || run) {
+      if (toward) {
+        const far = Math.log2(toward.r / eye.r);
+        eye = zoomAt(eye, Math.abs(far) < 0.004 ? toward.r : eye.r * 2 ** (far * (1 - Math.exp(-dt / ZOOM_MS))), middle(place), toward.at);
+        if (eye.r === toward.r) toward = null;
+      }
+      if (run) {
+        eye = shift(eye, run.x * dt, run.y * dt);
+        const slow = Math.exp(-dt / RUN_MS);
+        run = { x: run.x * slow, y: run.y * slow };
+        if (Math.hypot(run.x, run.y) < 0.015) run = null;
+      }
     } else if (turning) eye = { ...eye, lon: eye.lon + (TURN * dt) / 1000 };
     const at = middle(place);
     if (climb) {
@@ -293,7 +377,7 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
     if (cache.size > 200) gl.sweep((t) => cache.peek(t.z, t.x, t.y) !== undefined);
     const f = frameOf(eye);
     marksOver((p) => toScreen(f, eye.r, at, unit(p)), now);
-    if (fly || tint || (turning && !unseen)) ask();
+    if (fly || tint || toward || run || (turning && !unseen)) ask();
     landed?.();
   }
 
@@ -367,13 +451,13 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
   return {
     el,
     room(r, now = false) {
-      if (now) { place = r; return ask(); }
-const all = marks[0] ? fitPlaces(marks, r, 70, whole(r), radiusFor(8, marks[0].lat)) : { ...eye, r: whole(r) };
+      if (now || loose) { place = r; return ask(); }
+      const all = marks[0] ? fitPlaces(marks, r, 70, whole(r), radiusFor(8, marks[0].lat)) : { ...eye, r: whole(r) };
       void move(goal ? eyeFor(goal, r) : all, r, 500, 900).then(turn);
     },
     start(at, scale) {
-      fly?.done();
-      fly = null;
+      still();
+      loose = false;
       if (climb) { climb = null; size(); }
       goal = null;
       marks = [];
@@ -383,8 +467,8 @@ const all = marks[0] ? fitPlaces(marks, r, 70, whole(r), radiusFor(8, marks[0].l
       ask();
     },
     rise(c, over, room, last, off = 0) {
-      fly?.done();
-      [fly, tint, day] = [null, null, 0];
+      still();
+      [tint, day, loose] = [null, 0, false];
       if (last) held = null;
       if (!held?.show) [goal, marks] = [null, []];
       const was = climb;
@@ -407,8 +491,7 @@ const all = marks[0] ? fitPlaces(marks, r, 70, whole(r), radiusFor(8, marks[0].l
     radius: (room) => whole(room),
     whole: () => Math.abs(eye.r / whole() - 1) < 0.02,
     hold() {
-      fly?.done();
-      [fly, turning] = [null, false];
+      still();
       const deep = inside();
       // Larger than the outline, so that its shore is out of the picture when the map goes.
       const lake = (Math.sqrt((goal?.lake?.areaKm2 ?? 0) / Math.PI) / 0.52) * 1.7;
@@ -442,6 +525,8 @@ const all = marks[0] ? fitPlaces(marks, r, 70, whole(r), radiusFor(8, marks[0].l
       if (!goal || goal.lake?.id === lake.id) return;
       goal = { ...goal, lake, zoom };
       outlined = 0;
+      // The person has gone on to another part of the map.
+      if (loose) return ask();
       const to = eyeFor(goal, fly ? fly.rooms[1] : place);
       // Still on the way: the end of it moves a little, and nobody sees a second start.
       if (fly) {
@@ -451,6 +536,51 @@ const all = marks[0] ? fitPlaces(marks, r, 70, whole(r), radiusFor(8, marks[0].l
         ask();
       } else void move(to, place, 500, 900);
     },
+    grab() { still(); loose = true; ask(); },
+    drag(dx, dy) { still(); loose = true; eye = shift(eye, dx, dy); ask(); },
+    release(x, y) {
+      if (Math.hypot(x, y) < 0.05) return;
+      run = { x, y };
+      ask();
+    },
+    zoom(dz, at = middle(place), now = false) {
+      const r = clamp((toward?.r ?? eye.r) * 2 ** dz, whole(), radiusFor(CLOSEST, eye.lat));
+      still();
+      loose = true;
+      if (now) eye = zoomAt(eye, r, middle(place), at);
+      else toward = { r, at };
+      ask();
+      return r / whole();
+    },
+    closer(at) {
+      const z = zoomFor(eye.r, eye.lat);
+      const r = Math.max(eye.r, radiusFor(z < PICKS_FROM ? clamp(z + 3.5, 5.5, PICKS_FROM + 1) : Math.min(z + 1.5, CLOSEST - 1), at.lat));
+      void move({ ...at, lat: clamp(at.lat, -78, 78), r }, place, 450, 1300);
+      loose = true;
+      return r / whole();
+    },
+    spot(p) {
+      const at = toPlace(frameOf(eye), eye.r, middle(place), p);
+      if (!at) return null;
+      const f = frameOf(eye);
+      let [mark, near] = [-1, ON_MARK];
+      marks.forEach((m, i) => {
+        const s = toScreen(f, eye.r, middle(place), unit(m));
+        const d = Math.hypot(s.x - p.x, s.y - p.y);
+        if (s.z > 0.02 && d < near) [mark, near] = [i, d];
+      });
+      const ring = goal?.lake?.ring ?? [];
+      const zoom = zoomFor(eye.r, eye.lat);
+      // Further out only a press well inside a large lake chooses it. A stream is too thin for either.
+      const water = zoom >= PICKS_FROM ? wet(p, 3) >= 4 : zoom >= LARGE_FROM && wet(p, 8) >= 8;
+      return { at, mark, lake: ring.length > 2 && pointInRing(at, ring), water };
+    },
+    markAt(i) {
+      if (!marks[i]) return null;
+      const s = toScreen(frameOf(eye), eye.r, middle(place), unit(marks[i]));
+      return s.z > 0.02 ? s : null;
+    },
+    loose: () => loose,
     day(on, ms) {
       tint = { t0: performance.now(), ms, from: day, to: on ? 1 : 0 };
       ask();

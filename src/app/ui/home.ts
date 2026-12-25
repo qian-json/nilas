@@ -115,7 +115,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     hero.el.querySelector<HTMLButtonElement>('.hero-down')?.click();
   });
   const landing = createLanding(hero);
-  voyage = opts.voyage?.home({ hero, landing, form: search.form, input: search.input, results: search.results, found: finder.found() }) ?? null;
+  voyage = opts.voyage?.home({ hero, landing, form: search.form, input: search.input, results: search.results, found: finder.found(), pick: finder.pick, open: (at) => open(at, true) }) ?? null;
 
   // The example lakes, on one scale.
   const lakesDate = h('p', null, LAND_WORDS.lakesKey);

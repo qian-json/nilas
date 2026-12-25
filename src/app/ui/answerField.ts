@@ -1,13 +1,18 @@
 // The coloured field at the top of the lake screen: back and share, the lake's name, today's answer
-// and the range. While the lake loads, and when a load fails, the same field says so on the frost colour.
+// and the range. While the lake loads the field freezes over (ice/freeze.ts); when a load fails it says so on
+// the frost colour.
+import { createFreeze } from '../ice/freeze';
 import type { Answer } from './answer';
-import { h, setText } from './dom';
+import { h, prefersStill, setText } from './dom';
 import { icon, iconButton } from './icons';
 import type { StatusAction, StatusView } from './screenState';
 import { WORDS } from './words';
 
 /** How long the copy confirmation stays, in ms. */
 const COPIED_MS = 4000;
+
+/** How much of the field is ice at the end of each step: the lake, the weather, the estimate. */
+const FROZEN = [0.4, 0.85, 1] as const;
 
 const ACTION_LABEL: Record<StatusAction, string> = { retry: WORDS.retry, sample: WORDS.showSample };
 
@@ -46,6 +51,9 @@ export function createAnswerField(onBack: () => void, onAction: (a: StatusAction
   // One live region: a screen reader hears each load step, then the answer.
   const body = h('div', { class: 'field-body', 'aria-live': 'polite' }, name, answer, range, sub, msg);
   const el = h('header', { class: 'field', 'data-tone': 'frost' }, h('div', { class: 'bar' }, back, copied, save, share), body, acts);
+  const freeze = createFreeze(prefersStill());
+  el.append(freeze.el);
+  let step = 0;
 
   let link: (() => string) | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -86,6 +94,8 @@ export function createAnswerField(onBack: () => void, onAction: (a: StatusAction
     showAnswer(lake, a) {
       el.setAttribute('data-tone', a.tone);
       el.classList.remove('busy');
+      if (step) freeze.smash();
+      step = 0;
       line(msg, null);
       acts.replaceChildren();
       line(name, lake ?? WORDS.unnamed);
@@ -103,6 +113,8 @@ export function createAnswerField(onBack: () => void, onAction: (a: StatusAction
       range.hidden = true;
       line(sub, null);
       line(msg, view.msg);
+      if (view.busy) freeze.grow(FROZEN[Math.min(step++, 2)]!);
+      else { freeze.clear(); step = 0; }
       acts.replaceChildren(...view.acts.map((a) => {
         const b = h('button', { type: 'button', class: a === 'retry' ? 'btn primary' : 'btn' }, ACTION_LABEL[a]);
         b.addEventListener('click', () => onAction(a));
@@ -120,6 +132,7 @@ export function createAnswerField(onBack: () => void, onAction: (a: StatusAction
     },
     dispose() {
       if (timer !== null) clearTimeout(timer);
+      freeze.dispose();
     },
   };
 }

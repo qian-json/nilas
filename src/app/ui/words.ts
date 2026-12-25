@@ -329,6 +329,10 @@ export const HOME_WORDS = {
   openedOn: (date: string) => `Estimate for ${date}`,
   /** Under the map's heading while it shows a large area, where a click or a tap zooms in (PICK_MIN_ZOOM in map/index.ts). */
   mapHintZoom: 'Choose a place on the map to zoom in.',
+  /** Beside the globe of the search. */
+  globeHint: 'Drag to move. Scroll to zoom. Click a lake to check its ice.',
+  globeTouch: 'Drag to move. Pinch to zoom. Tap a lake to check its ice.',
+  globeZoom: 'Map zoom',
   clearSearch: 'Clear the search box',
 } as const;
 

@@ -83,6 +83,29 @@ export function fitPlaces(places: readonly LatLon[], room: Room, pad: number, le
   return { ...at, r: clamp(half / Math.sin(Math.min(far, Math.PI / 2)), least, Math.max(least, most)) };
 }
 
+/** The hand takes the map no nearer to a pole than this, degrees: north stays up. */
+const POLE = 78;
+
+/** The eye after the picture moved by dx and dy px under it. */
+export function shift(e: Eye, dx: number, dy: number): Eye {
+  const lat = clamp(e.lat + dy / e.r / RAD, -POLE, POLE);
+  return { ...e, lat, lon: wrapLon(e.lon - dx / (e.r * Math.max(0.2, Math.cos(e.lat * RAD))) / RAD) };
+}
+
+/** The eye at another size, with the place at the point p still there; at: the point under the eye. */
+export function zoomAt(e: Eye, r: number, at: Pt, p: Pt): Eye {
+  const held = toPlace(frameOf(e), e.r, at, p);
+  let next = { ...e, r };
+  // Close to the edge of the globe a point of the screen is too many places for that.
+  if (!held || angle(held, e) > 0.9) return next;
+  for (let i = 0; i < 3; i++) {
+    const s = toScreen(frameOf(next), r, at, unit(held));
+    if (s.z <= 0) return next;
+    next = shift(next, p.x - s.x, p.y - s.y);
+  }
+  return next;
+}
+
 export interface Flight {
   /** How long the way feels: 1 is about one doubling of the scale. */
   length: number;

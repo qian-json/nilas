@@ -140,6 +140,27 @@
 /* Over the map this needs a ground of its own. */
 .hero.orbit .land-top .locate { padding: 0 var(--s4); margin: 0 calc(-1 * var(--s2)) 0 calc(-1 * var(--s4)); background: var(--c-ink); }
 
+/* The hand on it: drag, zoom, and a press on a lake (hand.ts). Only the search itself lies over it. */
+.hero.free .globe { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hero.free .globe.opens { cursor: pointer; }
+.hero.free .globe.held { cursor: grabbing; }
+.hero.free > .land-top { pointer-events: none; }
+.hero.free > .land-top :is(.search, .status:not(:empty), .results:not(:empty), .locate) { pointer-events: auto; }
+.hero.orbit.close h1 { opacity: 0; }
+.globe-tools { position: absolute; right: var(--s5); bottom: calc(var(--s6) + var(--s4)); display: flex; align-items: center; gap: var(--s4); animation: show var(--dur-fast) backwards; }
+.globe-tools[hidden], .globe-sign[hidden] { display: none; }
+.globe-tools p { padding: var(--s2) var(--s4); background: var(--c-ink); font-size: var(--t-small); pointer-events: none; }
+.globe-zoom { display: grid; gap: var(--line); }
+.globe-zoom button { width: var(--tap); height: var(--tap); border-radius: 0; background: var(--c-page); color: var(--c-ink); font-size: var(--t-title); --ring: var(--c-water); outline-offset: -4px; }
+.globe-zoom button:hover { background: var(--c-frost); }
+.globe-sign {
+  position: absolute; left: var(--x); top: var(--y); display: grid; padding: var(--s2) var(--s4); background: var(--c-page); color: var(--c-ink);
+  line-height: var(--lh-snug); white-space: nowrap; pointer-events: none; transform: translate(var(--s4), -50%);
+}
+.globe-sign.left { transform: translate(calc(-100% - var(--s4)), -50%); }
+.globe-sign strong { font-weight: var(--w-strong); }
+.globe-sign span { font-size: var(--t-small); }
+
 /* ---------- The picture that stays while the page scrolls past it ---------- */
 .land { position: relative; height: calc(100svh + var(--screens, 5) * 100svh + var(--extra, 0px)); background: var(--c-water); }
 .land-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--c-water) url('/ice-top.webp') center / cover; }

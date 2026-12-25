@@ -2,7 +2,7 @@
 // and every tile that shows.
 import { describe, expect, test } from 'vitest';
 import {
-  angle, fitPlaces, fitRing, flight, frameOf, place, radiusFor, tileGrid, tilesIn, toPlace, toScreen, unit, zoomFor, type Eye,
+  angle, fitPlaces, fitRing, flight, frameOf, place, radiusFor, shift, tileGrid, tilesIn, toPlace, toScreen, unit, zoomAt, zoomFor, type Eye,
 } from '../../src/app/globe/sphere';
 import { toScreen as flat } from '../../src/app/map/geo';
 
@@ -112,5 +112,33 @@ describe('the tiles', () => {
     const a = tileGrid({ z: 6, x: 15, y: 23 }, 4).filter((c) => c.s === 1).map((c) => c.v);
     const b = tileGrid({ z: 6, x: 16, y: 23 }, 4).filter((c) => c.s === 0).map((c) => c.v);
     a.forEach((v, i) => v.forEach((x, k) => expect(x).toBeCloseTo(b[i]![k]!, 12)));
+  });
+});
+
+describe('the hand on the map', () => {
+  const near: Eye = { ...mendota, r: radiusFor(11, mendota.lat) };
+  const at = (e: Eye, p: { lat: number; lon: number }) => toScreen(frameOf(e), e.r, mid, unit(p));
+
+  test('the map goes with the hand', () => {
+    const a = at(near, mendota);
+    const b = at(shift(near, 120, -45), mendota);
+    expect(b.x - a.x).toBeCloseTo(120, 0);
+    expect(b.y - a.y).toBeCloseTo(-45, 0);
+  });
+
+  test('no drag turns the globe over a pole, and it goes round for ever', () => {
+    let e: Eye = { lat: 47, lon: -95, r: 340 };
+    for (let i = 0; i < 60; i++) e = shift(e, 90, 200);
+    expect(e.lat).toBeLessThanOrEqual(78);
+    expect(Math.abs(e.lon)).toBeLessThanOrEqual(180);
+  });
+
+  test('the place under the pointer stays there while it zooms', () => {
+    const p = { x: mid.x - 260, y: mid.y + 190 };
+    for (const [from, to] of [[near, near.r * 3], [near, near.r / 3], [{ lat: 47, lon: -95, r: 900 }, 1500]] as [Eye, number][]) {
+      const place = toPlace(frameOf(from), from.r, mid, p)!;
+      const s = at(zoomAt(from, to, mid, p), place);
+      expect(Math.hypot(s.x - p.x, s.y - p.y)).toBeLessThan(1.5);
+    }
   });
 });

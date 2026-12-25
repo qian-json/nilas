@@ -113,12 +113,19 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
 .msg { max-width: 30em; font-size: var(--t-title); font-weight: var(--w-ui); line-height: 1.35; }
 .acts { display: flex; flex-wrap: wrap; gap: var(--s3); }
 .acts:empty { display: none; }
+/* It loads: dark water that freezes over (ice/freeze.ts), with a light that passes over the ice. */
+.field.busy { overflow: hidden; background: color-mix(in srgb, var(--c-water) 30%, var(--c-ink)); color: var(--c-page); --ring: var(--c-page); }
+.field:has(> .freeze.breaks) { overflow: hidden; }
+.field > :not(.freeze) { position: relative; z-index: var(--z-raise); }
+/* Weaker behind the words, so that they stay easy to read. */
+.freeze { position: absolute; left: 0; top: 0; pointer-events: none; --faint: color-mix(in srgb, var(--c-ink) 42%, transparent); mask-image: linear-gradient(90deg, var(--faint), var(--faint) 45%, var(--c-ink) 88%); }
+.freeze[hidden] { display: none; }
+.freeze.breaks { z-index: calc(var(--z-raise) + 1); mask-image: none; }
 .field.busy::after {
-  content: ''; position: absolute; left: 0; bottom: 0; width: 30%; height: var(--s1);
-  background: var(--c-water); animation: busy var(--dur-busy) var(--ease) infinite;
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, color-mix(in srgb, var(--c-page) 20%, transparent) 50%, transparent 58%); animation: busy var(--dur-busy) linear infinite;
 }
-.field.busy { overflow: hidden; }
-@keyframes busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+@keyframes busy { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
 
 /* ---------- Under the field: the notice, the reason ---------- */
 .lead { display: grid; gap: var(--s3); }
@@ -224,5 +231,5 @@ html:has(dialog[open]) { overflow: hidden; }
     animation-duration: 0.01ms !important; animation-delay: 0s !important;
     animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
   }
-  .field.busy::after { width: 100%; animation: none; }
+  .field.busy::after { content: none; }
 }

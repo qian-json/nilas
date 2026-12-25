@@ -310,7 +310,7 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   };
   // Touch screens snap by themselves (landing.css).
   const touch = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
-  const settle = calm || touch ? null : settleScroll({ stops, from });
+  const settle = calm || touch ? null : settleScroll({ stops: () => (hero.el.classList.contains('orbit') ? null : stops()), from: (y, dir) => (hero.el.classList.contains('orbit') ? null : from(y, dir)) });
   /** The first rest under the first screen: the question. */
   hero.onDown(() => {
     const { from, room } = track();

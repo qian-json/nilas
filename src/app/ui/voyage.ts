@@ -8,14 +8,17 @@
 // There is one mode at a time, and one question after every event (sync): should the globe show now? So whatever a
 // person does, and how fast, the answer is the same as if they had done only the last of it.
 import type { Lake, LatLon } from '../../core/types';
-import type { Globe, Room } from '../globe/index';
+import type { Globe, Room, Spot } from '../globe/index';
 import { climbAt, climbFrom, ease, faceMatrix } from '../ice/camera';
+import { ZOOM_BUTTONS } from '../map/index';
 import { coverUntil, shown } from './cover';
-import { prefersStill, setVars } from './dom';
+import { h as make, prefersStill, setText, setVars } from './dom';
 import { zoomForArea } from './format';
+import { bindHand, wheelZoom } from './hand';
 import type { Hero } from './hero';
 import type { Landing } from './landing';
-import { MAX_RESULTS, type Place } from './search';
+import { MAX_RESULTS, resultLines, type Place } from './search';
+import { HOME_WORDS } from './words';
 
 export interface HomeVoyage {
   /** What the search found; an empty list when the box is cleared. */
@@ -25,7 +28,7 @@ export interface HomeVoyage {
 
 export interface Voyage {
   /** Binds the first screen: its search box and the list of results. */
-  home(p: { hero: Hero; landing: Pick<Landing, 'view'>; form: HTMLFormElement; input: HTMLInputElement; results: HTMLElement; found: readonly Place[] }): HomeVoyage;
+  home(p: { hero: Hero; landing: Pick<Landing, 'view'>; form: HTMLFormElement; input: HTMLInputElement; results: HTMLElement; found: readonly Place[]; pick(p: Place): void; open(at: LatLon): void }): HomeVoyage;
   /** Starts the way to a lake. Ends when the globe covers the window, so the screen under it can change. */
   leave(at: LatLon): Promise<void>;
   /** The lake screen is there: the globe goes to the place of its map. */
@@ -83,6 +86,8 @@ const LOOK_MS = 320;
 const ANSWER_MS = 2400;
 const LEAVE_MS = 20_000;
 const TOWN_ZOOM = 11;
+/** From this many times the whole globe on, the map is behind the words of the first screen. */
+const CLOSE = 1.25;
 const SCROLL_KEYS = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
 
 const wait = (ms: number) => new Promise<void>((r) => { setTimeout(r, ms); });
@@ -100,6 +105,12 @@ interface Stand {
   landing: Pick<Landing, 'view'>;
   /** There is something in the search box. */
   asks(): boolean;
+  /** Empties the search box. */
+  end(): void;
+  /** The wheel at a point of the window, over the globe. */
+  wheel(e: WheelEvent): void;
+  /** The globe came, or it went: what belongs to the hand on it goes with it. */
+  hand(on: boolean): void;
   /** Turns the globe to what the person looks at. Only in the mode globe. */
   aim(ms?: readonly [number, number]): void;
 }
@@ -137,6 +148,18 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
   const near = (px = innerHeight * NEAR) => scrollY <= (here?.hero.extra() ?? 0) + px;
   const span = (a: number, b: number) => ease((k - a) / (b - a));
   const words = (x: number) => { if (here) setVars(here.hero.el, { '--words': x.toFixed(3) }); };
+
+  function be(m: Mode): void {
+    mode = m;
+    here?.hand(m === 'globe');
+    // The page stands still behind the search, and the Tab key stays in it.
+    const main = here?.hero.el.closest('main');
+    const alone = m !== 'off' && m !== 'over';
+    for (const el of main ? [...main.children, ...main.querySelectorAll('.land')] : []) if (!el.contains(here!.hero.el)) (el as HTMLElement).inert = alone;
+  }
+
+  /** A person searches, so the page does not scroll: there is a map to move. */
+  const searching = () => here !== null && (mode === 'flight' || mode === 'globe') && here.asks();
 
   function load(): Promise<Globe | null> {
     if (calm || ended) return Promise.resolve(null);
@@ -181,7 +204,7 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
     on.hero.el.prepend(g.el);
     g.run(true);
     on.hero.el.classList.add('orbit');
-    mode = 'flight';
+    be('flight');
     [k, v, bright, off, bend, sinks] = [0, 0, false, 0, 0, 0];
     [from, over] = [FROM, TO];
     pose();
@@ -208,7 +231,8 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
     over = { lat: eye.to.lat, lon: FROM.lon + ((((eye.to.lon - FROM.lon + 180) % 360) + 360) % 360) - 180 };
     [bright, from] = eye.whole ? [false, FROM] : [true, over];
     k = eye.whole ? 1 : climbFrom(eye.r, here.landing.view(), w, h, { x: room.x + room.w / 2, y: room.y + room.h / 2 }, g.radius(room));
-    [mode, v, off, bend, sinks] = ['flight', 0, 1, 1, 1];
+    be('flight');
+    [v, off, bend, sinks] = [0, 1, 1, 1];
     fly(0);
   }
 
@@ -227,7 +251,7 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
     pose();
     if (k < 1 || !to) { tick = requestAnimationFrame(step); return; }
     before = 0;
-    if (mode === 'flight') { mode = 'globe'; here?.aim(); }
+    if (mode === 'flight') { be('globe'); here?.aim(); }
     tell();
   }
 
@@ -256,7 +280,8 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
   /** The letters are there and the globe is out of the page. */
   function clear(): void {
     cancelAnimationFrame(tick);
-    [mode, k, v, to, tick, before] = ['off', 0, 0, 1, 0, 0];
+    be('off');
+    [k, v, to, tick, before] = [0, 0, 1, 0, 0];
     if (here) {
       here.hero.stand(null);
       here.hero.rest(false);
@@ -295,9 +320,32 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
 
   /** The page stands still from the click until the lake screen is there. */
   const still = (e: Event) => {
-    if (mode !== 'leaving' || (e instanceof KeyboardEvent && !SCROLL_KEYS.has(e.key))) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    if (mode === 'leaving') {
+      if (e instanceof KeyboardEvent && !SCROLL_KEYS.has(e.key)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    } else if (searching()) hold(e, here!);
+  };
+  /** And while a person searches: the wheel is for the globe, and the list of results still scrolls. */
+  function hold(e: Event, on: Stand): void {
+    const at = e.target instanceof Element ? e.target : document.body;
+    if (e instanceof KeyboardEvent) {
+      const [box, button] = [at.matches('input'), at.closest('button, a')];
+      if (e.key === 'Escape' && !e.isComposing && !at.closest('.search, .results')) on.end();
+      if (SCROLL_KEYS.has(e.key) && !(box && !e.key.startsWith('Page')) && !(button && e.key === ' ')) e.preventDefault();
+      return;
+    }
+    const list = at.closest('.results');
+    if (list && list.scrollHeight > list.clientHeight && !(e as WheelEvent).ctrlKey) return;
+    if (e.cancelable) e.preventDefault();
+    // The page's own way to scroll (settle.ts) stays out of it too.
+    e.stopPropagation();
+    if (e instanceof WheelEvent && mode === 'globe' && !list) on.wheel(e);
+  }
+  /** The bar at the side of the window, or a way we do not know. */
+  const pinned = () => {
+    const top = here?.hero.extra() ?? 0;
+    if (searching() && Math.abs(scrollY - top) > 1 && scrollY > top) scrollTo({ top, behavior: 'instant' });
   };
   // The place of the map is another one then.
   const moved = () => { if (mode === 'over') stop(); };
@@ -321,11 +369,70 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       /** The result that the person looks at, or -1. */
       let on = -1;
 
+      // ---------- The hand on the globe ----------
+      const sign = make('p', { class: 'globe-sign', hidden: '' }, make('strong'), make('span'));
+      const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+      const zooms = make('div', { class: 'globe-zoom', role: 'group', 'aria-label': HOME_WORDS.globeZoom }, ...ZOOM_BUTTONS.map(({ glyph, label, dz }) => {
+        const b = make('button', { type: 'button', 'aria-label': label, title: label }, glyph);
+        b.addEventListener('click', () => { if (globe && mode === 'globe') close(globe.zoom(dz) > CLOSE); });
+        return b;
+      }));
+      const tools = make('div', { class: 'globe-tools', hidden: '' }, make('p', null, touch ? HOME_WORDS.globeTouch : HOME_WORDS.globeHint), zooms);
+      p.hero.el.append(sign, tools);
+      let unbind = () => {};
+      /** The words of the first screen do not stand on a map. */
+      const close = (is: boolean) => { p.hero.el.classList.toggle('close', is); };
+      function name(i: number, at: { x: number; y: number } | null): void {
+        const q = list[i];
+        sign.hidden = !q || !at;
+        if (!q || !at) return;
+        const { name, where } = resultLines(q);
+        setText(sign.firstElementChild as HTMLElement, name);
+        setText(sign.lastElementChild as HTMLElement, where);
+        setVars(sign, { '--x': `${at.x.toFixed(0)}px`, '--y': `${at.y.toFixed(0)}px` });
+        sign.classList.toggle('left', at.x > innerWidth - 300);
+      }
+      /** Whether a press there opens a lake. */
+      const opens = (s: Spot | null) => !!s && (s.mark >= 0 || s.lake || s.water);
+      const hand = {
+        grab() { name(-1, null); globe?.grab(); },
+        drag(dx: number, dy: number) { globe?.drag(dx, dy); },
+        release(vx: number, vy: number) { globe?.release(vx, vy); },
+        zoom(dz: number, at: { x: number; y: number }, now: boolean) {
+          if (!globe || !dz) return;
+          name(-1, null);
+          close(globe.zoom(dz, at, now) > CLOSE);
+        },
+        over(at: { x: number; y: number } | null) {
+          const s = at && globe && mode === 'globe' ? globe.spot(at) : null;
+          globe?.el.classList.toggle('opens', opens(s));
+          name(s?.mark ?? -1, s && globe ? globe.markAt(s.mark) : null);
+        },
+        tap(at: { x: number; y: number }) {
+          const s = globe && mode === 'globe' ? globe.spot(at) : null;
+          if (!s || !globe) return;
+          const q = list[s.mark] ?? (s.lake ? list[on] : undefined);
+          if (q) return p.pick(q);
+          if (opens(s)) return p.open(s.at);
+          close(globe.closer(s.at) > CLOSE);
+        },
+      };
+
       const mine: Stand = {
         hero: p.hero, landing: p.landing,
         asks: () => p.input.value !== '',
+        end() { p.form.reset(); p.input.focus({ preventScroll: true }); },
+        wheel(e) { hand.zoom(wheelZoom(e), { x: e.clientX, y: e.clientY }, false); },
+        hand(is) {
+          tools.hidden = !is;
+          p.hero.el.classList.toggle('free', is);
+          unbind();
+          unbind = is && globe ? bindHand(globe.el, hand) : () => {};
+          if (!is) { name(-1, null); close(false); globe?.el.classList.remove('opens'); }
+        },
         aim(ms) {
           if (!globe || mode !== 'globe') return;
+          close(false);
           const q = list[on];
           if (!q) return list.length > 1 ? globe.places(list.map((x) => x.center)) : undefined;
           globe.marks(list.map((x) => x.center));
@@ -353,7 +460,8 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
         ctl?.abort();
       }
       function look(i: number): void {
-        if (i === on || !list[i]) return;
+        // The same one again flies back to it, when the hand has moved the map.
+        if (!list[i] || (i === on && !(mode === 'globe' && globe?.loose()))) return;
         forget();
         on = i;
         sync();
@@ -375,7 +483,9 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       // Gone from the list before the globe was there: then it shows all of them.
       const away = () => { under = -1; clearTimeout(pause); if (mode === 'flight') forget(); };
       // A new search begins: the old lake goes from the map with the old list.
-      const asked = () => { forget(); list = []; if (mode === 'globe') rest(); };
+      const asked = () => { forget(); list = []; if (mode === 'globe') { name(-1, null); close(false); rest(); } };
+      // The box is there also a little further down the page: the picture behind it starts at the top.
+      const begin = () => { if (globe && mode === 'off' && p.input.value && wide() && !near(4) && near(innerHeight * 0.6)) scrollTo({ top: p.hero.extra(), behavior: 'smooth' }); };
       const resized = () => { sync(); if (mode === 'globe') globe?.room(beside()); };
       // The box is empty by now; the results go with it (search.ts).
       const cleared = () => { forget(); list = []; sync(); };
@@ -386,7 +496,9 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       p.results.addEventListener('pointermove', pointed);
       p.results.addEventListener('pointerleave', away);
       addEventListener('resize', resized);
+      addEventListener('scroll', pinned, { passive: true });
       addEventListener('scroll', sync, { passive: true });
+      p.input.addEventListener('input', begin);
       // The code and the picture of the globe come when the first screen is done, before anybody types.
       void shown().then(() => wait(1200)).then(() => (disposed ? null : load())).then(() => { if (!disposed) prime(); });
       // The way back from a lake finds the list as it was, and the globe over it, before the loading screen goes.
@@ -397,7 +509,8 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
           // The focus that came back to a result can have started the flight.
           if (mode === 'off') lift(g, mine);
           cancelAnimationFrame(tick);
-          [k, v, to, tick, mode] = [1, 0, 1, 0, 'globe'];
+          [k, v, to, tick] = [1, 0, 1, 0];
+          be('globe');
           pose();
           mine.aim([1, 1]);
         }));
@@ -415,6 +528,9 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
           disposed = true;
           forget();
           p.input.removeEventListener('input', sync);
+          p.input.removeEventListener('input', begin);
+          removeEventListener('scroll', pinned);
+          unbind();
           p.form.removeEventListener('reset', cleared);
           p.form.removeEventListener('submit', asked);
           p.results.removeEventListener('focusin', focused);
@@ -441,7 +557,7 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       if (here && wide() && near() && (mode !== 'off' || near(4))) {
         const was = mode;
         if (was === 'off') lift(g, here);
-        mode = 'leaving';
+        be('leaving');
         here.hero.el.classList.add('orbit', 'going');
         if (was === 'off' || was === 'flight') {
           // Up to the globe first, and down to the lake from there.
@@ -456,7 +572,7 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
         } else await wait(LIST_MS);
       } else {
         clear();
-        mode = 'leaving';
+        be('leaving');
         g.el.className = 'globe';
         setVars(g.el, { top: `${scrollY}px` });
         root.append(g.el);
@@ -470,7 +586,8 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       if (gone()) return;
       // Out of the first screen before it goes, and over the next one.
       cancelAnimationFrame(tick);
-      [mode, tick] = ['over', 0];
+      tick = 0;
+      be('over');
       g.el.className = 'globe over';
       setVars(g.el, { top: '0px' });
       root.append(g.el);
@@ -482,21 +599,21 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       const box = screen.querySelector('.place .map')?.getBoundingClientRect();
       const [w, h] = [innerWidth, innerHeight];
       const at = target;
-      // On a phone the answer moves the map down the page, so the globe keeps the whole window and then goes.
-      if (!wide()) {
+      const into = (room: Room, ms: number, way: readonly [number, number]) => {
         g.day(true, 1100);
-        flying = g.go({ ...goalFor(at), room: { x: 0, y: 0, w, h } }, [1000, 2000]);
+        const to = `inset(${room.y}px ${w - room.x - room.w}px ${h - room.y - room.h}px ${room.x}px)`;
+        g.el.animate([{ clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: to }], { duration: ms, easing: 'cubic-bezier(0.35, 0, 0.15, 1)', fill: 'both' });
+        flying = g.go({ ...goalFor(at), room }, way);
         guard();
-        return;
+      };
+      // On a phone the answer moves the map down the page, so the globe keeps the window under the answer's field and then goes.
+      if (!wide()) {
+        const y = Math.min(h * 0.6, Math.max(0, screen.querySelector('.field')?.getBoundingClientRect().bottom ?? 0));
+        return into({ x: 0, y, w, h: h - y }, 700, [1000, 2000]);
       }
       if (!box || box.width < 40 || box.height < 40 || box.top > h - 80) return stop();
       const y = Math.max(0, box.top);
-      const room: Room = { x: box.left, y, w: box.width, h: Math.min(h, box.bottom) - y };
-      g.day(true, 1100);
-      const to = `inset(${room.y}px ${w - room.x - room.w}px ${h - room.y - room.h}px ${room.x}px)`;
-      g.el.animate([{ clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: to }], { duration: 1000, easing: 'cubic-bezier(0.35, 0, 0.15, 1)', fill: 'both' });
-      flying = g.go({ ...goalFor(at), room }, [1000, 1500]);
-      guard();
+      into({ x: box.left, y, w: box.width, h: Math.min(h, box.bottom) - y }, 1000, [1000, 1500]);
     },
 
     outline(lake) {
