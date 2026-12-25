@@ -5,7 +5,7 @@
 // the saved weather of Frame Lake. camera.ts says what each point of the scroll shows, stage.ts draws it,
 // and settle.ts finishes a move that the scroll left half way.
 import {
-  BEATS, depthAt, ease, edgeAt, part, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt, type ReplayDay, type Shown, type Side, type View,
+  BEATS, depthAt, ease, edgeAt, go, part, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt, type ReplayDay, type Shown, type Side, type View,
 } from '../ice/camera';
 import type { IceStage } from '../ice/stage';
 import { THRESHOLDS_CM } from '../../core/ice/params';
@@ -88,7 +88,7 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   const low = mark('low');
   const high = mark('high');
   const cut = h('div', { class: 'land-cut' },
-    h('div', { class: 'land-how' }, h('h2', null, LAND_WORDS.how), h('p', null, LAND_WORDS.howWhy)),
+    h('div', { class: 'land-how' }, h('h2', null, LAND_WORDS.what), h('p', null, LAND_WORDS.whatDoes)),
     h('div', { class: 'land-day' }, h('h3', null, LAND_WORDS.replayTitle, ', ', when), range, air, bars), low, high);
 
   const stageEl = h('div', { class: 'land-stage' }, canvas, h('div', { class: 'land-split', 'aria-hidden': 'true' }), ask, sides, fall, min, cut);
@@ -167,9 +167,9 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
       '--split': (over(rise, 0.8, 1) * (1 - over(falls, 0.6, 0.9))).toFixed(3), '--mid': pct(0.5 - (view.aside ?? 0) * 0.55),
       '--ask-room': (1 - over(down, 0, 0.3)).toFixed(3),
       '--sides': (seen * (1 - over(falls, 0.02, 0.3))).toFixed(3),
-      '--fell': over(falls, 0.3, 0.94).toFixed(3), '--count': (over(falls, 0.3, 0.5) * (1 - over(clear, 0.02, 0.34))).toFixed(3),
-      '--told': (over(falls, 0.78, 0.98) * (1 - over(clear, 0.02, 0.34))).toFixed(3),
-      '--min': seen.toFixed(3), '--cut': over(clear, 0.55, 0.95).toFixed(3),
+      '--fell': over(falls, 0.26, 0.96).toFixed(3), '--count': (over(falls, 0.26, 0.46) * (1 - over(clear, 0.3, 0.62))).toFixed(3),
+      '--told': (over(falls, 0.6, 0.88) * (1 - over(clear, 0.1, 0.5))).toFixed(3), '--sunk': go(clear / 0.62).toFixed(3),
+      '--min': seen.toFixed(3), '--cut': over(clear, 0.46, 0.9).toFixed(3),
       '--y-low': pct(depthAt(view, shown.low)), '--y-high': pct(depthAt(view, shown.high)),
       ...(down >= 1 || p > 0.99 ? depths(view) : {}),
       '--done': pct(1 - (shown.day + 1) / Math.max(1, days.length)),
@@ -180,7 +180,7 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
 
   setVars(stageEl, {
     ...depths(viewAt(1)),
-    '--ask': 0, '--ask-room': 1, '--split': 0, '--mid': '50%', '--sides': 0, '--fell': 0, '--count': 0, '--told': 0, '--cut': 0, '--min': 0, '--done': '100%',
+    '--ask': 0, '--ask-room': 1, '--split': 0, '--mid': '50%', '--sides': 0, '--fell': 0, '--count': 0, '--told': 0, '--sunk': 0, '--cut': 0, '--min': 0, '--done': '100%',
   });
 
   /** Where one scroll can end: every complete picture, both ends of the winter, and the top of each section after it. */

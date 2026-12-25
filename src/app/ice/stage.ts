@@ -54,24 +54,28 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
   let last: IceFrame | null = null;
   let queued = 0;
   let quality = 1;
-  let before = 0;
+  let paced = 0;
   let slow = 0;
-  /** A slow frame makes the canvas smaller inside paint, which then goes on to draw it. */
-  let painting = false;
+
+  /**
+   * How long the frame drawn at now takes until the next one. The time between two drawings says nothing:
+   * a slow scroll does not need a drawing for every frame.
+   */
+  function pace(now: number): void {
+    cancelAnimationFrame(paced);
+    paced = requestAnimationFrame((then) => {
+      slow = then - now > SLOW_MS ? slow + 1 : Math.max(0, slow - 1);
+      if (slow <= 6 || quality <= 0.5) return;
+      quality *= 0.75;
+      slow = 0;
+      size();
+    });
+  }
 
   function paint(now: number): void {
     queued = 0;
     if (!last || !gl || gl.isContextLost()) return;
-    painting = true;
-    // Frames that follow each other tell how fast this device draws.
-    if (now - before < 200 && now - before > SLOW_MS) slow++;
-    else slow = Math.max(0, slow - 1);
-    before = now;
-    if (slow > 6 && quality > 0.5) {
-      quality *= 0.75;
-      slow = 0;
-      size();
-    }
+    pace(now);
     const { view, shown } = last;
     const wide = canvas.width > canvas.height;
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -92,7 +96,6 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     if (wide) gl.uniform4f(u('uCalm'), 0.2, 0.95, 0.72, calm);
     else gl.uniform4f(u('uCalm'), 0.42, 0.98, 1.05, calm);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    painting = false;
   }
 
   const ask = () => { if (!queued) queued = requestAnimationFrame(paint); };
@@ -107,7 +110,7 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     canvas.width = pw;
     canvas.height = ph;
     // A new size clears the canvas, so it is drawn again before the browser shows it.
-    if (!painting && last) {
+    if (last) {
       cancelAnimationFrame(queued);
       paint(performance.now());
     }
@@ -130,6 +133,7 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     },
     dispose() {
       cancelAnimationFrame(queued);
+      cancelAnimationFrame(paced);
       seen.disconnect();
       canvas.removeEventListener('webglcontextlost', lost);
       gl.getExtension('WEBGL_lose_context')?.loseContext();

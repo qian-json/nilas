@@ -40,6 +40,8 @@ const GLEAM_EVERY = 9;
 const GLEAM_S = 1.7;
 /** Slower frames than this, ms on average, and the water stands still. */
 const SLOW_MS = 42;
+/** From this part of the rise on the words are going, and a click is for the picture under them. */
+const LEAVING = 0.08;
 /** Part of the way to the pointer that the eye moves in one frame. */
 const FOLLOW = 0.09;
 
@@ -197,7 +199,8 @@ export function createHero(name: string, text: HTMLElement): Hero {
       if (t === risen && t > 0) return;
       risen = t;
       setVars(el, { '--sink': `${(at * tall - top + past).toFixed(1)}px`, '--squash': squash.toFixed(4), '--said': (1 - ease(t / 0.3)).toFixed(3) });
-      el.classList.toggle('leaving', t > 0);
+      // Near the top this screen is still all there, so everything on it can still be clicked.
+      el.classList.toggle('leaving', t > LEAVING);
       el.classList.toggle('gone', t >= 1);
       if (!still) ask();
     },

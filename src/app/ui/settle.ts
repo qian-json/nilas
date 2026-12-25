@@ -131,6 +131,9 @@ export function settleScroll(rests: Rests): Settle {
   /** Since when the last picture has been there, or as good as. 0: it is still on its way. */
   let thereAt = -1e9;
 
+  /** Where this code put the page last. That scroll event is not the hand's. */
+  let ours = -1;
+
   const stop = () => { cancelAnimationFrame(frame); frame = 0; next = 0; };
   const put = (top: number) => scrollTo({ top, behavior: 'instant' });
   const ahead = (from: number, way: 1 | -1) => { const s = rests.stops(); return s && legFor(s, from, way); };
@@ -185,6 +188,7 @@ export function settleScroll(rests: Rests): Settle {
   function check(): void {
     if (frame || touching) return;
     swiped = false;
+    ours = -1;
     const to = rests.from(scrollY, dir);
     if (to !== null && Math.abs(to - scrollY) >= 2) go(to, speed);
   }
@@ -240,6 +244,7 @@ export function settleScroll(rests: Rests): Settle {
     }
     const to = within(from + d);
     put(to);
+    ours = scrollY;
     if (to === leg.to) [done, thereAt] = [s.scroll, at];
     else timer = window.setTimeout(check, HELD);
   }
@@ -250,7 +255,8 @@ export function settleScroll(rests: Rests): Settle {
     if (by) dir = by > 0 ? 1 : -1;
     speed = by / Math.max(8, now - lastAt);
     [last, lastAt] = [scrollY, now];
-    if (frame) return;
+    // The wheel has its own, shorter wait (HELD).
+    if (frame || Math.abs(scrollY - ours) < 1) return;
     if (swiped && !touching && Math.abs(speed) < SWIPE_SPEED) check();
     else if (!touching) {
       clearTimeout(timer);

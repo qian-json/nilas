@@ -15,8 +15,8 @@ export const go = (x: number) => (clamp(x) + ease(x)) / 2;
  * The parts of the scroll and how long each one is, in hundredths of the screen's height. They follow each
  * other without a gap, so every pixel of the scroll moves something: the camera rises from the letters in
  * the water to a view of the lake from above (rise), it goes down to the cut through both sides (down), it
- * goes over to the thin side and falls into the water under it (fall), that ice goes away and the camera
- * comes back (clear), and the days of one winter pass (days).
+ * goes over to the thin side and falls into the water under it (fall), the camera comes back up while that
+ * ice goes away (clear), and the days of one winter pass (days).
  */
 export const LENGTHS = { rise: 110, down: 115, fall: 110, clear: 90, days: 215 } as const;
 const TOTAL = LENGTHS.rise + LENGTHS.down + LENGTHS.fall + LENGTHS.clear + LENGTHS.days;
@@ -52,8 +52,8 @@ export function restFor(p: number, dir: 1 | -1): number | null {
 export const SIDES = { thin: 2, thick: 12 } as const;
 export type Side = 'left' | 'right';
 
-/** The part of the clearing in which the ice goes away. After it the camera comes back over open water. */
-const GONE = 0.45;
+/** The part of the clearing in which the ice goes away. The camera comes back at the same time, so the picture never stands still. */
+const GONE = 0.6;
 
 /** How far p is through a part of the scroll, 0 to 1. */
 export const part = (p: number, [a, b]: readonly [number, number]) => clamp((p - a) / (b - a));
@@ -113,8 +113,8 @@ export function viewAt(p: number, edge = TOP_EDGE, thin: Side = 'left'): View {
     return v;
   }
   const t = go(part(p, BEATS.down));
-  // Down into the water, and back once the ice has gone.
-  const under = go(part(p, BEATS.fall)) * (1 - ease((part(p, BEATS.clear) - GONE) / (1 - GONE)));
+  // Down into the water, and back.
+  const under = go(part(p, BEATS.fall)) * (1 - go(part(p, BEATS.clear)));
   const near = half / mix(1, FALL_ZOOM, under);
   const level = LOW_EYE / NEAR + (0.5 - mix(SURFACE, FALL_SURFACE, under)) * 2 * near;
   return {
@@ -156,7 +156,9 @@ export function shownAt(p: number, days: readonly ReplayDay[], thin: Side = 'lef
   const b = days[j];
   const two = 1 - go(part(p, BEATS.clear) / GONE);
   if (two > 0) {
-    const [left, right] = thin === 'left' ? [SIDES.thin, SIDES.thick] : [SIDES.thick, SIDES.thin];
+    // The thick side is off the screen when the clearing starts. It is thin from then on, so it does not come back with the camera.
+    const thick = p > BEATS.clear[0] ? SIDES.thin : SIDES.thick;
+    const [left, right] = thin === 'left' ? [SIDES.thin, thick] : [thick, SIDES.thin];
     return { day: 0, low: left * two, high: left * two, right: right * two, snow: 0, cut: part(p, BEATS.down) };
   }
   return {

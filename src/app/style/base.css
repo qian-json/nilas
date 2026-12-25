@@ -21,9 +21,8 @@ h1, h2, h3, p, ul, ol, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 a { color: var(--c-water); text-decoration: underline; text-underline-offset: 3px; }
-a:hover { text-decoration-thickness: var(--line-strong); }
 
-button { min-height: var(--tap); border: 0; border-radius: var(--r-m); background: none; cursor: pointer; }
+button { min-height: var(--tap); border: 0; border-radius: var(--r-m); background: none; cursor: pointer; transition: background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); }
 .icon { display: inline-grid; flex: none; }
 .icon-btn { width: var(--tap); height: var(--tap); padding: 0; display: inline-grid; place-items: center; }
 .link { padding: 0; color: var(--c-water); text-decoration: underline; text-underline-offset: 3px; text-align: left; }
@@ -31,9 +30,16 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
   padding: 0 var(--s5); border: var(--line-strong) solid var(--c-water); color: var(--c-water);
   font-weight: var(--w-strong);
 }
-.btn:hover { background: var(--c-page); }
 .btn.primary { background: var(--c-water); color: var(--c-page); }
 .btn.primary:hover { background: var(--c-ink); border-color: var(--c-ink); }
+
+/* Under the mouse every control changes. A finger leaves no such mark behind. */
+@media (hover: hover) {
+  .btn:not(.primary):hover { background: var(--c-water); color: var(--c-page); }
+  :is(.icon-btn, .search .clear, .back, .save, .sheet-close):hover { background: var(--over); }
+  :is(a, .link, .to-today):hover, .recent button:hover strong { text-decoration-thickness: var(--line-focus); }
+  .map-open:hover span { text-decoration: underline; text-underline-offset: 3px; }
+}
 
 /* Visible keyboard focus everywhere. The coloured fields set --ring to a colour that shows on them. */
 :focus-visible { outline: var(--line-focus) solid var(--ring, var(--c-water)); outline-offset: var(--s0); }

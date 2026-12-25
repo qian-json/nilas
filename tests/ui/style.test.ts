@@ -183,6 +183,15 @@ describe('layout files', () => {
     expect(stripComments(SHEETS['base.css'])).not.toMatch(/@media[^{]*width/);
   });
 
+  test('every kind of button and link has a hover state, and it is not the colour it already had', () => {
+    const over = [...Object.values(SHEETS).map(stripComments).join('\n').matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)];
+    for (const kind of ['.btn', '.icon-btn', '.clear', '.back', '.save', '.sheet-close', '.link', '.to-today', '.recent button', '.map-open', '.go', '.locate', '.results button', '.row-more', '.hang-lake']) {
+      expect(over.some((m) => m[1]!.includes(kind)), kind).toBe(true);
+    }
+    const btn = over.find((m) => m[1]!.includes('.btn:not(.primary)'))!;
+    expect(btn[2]).not.toContain('background: var(--c-page)');
+  });
+
   test('nothing is fixed over the page: the notice is part of it', () => {
     for (const css of Object.values(SHEETS)) expect(stripComments(css)).not.toMatch(/position:\s*fixed/);
   });

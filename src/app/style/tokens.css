@@ -26,6 +26,7 @@
   --c-water-60: color-mix(in srgb, var(--c-water) 60%, transparent); /* control borders */
   --c-ice-45: color-mix(in srgb, var(--c-ice) 45%, transparent); /* from the low to the high estimate */
   --c-reed-60: color-mix(in srgb, var(--c-reed) 60%, transparent); /* rules between sections */
+  --over: color-mix(in srgb, currentColor 16%, transparent); /* under the mouse: a button without a colour of its own */
   --c-page-90: color-mix(in srgb, var(--c-page) 90%, transparent); /* map controls */
 
   /* ---------- Type: Big Shoulders for display, Schibsted Grotesk for text ---------- */

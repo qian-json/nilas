@@ -346,8 +346,9 @@ export const LAND_WORDS = {
   // Minnesota DNR release, https://www.dnr.state.mn.us/news/2026/12/17/ice-begins-form-minnesota-dnr-urges-extreme-caution
   deaths: ['275', 'people have died falling through the ice in Minnesota in the past 50 years.'],
   deathsSource: 'Minnesota DNR, 17 December 2026',
-  how: `${NAME} works it out from the weather.`,
-  howWhy: 'Cold days add ice. Warm days melt it.',
+  /** Right after the deaths: what the app is for, and what it does. How it works is in the sheet. */
+  what: `${NAME} helps prevent these deaths.`,
+  whatDoes: 'Its algorithm predicts your lake\'s ice thickness.',
   replayTitle: 'Frame Lake',
   /** The mean air temperature of the day. Both numbers arrive with a minus sign where they need one. */
   air: (f: string, c: string) => `Air ${f} °F (${c} °C)`,

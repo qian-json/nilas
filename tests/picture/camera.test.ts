@@ -92,9 +92,21 @@ describe('the scroll', () => {
     }
   });
 
-  test('the ice is gone before the camera comes back, so the thick side is not seen again', () => {
-    for (let p = BEATS.clear[0]; p <= BEATS.clear[1]; p += 0.002) {
-      if (Math.abs(viewAt(p).aside ?? 0) < 0.92) expect(shownAt(p, []).right ?? 0, p.toFixed(3)).toBe(0);
+  test('the thick side is not seen again: it turns thin while it is off the screen', () => {
+    for (const thin of ['left', 'right'] as const) for (let p = BEATS.clear[0] + 0.001; p <= BEATS.clear[1]; p += 0.002) {
+      const s = shownAt(p, [], thin);
+      expect(s.right ?? s.low, p.toFixed(3)).toBe(s.low);
+      expect(s.low).toBeLessThanOrEqual(SIDES.thin);
+    }
+    expect(Math.abs(viewAt(BEATS.clear[0]).aside ?? 0)).toBe(1);
+  });
+
+  test('the way out of the water never stands still: the camera moves at every point of it', () => {
+    const [a, b] = BEATS.clear;
+    const step = (b - a) / 20;
+    for (let p = a; p < b - 1e-9; p += step) {
+      const by = Math.abs((viewAt(p).aside ?? 0) - (viewAt(p + step).aside ?? 0));
+      expect(by, p.toFixed(3)).toBeGreaterThan(0.02);
     }
   });
 

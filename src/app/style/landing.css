@@ -137,8 +137,8 @@
 .land-thick.left { left: var(--page); }
 .land-thick.right { left: calc(50% + var(--inset)); }
 
-/* The deaths: a number as large as the screen allows, in the dark water under ice that ends over the red line. */
-.land-fall { position: absolute; left: var(--page); right: var(--page); color: var(--c-page); pointer-events: none; }
+/* The deaths: a number as large as the screen allows, in the dark water under ice that ends over the red line. It sinks out of sight as the camera comes up. */
+.land-fall { position: absolute; left: var(--page); right: var(--page); color: var(--c-page); pointer-events: none; transform: translateY(calc(var(--sunk) * 78svh)); }
 .land .land-fall h2 { display: grid; text-wrap: wrap; }
 .land-fall strong { display: block; font: var(--w-sign) var(--t-toll) / 0.76 var(--font-sign); letter-spacing: -0.02em; margin-left: -0.03em; opacity: var(--count); transform: translateY(calc((var(--fell) - 1) * 62svh)); }
 .land-fall :is(span, .land-source) { opacity: var(--told); }
@@ -170,7 +170,7 @@
 .land.undrawn { height: auto; }
 .land.undrawn .land-stage { position: relative; height: auto; padding: var(--gap-part) var(--page); }
 .land.undrawn :is(canvas, .land-split, .land-mark, .land-ask, .land-cut, .land-sides) { display: none; }
-.land.undrawn .land-fall { position: static; }
+.land.undrawn .land-fall { position: static; transform: none; }
 .land.undrawn .land-fall :is(strong, span, .land-source) { opacity: 1; transform: none; }
 
 /*
@@ -229,7 +229,7 @@
 .word .logo { color: var(--c-frost); }
 .word-text { display: grid; gap: var(--s4); justify-items: start; align-content: end; }
 .word .btn { min-height: var(--field); border-radius: 0; border: 0; background: var(--c-drill); color: var(--c-ink); }
-.word .btn:hover { background: var(--c-pale); }
+.word .btn:hover { background: var(--c-pale); color: var(--c-ink); }
 
 /* ---------- The end ---------- */
 .home-end { padding: var(--gap-part) var(--page) calc(var(--s6) + env(safe-area-inset-bottom)); display: grid; gap: var(--s5); justify-items: start; }
@@ -265,7 +265,9 @@
   .land-fall span { max-width: 13em; }
   .land-fall .land-source { font-size: var(--t-body); }
   .land-how { position: absolute; left: var(--page); right: calc(50% + var(--s6)); top: var(--s6); gap: var(--s4); }
-  .land-how p { font-size: var(--t-title); text-wrap: balance; }
+  /* One line, so that it stays over the trees. */
+  .land-how p { font-size: var(--t-title); white-space: nowrap; }
+  @media (max-width: 1279px) { .land-how p { font-size: var(--t-body); } }
   .land-day { position: absolute; left: calc(50% + var(--s6)); right: var(--page); top: var(--s6); display: grid; }
   .land-bars { height: 12svh; margin: var(--s2) 0 0; }
   .hang-says-what { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(2 * var(--inset)); align-items: end; }
@@ -303,7 +305,9 @@
   .land-sides h2 { top: calc(var(--s5) + env(safe-area-inset-top)); }
   .land-how, .land-day { position: absolute; left: var(--page); right: var(--page); }
   .land-how { top: calc(var(--s4) + env(safe-area-inset-top)); gap: var(--s1); }
-  .land-how h2 { font-size: var(--t-display); }
+  /* A small phone: the headline leaves room for the day under it. */
+  @media (max-height: 740px) { .land .land-how h2 { font-size: var(--t-figure); } }
+  .land-how p { font-size: var(--t-small); }
   .land-day { bottom: calc(100% - var(--y-top) + 7svh); display: grid; }
   .land-bars { height: 7svh; margin: var(--s2) 0 0; }
   .land-mark strong, .land-mark:is(.low, .high) { font-size: var(--t-small); }
