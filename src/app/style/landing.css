@@ -24,8 +24,6 @@
 /* The sky over the letters is the one of the picture under them, so the camera leaves from it without a cut. */
 .journey:not(.apart):has(> .land.drawn) > .hero.drawn { background-image: none; background-color: transparent; }
 .journey:not(.apart):has(> .land.drawn) > .hero > canvas { mask-image: linear-gradient(transparent var(--logo-y), var(--c-ink) calc(var(--logo-y) + 1px)); }
-/* On the move its sides go soft into the water of the picture under it. */
-.journey:not(.apart):has(> .land.drawn) > .hero:is(.orbit, .stood, .leaving) > canvas { mask-image: linear-gradient(transparent var(--logo-y), var(--c-ink) calc(var(--logo-y) + 1px)), linear-gradient(90deg, transparent, var(--c-ink) 5%, var(--c-ink) 95%, transparent); mask-composite: intersect; }
 .hero.gone > canvas { visibility: hidden; }
 /* On a phone with lakes in the list this screen is taller than the window: its water goes on under the drawing. */
 .hero::before { content: ''; position: absolute; inset: 100svh 0 0; background: var(--deep); transform: translateY(var(--sink, 0px)); }
@@ -39,7 +37,8 @@
   /* The colour is the sky, for the browser's bar on phones (layoutMobile.ts); the water covers it. */
   background: linear-gradient(var(--deep), var(--deep)) var(--sky);
 }
-.hero > canvas { position: absolute; inset: 0 0 auto; width: 100%; height: 100svh; opacity: 0; }
+/* Wider than the screen, so that its sides stay out of sight when the camera moves (SIDES in ice/letters.ts). */
+.hero > canvas { position: absolute; top: 0; left: -12%; width: 124%; height: 100svh; opacity: 0; }
 .hero.drawn > canvas { opacity: var(--near, 1); }
 /* Until the picture is there, and where a browser cannot draw it: the flat logo in the same place. */
 .hero-flat { position: absolute; left: var(--logo-x); top: var(--logo-y); width: var(--logo-w); color: var(--c-frost); }

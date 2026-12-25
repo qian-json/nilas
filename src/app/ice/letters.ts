@@ -248,12 +248,18 @@ export interface LettersFrame {
 }
 
 export interface LettersStage {
-  draw(f: LettersFrame): void;
+  /** whole: with what is past the sides of the screen, because the picture moves. */
+  draw(f: LettersFrame, whole?: boolean): void;
   resize(): void;
   dispose(): void;
 }
 
 const MAX_PIXELS = 2_200_000;
+/**
+ * The picture goes on past both sides of the screen by this part of its width (landing.css). When the camera moves
+ * away from the letters, that is the water beside them.
+ */
+export const SIDES = 0.12;
 
 /** Null when the browser cannot draw it; the page then shows the flat logo. */
 export function createLetters(canvas: HTMLCanvasElement, onLost: () => void): LettersStage | null {
@@ -280,6 +286,7 @@ export function createLetters(canvas: HTMLCanvasElement, onLost: () => void): Le
   let place: LettersPlace | null = null;
   let ratio = 1;
   let last: LettersFrame = { eye: [0, 0], grown: 0 };
+  let all = false;
 
   /** Draws the distance to the edges of the letters at this depth. */
   function shapes(deep: number): void {
@@ -314,8 +321,10 @@ export function createLetters(canvas: HTMLCanvasElement, onLost: () => void): Le
   function resize(): void {
     const [w, h] = [canvas.clientWidth, canvas.clientHeight];
     if (!gl || !w || !h) return;
-    const next = placeLetters(w, h);
-    ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (w * h)));
+    const seen = w / (1 + 2 * SIDES);
+    const at = placeLetters(seen, h);
+    const next = { ...at, x: at.x + seen * SIDES };
+    ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (seen * h)));
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     if (!place || Math.abs(place.deep - next.deep) > 0.5) shapes(next.deep);
@@ -336,15 +345,19 @@ export function createLetters(canvas: HTMLCanvasElement, onLost: () => void): Le
     gl.uniform3f(u(prog, 'uLamp'), (lamp[0] - place.x) / place.scale, (lamp[1] - place.y) / place.scale, lamp[2]);
     gl.uniform1f(u(prog, 'uSheen'), sheen === null ? -999 : -80 + (LOGO_WIDE + place.deep * 0.45 + 160) * sheen);
     gl.uniform1f(u(prog, 'uLine'), place.deep * LINE);
+    const edge = all ? 0 : Math.floor((canvas.width * SIDES) / (1 + 2 * SIDES));
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(edge, 0, canvas.width - 2 * edge, canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.SCISSOR_TEST);
   }
   const lost = (e: Event) => { e.preventDefault(); onLost(); };
   canvas.addEventListener('webglcontextlost', lost);
   resize();
 
   return {
-    draw(f) {
-      last = f;
+    draw(f, whole = false) {
+      [last, all] = [f, whole];
       paint();
     },
     resize,

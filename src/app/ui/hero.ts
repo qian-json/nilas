@@ -54,6 +54,10 @@ const FOLLOW = 0.09;
 /** Set once the ice has grown, so the way back from a lake does not start with it again. */
 let grownBefore = false;
 
+/** The picture begins this much left of the screen, in % of its own width (SIDES in ice/letters.ts); matrices count from the screen. */
+const LEFT = (100 * 0.12) / 1.24;
+const inPlace = (matrix: string | null) => matrix && `translateX(${LEFT}%) ${matrix} translateX(${-LEFT}%)`;
+
 export function createHero(name: string, text: HTMLElement): Hero {
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   const flat = h('div', { class: 'hero-flat', 'aria-hidden': 'true' });
@@ -123,7 +127,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
     }
     looked([eye[0], eye[1] + ease(risen) * 1.6]);
     stale = false;
-    stage.draw({ eye, grown, time, lamp, sheen: lively && doneAt && gleam < 1 ? gleam : null });
+    stage.draw({ eye, grown, time, lamp, sheen: lively && doneAt && gleam < 1 ? gleam : null }, stood || risen > 0);
     if (!near || (open && (lively || grown < 1)) && risen < 1) ask();
   }
   const ask = () => { if (!queued && stage) queued = requestAnimationFrame(frame); };
@@ -215,7 +219,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
     rise(t, at, stands) {
       if (t === risen && t > 0) return;
       risen = t;
-      setVars(el, { '--sink': `${(at * tall - top + past).toFixed(1)}px`, '--stands': stands ?? 'none', '--said': (1 - ease(t / 0.3)).toFixed(3),
+      setVars(el, { '--sink': `${(at * tall - top + past).toFixed(1)}px`, '--stands': inPlace(stands) ?? 'none', '--said': (1 - ease(t / 0.3)).toFixed(3),
         // On a tall screen the edge of the ice stays in sight; the question under it stands without the letters.
         '--near': (1 - ease((t - 0.82) / 0.13)).toFixed(3) });
       // Near the top this screen is still all there, so everything on it can still be clicked.
@@ -227,9 +231,11 @@ export function createHero(name: string, text: HTMLElement): Hero {
     onEye(f) { looked = f; },
     onPlaced(f) { placed = f; },
     stand(matrix) {
-      canvas.style.transform = matrix ?? '';
+      canvas.style.transform = inPlace(matrix) ?? '';
       if (stood === !!matrix) return;
       stood = !!matrix;
+      // Once with the water past the sides of the screen; that picture stays while the camera moves.
+      stale = true;
       el.classList.toggle('stood', stood);
       ask();
     },
