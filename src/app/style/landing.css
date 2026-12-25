@@ -28,7 +28,7 @@
 /* On a phone with lakes in the list this screen is taller than the window: its water goes on under the drawing. */
 .hero::before { content: ''; position: absolute; inset: 100svh 0 0; background: var(--deep); transform: translateY(var(--sink, 0px)); }
 .hero.gone::before { visibility: hidden; }
-.hero > :is(.land-top, .hero-line, .hero-down) { opacity: var(--said, 1); }
+.hero > :is(.land-top, .hero-down) { opacity: var(--said, 1); }
 
 /* ---------- The first screen: the logo as ice (hero.ts sets the places) ---------- */
 .hero {
@@ -45,14 +45,10 @@
 .hero-flat svg { display: block; width: 100%; height: auto; }
 .hero-flat .line { fill: var(--c-stop); }
 .hero.drawn .hero-flat { display: none; }
-.hero-line { position: absolute; left: var(--page); top: calc(var(--line-y) + var(--s3)); font-size: var(--t-small); line-height: var(--lh-snug); }
-.hero-line > * { display: block; }
-.hero-line strong { font-size: var(--t-body); font-weight: var(--w-strong); }
 
 .land-top :is(button, input, a) { pointer-events: auto; }
 .home h1 > span { display: block; }
 .home h1 .word-step { display: inline-block; }
-.promise { font-size: var(--t-title); font-weight: var(--w-ui); line-height: var(--lh-snug); text-wrap: balance; }
 
 /*
  * The opening. Each thing comes the way it is: the first line freezes over from the left, the question
@@ -60,16 +56,12 @@
  * water, the search box opens and its button is pressed in, the cross hair takes aim, the map unfolds,
  * the lakes float up, the arrow drops. hero.ts sets .hush until the page shows and .told until the last one has come.
  */
-.hero.hush :is(h1, .promise, .find, .recent, .hero-line, .hero-down) { opacity: 0; }
+.hero.hush :is(h1, .find, .recent, .hero-down) { opacity: 0; }
 .hero.told h1 > span:first-child {
   mask-image: linear-gradient(105deg, var(--c-ink) 42%, transparent 58%); mask-size: 260% 100%;
   animation: freeze var(--dur-freeze) linear var(--at-freeze) backwards;
 }
 .hero.told .word-step { animation: step var(--dur-step) var(--ease) calc(var(--at-step) + var(--i) * var(--gap-step)) backwards; }
-.hero.told .hero-line::before { transform-origin: 0 0; animation: grow var(--dur-gauge) var(--ease) var(--at-gauge) backwards; }
-.hero.told .hero-line > * { animation: gauge var(--dur-gauge) var(--ease) var(--at-gauge) backwards; }
-.hero.told .hero-line > span { animation-delay: var(--at-source); }
-.hero.told .promise { animation: rise var(--dur-rise) var(--ease) var(--at-rise) backwards; }
 .hero.told .search input { animation: open var(--dur-open) var(--ease) var(--at-open) backwards; }
 .hero.told .search .go { animation: press var(--dur-press) var(--ease-over) var(--at-press) backwards; }
 .hero.told .locate .icon { animation: aim var(--dur-aim) var(--ease) var(--at-aim) backwards; }
@@ -86,9 +78,6 @@
   to { mask-position: 0 0; filter: blur(0) brightness(1); }
 }
 @keyframes step { from { opacity: 0; transform: translateY(-0.34em) scale(1.12); } 60% { opacity: 1; transform: translateY(0.05em) scale(0.985); } }
-@keyframes grow { from { transform: scaleX(0); } }
-@keyframes gauge { from { opacity: 0; transform: translateX(calc(-1 * var(--s5))); } }
-@keyframes rise { from { opacity: 0; transform: translateY(var(--s5)); filter: blur(5px); } }
 @keyframes open { from { clip-path: inset(94% 100% 0 0); } 45% { clip-path: inset(94% 0 0 0); } to { clip-path: inset(0); } }
 @keyframes press { from { opacity: 0; transform: scale(0.6); } 50% { opacity: 1; } }
 @keyframes aim { from { opacity: 0; transform: rotate(-180deg) scale(2.4); } 40% { opacity: 1; } }
@@ -96,11 +85,15 @@
 @keyframes show { from { opacity: 0; } }
 @keyframes float { from { opacity: 0; transform: translateY(100%); } }
 @keyframes drop { from { opacity: 0; transform: translateY(calc(-1 * var(--s6))); } }
-/* The arrow moves a little, so that the page shows it goes on. */
-.hero-line { transform: translateY(var(--sink, 0px)); }
-.hero-down { position: absolute; left: calc(50% - var(--tap) / 2); bottom: max(var(--s0), env(safe-area-inset-bottom)); color: var(--c-page); }
-.hero-down .icon { animation: nod var(--dur-nod) ease-in-out infinite; }
-@keyframes nod { 0%, 55%, 100% { transform: none; } 75% { transform: translateY(6px); } }
+/* It nudges down now and then, so that the page shows it goes on. */
+.hero-down {
+  position: absolute; left: 50%; bottom: max(var(--s1), env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 0;
+  min-height: var(--tap); padding: 0 var(--s4); color: var(--c-page); font-weight: var(--w-strong); white-space: nowrap; translate: -50%;
+}
+.hero-down > * { animation: nod var(--dur-nod) ease-in-out infinite; }
+.hero-down .icon { margin-top: -6px; }
+.hero-down:hover span:first-child { text-decoration: underline; text-underline-offset: 4px; }
+@keyframes nod { 0%, 50%, 86%, 100% { transform: none; } 62% { transform: translateY(9px); } 74% { transform: translateY(-1px); } }
 .land-top .search input { height: var(--field-land); border-color: var(--c-page); border-radius: 0; color: var(--c-ink); padding-right: calc(var(--go) + var(--tap)); }
 /* The room for the button that clears the box, only when there is something to clear. */
 .land-top .search input:placeholder-shown { padding-right: calc(var(--go) + var(--s2)); }
@@ -126,10 +119,10 @@
 .globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .globe-credit { position: absolute; right: 0; bottom: 0; padding: var(--s0) var(--s2); background: var(--c-page-90); color: var(--c-ink); font-size: var(--t-small); }
 .globe.in-hero { z-index: auto; opacity: var(--said, 1); }
-.land-top :is(h1, .promise, .locate) { opacity: var(--words, 1); }
-.hero.orbit .land-top :is(h1, .promise, .locate) { transition: opacity var(--dur-fast); }
-.hero .recent, .hero > :is(.hero-line, .hero-down) { opacity: min(var(--words, 1), var(--said, 1)); }
-.hero > :is(.land-top, .hero-line, .hero-down), .hero .recent { transition: opacity var(--dur-fast), visibility var(--dur-fast); }
+.land-top :is(h1, .locate) { opacity: var(--words, 1); }
+.hero.orbit .land-top :is(h1, .locate) { transition: opacity var(--dur-fast); }
+.hero .recent, .hero > .hero-down { opacity: min(var(--words, 1), var(--said, 1)); }
+.hero > :is(.land-top, .hero-down), .hero .recent { transition: opacity var(--dur-fast), visibility var(--dur-fast); }
 /* The button turns while it searches. */
 .search.busy .go { color: transparent; }
 .search.busy .go > * { visibility: hidden; }
@@ -138,7 +131,7 @@
   border: var(--line-focus) solid var(--c-ink); border-right-color: transparent; border-radius: 50%; animation: spin var(--dur-spin) linear infinite;
 }
 @keyframes spin { to { transform: rotate(1turn); } }
-.hero.orbit > :is(.hero-line, .hero-down), .hero.orbit .recent, .hero.going > .land-top { opacity: 0; pointer-events: none; }
+.hero.orbit > .hero-down, .hero.orbit .recent, .hero.going > .land-top { opacity: 0; pointer-events: none; }
 .hero.orbit .recent * { pointer-events: none; }
 /* No map shows while the letters do. */
 .hero.stood .globe-credit { visibility: hidden; }
@@ -300,9 +293,7 @@
 @media (min-width: 1024px) {
   .home { --page: max(48px, (100vw - 1680px) / 2); --gap-part: 128px; --field-land: 72px; --go: 188px; --deep: clamp(260px, calc(100svh - 380px), 520px); --hang-gap: clamp(32px, 6vw, 112px); }
   .home { --inset: 48px; --ask-h: calc(var(--t-mark) + 150px); }
-  .land-top { position: absolute; left: var(--page); bottom: var(--s6); width: calc(var(--logo-w, 60vw) * 0.52); display: grid; gap: var(--s5); }
-  /* Left of the long leg of the N. */
-  .hero-line { max-width: calc(var(--logo-w, 60vw) * 0.145 - var(--s3)); }
+  .land-top { position: absolute; left: var(--page); bottom: calc(var(--s6) + var(--s5)); width: calc(var(--logo-w, 60vw) * 0.52); display: grid; gap: var(--s5); }
   /* Under the last letter, where the picture is empty. */
   .hero .recent { position: absolute; left: calc(var(--logo-w) * 0.576); bottom: 0; width: calc(var(--logo-w) * 0.424); }
   /* Many saved lakes scroll in their place. */
@@ -319,7 +310,7 @@
   .land-top .results:not(:empty) { max-height: 40svh; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s5); }
   .land-top .results-head { grid-column: 1 / -1; }
   .land-top .results li:nth-child(3) { border-top: 0; }
-  .land-top:has(.results li, .status strong) > :is(h1, .promise) { visibility: hidden; }
+  .land-top:has(.results li, .status strong) > h1 { visibility: hidden; }
   .land-ask { top: calc(var(--s6) + var(--s5)); }
   .land-sides h2 { top: calc(var(--s6) + var(--s4)); }
   .land-fall { bottom: var(--s6); display: grid; gap: var(--s4); }
@@ -360,12 +351,8 @@
   .land-top .search .go { font-size: var(--t-title); }
   .land-top .find { margin-top: 0; gap: var(--s2); }
   .land-top .locate { min-height: var(--tap); }
-  /* No room beside the long leg of the N: the name of the line stands under it, with a piece of the line. */
-  .hero-line { top: calc(var(--leg-y) + var(--s3)); display: grid; }
-  .hero-line::before { content: ''; width: var(--s5); height: var(--s1); margin-bottom: var(--s2); background: var(--c-stop); }
-  .hero-line strong { font-size: var(--t-small); }
   /* On the first window, also when the first screen is taller than the window. */
-  .hero:not(:has(.recent)) > .hero-down { top: calc(100svh - var(--tap) - var(--s2)); bottom: auto; left: auto; right: var(--page); }
+  .hero:not(:has(.recent)) > .hero-down { top: calc(100svh - var(--tap) - var(--s1)); bottom: auto; }
   .land-ask { top: calc(var(--s6) + env(safe-area-inset-top)); gap: var(--s3); }
   .land-fall { bottom: calc(var(--s6) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); }
   .land .land-fall h2 { gap: var(--s5); }

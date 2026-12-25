@@ -9,7 +9,7 @@ const ms = (name: string) => Number(new RegExp(`--${name}: (\\d+)ms`).exec(token
 describe('the opening of the first screen', () => {
   test('each thing has an entrance of its own', () => {
     const used = [...css.matchAll(/\.hero\.told ([^{]+)\{[^}]*?animation: ([\w-]+)/g)].map((m) => [m[1]!.trim(), m[2]!]);
-    for (const part of ['h1 > span:first-child', '.word-step', '.hero-line > *', '.promise', '.search input', '.search .go', '.locate .icon', '.recent li', '.hero-down']) {
+    for (const part of ['h1 > span:first-child', '.word-step', '.search input', '.search .go', '.locate .icon', '.recent li', '.hero-down']) {
       expect(used.map((u) => u[0]), part).toContain(part);
     }
     const names = used.filter(([part]) => !/span$|h2$|::before/.test(part!)).map((u) => u[1]);
@@ -17,14 +17,10 @@ describe('the opening of the first screen', () => {
     for (const [, name] of used) expect(css, name).toContain(`@keyframes ${name} {`);
   });
 
-  test('the label at the line and its source are blocks: a move does not show on inline text', () => {
-    expect(css).toMatch(/\.hero-line > \* \{ display: block; \}/);
-  });
-
   test('the last thing has come before hero.ts ends the opening', () => {
     const told = Number(/TOLD_MS = (\d+)/.exec(readRepo('src/app/ui/hero.ts'))?.[1]);
-    const ends = ['freeze', 'gauge', 'rise', 'open', 'press', 'aim', 'drop'].map((n) => ms(`at-${n}`) + ms(`dur-${n}`));
-    ends.push(ms('at-step') + 4 * ms('gap-step') + ms('dur-step'), ms('at-source') + ms('dur-gauge'), ms('at-float') + 3 * ms('gap-float') + ms('dur-float'));
+    const ends = ['freeze', 'open', 'press', 'aim', 'drop'].map((n) => ms(`at-${n}`) + ms(`dur-${n}`));
+    ends.push(ms('at-step') + 4 * ms('gap-step') + ms('dur-step'), ms('at-float') + 3 * ms('gap-float') + ms('dur-float'));
     for (const end of ends) expect(end).toBeLessThanOrEqual(told);
   });
 

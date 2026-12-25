@@ -103,7 +103,6 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   for (const a of ['aria-label', 'title']) go?.removeAttribute(a);
   const top = h('div', { class: 'land-top' },
     h('h1', null, h('span', null, HOME_WORDS.title[0]), ' ', h('span', null, ...HOME_WORDS.title[1].split(' ').flatMap((w, i) => [i ? ' ' : '', inTurn(h('span', { class: 'word-step' }, w), i)]))),
-    h('p', { class: 'promise' }, HOME_WORDS.promise),
     h('section', { class: 'find' }, search.form, search.status, search.results, locate),
     recent,
   );

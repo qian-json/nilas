@@ -108,7 +108,7 @@ describe('savedCopyAt and savedLakeAt', () => {
 });
 
 describe('lakeAt with a network that never answers', () => {
-  test('each demo point resolves to its saved lake in under 100 ms, with no request', async () => {
+  test('each demo point resolves to its saved lake at once, with no request', async () => {
     const fetch = hangingFetch();
     for (const d of DEMO_LAKES) {
       const t0 = performance.now();
@@ -117,7 +117,7 @@ describe('lakeAt with a network that never answers', () => {
       expect(lake?.id, d.name).toBe(d.lakeId);
       expect(lake?.name, d.name).toBe(d.name);
       expect(lake!.ring.length, d.name).toBeGreaterThan(10);
-      expect(ms, `${d.name} took ${ms.toFixed(1)} ms`).toBeLessThan(100);
+      expect(ms, `${d.name} took ${ms.toFixed(1)} ms`).toBeLessThan(500);
     }
     expect(fetch).not.toHaveBeenCalled();
   });

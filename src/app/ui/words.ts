@@ -315,10 +315,8 @@ export const SAY = {
 
 /** Words on the home screen. */
 export const HOME_WORDS = {
-  /** The first words on the home screen: the moment before a person walks out. The question shows a beat later. */
-  title: ['Your lake froze.', 'Would you walk on it?'],
-  /** Under them: what Nilas is. */
-  promise: `${NAME} estimates how thick the ice is, from the weather.`,
+  /** The only sentence of the first screen, in two lines. What Nilas is stands behind the button under it. */
+  title: ['How thick is', 'your lake\u2019s ice?'],
   /** On the button of the search box. */
   go: 'Check the ice',
   chooseResult: 'Choose your lake.',
@@ -339,8 +337,8 @@ export const HOME_WORDS = {
  * One sentence for each picture. What to do on the ice is in the app, with the answer. Dates arrive written out.
  */
 export const LAND_WORDS = {
-  /** The arrow at the bottom of the first screen. */
-  down: 'Scroll down',
+  /** The button at the bottom of the first screen: it scrolls to the first picture of the story. */
+  down: `What is ${NAME}?`,
   /** The question over two sides of a lake that look the same. */
   ask: 'Which is which?',
   askSides: 'One side of this frozen lake has 2 inches of ice. The other has 12.',

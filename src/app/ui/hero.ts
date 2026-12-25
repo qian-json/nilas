@@ -3,12 +3,12 @@
 // through from above, the ice freezes down through the line, and the words follow. Then light and bubbles
 // move in the water, a gleam crosses the letters now and then, and the pointer is a lamp. The scroll takes the camera up: the letters go down with the water, and
 // the lake from above (landing.ts) shows over them.
-import { LEGS, LINE, LOGO_WIDE, logoSvg } from '../../logo';
+import { LOGO_WIDE, logoSvg } from '../../logo';
 import type { LettersStage } from '../ice/letters';
 import { ease } from '../ice/camera';
 import { coverUntil, shown } from './cover';
 import { h, prefersStill, setVars } from './dom';
-import { iconButton } from './icons';
+import { icon } from './icons';
 import { LAND_WORDS } from './words';
 
 export interface Hero {
@@ -61,9 +61,8 @@ const inPlace = (matrix: string | null) => matrix && `translateX(${LEFT}%) ${mat
 export function createHero(name: string, text: HTMLElement): Hero {
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   const flat = h('div', { class: 'hero-flat', 'aria-hidden': 'true' });
-  const line = h('p', { class: 'hero-line' }, h('strong', null, LAND_WORDS.min), ' ', h('span', null, LAND_WORDS.minSource));
-  const down = iconButton('down', LAND_WORDS.down, 'hero-down');
-  const el = h('section', { class: 'hero' }, h('p', { class: 'unseen' }, name), canvas, flat, line, text, down);
+  const down = h('button', { type: 'button', class: 'hero-down' }, h('span', null, LAND_WORDS.down), icon('down'));
+  const el = h('section', { class: 'hero' }, h('p', { class: 'unseen' }, name), canvas, flat, text, down);
 
   let stage: LettersStage | null = null;
   let place: typeof import('../ice/letters').placeLetters | null = null;
@@ -146,7 +145,6 @@ export function createHero(name: string, text: HTMLElement): Hero {
     const p = place(w, hh);
     [top, tall] = [p.y, hh];
     setVars(el, {
-      '--line-y': `${(p.y + p.deep * LINE * p.scale).toFixed(1)}px`, '--leg-y': `${(p.y + p.deep * LEGS[1] * p.scale).toFixed(1)}px`,
       '--deep-y': `${(p.y + p.deep * p.scale).toFixed(1)}px`,
       '--logo-x': `${p.x}px`, '--logo-y': `${p.y.toFixed(1)}px`, '--logo-w': `${(LOGO_WIDE * p.scale).toFixed(1)}px`,
     });
