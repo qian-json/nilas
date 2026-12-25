@@ -57,7 +57,10 @@ const TO: LatLon = { lat: 41, lon: -92 };
 /** The globe is worth waiting for this long, ms. After that the lake opens without it. */
 const READY_MS = 500;
 /** The outlined lake shows at least this long before the answer takes its place, ms. */
-const LOOK_MS = 600;
+const LOOK_MS = 320;
+/** The globe never keeps the answer waiting longer than this, and never stays on a lake screen longer than that, ms. */
+const ANSWER_MS = 2400;
+const LEAVE_MS = 20_000;
 const TOWN_ZOOM = 11;
 
 const wait = (ms: number) => new Promise<void>((r) => { setTimeout(r, ms); });
@@ -319,7 +322,7 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       } else if (hero && wide() && scrollY < 4) {
         openIn(hero, HURRY_MS);
         hero.el.classList.add('going');
-        await new Promise<void>((r) => { passed = r; });
+        await Promise.race([new Promise<void>((r) => { passed = r; }), wait(HURRY_MS * 2)]);
         if (mine !== trip) return;
         flying = g.go(goal, [1700, 2400]);
         await wait(120);
@@ -332,7 +335,8 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
         g.room(cover, true);
         g.start({ lat: Math.min(58, Math.max(18, at.lat - 6)), lon: at.lon - 28 }, 1.3);
         flying = g.go(goal, [1700, 2400]);
-        await g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' }).finished.catch(() => {});
+        g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
+        await wait(FADE_MS);
       }
       if (mine !== trip) return;
       // Out of the first screen before it goes, and over the next one.
@@ -357,6 +361,8 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       const to = `inset(${room.y}px ${w - room.x - room.w}px ${h - room.y - room.h}px ${room.x}px)`;
       g.el.animate([{ clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: to }], { duration: 1000, delay: 120, easing: 'cubic-bezier(0.6, 0, 0.15, 1)', fill: 'both' });
       flying = g.go({ ...goalFor(at), room }, [1000, 2000]);
+      const mine = trip;
+      void wait(LEAVE_MS).then(() => { if (mine === trip) stop(); });
     },
 
     outline(lake) {
@@ -370,12 +376,14 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       target = null;
       if (lake) g.outline(lake, zoomForArea(lake.areaKm2));
       void (async () => {
-        await flying;
+        await Promise.race([flying, wait(ANSWER_MS)]);
         if (lake) await wait(LOOK_MS);
         if (mine !== trip) return;
-        const ms = dive ? 900 : 420;
-        if (dive) void g.dive(ms * 1.2);
-        await g.el.animate([{ opacity: 1 }, { opacity: dive ? 0.95 : 0.4, offset: 0.45 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).finished.catch(() => {});
+        // Down into the lake until its blue fills the place, and out of that blue comes the ice.
+        const ms = dive ? 950 : 420;
+        if (dive) void g.dive(ms);
+        g.el.animate([{ opacity: 1 }, { opacity: 1, offset: dive ? 0.66 : 0.1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' });
+        await wait(ms);
         if (mine === trip) stop();
       })();
     },

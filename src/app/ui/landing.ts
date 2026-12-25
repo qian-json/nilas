@@ -93,7 +93,7 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   const high = mark('high');
   const cut = h('div', { class: 'land-cut' },
     h('div', { class: 'land-how' }, h('h2', null, LAND_WORDS.what), h('p', null, LAND_WORDS.whatDoes)),
-    h('div', { class: 'land-day' }, h('h3', null, LAND_WORDS.replayTitle, ', ', when), range, air, where, bars), low, high);
+    h('div', { class: 'land-day' }, h('h3', null, LAND_WORDS.replayTitle, ', ', when), range, air, bars), where, low, high);
 
   const stageEl = h('div', { class: 'land-stage' }, canvas, h('div', { class: 'land-split', 'aria-hidden': 'true' }), ask, sides, fall, min, cut);
   // Where a touch screen stops: one mark for each picture, one for the winter and one for its end.

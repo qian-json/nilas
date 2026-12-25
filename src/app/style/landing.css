@@ -174,7 +174,7 @@
 .land-range { font: var(--w-sign) var(--t-mark) / 1 var(--font-sign); white-space: nowrap; }
 .land-when, .land-air { font-variant-numeric: tabular-nums; }
 /* Where the lake is, right of its numbers. */
-.land-map { position: absolute; right: 0; top: 0; overflow: hidden; }
+.land-map { position: absolute; overflow: hidden; }
 .land-map .nilas-map-credit { padding: 0 var(--s1); line-height: var(--lh-snug); }
 .land-bars { position: relative; }
 .land-bars div { position: absolute; inset: 0; opacity: 0.22; }
@@ -296,7 +296,7 @@
   @media (max-width: 1279px) { .land-how p { font-size: var(--t-body); } }
   .land-day { position: absolute; left: calc(50% + var(--s6)); right: var(--page); top: var(--s6); display: grid; }
   .land-bars { height: 12svh; margin: var(--s2) 0 0; }
-  .land-map { width: clamp(150px, 15vw, 260px); height: calc(var(--t-mark) + 72px); }
+  .land-map { right: var(--page); top: var(--s6); width: clamp(150px, 15vw, 260px); height: calc(var(--t-mark) + 72px); }
   .hang-says-what { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(2 * var(--inset)); align-items: end; }
   .hang { padding-top: 80px; }
   .word { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(2 * var(--inset)); align-items: end; }
@@ -337,7 +337,7 @@
   .land-how p { font-size: var(--t-small); }
   .land-day { bottom: calc(100% - var(--y-top) + 7svh); display: grid; }
   .land-bars { height: 7svh; margin: var(--s2) 0 0; }
-  .land-map { width: 116px; height: calc(100% - 7svh - var(--s4)); }
+  .land-map { left: var(--page); bottom: calc(var(--s4) + env(safe-area-inset-bottom)); width: 168px; height: 12svh; }
   .land-mark strong, .land-mark:is(.low, .high) { font-size: var(--t-small); }
   .land-mark.min { max-width: 13em; }
   .hang-says-what { gap: var(--s4); }

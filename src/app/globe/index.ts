@@ -3,6 +3,7 @@
 import type { Lake, LatLon } from '../../core/types';
 import { climbAt, viewAt, type Climb } from '../ice/camera';
 import { clamp, tileUrl, type Pt } from '../map/geo';
+import { pointInRing } from '../../core/lake/geo';
 import { TileCache, type Loader } from '../map/tiles';
 import { createGlobeDraw, type GlobeDraw } from './draw';
 import {
@@ -136,6 +137,23 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
     const c = g.lake?.center ?? g.at;
     const most = radiusFor(g.zoom, c.lat);
     return { lat: c.lat, lon: c.lon, r: g.lake?.ring.length ? fitRing(c, g.lake.ring, r, PAD, most) : most };
+  }
+
+  /** The point of the outlined lake that is farthest from its shore, of some tried: the middle of a bent lake can be land. */
+  function inside(): LatLon {
+    const lake = goal?.lake;
+    if (!lake || lake.ring.length < 3) return { lat: eye.lat, lon: eye.lon };
+    const [lats, lons] = [lake.ring.map((p) => p.lat), lake.ring.map((p) => p.lon)];
+    const [s, n, w0, e] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
+    const flat = Math.cos((lake.center.lat * Math.PI) / 180);
+    let [best, deep] = [lake.center, -1];
+    for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) {
+      const p = { lat: mix(s, n, i / 12), lon: mix(w0, e, j / 12) };
+      if (!pointInRing(p, lake.ring)) continue;
+      const d = Math.min(...lake.ring.map((q) => Math.hypot(q.lat - p.lat, (q.lon - p.lon) * flat)));
+      if (d > deep) [best, deep] = [p, d];
+    }
+    return best;
   }
 
   function move(to: Eye, room: Room, least: number, most: number): Promise<void> {
@@ -374,7 +392,7 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
       ask();
     },
     dive(ms) {
-      return move({ ...eye, r: eye.r * 3.2 }, place, ms, ms);
+      return move({ ...eye, ...inside(), r: eye.r * 14 }, place, ms, ms);
     },
     run(on) {
       if (on === running) return;

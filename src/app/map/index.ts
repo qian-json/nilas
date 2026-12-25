@@ -484,7 +484,7 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
       target = c;
       // The outline fits in the part of the map above the credit.
       const strip = credit.offsetHeight;
-      const whole = lake && lake.ring.length >= 3 ? fitPoints({ ...view, height: view.height - strip }, lake.ring, LAKE_PAD, z) : null;
+      const whole = lake && lake.ring.length >= 3 ? fitPoints({ ...view, height: view.height - strip }, lake.ring, (opts.still ? 6 : LAKE_PAD), z) : null;
       setViewState(whole ? panBy({ ...whole, height: view.height }, 0, -strip / 2) : { ...view, center: c, zoom: z });
     },
     onPick(cb) {
