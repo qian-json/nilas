@@ -1,7 +1,6 @@
 // The move from one picture to the next: when the page takes over from the hand, and how it gets there.
 import { describe, expect, test } from 'vitest';
-import { nextRest, RESTS } from '../../src/app/ice/camera';
-import { pull, wheelSense } from '../../src/app/ui/settle';
+import { legFor, pull, wheelSense, WINTER_MS, type Stops } from '../../src/app/ui/settle';
 
 /** A swipe on a trackpad: the finger speeds up and slows, then momentum fades for most of a second. */
 const swipe = (peak: number) => [2, 8, peak * 0.6, peak, peak * 0.95, ...Array.from({ length: 50 }, (_, i) => peak * 0.9 ** (i + 1))].map((d) => Math.max(1, Math.round(d)));
@@ -53,14 +52,29 @@ describe('the way to the next picture', () => {
     const [off] = pull(-600, 2, 16);
     expect(600 + off).toBeGreaterThan(0.9 * 2 * 16);
   });
+});
 
-  test('each scroll goes one picture on or back, and the winter scrolls freely', () => {
-    const [top, ask, cut, winter] = RESTS;
-    expect([top, ask, cut].map((r) => nextRest(r, 1))).toEqual([ask, cut, winter]);
-    expect([ask, cut, winter].map((r) => nextRest(r, -1))).toEqual([top, ask, cut]);
-    expect(nextRest(winter, 1)).toBeNull();
-    expect(nextRest(top, -1)).toBeNull();
-    expect(nextRest((winter + 1) / 2, -1)).toBeNull();
-    expect(nextRest(1.4, 1)).toBeNull();
+describe('one scroll, one section', () => {
+  const stops: Stops = { pictures: [100, 1090, 2125, 3115, 3925], winterEnd: 5860, later: [6760, 7840, 8765, 10150] };
+  const all = [...stops.pictures, stops.winterEnd, ...stops.later];
+
+  test('from every stop a scroll ends at the next one, down and up, so nothing can be skipped', () => {
+    for (let i = 0; i < all.length - 1; i++) {
+      expect(legFor(stops, all[i]!, 1).to, `down from ${all[i]}`).toBe(all[i + 1]);
+      expect(legFor(stops, all[i + 1]!, -1).to, `up from ${all[i + 1]}`).toBe(all[i]);
+    }
+    expect(legFor(stops, 0, 1)).toMatchObject({ to: 100, snap: false });
+    expect(legFor(stops, 100, -1)).toMatchObject({ to: 0, snap: false });
+  });
+
+  test('between two pictures the page goes all the way; elsewhere it stays where the hand leaves it', () => {
+    expect([100, 1500, 3500].map((y) => legFor(stops, y, 1).snap)).toEqual([true, true, true]);
+    expect([50, 4500, 5860, 7000].map((y) => legFor(stops, y, 1).snap)).toEqual([false, false, false, false]);
+  });
+
+  test('the winter has a speed limit, so a hard flick still shows the ice grow', () => {
+    const { to, pace } = legFor(stops, 3925, 1);
+    expect((to - 3925) / pace).toBeCloseTo(WINTER_MS);
+    expect(legFor(stops, 6000, 1).pace).toBe(Infinity);
   });
 });

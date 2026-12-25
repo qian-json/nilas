@@ -62,6 +62,8 @@ uniform vec3 uCam;       // position
 uniform vec4 uLens;      // cos pitch, sin pitch, half height at distance 1, shift
 uniform float uCut, uTop; // z of the cut face; how thick the ice is where only its top shows
 uniform vec4 uSides;      // low and high estimate left of the middle, then right of it
+uniform float uMid;       // where the middle of the lake is on the screen, 0 to 1
+uniform float uDeep;      // how dark the deep water is
 uniform float uSnow;
 uniform float uMin, uMark; // 4 inches, and how much of its line shows
 uniform vec2 uSun;
@@ -174,7 +176,8 @@ vec3 iceTop(vec3 p, vec3 rd, float thick, float calm) {
 vec3 water(float x, float y) {
   vec3 c = mix(mix(cWater, cIce, 0.20), cWater, smoothstep(0.0, 9.0, -y));
   float beam = tl(vec2(x * 0.8 + y * 0.22, 40.0), 1.0).b * 0.6 + tl(vec2(x * 2.3 + y * 0.6, 71.0), 1.0).b * 0.4;
-  return mix(c, mix(cWater, cIce, 0.5), smoothstep(0.5, 0.78, beam) * 0.35 * exp(y * 0.16));
+  c = mix(c, mix(cInk, cWater, 0.12), uDeep * smoothstep(1.0, 13.0, -y));
+  return mix(c, mix(cWater, cIce, 0.5), smoothstep(0.5, 0.78, beam) * 0.35 * exp(y * mix(0.16, 0.09, uDeep)));
 }
 
 vec3 cutIce(vec2 p, vec3 rd) {
@@ -211,7 +214,7 @@ vec3 cutIce(vec2 p, vec3 rd) {
 }
 
 void main() {
-  vec2 uIce = gl_FragCoord.x < uRes.x * 0.5 ? uSides.xy : uSides.zw;
+  vec2 uIce = gl_FragCoord.x < uRes.x * uMid ? uSides.xy : uSides.zw;
   vec2 v = (gl_FragCoord.xy * 2.0 - uRes) / uRes.y;
   vec3 l = vec3(v.x * uLens.z, v.y * uLens.z + uLens.w, -1.0);
   vec3 dir = vec3(l.x, l.y * uLens.x + l.z * uLens.y, -l.y * uLens.y + l.z * uLens.x);
@@ -254,7 +257,7 @@ void main() {
     c = mix(c, cPage, smoothstep(px * 3.4, px * 2.6, abs(f.y + uMin)) * uMark);
     c = mix(c, cStop, smoothstep(px * 2.3, px * 1.5, abs(f.y + uMin)) * uMark);
     // The next part of the page starts in this blue.
-    c = mix(c, cWater, smoothstep(0.10, 0.0, s01.y));
+    c = mix(c, cWater, smoothstep(0.10, 0.0, s01.y) * (1.0 - uDeep));
   }
   o = vec4(c + (h21(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;

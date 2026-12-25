@@ -90,20 +90,26 @@ describe('type scale', () => {
   const t = tokens();
   const steps = [...t.keys()].filter((k) => k.startsWith('--t-'));
 
-  test('five sizes, one for the answer, and two for the home screen', () => {
-    expect(steps).toEqual(['--t-small', '--t-body', '--t-title', '--t-figure', '--t-display', '--t-answer', '--t-mark', '--t-hero']);
+  test('five sizes, one for the answer, and three for the home screen', () => {
+    expect(steps).toEqual(['--t-small', '--t-body', '--t-title', '--t-figure', '--t-display', '--t-answer', '--t-mark', '--t-toll', '--t-hero']);
+  });
+
+  test('the largest size is for one number: the deaths', () => {
+    const all = Object.values(SHEETS).map(stripComments).join('\n');
+    expect(all.match(/font[^;:]*:[^;}]*var\(--t-toll\)/g)).toHaveLength(1);
+    expect(all).toMatch(/\.land-fall strong \{[^}]*var\(--t-toll\)/);
   });
 
   test('every font size in the sheets is a token', () => {
     for (const css of [...Object.values(SHEETS), MAP_CSS]) {
       const text = stripComments(css);
       for (const m of text.matchAll(/font-size\s*:\s*([^;}]+)/g)) {
-        expect(m[1].trim()).toMatch(/^var\(--t-(small|body|title|figure|display|answer|mark|hero)\)$/);
+        expect(m[1].trim()).toMatch(/^var\(--t-(small|body|title|figure|display|answer|mark|toll|hero)\)$/);
       }
       // The font shorthand must name a size token too (or inherit the parent's).
       for (const m of text.matchAll(/(?<![\w-])font\s*:\s*([^;}]+)/g)) {
         if (m[1].trim() === 'inherit') continue;
-        expect(m[1]).toMatch(/var\(--t-(small|body|title|figure|display|answer|mark|hero)\)/);
+        expect(m[1]).toMatch(/var\(--t-(small|body|title|figure|display|answer|mark|toll|hero)\)/);
       }
     }
   });

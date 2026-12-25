@@ -76,7 +76,11 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     const wide = canvas.width > canvas.height;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u('uRes'), canvas.width, canvas.height);
-    gl.uniform3fv(u('uCam'), view.cam);
+    // To one side: just so far that the middle of the lake leaves the screen.
+    const aside = (view.aside ?? 0) * 1.1;
+    gl.uniform3f(u('uCam'), view.cam[0] + aside * view.half * view.cam[2] * (canvas.width / canvas.height), view.cam[1], view.cam[2]);
+    gl.uniform1f(u('uMid'), 0.5 - aside / 2);
+    gl.uniform1f(u('uDeep'), view.deep ?? 0);
     gl.uniform4f(u('uLens'), Math.cos(view.pitch), Math.sin(view.pitch), view.half, view.shift);
     gl.uniform1f(u('uCut'), view.cut);
     gl.uniform1f(u('uTop'), 10);

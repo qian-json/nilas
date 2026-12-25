@@ -123,7 +123,7 @@
 .land-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--c-water) url('/ice-top.webp') center / cover; }
 .land-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .land.drawn canvas { opacity: 1; }
-.land-split { position: absolute; left: 50%; top: calc(var(--ask-room) * var(--ask-h) + (1 - var(--ask-room)) * (var(--y-top) - 15%)); bottom: 0; width: var(--s1); margin-left: -2px; background: var(--c-page); opacity: var(--split); }
+.land-split { position: absolute; left: var(--mid); top: calc(var(--ask-room) * var(--ask-h) + (1 - var(--ask-room)) * (var(--y-top) - 15%)); bottom: 0; width: var(--s1); margin-left: -2px; background: var(--c-page); opacity: var(--split); }
 .land-source { font-size: var(--t-small); }
 
 /* The question. */
@@ -136,11 +136,13 @@
 .land-thick { position: absolute; bottom: calc(100% - var(--y-top) + var(--s3)); font: var(--w-sign) var(--t-mark) / 0.8 var(--font-sign); }
 .land-thick.left { left: var(--page); }
 .land-thick.right { left: calc(50% + var(--inset)); }
-.land-facts { position: absolute; top: calc(var(--y-min) + var(--s6) + var(--s4)); display: grid; gap: var(--s2); color: var(--c-page); }
-.land-facts.left { left: var(--page); right: calc(50% + var(--inset)); }
-.land-facts.right { left: calc(50% + var(--inset)); right: var(--page); }
-.land-deaths { font-size: var(--t-title); font-weight: var(--w-ui); line-height: var(--lh-snug); text-wrap: balance; }
-.land-deaths strong { display: block; margin-bottom: var(--s2); font: var(--w-sign) var(--t-mark) / 0.9 var(--font-sign); }
+
+/* The deaths: a number as large as the screen allows, in the dark water under ice that ends over the red line. */
+.land-fall { position: absolute; left: var(--page); right: var(--page); color: var(--c-page); pointer-events: none; }
+.land .land-fall h2 { display: grid; text-wrap: wrap; }
+.land-fall strong { display: block; font: var(--w-sign) var(--t-toll) / 0.76 var(--font-sign); letter-spacing: -0.02em; margin-left: -0.03em; opacity: var(--count); transform: translateY(calc((var(--fell) - 1) * 62svh)); }
+.land-fall :is(span, .land-source) { opacity: var(--told); }
+.land-fall span { text-wrap: balance; }
 
 /* The winter. */
 .land-cut { position: absolute; inset: 0; opacity: var(--cut); color: var(--c-ink); }
@@ -167,9 +169,21 @@
 /* No WebGL: the facts on the still picture, and the page goes on. */
 .land.undrawn { height: auto; }
 .land.undrawn .land-stage { position: relative; height: auto; padding: var(--gap-part) var(--page); }
-.land.undrawn :is(canvas, .land-split, .land-mark, .land-ask, .land-cut, .land-thick, h2) { display: none; }
-.land.undrawn .land-sides { position: static; opacity: 1; display: grid; gap: var(--s5); color: var(--c-page); }
-.land.undrawn .land-facts { position: static; max-width: 40rem; }
+.land.undrawn :is(canvas, .land-split, .land-mark, .land-ask, .land-cut, .land-sides) { display: none; }
+.land.undrawn .land-fall { position: static; }
+.land.undrawn .land-fall :is(strong, span, .land-source) { opacity: 1; transform: none; }
+
+/*
+ * Touch screens: the browser stops at each of these, so a hard flick shows every picture. A part taller
+ * than the screen (the winter, the lakes) scrolls freely inside.
+ */
+.land-stop { position: absolute; left: 0; width: 1px; height: 100svh; pointer-events: none; top: calc(var(--extra, 0px) + var(--at) * var(--screens, 5) * 100svh); }
+.land-stop.first { top: 0; height: calc(100svh + var(--extra, 0px)); }
+.land-stop.winter { height: calc(100svh + (1 - var(--at)) * var(--screens, 5) * 100svh); }
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  html:has(.land.drawn):not(:has(.home.searching)) { scroll-snap-type: y mandatory; }
+  .land.drawn .land-stop, .journey:has(> .land.drawn) ~ :is(section, div) { scroll-snap-align: start; scroll-snap-stop: always; }
+}
 
 /* ---------- The example lakes: ice hanging from one water line ---------- */
 .hang { background: var(--c-water); color: var(--c-page); --ring: var(--c-page); padding: var(--gap-part) var(--page); }
@@ -233,10 +247,23 @@
   /* Many saved lakes scroll in their place. */
   .hero .recent ul { max-height: min(34svh, 260px); overflow-y: auto; overscroll-behavior: contain; }
   .land-top .find { margin-top: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s5); }
-  .land-top .find > :is(.status, .results) { grid-column: 1; grid-row: 2; }
+  /*
+   * What a search finds takes the place of the headline, over the box, so nothing on this screen moves.
+   * While it searches, one line stands under the box.
+   */
+  .land-top .find { position: relative; }
+  .land-top .results:empty { display: none; }
+  .land-top .find > :is(.status, .results):not(:empty) { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--s3)); margin: 0; }
+  .land-top .find > .status:not(:empty):not(:has(strong)) { bottom: auto; top: calc(100% + var(--s1)); padding: 0; background: none; color: var(--c-page); }
+  .land-top .results:not(:empty) { max-height: 40svh; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s5); }
+  .land-top .results li:nth-child(2) { border-top: 0; }
+  .land-top:has(.results li, .status strong) > :is(h1, .promise) { visibility: hidden; }
   .land-ask { top: calc(var(--s6) + var(--s5)); }
   .land-sides h2 { top: calc(var(--s6) + var(--s4)); }
-  .land-facts { max-width: 34rem; }
+  .land-fall { bottom: var(--s6); display: grid; gap: var(--s4); }
+  .land .land-fall h2 { grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: var(--s6); }
+  .land-fall span { max-width: 13em; }
+  .land-fall .land-source { font-size: var(--t-body); }
   .land-how { position: absolute; left: var(--page); right: calc(50% + var(--s6)); top: var(--s6); gap: var(--s4); }
   .land-how p { font-size: var(--t-title); text-wrap: balance; }
   .land-day { position: absolute; left: calc(50% + var(--s6)); right: var(--page); top: var(--s6); display: grid; }
@@ -259,7 +286,7 @@
 /* ---------- Phones and tablets ---------- */
 @media (max-width: 1023.98px) {
   .land-stage { background-image: url('/ice-top-phone.webp'); }
-  .home { --page: var(--gutter); --gap-part: 72px; --field-land: 60px; --go: 132px; --deep: 340px; --hang-gap: 10px; }
+  .home { --page: var(--gutter); --gap-part: 72px; --field-land: 60px; --go: 132px; --deep: 340px; --hang-gap: 10px; --t-toll: min(34svh, 62vw); }
   .home { --inset: var(--s4); --ask-h: calc(var(--t-mark) + 150px); }
   .land-top { position: relative; padding: calc(var(--deep-y, 48svh) + var(--s5)) var(--page) calc(var(--tap) + var(--s2) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); }
   .land-top .search .go { font-size: var(--t-title); }
@@ -270,7 +297,9 @@
   .hero-line::before { content: ''; width: var(--s5); height: var(--s1); margin-bottom: var(--s2); background: var(--c-stop); }
   .hero-line strong { font-size: var(--t-small); }
   .land-ask { top: calc(var(--s6) + env(safe-area-inset-top)); gap: var(--s3); }
-  .land-deaths { font-size: var(--t-body); }
+  .land-fall { bottom: calc(var(--s6) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); }
+  .land .land-fall h2 { gap: var(--s5); }
+  .land-fall span { font-size: var(--t-display); line-height: 1.05; }
   .land-sides h2 { top: calc(var(--s5) + env(safe-area-inset-top)); }
   .land-how, .land-day { position: absolute; left: var(--page); right: var(--page); }
   .land-how { top: calc(var(--s4) + env(safe-area-inset-top)); gap: var(--s1); }

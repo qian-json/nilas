@@ -14,20 +14,22 @@ export const go = (x: number) => (clamp(x) + ease(x)) / 2;
 /**
  * The parts of the scroll and how long each one is, in hundredths of the screen's height. They follow each
  * other without a gap, so every pixel of the scroll moves something: the camera rises from the letters in
- * the water to a view of the lake from above (rise), it goes down to the cut through both sides (down),
- * that ice goes away (clear), and the days of one winter pass (days).
+ * the water to a view of the lake from above (rise), it goes down to the cut through both sides (down), it
+ * goes over to the thin side and falls into the water under it (fall), that ice goes away and the camera
+ * comes back (clear), and the days of one winter pass (days).
  */
-export const LENGTHS = { rise: 110, down: 115, clear: 80, days: 215 } as const;
-const TOTAL = LENGTHS.rise + LENGTHS.down + LENGTHS.clear + LENGTHS.days;
+export const LENGTHS = { rise: 110, down: 115, fall: 110, clear: 90, days: 215 } as const;
+const TOTAL = LENGTHS.rise + LENGTHS.down + LENGTHS.fall + LENGTHS.clear + LENGTHS.days;
 /** The length of the whole scroll in screens. */
 export const SCREENS = TOTAL / 100;
 const E1 = LENGTHS.rise / TOTAL;
 const E2 = E1 + LENGTHS.down / TOTAL;
-const E3 = E2 + LENGTHS.clear / TOTAL;
-export const BEATS = { rise: [0, E1], down: [E1, E2], clear: [E2, E3], days: [E3, 1] } as const;
+const E3 = E2 + LENGTHS.fall / TOTAL;
+const E4 = E3 + LENGTHS.clear / TOTAL;
+export const BEATS = { rise: [0, E1], down: [E1, E2], fall: [E2, E3], clear: [E3, E4], days: [E4, 1] } as const;
 
-/** Where the picture stands complete: the letters, the question, both sides cut open, the start of the winter. */
-export const RESTS = [0, E1, E2, E3] as const;
+/** Where the picture stands complete: the letters, the question, both sides cut open, the water under the thin side, the start of the winter. */
+export const RESTS = [0, E1, E2, E3, E4] as const;
 
 /** Less of a move than this goes back. More of it goes on to the end, in the direction of the scroll. */
 const NUDGE = 0.06;
@@ -46,16 +48,12 @@ export function restFor(p: number, dir: 1 | -1): number | null {
   return dir > 0 ? (f > NUDGE ? b : a) : f < 1 - NUDGE ? a : b;
 }
 
-/** The next complete picture from p in this direction, or null in the winter and after it, where every day is one. */
-export function nextRest(p: number, dir: 1 | -1): number | null {
-  const last = RESTS[RESTS.length - 1]!;
-  if (dir > 0) return RESTS.find((r) => r > p + 1e-3) ?? null;
-  return p > last + 1e-3 ? null : RESTS.findLast((r) => r < p - 1e-3) ?? null;
-}
-
 /** The two sides of the first picture, inches of ice. */
 export const SIDES = { thin: 2, thick: 12 } as const;
 export type Side = 'left' | 'right';
+
+/** The part of the clearing in which the ice goes away. After it the camera comes back over open water. */
+const GONE = 0.45;
 
 /** How far p is through a part of the scroll, 0 to 1. */
 export const part = (p: number, [a, b]: readonly [number, number]) => clamp((p - a) / (b - a));
@@ -77,6 +75,10 @@ export interface View {
   shift: number;
   /** z of the cut face. */
   cut: number;
+  /** How far the camera has gone over to one side: -1 is all left, 1 all right. The middle of the lake is then off the screen. */
+  aside?: number;
+  /** How dark the deep water is, 0 to 1. */
+  deep?: number;
 }
 
 /** The eye at the start of the rise, inches over the ice: as low as the one that sees the letters. */
@@ -90,8 +92,17 @@ export function edgeAt(v: View): number {
   return 0.5 - (l - v.shift) / v.half / 2;
 }
 
+/** Where a depth in inches on the cut face is on the screen, from the top edge, for a camera that does not tilt. */
+export function depthAt(v: View, inches: number): number {
+  return 0.5 + ((v.cam[1] + inches) / v.cam[2] + v.shift) / v.half / 2;
+}
+
+/** Under the thin side: where the top of the ice is, and how much larger it is than in the cut view. */
+const FALL_SURFACE = 0.15;
+const FALL_ZOOM = 1.45;
+
 /** edge: where the top of the letters is on the screen; the rise starts with the front of the ice there. */
-export function viewAt(p: number, edge = TOP_EDGE): View {
+export function viewAt(p: number, edge = TOP_EDGE, thin: Side = 'left'): View {
   const half = HALF / NEAR;
   if (p < BEATS.rise[1]) {
     const t = part(p, BEATS.rise);
@@ -102,18 +113,20 @@ export function viewAt(p: number, edge = TOP_EDGE): View {
     return v;
   }
   const t = go(part(p, BEATS.down));
-  const atSurface = (0.5 - SURFACE) * 2 * HALF;
+  // Down into the water, and back once the ice has gone.
+  const under = go(part(p, BEATS.fall)) * (1 - ease((part(p, BEATS.clear) - GONE) / (1 - GONE)));
+  const near = half / mix(1, FALL_ZOOM, under);
+  const level = LOW_EYE / NEAR + (0.5 - mix(SURFACE, FALL_SURFACE, under)) * 2 * near;
   return {
     cam: [0, mix(START.y, LOW_EYE, t), NEAR],
     pitch: START.pitch * (1 - t),
-    half,
-    shift: (-(LOW_EYE + atSurface) / NEAR) * ease((t - 0.2) / 0.8),
+    half: near,
+    shift: -level * ease((t - 0.2) / 0.8),
+    aside: under && (thin === 'left' ? -under : under),
+    deep: under,
     cut: START.cut * (1 - ease(t / 0.8)),
   };
 }
-
-/** Where a depth in inches is in the cut view, as a part of the screen's height from the top. */
-export const depthToScreen = (inches: number): number => SURFACE + inches / (2 * HALF);
 
 /** One day of the replay. */
 export interface ReplayDay { date: string; ice: Band; snowOnTopCm: number; tMean: number | null }
@@ -141,7 +154,7 @@ export function shownAt(p: number, days: readonly ReplayDay[], thin: Side = 'lef
   const inch = (a: number, b: number) => mix(a, b, f) / CM_PER_IN;
   const a = days[i];
   const b = days[j];
-  const two = 1 - go(part(p, BEATS.clear));
+  const two = 1 - go(part(p, BEATS.clear) / GONE);
   if (two > 0) {
     const [left, right] = thin === 'left' ? [SIDES.thin, SIDES.thick] : [SIDES.thick, SIDES.thin];
     return { day: 0, low: left * two, high: left * two, right: right * two, snow: 0, cut: part(p, BEATS.down) };

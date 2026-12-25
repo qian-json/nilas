@@ -1,10 +1,11 @@
 // The part of the home screen that shows why the thickness matters and how Nilas estimates it.
 // The camera rises out of the water of the first screen and looks down at two sides of a lake that look
-// the same. Then it goes down and shows both cut open. Then the scroll passes the days of one winter, from
+// the same. Then it goes down and shows both cut open, and falls into the water under the thin side, where
+// the number of deaths stands alone. Then the scroll passes the days of one winter, from
 // the saved weather of Frame Lake. camera.ts says what each point of the scroll shows, stage.ts draws it,
 // and settle.ts finishes a move that the scroll left half way.
 import {
-  BEATS, depthToScreen, ease, edgeAt, nextRest, part, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt, type ReplayDay, type Shown, type Side,
+  BEATS, depthAt, ease, edgeAt, part, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt, type ReplayDay, type Shown, type Side, type View,
 } from '../ice/camera';
 import type { IceStage } from '../ice/stage';
 import { THRESHOLDS_CM } from '../../core/ice/params';
@@ -14,7 +15,7 @@ import { addDays, dayLabel, rangeParts } from './format';
 import { rowRange } from './lakeRow';
 import { coverUntil } from './cover';
 import type { Hero } from './hero';
-import { settleScroll } from './settle';
+import { settleScroll, type Stops } from './settle';
 import { ANSWER_WORDS, LAND_WORDS } from './words';
 
 export interface Landing {
@@ -70,9 +71,11 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
 
   // The answer: both sides cut open.
   const thick = (at: Side) => h('p', { class: `land-thick ${at}` }, LAND_WORDS.inches(at === thin ? SIDES.thin : SIDES.thick));
-  const facts = h('div', { class: `land-facts ${thin}` },
-    h('p', { class: 'land-deaths' }, h('strong', null, LAND_WORDS.deaths[0]), ' ', LAND_WORDS.deaths[1]), h('p', { class: 'land-source' }, LAND_WORDS.deathsSource));
-  const sides = h('div', { class: 'land-sides' }, h('h2', null, LAND_WORDS.looked), thick('left'), thick('right'), facts);
+  const sides = h('div', { class: 'land-sides' }, h('h2', null, LAND_WORDS.looked), thick('left'), thick('right'));
+
+  // The deaths, alone: the number falls through the thin ice into the water.
+  const fall = h('div', { class: 'land-fall' },
+    h('h2', null, h('strong', null, LAND_WORDS.deaths[0]), ' ', h('span', null, LAND_WORDS.deaths[1])), h('p', { class: 'land-source' }, LAND_WORDS.deathsSource));
 
   // The winter of Frame Lake.
   const when = h('span', { class: 'land-when' });
@@ -88,8 +91,14 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     h('div', { class: 'land-how' }, h('h2', null, LAND_WORDS.how), h('p', null, LAND_WORDS.howWhy)),
     h('div', { class: 'land-day' }, h('h3', null, LAND_WORDS.replayTitle, ', ', when), range, air, bars), low, high);
 
-  const stageEl = h('div', { class: 'land-stage' }, canvas, h('div', { class: 'land-split', 'aria-hidden': 'true' }), min, ask, sides, cut);
-  const land = h('section', { class: 'land' }, stageEl);
+  const stageEl = h('div', { class: 'land-stage' }, canvas, h('div', { class: 'land-split', 'aria-hidden': 'true' }), ask, sides, fall, min, cut);
+  // Where a touch screen stops: one mark for each picture, one for the winter and one for its end.
+  const marks = [...RESTS, 1].map((r, i) => {
+    const m = h('div', { class: i === RESTS.length - 1 ? 'land-stop winter' : i ? 'land-stop' : 'land-stop first', 'aria-hidden': 'true' });
+    setVars(m, { '--at': r });
+    return m;
+  });
+  const land = h('section', { class: 'land' }, ...marks, stageEl);
   // Both screens share one place in the page: the hero lies over the picture until the camera has left it.
   const el = h('div', { class: 'journey' }, hero.el, land);
   setVars(el, { '--screens': SCREENS });
@@ -145,8 +154,8 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   /** past: how far a first screen taller than the window has scrolled, px. */
   function show(p: number, past: number): void {
     const shown = shownAt(p, days, thin);
-    const view = viewAt(p, hero.edge(past));
-    const [rise, down, clear] = [part(p, BEATS.rise), part(p, BEATS.down), part(p, BEATS.clear)];
+    const view = viewAt(p, hero.edge(past), thin);
+    const [rise, down, falls, clear] = [part(p, BEATS.rise), part(p, BEATS.down), part(p, BEATS.fall), part(p, BEATS.clear)];
     stage?.drawNow({ view, shown });
     hero.rise(rise, edgeAt(view), Math.cos(view.pitch));
     words(shown);
@@ -155,36 +164,53 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     const seen = over(down, 0.72, 0.96);
     setVars(stageEl, {
       '--ask': (over(rise, 0.74, 0.97) * (1 - over(down, 0.04, 0.3))).toFixed(3),
-      '--split': (over(rise, 0.8, 1) * (1 - over(clear, 0.2, 0.6))).toFixed(3),
+      '--split': (over(rise, 0.8, 1) * (1 - over(falls, 0.6, 0.9))).toFixed(3), '--mid': pct(0.5 - (view.aside ?? 0) * 0.55),
       '--ask-room': (1 - over(down, 0, 0.3)).toFixed(3),
-      '--sides': (seen * (1 - over(clear, 0.04, 0.4))).toFixed(3),
+      '--sides': (seen * (1 - over(falls, 0.02, 0.3))).toFixed(3),
+      '--fell': over(falls, 0.3, 0.94).toFixed(3), '--count': (over(falls, 0.3, 0.5) * (1 - over(clear, 0.02, 0.34))).toFixed(3),
+      '--told': (over(falls, 0.78, 0.98) * (1 - over(clear, 0.02, 0.34))).toFixed(3),
       '--min': seen.toFixed(3), '--cut': over(clear, 0.55, 0.95).toFixed(3),
-      '--y-low': pct(depthToScreen(shown.low)), '--y-high': pct(depthToScreen(shown.high)),
+      '--y-low': pct(depthAt(view, shown.low)), '--y-high': pct(depthAt(view, shown.high)),
+      ...(down >= 1 || p > 0.99 ? depths(view) : {}),
       '--done': pct(1 - (shown.day + 1) / Math.max(1, days.length)),
     });
   }
+  const depths = (v: View) => ({ '--y-min': `${(depthAt(v, THRESHOLDS_CM.walk / 2.54) * 100).toFixed(2)}%`, '--y-top': `${(depthAt(v, 0) * 100).toFixed(2)}%` });
   const queue = () => { if (!queued) queued = requestAnimationFrame(update); };
 
   setVars(stageEl, {
-    '--y-min': `${(depthToScreen(THRESHOLDS_CM.walk / 2.54) * 100).toFixed(2)}%`, '--y-top': `${(depthToScreen(0) * 100).toFixed(2)}%`,
-    '--ask': 0, '--ask-room': 1, '--split': 0, '--sides': 0, '--cut': 0, '--min': 0, '--done': '100%',
+    ...depths(viewAt(1)),
+    '--ask': 0, '--ask-room': 1, '--split': 0, '--mid': '50%', '--sides': 0, '--fell': 0, '--count': 0, '--told': 0, '--cut': 0, '--min': 0, '--done': '100%',
   });
 
-  const rest = (find: (p: number, dir: 1 | -1) => number | null) => (y: number, dir: 1 | -1) => {
+  /** Where one scroll can end: every complete picture, both ends of the winter, and the top of each section after it. */
+  function stops(): Stops | null {
     if (!stage || !land.offsetHeight) return null;
     const { from, room } = track();
-    const to = find((y - from) / room, dir);
+    const end = document.documentElement.scrollHeight - innerHeight;
+    const later: number[] = [];
+    for (let s = el.nextElementSibling; s; s = s.nextElementSibling) {
+      const top = s.getBoundingClientRect().top + scrollY;
+      if (s.clientHeight > innerHeight / 3 && top < end) later.push(Math.round(top));
+    }
+    return { pictures: RESTS.map((r) => Math.round(from + r * room)), winterEnd: Math.round(from + room), later: [...later, end] };
+  }
+  const from = (y: number, dir: 1 | -1) => {
+    if (!stage || !land.offsetHeight) return null;
+    const { from: first, room } = track();
+    const to = restFor((y - first) / room, dir);
     // A first screen taller than the window scrolls freely until its end shows.
-    if (to === null || (dir < 0 && y <= from)) return null;
-    return from + to * room;
+    return to === null || (dir < 0 && y <= first) ? null : first + to * room;
   };
-  const settle = calm ? null : settleScroll({ next: rest(nextRest), from: rest(restFor) });
+  // Touch screens snap by themselves (landing.css).
+  const touch = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const settle = calm || touch ? null : settleScroll({ stops, from });
   /** The first rest under the first screen: the question. */
   hero.onDown(() => {
     const { from, room } = track();
     const to = stage ? from + RESTS[1] * room : land.getBoundingClientRect().top + scrollY;
     if (settle) settle.go(to);
-    else scrollTo({ top: to, behavior: 'auto' });
+    else scrollTo({ top: to, behavior: calm ? 'auto' : 'smooth' });
   });
 
   /** Without the drawing the two screens stand one under the other, and the facts stand on the still picture. */

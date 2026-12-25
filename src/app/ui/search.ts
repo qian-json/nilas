@@ -84,7 +84,19 @@ export function createSearch(opts: SearchOpts): Search {
     }));
   }
 
-  input.addEventListener('input', showClear);
+  // Escape closes what the search found, from the box, the button or the list.
+  for (const el of [form, results] as HTMLElement[]) {
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.isComposing || !input.value) return;
+      form.reset();
+      input.focus();
+    });
+  }
+  input.addEventListener('input', () => {
+    showClear();
+    // An emptied box takes what it found with it.
+    if (!input.value && results.childElementCount + status.childNodes.length) form.reset();
+  });
   clear.addEventListener('click', () => input.focus());
   form.addEventListener('reset', () => {
     ctl?.abort();

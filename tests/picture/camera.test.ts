@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { growIce, THRESHOLDS_CM } from '../../src/core/ice';
 import { decodeSnapshot, type SnapshotFile } from '../../src/data';
-import { BEATS, depthToScreen, edgeAt, lakeCut, restFor, RESTS, shownAt, SURFACE, viewAt, type ReplayDay, type View } from '../../src/app/ice/camera';
+import { BEATS, depthAt, edgeAt, lakeCut, restFor, RESTS, shownAt, SIDES, SURFACE, viewAt, type ReplayDay, type View } from '../../src/app/ice/camera';
 import { dotCounts } from '../../src/app/ui/dots';
 import { sharedScale } from '../../src/app/ui/hang';
 import { airText, calmScroll, replayDays } from '../../src/app/ui/landing';
@@ -57,7 +57,7 @@ describe('the scroll', () => {
 
   test('no stretch of the scroll is dead: every hundredth of it changes the picture', () => {
     const { days } = frameLake();
-    const seen = (p: number) => { const v = viewAt(p); const s = shownAt(p, days); return [v.cam[1], v.pitch * 60, v.cut, s.low, s.high, s.right ?? 0, s.day]; };
+    const seen = (p: number) => { const v = viewAt(p); const s = shownAt(p, days); return [v.cam[1], v.pitch * 60, v.cut, s.low, s.high, s.right ?? 0, s.day, (v.aside ?? 0) * 60, v.half * 60]; };
     for (let p = 0; p < 0.995; p += 0.01) {
       const [a, b] = [seen(p), seen(p + 0.01)];
       expect(Math.max(...a.map((x, i) => Math.abs(x - b[i]!))), p.toFixed(2)).toBeGreaterThan(0.04);
@@ -65,25 +65,48 @@ describe('the scroll', () => {
   });
 
   test('a scroll that stops half way goes on to a complete picture in its own direction', () => {
-    const [, ask, cut, winter] = RESTS;
+    const [, ask, cut, under, winter] = RESTS;
     expect(restFor(ask * 0.4, 1)).toBe(ask);
     expect(restFor(ask * 0.4, -1)).toBe(0);
     expect(restFor(ask * 0.02, 1)).toBe(0);
     expect(restFor((ask + cut) / 2, 1)).toBe(cut);
     expect(restFor((ask + cut) / 2, -1)).toBe(ask);
-    expect(restFor((cut + winter) / 2, 1)).toBe(winter);
+    expect(restFor((cut + under) / 2, 1)).toBe(under);
+    expect(restFor((under + winter) / 2, 1)).toBe(winter);
+    expect(restFor((under + winter) / 2, -1)).toBe(under);
     for (const p of [...RESTS, (winter + 1) / 2, 1]) expect(restFor(p, 1), String(p)).toBeNull();
   });
 
-  test('once the camera is down it stays, so only the ice moves', () => {
-    expect(viewAt(BEATS.down[1])).toEqual(viewAt(1));
-    expect(BEATS.down[1]).toBeLessThan(BEATS.days[0]);
+  test('the camera falls under the thin side: only thin ice is on the screen, over a red line it does not reach', () => {
+    const at = BEATS.fall[1];
+    for (const thin of ['left', 'right'] as const) {
+      const v = viewAt(at, undefined, thin);
+      // Over to the thin side, so far that the middle of the lake is off the screen (stage.ts).
+      expect(v.aside).toBe(thin === 'left' ? -1 : 1);
+      expect(v.deep).toBe(1);
+      const s = shownAt(at, [], thin);
+      expect(thin === 'left' ? s.low : s.right).toBe(SIDES.thin);
+      expect(depthAt(v, SIDES.thin)).toBeLessThan(depthAt(v, 4));
+      // More than half of the screen is left for the number.
+      expect(depthAt(v, 4)).toBeLessThan(0.36);
+    }
+  });
+
+  test('the ice is gone before the camera comes back, so the thick side is not seen again', () => {
+    for (let p = BEATS.clear[0]; p <= BEATS.clear[1]; p += 0.002) {
+      if (Math.abs(viewAt(p).aside ?? 0) < 0.92) expect(shownAt(p, []).right ?? 0, p.toFixed(3)).toBe(0);
+    }
+  });
+
+  test('in the winter the camera stands still, so only the ice moves', () => {
+    expect(viewAt(BEATS.days[0])).toEqual(viewAt(1));
+    expect(viewAt(1).aside).toBeCloseTo(0);
     expect(BEATS.days[1]).toBe(1);
   });
 
   test('the names of the depths are where the camera draws them', () => {
-    for (const inches of [0, 4, 10, 18]) expect(depthToScreen(inches)).toBeCloseTo(onScreen(viewAt(1), -inches));
-    expect(depthToScreen(0)).toBe(SURFACE);
+    for (const inches of [0, 4, 10, 18]) for (const p of [BEATS.down[1], BEATS.fall[1], 1]) expect(depthAt(viewAt(p), inches)).toBeCloseTo(onScreen(viewAt(p), -inches));
+    for (const p of [BEATS.down[1], 1]) expect(depthAt(viewAt(p), 0)).toBeCloseTo(SURFACE);
   });
 
   test('with less motion asked for, the camera never stops half way', () => {
