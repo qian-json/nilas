@@ -11,6 +11,8 @@ export interface Place {
   kind: string;
   /** OSM id of a lake from search results (Place.osmId in src/core/lake/search.ts). */
   osmId?: string;
+  /** Rough area, water only. */
+  approxAreaKm2?: number;
 }
 
 /** The most results listed. */
@@ -67,6 +69,9 @@ export function createSearch(opts: SearchOpts): Search {
   const say = (o: SearchOutcome) => {
     const s = searchState(o);
     const text = searchMessage(s);
+    // The button turns while it searches; the words are for a screen reader.
+    form.classList.toggle('busy', s.name === 'searching');
+    status.classList.toggle('unseen', s.name === 'searching');
     const failed = s.name === 'no-results' || s.name === 'search-failed' || s.name === 'no-location';
     if (!failed) return setText(status, text);
     // What happened is bold; what to do next follows in normal weight.

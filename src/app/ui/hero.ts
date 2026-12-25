@@ -17,14 +17,18 @@ export interface Hero {
   edge(past: number): number;
   /** How much taller than the window this screen is, px. */
   extra(): number;
-  /** t: how far the camera has risen, 0 to 1. at: where the top of the ice is now, a part of the screen's height. flat: how much of its height the water shows from up there. */
-  rise(t: number, at: number, flat: number): void;
+  /** t: how far the camera has risen, 0 to 1. at: where the top of the ice is now, a part of the screen's height. stands: how the letters stand in space (faceMatrix), or null. */
+  rise(t: number, at: number, stands: string | null): void;
+  /** The same for the flight to the globe. null: they are as they were. */
+  stand(matrix: string | null): void;
   /** What the arrow at the bottom does. */
   onDown(f: () => void): void;
   /** f runs when the letters have a new place, so the picture under them can follow. */
   onPlaced(f: () => void): void;
   /** f runs in each frame that the letters are drawn in, with where their eye is: -1 to 1, to the right and down. */
   onEye(f: (eye: readonly [number, number]) => void): void;
+  /** The letters are out of sight, so they are not drawn. */
+  rest(on: boolean): void;
   dispose(): void;
 }
 
@@ -70,6 +74,8 @@ export function createHero(name: string, text: HTMLElement): Hero {
   let tall = 1;
   let extra = 0;
   let past = 0;
+  /** The camera has turned away from the letters (voyage.ts). */
+  let away = false;
   let placed = () => {};
   let looked: (eye: readonly [number, number]) => void = () => {};
   let grown = still || grownBefore ? 1 : 0;
@@ -83,7 +89,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
 
   function frame(now: number): void {
     queued = 0;
-    if (disposed || !stage) return;
+    if (disposed || !stage || away) return;
     // The ice waits for the loading screen to go.
     if (grown < 1 && open) {
       from ||= now;
@@ -200,10 +206,10 @@ export function createHero(name: string, text: HTMLElement): Hero {
       if (now !== extra) setExtra(now);
       return extra;
     },
-    rise(t, at, squash) {
+    rise(t, at, stands) {
       if (t === risen && t > 0) return;
       risen = t;
-      setVars(el, { '--sink': `${(at * tall - top + past).toFixed(1)}px`, '--squash': squash.toFixed(4), '--said': (1 - ease(t / 0.3)).toFixed(3) });
+      setVars(el, { '--sink': `${(at * tall - top + past).toFixed(1)}px`, '--stands': stands ?? 'none', '--said': (1 - ease(t / 0.3)).toFixed(3) });
       // Near the top this screen is still all there, so everything on it can still be clicked.
       el.classList.toggle('leaving', t > LEAVING);
       el.classList.toggle('gone', t >= 1);
@@ -212,6 +218,13 @@ export function createHero(name: string, text: HTMLElement): Hero {
     onDown(f) { down.addEventListener('click', f); },
     onEye(f) { looked = f; },
     onPlaced(f) { placed = f; },
+    stand(matrix) { canvas.style.transform = matrix ?? ''; },
+    rest(on) {
+      if (away === on) return;
+      away = on;
+      canvas.style.visibility = on ? 'hidden' : '';
+      ask();
+    },
     dispose() {
       disposed = true;
       cancelAnimationFrame(queued);

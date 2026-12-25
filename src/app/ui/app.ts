@@ -13,6 +13,7 @@ import { todayISO } from './format';
 import { renderHome, type Place } from './home';
 import { renderLakeView } from './lakeView';
 import { landingFor, parseRoute, routeQuery, stateAfterShow, type NavState, type Route } from './link';
+import { createVoyage } from './voyage';
 import { WORDS } from './words';
 
 export interface AppDeps extends StoryDeps {
@@ -32,6 +33,9 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   const how = createHowSheet(CREDITS);
   const onHow = (opener: HTMLElement) => how.open(opener);
   root.replaceChildren(screen, how.el);
+  const voyage = createVoyage(root, deps.lakeAt);
+  /** The lookup of the lake screen: the globe on the way there outlines the lake as soon as it is found. */
+  const lakeDeps: AppDeps = { ...deps, async lakeAt(p, signal, o) { const l = await deps.lakeAt(p, signal, o); if (l && !signal?.aborted) voyage.outline(l); return l; } };
   let cleanup: (() => void) | null = null;
   /** Where each found lake is, "Itasca, Minnesota", by its OSM id: the list of opened lakes shows it. */
   const places = new Map<string, string>();
@@ -48,6 +52,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
     screen.replaceChildren();
     window.scrollTo(0, 0);
     if (route.kind === 'home') {
+      voyage.stop();
       // The home screen is not in its place until its pictures are there.
       cover();
       cleanup = renderHome(screen, {
@@ -56,22 +61,25 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
         onSample: () => go({ kind: 'sample' }),
         onHow,
         credits: CREDITS,
+        voyage,
       });
       void uncover(true);
       return;
     }
     cleanup = renderLakeView(screen, {
       start: route.kind === 'sample' ? { kind: 'sample' } : { kind: 'load', at: route.at, exact, osmId, name },
-      deps,
+      deps: lakeDeps,
       today: () => todayISO(),
       placeOf: (id) => places.get(id),
       // Entries this app pushed carry a state; a landing from a shared link does not.
       onBack: () => (history.state ? history.back() : go({ kind: 'home' })),
       onRoute: (r, shownOsmId) =>
         history.replaceState(stateAfterShow(history.state, shownOsmId), '', routeQuery(r) || location.pathname),
+      onShown: (lake, picture) => voyage.land(lake, picture),
       onHow,
       credits: CREDITS,
     });
+    voyage.arrive(screen);
   }
 
   function go(route: Route): void {
@@ -79,7 +87,12 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
     render(route);
   }
 
-  function open(at: LatLon, exact: boolean, osmId?: string, name?: string): void {
+  let opening = 0;
+  async function open(at: LatLon, exact: boolean, osmId?: string, name?: string): Promise<void> {
+    const mine = ++opening;
+    await voyage.leave(at);
+    // Another lake, or the back button, came first.
+    if (mine !== opening) return;
     const route: Route = { kind: 'lake', at };
     if (exact && !osmId) {
       history.pushState({ pushed: true }, '', routeQuery(route));
@@ -91,6 +104,8 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   }
 
   function fromLocation(): void {
+    opening++;
+    voyage.stop();
     const { route, exact, osmId } = landingFor(parseRoute(location.search), history.state);
     render(route, exact, osmId, (history.state as NavState | null)?.name);
   }
@@ -108,6 +123,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
     window.removeEventListener('popstate', fromLocation);
     cleanup?.();
     how.dispose();
+    voyage.dispose();
     root.replaceChildren();
   };
 }

@@ -41,6 +41,8 @@ export interface LakeViewOpts {
   onBack(): void;
   /** Called when the shown place changes, so the address bar can follow. osmId: the search result's OSM id, if any. */
   onRoute(r: Route, osmId?: string): void;
+  /** The screen has its answer (picture: with the drawing of the ice), or knows that there is none (null). */
+  onShown?(lake: Lake | null, picture: boolean): void;
   /** The data credits, in a row that opens at the end of the screen. */
   credits?: Credits | null;
   /** Opens the sheet "How Nilas estimates the ice, and its limits". */
@@ -120,6 +122,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
       showDay(win.today);
     }
     map.showLake(lake);
+    opts.onShown?.(lake, a.picture);
     if (route.kind === 'lake') {
       const entry: RecentLake = {
         name: lake.name ?? WORDS.unnamed, at: route.at,
@@ -173,10 +176,10 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
       if (mine.signal.aborted || disposed) return;
       const s = lakeState({ kind: 'error', error: e, step, exact });
       if (!s) return;
-      if (s.name !== 'no-lake' && s.name !== 'river' && s.name !== 'sea') console.warn(e);
-      else map.lookAt(at, true);
+      if (['no-lake', 'river', 'sea'].includes(s.name)) map.lookAt(at, true); else console.warn(e);
       field.showStatus(lakeStatus(s), s.name === 'no-lake' ? null : last?.name ?? null);
       setView('failed');
+      opts.onShown?.(null, false);
     }
   }
 

@@ -11,6 +11,7 @@ import { loadSnapshot } from '../../data';
 import type { Credits } from './credits';
 import { HOME_LAKES } from './demo';
 import { h, prefersStill, setText, setVars } from './dom';
+import type { HomeVoyage, Voyage } from './voyage';
 import { createFinder } from './finder';
 import { testDots } from './dots';
 import { dayLabel, dayLabelWithYear } from './format';
@@ -36,6 +37,8 @@ export interface HomeOpts {
    */
   onOpen(at: LatLon, exact: boolean, osmId?: string, name?: string): void;
   onSample(): void;
+  /** The globe behind the search. */
+  voyage?: Voyage;
   /** Opens the sheet "How Nilas estimates the ice, and its limits"; opener gets the focus back when it closes. */
   onHow?(opener: HTMLElement): void;
   /** The data credits, in a row that opens at the end of the screen. */
@@ -75,7 +78,8 @@ function inTurn<T extends HTMLElement>(el: T, i: number): T {
 /** Renders the home screen into root and returns its cleanup. */
 export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   let disposed = false;
-  const finder = createFinder({ searchPlaces: opts.searchPlaces, onOpen: opts.onOpen, onFound: () => markPlaces() });
+  let voyage: HomeVoyage | null = null;
+  const finder = createFinder({ searchPlaces: opts.searchPlaces, onOpen: opts.onOpen, onFound: (found) => { markPlaces(); voyage?.found(found); } });
   const { search, locate } = finder;
 
   // The saved lakes, or the ones opened before: one tap from the first screen.
@@ -102,6 +106,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   );
   const hero = createHero(NAME, top);
   const landing = createLanding(hero);
+  voyage = opts.voyage?.home({ hero, landing, form: search.form, input: search.input, results: search.results, found: finder.found() }) ?? null;
 
   // The example lakes, on one scale.
   const lakesDate = h('p', null, LAND_WORDS.lakesKey);
@@ -147,7 +152,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     const stories = snaps.map((s) => (s ? growIce(s.weather, s.lake, s.savedOn) : null));
     drawLakes(stories.map((s) => (s ? rowResult(s) : null)));
     const [first, story] = [snaps[0], stories[0]];
-    if (first && story) landing.setStory(story, first.weather, first.savedOn);
+    if (first && story) landing.setStory(story, first.weather, first.savedOn, first.lake);
     // The three copies are saved in one run; the oldest day is the one to name if they ever differ.
     const days = snaps.flatMap((s) => (s ? [s.savedOn] : [])).sort();
     if (days.length) setText(lakesDate, `${LAND_WORDS.lakesOn(dayLabelWithYear(days[0]))} ${LAND_WORDS.lakesKey}`);
@@ -183,6 +188,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
 
   return () => {
     disposed = true;
+    voyage?.dispose();
     hero.dispose();
     landing.dispose();
     finder.dispose();

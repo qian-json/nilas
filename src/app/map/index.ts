@@ -16,6 +16,8 @@ export interface MapOptions {
   zoom: number;
   /** Show the + and - buttons. Default true. */
   controls?: boolean;
+  /** A picture of a place: nothing on it can be moved, chosen or reached with the Tab key. */
+  still?: boolean;
   /** The wheel zooms without Ctrl or Cmd. Not on the landing page, where the wheel scrolls past the map. */
   wheel?: boolean;
 }
@@ -105,7 +107,11 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
   el.appendChild(credit);
 
   let controls: HTMLDivElement | null = null;
-  if (opts.controls !== false) {
+  if (opts.still) {
+    el.inert = true;
+    credit.textContent = '© OpenStreetMap';
+  }
+  if (opts.controls !== false && !opts.still) {
     controls = document.createElement('div');
     controls.className = MAP_CLASSES.controls;
     controls.setAttribute('role', 'group');

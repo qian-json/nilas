@@ -70,6 +70,7 @@
 
   /* ---------- Motion: only the ice moves ---------- */
   --dur-fast: 120ms;
+  --dur-spin: 0.8s; /* the ring in the search button */
   --dur-busy: 1.4s; /* one sweep of the loading bar */
   /* The opening of the first screen (landing.css): how long each thing takes to come, and when it starts. */
   --dur-freeze: 1100ms; --at-freeze: 650ms;

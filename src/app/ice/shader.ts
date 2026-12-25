@@ -11,7 +11,7 @@ void main() {
 /** Tile size of the pattern texture, inches. */
 export const TILE = 96;
 
-const HASH = `
+export const HASH = `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec2 h22(vec2 p) { float n = h21(p); return vec2(n, h21(p + n * 17.0 + 3.1)); }
 `;
@@ -55,25 +55,8 @@ void main() {
   o = vec4(clamp(a / 0.05, 0.0, 1.0), clamp(b / 0.03, 0.0, 1.0), fbm(u, 4.0, 5), fbm(u, 32.0, 4));
 }`;
 
-export const ICE_FRAG = `#version 300 es
-precision highp float;
-uniform vec2 uRes;
-uniform vec3 uCam;       // position
-uniform vec4 uLens;      // cos pitch, sin pitch, half height at distance 1, shift
-uniform float uPan;      // moves the picture sideways without turning the eye
-uniform float uCut, uTop; // z of the cut face; how thick the ice is where only its top shows
-uniform vec4 uSides;      // low and high estimate left of the middle, then right of it
-uniform float uMid;       // where the middle of the lake is on the screen, 0 to 1
-uniform float uDeep;      // how dark the deep water is
-uniform float uSnow;
-uniform float uMin, uMark; // 4 inches, and how much of its line shows
-uniform vec2 uSun;
-uniform vec4 uCalm;      // the part of the screen under the text: x, y, radius, strength
-uniform vec3 cWater, cIce, cInk, cFrost, cReed, cStop, cPage;
-uniform sampler2D uTex;
-out vec4 o;
-${HASH}
-const float TILE = ${TILE}.0;
+/** Sky, shore, the frozen top and the water. It needs uTex, uSun, uSnow, uCam, uDeep and the colours; the flight to the globe uses it too (globe/climb.ts). */
+export const ICE_PARTS = `const float TILE = ${TILE}.0;
 vec4 tx(vec2 p) { return texture(uTex, p / TILE); }
 vec4 tl(vec2 p, float l) { return textureLod(uTex, p / TILE, l); }
 float jit() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); }
@@ -165,22 +148,44 @@ vec3 iceTop(vec3 p, vec3 rd, float thick, float calm) {
   float f = 0.02 + 0.98 * pow(1.0 - max(dot(-rd, n), 0.0), 5.0);
   c = mix(c, sky(reflect(rd, n)), min(f, 0.72) * (1.0 - 0.7 * calm));
 
-  // Snow the wind left.
-  float drift = tx(p.xz * vec2(0.42, 0.95) + 13.0).b * 0.78 + tx(p.xz * vec2(0.7, 2.6)).a * 0.17 + t.a * 0.05;
+  // Snow the wind left. Far off, where many repeats of the pattern would show in rows, it is bent out of them.
+  float away = smoothstep(130.0, 900.0, length(p - uCam));
+  vec2 at = p.xz + (tl(p.zx * 0.043 + 7.0, 3.0).ba - 0.5) * vec2(190.0, 110.0) * away + (tl(p.xz * 0.0093, 3.0).ba - 0.5) * 520.0 * away;
+  float drift = tx(at * vec2(0.42, 0.95) + 13.0).b * 0.78 + tx(at * vec2(0.7, 2.6)).a * 0.17 + t.a * 0.05;
   float bare = mix(0.545, 0.05, smoothstep(0.1, 1.6, uSnow)) + calm * 0.5 - glow * 0.05;
   float s = smoothstep(bare, bare + 0.045, drift);
-  float lit = clamp(0.62 + (drift - tx((p.xz + vec2(1.1, 1.3)) * vec2(0.42, 0.95) + 13.0).b * 0.78 - 0.11) * 5.0, 0.0, 1.0);
+  float lit = clamp(0.62 + (drift - tx((at + vec2(1.1, 1.3)) * vec2(0.42, 0.95) + 13.0).b * 0.78 - 0.11) * 5.0, 0.0, 1.0);
   vec3 snow = mix(mix(cIce, cFrost, 0.45), cPage, lit);
   return mix(c, snow, s * (0.86 + 0.14 * smoothstep(bare + 0.05, bare + 0.2, drift)));
 }
-
+// The lake under the ice, seen from the side.
 vec3 water(float x, float y) {
   vec3 c = mix(mix(cWater, cIce, 0.20), cWater, smoothstep(0.0, 9.0, -y));
   float beam = tl(vec2(x * 0.8 + y * 0.22, 40.0), 1.0).b * 0.6 + tl(vec2(x * 2.3 + y * 0.6, 71.0), 1.0).b * 0.4;
   c = mix(c, mix(cInk, cWater, 0.12), uDeep * smoothstep(1.0, 13.0, -y));
   return mix(c, mix(cWater, cIce, 0.5), smoothstep(0.5, 0.78, beam) * 0.35 * exp(y * mix(0.16, 0.09, uDeep)));
 }
+`;
 
+export const ICE_FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform vec3 uCam;       // position
+uniform vec4 uLens;      // cos pitch, sin pitch, half height at distance 1, shift
+uniform float uPan;      // moves the picture sideways without turning the eye
+uniform float uCut, uTop; // z of the cut face; how thick the ice is where only its top shows
+uniform vec4 uSides;      // low and high estimate left of the middle, then right of it
+uniform float uMid;       // where the middle of the lake is on the screen, 0 to 1
+uniform float uDeep;      // how dark the deep water is
+uniform float uSnow;
+uniform float uMin, uMark; // 4 inches, and how much of its line shows
+uniform vec2 uSun;
+uniform vec4 uCalm;      // the part of the screen under the text: x, y, radius, strength
+uniform vec3 cWater, cIce, cInk, cFrost, cReed, cStop, cPage;
+uniform sampler2D uTex;
+out vec4 o;
+${HASH}
+${ICE_PARTS}
 vec3 cutIce(vec2 p, vec3 rd) {
   float d = -p.y;
   vec3 c = mix(mix(cIce, cPage, 0.38), mix(cWater, cIce, 0.40), smoothstep(-1.0, 15.0, d));

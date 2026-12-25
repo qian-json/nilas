@@ -5,13 +5,13 @@
 // the saved weather of Frame Lake. camera.ts says what each point of the scroll shows, stage.ts draws it,
 // and settle.ts finishes a move that the scroll left half way.
 import {
-  BEATS, depthAt, ease, edgeAt, go, part, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt, type ReplayDay, type Shown, type Side, type View,
+  BEATS, depthAt, ease, edgeAt, go, part, faceMatrix, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt, type ReplayDay, type Shown, type Side, type View,
 } from '../ice/camera';
 import type { IceStage } from '../ice/stage';
 import { THRESHOLDS_CM } from '../../core/ice/params';
-import type { DayWeather, IceStory } from '../../core/types';
+import type { DayWeather, IceStory, Lake } from '../../core/types';
 import { h, prefersStill, setText, setVars } from './dom';
-import { addDays, dayLabel, rangeParts } from './format';
+import { addDays, dayLabel, rangeParts, zoomForArea } from './format';
 import { rowRange } from './lakeRow';
 import { coverUntil } from './cover';
 import type { Hero } from './hero';
@@ -22,7 +22,9 @@ export interface Landing {
   /** <div class="journey">: the first screen, and under it the picture with the words over it. */
   el: HTMLElement;
   /** Gives the replay its winter. */
-  setStory(story: IceStory, weather: readonly DayWeather[], savedOn: string): void;
+  setStory(story: IceStory, weather: readonly DayWeather[], savedOn: string, lake: Lake): void;
+  /** The view of the first screen as it is now, for the flight to the globe. */
+  view(): View;
   dispose(): void;
 }
 
@@ -81,6 +83,8 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   const when = h('span', { class: 'land-when' });
   const range = h('p', { class: 'land-range' });
   const air = h('p', { class: 'land-air' });
+  // Where that lake is: a picture, not a map to use.
+  const where = h('div', { class: 'land-map' });
   const bars = h('div', { class: 'land-bars', 'aria-hidden': 'true' }, h('div'), h('div', { class: 'done' }));
   const mark = (cls: string) => h('p', { class: `land-mark ${cls}` });
   const min = mark('min');
@@ -89,7 +93,7 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   const high = mark('high');
   const cut = h('div', { class: 'land-cut' },
     h('div', { class: 'land-how' }, h('h2', null, LAND_WORDS.what), h('p', null, LAND_WORDS.whatDoes)),
-    h('div', { class: 'land-day' }, h('h3', null, LAND_WORDS.replayTitle, ', ', when), range, air, bars), low, high);
+    h('div', { class: 'land-day' }, h('h3', null, LAND_WORDS.replayTitle, ', ', when), range, air, where, bars), low, high);
 
   const stageEl = h('div', { class: 'land-stage' }, canvas, h('div', { class: 'land-split', 'aria-hidden': 'true' }), ask, sides, fall, min, cut);
   // Where a touch screen stops: one mark for each picture, one for the winter and one for its end.
@@ -105,6 +109,9 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
 
   let stage: IceStage | null = null;
   let days: ReplayDay[] = [];
+  let place: Lake | null = null;
+  let map: { dispose(): void } | null = null;
+  let mapAsked = false;
   let disposed = false;
   let queued = 0;
   let wordsFor = -1;
@@ -159,7 +166,7 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     pastNow = past;
     const shown = shownAt(p, days, thin);
     const view = viewAt(p, hero.edge(past), thin, look);
-    stage?.drawNow({ view, shown, ...(strip ? { upTo: hero.edge(past) + 0.02 } : {}) });
+    stage?.drawNow({ view, shown, ...(strip ? { upTo: edgeAt(view) + 0.02 } : {}) });
     return [view, shown];
   }
 
@@ -167,8 +174,9 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   function show(p: number, past: number): void {
     const [view, shown] = picture(p, past);
     const [rise, down, falls, clear] = [part(p, BEATS.rise), part(p, BEATS.down), part(p, BEATS.fall), part(p, BEATS.clear)];
-    hero.rise(rise, edgeAt(view), Math.cos(view.pitch));
+    hero.rise(rise, edgeAt(view), rise > 0 && rise < 1 ? faceMatrix(viewAt(0, hero.edge(past), thin, look), view, stageEl.clientWidth, stageEl.clientHeight) : null);
     words(shown);
+    showPlace(p);
     const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
     const over = (x: number, a: number, b: number) => ease((x - a) / (b - a));
     const seen = over(down, 0.72, 0.96);
@@ -192,6 +200,20 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     ...depths(viewAt(1)),
     '--ask': 0, '--ask-room': 1, '--split': 0, '--mid': '50%', '--sides': 0, '--fell': 0, '--count': 0, '--told': 0, '--sunk': 0, '--cut': 0, '--min': 0, '--done': '100%',
   });
+
+  /** The map of the lake loads when the camera is on its way there, so nobody loads it who does not scroll. */
+  function showPlace(p: number): void {
+    if (mapAsked || !place || p < BEATS.down[0]) return;
+    mapAsked = true;
+    const lake = place;
+    void import('../map/index').then(({ createMap }) => {
+      if (disposed) return;
+      const m = createMap(where, { center: lake.center, zoom: zoomForArea(lake.areaKm2), still: true });
+      m.showLake(lake);
+      m.setView(lake.center, zoomForArea(lake.areaKm2));
+      map = m;
+    }).catch((e: unknown) => { console.warn(e); where.hidden = true; });
+  }
 
   /** Where one scroll can end: every complete picture, both ends of the winter, and the top of each section after it. */
   function stops(): Stops | null {
@@ -231,7 +253,7 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     land.classList.remove('drawn');
     land.classList.add('undrawn');
     el.classList.add('apart');
-    hero.rise(0, hero.edge(0), 1);
+    hero.rise(0, hero.edge(0), null);
   };
   coverUntil(import('../ice/stage').then(({ createIceStage }) => {
     if (disposed) return;
@@ -253,7 +275,8 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
 
   return {
     el,
-    setStory(story, weather, savedOn) {
+    setStory(story, weather, savedOn, lake) {
+      place = lake;
       days = replayDays(story, weather, savedOn);
       for (const b of bars.children) b.innerHTML = tempBars(days);
       wordsFor = -1;
@@ -261,10 +284,12 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
       wordsFor = -1;
       queue();
     },
+    view: () => viewAt(0, hero.edge(0), thin, look),
     dispose() {
       disposed = true;
       cancelAnimationFrame(queued);
       settle?.dispose();
+      map?.dispose();
       removeEventListener('scroll', queue);
       removeEventListener('resize', queue);
       stage?.dispose();

@@ -79,6 +79,8 @@ export interface View {
   aside?: number;
   /** How dark the deep water is, 0 to 1. */
   deep?: number;
+  /** Moves the picture sideways; without it, so far that the cut face stays where it is. */
+  pan?: number;
 }
 
 /** The eye at the start of the rise, inches over the ice: as low as the one that sees the letters. */
@@ -90,6 +92,44 @@ const TOP_EDGE = 0.09;
 export function edgeAt(v: View): number {
   const l = Math.tan(v.pitch - Math.atan2(v.cam[1], v.cam[2] - v.cut));
   return 0.5 - (l - v.shift) / v.half / 2;
+}
+
+type M3 = readonly [number, number, number, number, number, number, number, number, number];
+
+/** From a point of the cut face (x, y, 1; inches) to the screen (px, times the third number). */
+function faceTo(v: View, w: number, h: number): M3 {
+  const [c, s] = [Math.cos(v.pitch), Math.sin(v.pitch)];
+  const [cx, cy, cz] = v.cam;
+  const dz = v.cut - cz;
+  // Away from the eye: a Y + b. Up in the picture: c Y + d.
+  const [a, b] = [-s, cy * s - dz * c];
+  const d = -cy * c - dz * s;
+  const pan = v.pan ?? cx / cz;
+  const k = h / 2 / v.half;
+  return [
+    k, k * pan * a + (w / 2) * a, -k * cx + k * pan * b + (w / 2) * b,
+    0, -k * (c - v.shift * a) + (h / 2) * a, -k * (d - v.shift * b) + (h / 2) * b,
+    0, a, b,
+  ];
+}
+
+/**
+ * How the drawing of the letters stands in space: they are on the cut face, so when the camera moves from one
+ * view to another they turn and shrink as that face does. The answer is a CSS matrix3d from the top left corner,
+ * or null when the face is behind the eye.
+ */
+export function faceMatrix(from: View, to: View, w: number, h: number): string | null {
+  const [m, n] = [faceTo(from, w, h), faceTo(to, w, h)];
+  const [a, b, c, d, e, f, g, i, j] = m;
+  const det = a * (e * j - f * i) - b * (d * j - f * g) + c * (d * i - e * g);
+  if (Math.abs(det) < 1e-9) return null;
+  const inv = [e * j - f * i, c * i - b * j, b * f - c * e, f * g - d * j, a * j - c * g, c * d - a * f, d * i - e * g, b * g - a * i, a * e - b * d].map((x) => x / det);
+  const at = (r: number, k: number) => n[r * 3]! * inv[k]! + n[r * 3 + 1]! * inv[k + 3]! + n[r * 3 + 2]! * inv[k + 6]!;
+  const q = [0, 1, 2].map((r) => [at(r, 0), at(r, 1), at(r, 2)] as const);
+  const one = q[2]![2];
+  if (!(one > 1e-6)) return null;
+  const x = (r: number, k: number) => Number((q[r]![k]! / one).toPrecision(9));
+  return `matrix3d(${[x(0, 0), x(1, 0), 0, x(2, 0), x(0, 1), x(1, 1), 0, x(2, 1), 0, 0, 1, 0, x(0, 2), x(1, 2), 0, 1].join(', ')})`;
 }
 
 /** Where a depth in inches on the cut face is on the screen, from the top edge, for a camera that does not tilt. */
@@ -201,5 +241,71 @@ export function lakeCut(deepest: number, snow: number): CutView {
   return {
     view: { cam: [0, eye, dist], pitch: 0, half: half / dist, shift: -(eye + atSurface) / dist, cut: 0 },
     at: (inches) => LAKE_SURFACE + inches / (2 * half),
+  };
+}
+
+// ---------- From the ice to the globe ----------
+
+/** The earth's radius, inches. */
+export const EARTH_IN = 6.371e6 * 39.37;
+/** The last distance from the middle of the earth, in radii: so far that the globe looks flat, as globe/draw.ts draws it. */
+const FAR = 200;
+/** The height where the globe starts to shrink on the screen as a globe, radii. */
+const LEAVE = 0.5;
+/** The length of the last part of the way, in the measure of the part before it: a factor of e in height is 1. */
+const LAST = 3;
+/** A person's eye over the ice, inches. */
+const STAND = 58;
+
+export interface Climb extends View {
+  /** Height over the ice, inches; the same as cam[1]. */
+  height: number;
+  /** The globe's radius on the screen, px. */
+  radius: number;
+}
+
+const smooth = (x: number) => { const t = clamp(x); return t * t * t * (t * (6 * t - 15) + 10); };
+
+/**
+ * One flight, k from 0 to 1. The camera comes up from the letters to the height of a person who stands on the ice,
+ * looks over it, goes up through the air while it turns down to the ground, and leaves the earth until the whole
+ * globe is at a place on the screen (at, with its radius, px). It starts as start does and ends as globe/draw.ts draws.
+ */
+export function climbAt(k: number, start: View, w: number, h: number, at: { x: number; y: number }, radius: number): Climb {
+  const stand = ease(k / 0.26);
+  // The height grows by the same factor in the same time, slower at both ends. Once the whole earth is in sight
+  // the way is counted in how much the globe shrinks (LAST), not in how far the eye goes.
+  const t = clamp((k - 0.13) / 0.87);
+  const top = Math.log((FAR - 1) * EARTH_IN);
+  const leave = Math.log(LEAVE * EARTH_IN);
+  const up = (t < 0.5 ? 0.5 * (2 * t) ** 1.25 : 1 - 0.5 * (2 - 2 * t) ** 1.6) * (leave + LAST);
+  const past = Math.max(0, up - leave);
+  const height = mix(start.cam[1], STAND, stand) + Math.exp(up + (top - leave - LAST) * (past / LAST) ** 2) - 1;
+  const log = Math.log(height);
+  // Level over the ice, then down to the ground, straight down from space.
+  const down = smooth((log - Math.log(STAND)) / (Math.log(2.4e6) - Math.log(STAND)));
+  const pitch = mix(start.pitch, 0, stand) + (Math.PI / 2) * down;
+  const F = h / 2 / start.half;
+  const D = 1 + height / EARTH_IN;
+  let px = F / Math.sqrt(D * D - 1);
+  let half = start.half;
+  if (past > 0) {
+    // From here the lens gets longer, so that the last picture has no perspective.
+    const s = past / LAST;
+    const a = Math.log(F / Math.sqrt((1 + LEAVE) ** 2 - 1));
+    const m = (-(1 + LEAVE) * LEAVE) / ((1 + LEAVE) ** 2 - 1) * LAST;
+    const [s2, s3] = [s * s, s * s * s];
+    px = Math.exp((2 * s3 - 3 * s2 + 1) * a + (s3 - 2 * s2 + s) * m + (3 * s2 - 2 * s3) * Math.log(radius));
+    half = h / 2 / (px * Math.sqrt(D * D - 1));
+  }
+  // The straight look moves from the middle of the screen to the place of the globe.
+  const aside = smooth((log - Math.log(2e4)) / (leave - Math.log(2e4)));
+  const [ax, ay] = [((2 * mix(w / 2, at.x, aside) - w) / h) * half, ((h - 2 * mix(h / 2, at.y, aside)) / h) * half];
+  return {
+    cam: [start.cam[0] * (1 - stand), height, mix(start.cam[2], start.cam[2] + 26, stand)],
+    pitch, half, cut: start.cut,
+    shift: mix(start.shift, -ay, stand),
+    pan: mix(start.cam[0] / start.cam[2], ax, stand),
+    height, radius: px,
   };
 }

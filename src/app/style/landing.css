@@ -17,13 +17,16 @@
 .hero.leaving { pointer-events: none; }
 .hero.leaving > .land-top { pointer-events: none; }
 .hero.leaving :is(button, input, a) { pointer-events: none; }
-.hero.drawn canvas {
-  transform: translateY(var(--sink, 0px)) scaleY(var(--squash, 1)); transform-origin: 0 var(--logo-y);
+.hero.drawn > canvas {
+  /* The letters are on a wall in the picture under them, and the camera goes over it (faceMatrix in camera.ts). */
+  transform: var(--stands, none); transform-origin: 0 0;
 }
 /* The sky over the letters is the one of the picture under them, so the camera leaves from it without a cut. */
 .journey:not(.apart):has(> .land.drawn) > .hero.drawn { background-image: none; background-color: transparent; }
-.journey:not(.apart):has(> .land.drawn) > .hero canvas { mask-image: linear-gradient(transparent var(--logo-y), var(--c-ink) calc(var(--logo-y) + 1px)); }
-.hero.gone canvas { visibility: hidden; }
+.journey:not(.apart):has(> .land.drawn) > .hero > canvas { mask-image: linear-gradient(transparent var(--logo-y), var(--c-ink) calc(var(--logo-y) + 1px)); }
+/* On the move its sides go soft into the water of the picture under it. */
+.journey:not(.apart):has(> .land.drawn) > .hero:is(.orbit, .leaving) > canvas { mask-image: linear-gradient(transparent var(--logo-y), var(--c-ink) calc(var(--logo-y) + 1px)), linear-gradient(90deg, transparent, var(--c-ink) 5%, var(--c-ink) 95%, transparent); mask-composite: intersect; }
+.hero.gone > canvas { visibility: hidden; }
 /* On a phone with lakes in the list this screen is taller than the window: its water goes on under the drawing. */
 .hero::before { content: ''; position: absolute; inset: 100svh 0 0; background: var(--deep); transform: translateY(var(--sink, 0px)); }
 .hero.gone::before { visibility: hidden; }
@@ -36,8 +39,8 @@
   /* The colour is the sky, for the browser's bar on phones (layoutMobile.ts); the water covers it. */
   background: linear-gradient(var(--deep), var(--deep)) var(--sky);
 }
-.hero canvas { position: absolute; inset: 0 0 auto; width: 100%; height: 100svh; opacity: 0; }
-.hero.drawn canvas { opacity: 1; }
+.hero > canvas { position: absolute; inset: 0 0 auto; width: 100%; height: 100svh; opacity: 0; }
+.hero.drawn > canvas { opacity: 1; }
 /* Until the picture is there, and where a browser cannot draw it: the flat logo in the same place. */
 .hero-flat { position: absolute; left: var(--logo-x); top: var(--logo-y); width: var(--logo-w); color: var(--c-frost); }
 .hero-flat svg { display: block; width: 100%; height: auto; }
@@ -118,6 +121,26 @@
 .recent strong { display: block; font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
 .recent span { font-size: var(--t-small); }
 
+/* ---------- The globe behind the search, and on the way to a lake (voyage.ts) ---------- */
+.globe { position: absolute; left: 0; width: 100%; height: 100svh; z-index: var(--z-map-chrome); overflow: hidden; pointer-events: none; background: var(--c-ink); }
+.globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.globe-credit { position: absolute; right: 0; bottom: 0; padding: var(--s0) var(--s2); background: var(--c-page-90); color: var(--c-ink); font-size: var(--t-small); }
+.globe.in-hero { z-index: auto; opacity: var(--said, 1); }
+.land-top :is(h1, .promise, .locate) { opacity: var(--words, 1); }
+.hero > :is(.land-top, .hero-line, .hero-down), .hero .recent { transition: opacity var(--dur-fast); }
+/* The button turns while it searches. */
+.search.busy .go { color: transparent; }
+.search.busy .go > * { visibility: hidden; }
+.search.busy .go::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: var(--s5); height: var(--s5); margin: calc(var(--s5) / -2);
+  border: var(--line-focus) solid var(--c-ink); border-right-color: transparent; border-radius: 50%; animation: spin var(--dur-spin) linear infinite;
+}
+@keyframes spin { to { transform: rotate(1turn); } }
+.hero.orbit > :is(.hero-line, .hero-down), .hero.orbit .recent, .hero.going > .land-top { opacity: 0; pointer-events: none; }
+.hero.orbit .recent * { pointer-events: none; }
+/* Over the map this needs a ground of its own. */
+.hero.orbit .land-top .locate { padding: 0 var(--s4); background: var(--c-ink); }
+
 /* ---------- The picture that stays while the page scrolls past it ---------- */
 .land { position: relative; height: calc(100svh + var(--screens, 5) * 100svh + var(--extra, 0px)); background: var(--c-water); }
 .land-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--c-water) url('/ice-top.webp') center / cover; }
@@ -150,6 +173,9 @@
 .land-day h3 { font-size: var(--t-body); font-weight: var(--w-strong); line-height: var(--lh-snug); }
 .land-range { font: var(--w-sign) var(--t-mark) / 1 var(--font-sign); white-space: nowrap; }
 .land-when, .land-air { font-variant-numeric: tabular-nums; }
+/* Where the lake is, right of its numbers. */
+.land-map { position: absolute; right: 0; top: 0; overflow: hidden; }
+.land-map .nilas-map-credit { padding: 0 var(--s1); line-height: var(--lh-snug); }
 .land-bars { position: relative; }
 .land-bars div { position: absolute; inset: 0; opacity: 0.22; }
 .land-bars .done { opacity: 1; clip-path: inset(0 var(--done) 0 0); }
@@ -270,6 +296,7 @@
   @media (max-width: 1279px) { .land-how p { font-size: var(--t-body); } }
   .land-day { position: absolute; left: calc(50% + var(--s6)); right: var(--page); top: var(--s6); display: grid; }
   .land-bars { height: 12svh; margin: var(--s2) 0 0; }
+  .land-map { width: clamp(150px, 15vw, 260px); height: calc(var(--t-mark) + 72px); }
   .hang-says-what { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(2 * var(--inset)); align-items: end; }
   .hang { padding-top: 80px; }
   .word { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(2 * var(--inset)); align-items: end; }
@@ -310,6 +337,7 @@
   .land-how p { font-size: var(--t-small); }
   .land-day { bottom: calc(100% - var(--y-top) + 7svh); display: grid; }
   .land-bars { height: 7svh; margin: var(--s2) 0 0; }
+  .land-map { width: 116px; height: calc(100% - 7svh - var(--s4)); }
   .land-mark strong, .land-mark:is(.low, .high) { font-size: var(--t-small); }
   .land-mark.min { max-width: 13em; }
   .hang-says-what { gap: var(--s4); }
