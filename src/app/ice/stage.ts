@@ -1,7 +1,7 @@
 // Draws the ice of the landing page on one canvas with WebGL 2: a single full-screen shader, no library.
 // It draws a frame only when something changed.
 import { THRESHOLDS_CM } from '../../core/ice/params';
-import { ease, type Shown, type View } from './camera';
+import { crackAt, ease, type Broken, type Shown, type View } from './camera';
 import { compile, pattern, rgb } from './gl';
 import { ICE_FRAG, VERT } from './shader';
 
@@ -12,6 +12,12 @@ export interface IceFrame {
   plain?: boolean;
   /** Only this part of the height, from the top, is drawn; the rest is empty until the next whole frame. */
   upTo?: number;
+  /** The light at the pointer, under the ice: how far from the left and from the top, 0 to 1, and its strength. */
+  lamp?: readonly [number, number, number];
+  /** The break in the thin ice; without it the ice is whole. */
+  broken?: Broken;
+  /** How low the sun of the season is, 0 to 1. */
+  low?: number;
 }
 
 export interface IceStage {
@@ -74,6 +80,9 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     });
   }
 
+  /** Where the eye is from side to side: so far over that the middle of the lake just leaves the screen. */
+  const eyeX = (v: View, ratio: number) => v.cam[0] + (v.aside ?? 0) * 1.1 * v.half * v.cam[2] * ratio;
+
   function paint(now: number): void {
     queued = 0;
     if (!last || !gl || gl.isContextLost()) return;
@@ -82,11 +91,10 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     const wide = canvas.width > canvas.height;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u('uRes'), canvas.width, canvas.height);
-    // To one side: just so far that the middle of the lake leaves the screen.
-    const aside = (view.aside ?? 0) * 1.1;
-    gl.uniform3f(u('uCam'), view.cam[0] + aside * view.half * view.cam[2] * (canvas.width / canvas.height), view.cam[1], view.cam[2]);
+    const ratio = canvas.width / canvas.height;
+    gl.uniform3f(u('uCam'), eyeX(view, ratio), view.cam[1], view.cam[2]);
     gl.uniform1f(u('uPan'), view.pan ?? view.cam[0] / view.cam[2]);
-    gl.uniform1f(u('uMid'), 0.5 - aside / 2);
+    gl.uniform1f(u('uMid'), 0.5 - (view.aside ?? 0) * 0.55);
     gl.uniform1f(u('uDeep'), view.deep ?? 0);
     gl.uniform4f(u('uLens'), Math.cos(view.pitch), Math.sin(view.pitch), view.half, view.shift);
     gl.uniform1f(u('uCut'), view.cut);
@@ -98,6 +106,12 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     const calm = ease((view.pitch - 0.45) / 0.4);
     if (wide) gl.uniform4f(u('uCalm'), 0.2, 0.95, 0.72, calm);
     else gl.uniform4f(u('uCalm'), 0.42, 0.98, 1.05, calm);
+    const [lx, ly, lit] = last.lamp ?? [0, 0, 0];
+    gl.uniform3f(u('uLamp'), lx * canvas.width, (1 - ly) * canvas.height, lit);
+    const b = last.broken;
+    gl.uniform1f(u('uBroke'), b?.on ?? 0);
+    if (b?.on) gl.uniform2f(u('uBreak'), eyeX(b.rest, ratio) + (2 * b.mid - 1) * b.rest.half * b.rest.cam[2] * ratio, crackAt(b.s));
+    gl.uniform1f(u('uLow'), last.low ?? 0);
     const rows = Math.ceil(canvas.height * Math.min(1, last.upTo ?? 1));
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(0, canvas.height - rows, canvas.width, rows);

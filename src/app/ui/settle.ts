@@ -135,6 +135,8 @@ export function settleScroll(rests: Rests): Settle {
   let ours = -1;
 
   const stop = () => { cancelAnimationFrame(frame); frame = 0; next = 0; };
+  /** A key that a control has used can have started this move (the search box, home.ts), so it does not stop it. */
+  const key = (e: Event) => { if (!e.defaultPrevented) stop(); };
   const put = (top: number) => scrollTo({ top, behavior: 'instant' });
   const ahead = (from: number, way: 1 | -1) => { const s = rests.stops(); return s && legFor(s, from, way); };
 
@@ -280,7 +282,7 @@ export function settleScroll(rests: Rests): Settle {
     timer = window.setTimeout(check, HELD);
   };
 
-  const on = [['scroll', scrolled], ['keydown', stop], ['pointerdown', stop], ['touchstart', down], ['touchend', up], ['touchcancel', up]] as const;
+  const on = [['scroll', scrolled], ['keydown', key], ['pointerdown', stop], ['touchstart', down], ['touchend', up], ['touchcancel', up]] as const;
   for (const [name, f] of on) addEventListener(name, f, { passive: true });
   addEventListener('wheel', wheel, { passive: false });
   addEventListener('keydown', arrow);

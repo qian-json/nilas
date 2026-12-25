@@ -83,6 +83,10 @@
   --dur-float: 900ms; --at-float: 3100ms; --gap-float: 130ms;
   --dur-drop: 600ms; --at-drop: 3800ms;
   --ease-over: cubic-bezier(0.3, 1.5, 0.5, 1);
+  /* Under the pictures (below.ts): the ice grows as the square root of the time, which is this curve exactly. */
+  --dur-grow: 1800ms;
+  --ease-ice: cubic-bezier(0, 0.333, 0.333, 0.667);
+  --dur-sway: 19s; /* the light in the water */
   --dur-nod: 2.6s; /* the arrow on the first screen */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 

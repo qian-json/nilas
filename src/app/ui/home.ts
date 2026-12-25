@@ -13,6 +13,7 @@ import { HOME_LAKES } from './demo';
 import { h, prefersStill, setText, setVars } from './dom';
 import type { HomeVoyage, Voyage } from './voyage';
 import { createFinder } from './finder';
+import { arrive, water } from './below';
 import { testDots } from './dots';
 import { dayLabel, dayLabelWithYear } from './format';
 import { drawColumns, minLine } from './hang';
@@ -193,8 +194,12 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   );
   const unLayout = layoutHome({ root, search: search.input, map: mapEl, onPick: (at) => open(at, true) });
 
+  // Down here it goes on being the same cold water (below.ts).
+  const ends = [water(lakes), water(word), arrive(list)];
+
   return () => {
     disposed = true;
+    for (const end of ends) end();
     voyage?.dispose();
     hero.dispose();
     landing.dispose();

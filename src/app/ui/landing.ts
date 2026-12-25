@@ -5,7 +5,8 @@
 // the saved weather of Frame Lake. camera.ts says what each point of the scroll shows, stage.ts draws it,
 // and settle.ts finishes a move that the scroll left half way.
 import {
-  BEATS, depthAt, ease, edgeAt, go, part, faceMatrix, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt, type ReplayDay, type Shown, type Side, type View,
+  BEATS, BREAK_S, breakClock, brokenAt, depthAt, ease, edgeAt, go, leanAt, leanView, lowSunAt, part, faceMatrix, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt,
+  type ReplayDay, type Shown, type Side, type View,
 } from '../ice/camera';
 import { RANGE_LABEL } from '../ice/depths';
 import type { IceStage } from '../ice/stage';
@@ -64,6 +65,8 @@ export function tempBars(days: readonly ReplayDay[]): string {
 
 /** ms in which the picture catches up with the scroll. It takes the steps out of a mouse wheel. */
 const FOLLOW_MS = 45;
+/** The eye and the light under the ice go after the pointer, slow and heavy, ms. */
+const HEAVY_MS = 210;
 
 /** hero: the first screen. The rise of the camera carries its letters down and off the screen. */
 export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'left' : 'right'): Landing {
@@ -77,8 +80,9 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   const sides = h('div', { class: 'land-sides' }, h('h2', null, LAND_WORDS.looked), thick('left'), thick('right'));
 
   // The deaths, alone: the number falls through the thin ice into the water.
+  const count = h('strong', null, LAND_WORDS.deaths[0]);
   const fall = h('div', { class: 'land-fall' },
-    h('h2', null, h('strong', null, LAND_WORDS.deaths[0]), ' ', h('span', null, LAND_WORDS.deaths[1])), h('p', { class: 'land-source' }, LAND_WORDS.deathsSource));
+    h('h2', null, count, ' ', h('span', null, LAND_WORDS.deaths[1])), h('p', { class: 'land-source' }, LAND_WORDS.deathsSource));
 
   // The winter of Frame Lake.
   const when = h('span', { class: 'land-when' });
@@ -125,6 +129,20 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   /** Where the eye of the letters is, and how far the first screen has scrolled under them, px. */
   let look: readonly [number, number] = [0, 0];
   let pastNow = 0;
+  /** From the question on: where the pointer is, where the light is on its way there, and the eye behind that. -1 to 1. */
+  const aim: [number, number] = [0, 0];
+  const trail: [number, number] = [0, 0];
+  const eye: [number, number] = [0, 0];
+  let [lit, lamp] = [0, 0];
+  let leaning = 0;
+  /** The picture shows and its eye can move. */
+  let open = false;
+  let [stepped, drawn] = [0, 0];
+  /** Seconds since the number broke the ice, and where its middle is, a part of the screen's width. */
+  let since = 0;
+  let hole: number | null = null;
+  /** Something other than the scroll changed, so the words are set again too. */
+  let again = true;
 
   function words(s: Shown): void {
     const d = days[s.day];
@@ -157,21 +175,72 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     const goal = calm ? calmScroll(raw) : raw;
     const dt = Math.min(100, now - before);
     before = now;
+    const was = at;
     // Near enough, far off (a jump), or off the screen: there at once.
     if (calm || at < 0 || Math.abs(goal - at) < 2e-4 || Math.abs(goal - at) > 0.5 || y > 1.3) at = goal;
     else {
       at += (goal - at) * (1 - Math.exp(-dt / FOLLOW_MS));
       queue();
     }
-    if (y <= 1.3) show(at, Math.min(hero.extra(), Math.max(0, scrollY - from + hero.extra())));
+    drawn = now;
+    const opens = !calm && leanAt(at) > 0 && scrollY < from + room + innerHeight;
+    if (opens && !open) for (const e of [trail, eye]) [e[0], e[1]] = aim;
+    open = opens;
+    lean();
+    if (y > 1.3) return;
+    const old = since;
+    if (!calm) since = breakClock(since, at, dt / 1000);
+    const past = Math.min(hero.extra(), Math.max(0, scrollY - from + hero.extra()));
+    // While only the ice breaks, the words stay as they are.
+    if (old !== since && !again && at === was && past === pastNow) picture(at, past);
+    else show(at, past);
+    again = false;
+    if (since > 0 && since < BREAK_S && brokenAt(at) > 0) queue();
   }
+
+  /** Where the number stands. A move down the screen does not change it, so it is measured once for each size. */
+  function measure(): number {
+    const r = document.createRange();
+    r.selectNodeContents(count);
+    const b = r.getBoundingClientRect();
+    return (b.left + b.width / 2) / (stageEl.clientWidth || 1);
+  }
+
+  /** Moves the eye and the light a step on. The scroll draws while it moves; at rest this does, until they are there. */
+  function step(now: number): void {
+    leaning = 0;
+    if (!open || !stage) return;
+    const k = 1 - Math.exp(-Math.min(50, now - stepped) / HEAVY_MS);
+    stepped = now;
+    lamp += (lit - lamp) * k;
+    let left = Math.abs(lit - lamp) * 0.4;
+    for (const i of [0, 1] as const) {
+      trail[i] += (aim[i] - trail[i]) * k;
+      eye[i] += (trail[i] - eye[i]) * k;
+      left += Math.abs(aim[i] - eye[i]);
+    }
+    if (!queued && drawn !== now && part(at, BEATS.rise) >= 1) {
+      drawn = now;
+      picture(at, pastNow);
+    }
+    if (left > 0.004) lean();
+  }
+  const lean = () => { if (!leaning && open) leaning = requestAnimationFrame(step); };
 
   /** Draws the picture at p. strip: only what shows over the letters. */
   function picture(p: number, past: number, strip = false): [View, Shown] {
     pastNow = past;
     const shown = shownAt(p, days, thin);
-    const view = viewAt(p, hero.edge(past), thin, look);
-    stage?.drawNow({ view, shown, ...(strip ? { upTo: edgeAt(view) + 0.02 } : {}) });
+    const view = leanView(viewAt(p, hero.edge(past), thin, look), p, eye);
+    const on = calm ? 0 : brokenAt(p);
+    if (on) hole ??= measure();
+    stage?.drawNow({
+      view, shown, ...(strip ? { upTo: edgeAt(view) + 0.02 } : {}),
+      // The light at the pointer is under the ice of the question only.
+      lamp: [(trail[0] + 1) / 2, (trail[1] + 1) / 2, lamp * leanAt(p) * (1 - ease(part(p, BEATS.down) / 0.5))],
+      ...(on && hole !== null ? { broken: { rest: viewAt(RESTS[3], undefined, thin), mid: hole, s: since, on } } : {}),
+      low: calm ? 0 : lowSunAt(p, days, place?.center.lat ?? 0),
+    });
     return [view, shown];
   }
 
@@ -269,8 +338,17 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     queue();
   }).catch((e: unknown) => { console.warn(e); flat(); }));
   addEventListener('scroll', queue, { passive: true });
-  addEventListener('resize', queue);
+  const resized = () => { hole = null; again = true; queue(); };
+  addEventListener('resize', resized);
   hero.onPlaced(queue);
+  if (!calm) {
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      [aim[0], aim[1], lit] = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1, 1];
+      lean();
+    });
+    el.addEventListener('pointerleave', () => { lit = 0; lean(); });
+  }
   // The ice and the shore over the letters move with the eye that sees the letters.
   hero.onEye((eye) => {
     if (!stage || at >= BEATS.rise[1] / 2) return;
@@ -287,16 +365,18 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
       wordsFor = -1;
       words(shownAt(1, days, thin));
       wordsFor = -1;
+      again = true;
       queue();
     },
     view: () => viewAt(0, hero.edge(0), thin, look),
     dispose() {
       disposed = true;
       cancelAnimationFrame(queued);
+      cancelAnimationFrame(leaning);
       settle?.dispose();
       map?.dispose();
       removeEventListener('scroll', queue);
-      removeEventListener('resize', queue);
+      removeEventListener('resize', resized);
       stage?.dispose();
       stage = null;
     },

@@ -110,7 +110,8 @@ float bubbles(vec2 p, vec2 slope, float thick) {
   return min(s, 1.0);
 }
 
-vec3 iceTop(vec3 p, vec3 rd, float thick, float calm) {
+// lamp: how much light there is under the ice here.
+vec3 iceTop(vec3 p, vec3 rd, float thick, float calm, float lamp) {
   vec4 t = tx(p.xz);
   vec2 g = vec2(tx(p.xz + vec2(0.5, 0)).b - t.b, tx(p.xz + vec2(0, 0.5)).b - t.b);
   vec3 n = normalize(vec3(-g.x * 1.4, 1.0, -g.y * 1.4));
@@ -125,6 +126,8 @@ vec3 iceTop(vec3 p, vec3 rd, float thick, float calm) {
   c = mix(c, mix(cWater, cIce, 0.62), glow * glow * 0.9 + glow * 0.12);
   c = mix(c, mix(cInk, cWater, 0.18), calm * 0.86);
 
+  c = mix(c, mix(cWater, cIce, 0.75), lamp * 0.34 * (1.0 - 0.8 * calm));
+
   float j = jit(), veil = 0.0, reach = min(thick, 11.0);
   const int N = 14;
   for (int i = 0; i < N; i++) {
@@ -137,7 +140,7 @@ vec3 iceTop(vec3 p, vec3 rd, float thick, float calm) {
     veil += (a * 0.43 + b * 0.215 + e * 0.19) * fall * (1.0 - veil);
   }
   float quiet = 1.0 - 0.86 * calm;
-  c = mix(c, mix(cIce, cPage, 0.35), veil * quiet * (1.0 - far));
+  c = mix(c, mix(cIce, cPage, 0.35), min(1.0, veil * (1.0 + 0.8 * lamp)) * quiet * (1.0 - far));
   c = mix(c, mix(cIce, cPage, 0.72), bubbles(p.xz, slope, thick) * quiet * (1.0 - far));
   // Where a fracture meets the top.
   float px = length(fwidth(p.xz)) * 0.6;
@@ -158,6 +161,7 @@ vec3 iceTop(vec3 p, vec3 rd, float thick, float calm) {
   vec3 snow = mix(mix(cIce, cFrost, 0.45), cPage, lit);
   return mix(c, snow, s * (0.86 + 0.14 * smoothstep(bare + 0.05, bare + 0.2, drift)));
 }
+vec3 iceTop(vec3 p, vec3 rd, float thick, float calm) { return iceTop(p, rd, thick, calm, 0.0); }
 // The lake under the ice, seen from the side.
 vec3 water(float x, float y) {
   vec3 c = mix(mix(cWater, cIce, 0.20), cWater, smoothstep(0.0, 9.0, -y));
@@ -180,12 +184,68 @@ uniform float uDeep;      // how dark the deep water is
 uniform float uSnow;
 uniform float uMin, uMark; // 4 inches, and how much of its line shows
 uniform vec2 uSun;
+uniform vec3 uLamp;       // the light at the pointer: x, y in pixels, strength
+uniform float uBroke;     // how much of the break shows
+uniform vec2 uBreak;      // x where the number went through; how far the crack has run, 0 to 1
+uniform float uLow;       // how low the sun of the season is, 0 to 1
 uniform vec4 uCalm;      // the part of the screen under the text: x, y, radius, strength
 uniform vec3 cWater, cIce, cInk, cFrost, cReed, cStop, cPage;
 uniform sampler2D uTex;
 out vec4 o;
 ${HASH}
 ${ICE_PARTS}
+// The cracks in the top: five of them run out from the break, thinner the further they get.
+vec3 crackTop(vec3 c, vec2 q) {
+  float near = uBroke * exp(-length(q * vec2(1.0, 0.45)) / 5.0) * uBreak.y;
+  // Water comes up through the break and wets the snow.
+  c = mix(c, mix(cInk, cWater, 0.75), near * 0.62);
+  float dark = 0.0, lip = 0.0;
+  for (int i = 0; i < 5; i++) {
+    float n = float(i), a = 0.10 + n * 0.72 + 0.16 * h21(vec2(n, 2.0));
+    vec2 dir = vec2(cos(a), sin(a));
+    float run = dot(q, dir), end = uBreak.y * (26.0 + 16.0 * h21(vec2(n, 7.0)));
+    float bend = (tl(vec2(run * 0.9, n * 19.0), 0.0).b - 0.5) * 5.0 + (tl(vec2(run * 3.0, n * 11.0), 0.0).a - 0.5) * 0.3;
+    float off = q.y * dir.x - q.x * dir.y + bend * smoothstep(0.0, 6.0, run);
+    float px = fwidth(off), left = smoothstep(end, end * 0.5, run) * smoothstep(-0.2, 0.2, run);
+    float wide = 0.22 * left + px * 0.6;
+    dark = max(dark, smoothstep(wide + px, wide - px * 0.5, abs(off)) * left);
+    lip = max(lip, smoothstep(px * 1.6, 0.0, abs(off - wide - px)) * left);
+  }
+  c = mix(c, cPage, lip * 0.5 * uBroke);
+  return mix(c, mix(cInk, cWater, 0.55), dark * 0.85 * uBroke);
+}
+// Ice breaks in short straight pieces: how far a crack is off its line at height y.
+float zig(float y, float seed) {
+  float k = y * 2.3 + seed, i = floor(k), l = y * 6.1 + seed, j = floor(l);
+  return mix(h21(vec2(i, seed)), h21(vec2(i + 1.0, seed)), k - i) - 0.5 + 0.3 * (mix(h21(vec2(j, seed)), h21(vec2(j + 1.0, seed)), l - j) - 0.5);
+}
+// The same cracks where they meet the cut face, x from the break. Near the break they go down through the ice, further off only a part of the way.
+vec3 crackFace(vec3 c, vec2 q, float thick, vec3 under) {
+  float px = fwidth(q.x), dark = 0.0, white = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float side = (i & 1) == 0 ? 1.0 : -1.0, n = float(i / 2 + 1), r = h21(vec2(float(i), 13.0)), r2 = h21(vec2(float(i), 29.0));
+    float x = 1.9 * pow(n, 1.45) * (0.7 + 0.6 * r), there = smoothstep(x, x * 1.25 + 1.0, 26.0 * uBreak.y);
+    float at = q.x - side * x - zig(q.y, float(i) + 3.0) * 0.55 - q.y * (r2 - 0.5) * 1.4;
+    float deep = n < 1.5 ? 1.2 : 0.35 + 0.8 * r2;
+    there *= smoothstep(deep, deep - 0.25, -q.y / thick) * (1.0 - 0.14 * n);
+    dark = max(dark, smoothstep(px * 1.6, px * 0.4, abs(at)) * there);
+    white = max(white, smoothstep(px * 2.0, 0.0, abs(at - px * 2.4)) * there);
+  }
+  c = mix(c, cPage, white * 0.6 * uBroke);
+  c = mix(c, mix(cWater, cIce, 0.15), dark * 0.75 * uBroke);
+  // The break itself is open, wider at the top.
+  float gap = abs(q.x + zig(q.y, 1.0) * 0.7) - (0.20 + 0.04 * q.y) * uBreak.y * uBroke;
+  c = mix(c, cPage, smoothstep(px * 3.0, px, abs(gap - px)) * 0.8 * uBroke);
+  return mix(c, under, smoothstep(px, -px, gap) * smoothstep(0.0, 0.05, uBreak.y) * uBroke);
+}
+// The sky of the day: in December the sun stands low at noon and the blue is deeper.
+vec3 lowSky(vec3 rd) {
+  float y = max(rd.y, 0.0);
+  vec3 c = mix(mix(cPage, cReed, 0.42), mix(cIce, cWater, 0.16), smoothstep(0.015, 0.15, y));
+  return mix(c, mix(cPage, cReed, 0.16), exp(-length(vec2((rd.x - uSun.x) * 0.8, rd.y - 0.07)) * 9.0) * 0.6);
+}
+vec3 daySky(vec3 rd) { return mix(sky(rd), lowSky(rd), uLow * 0.7); }
+vec3 dayLight(vec3 c) { return c * mix(vec3(1.0), mix(cIce, cPage, 0.42), uLow * 0.4); }
 vec3 cutIce(vec2 p, vec3 rd) {
   float d = -p.y;
   vec3 c = mix(mix(cIce, cPage, 0.38), mix(cWater, cIce, 0.40), smoothstep(-1.0, 15.0, d));
@@ -227,27 +287,35 @@ void main() {
   vec3 rd = normalize(dir);
   vec2 s01 = gl_FragCoord.xy / uRes;
   float calm = uCalm.w * smoothstep(1.0, 0.35, length((s01 - uCalm.xy) / vec2(uCalm.z, uCalm.z * 0.72)));
+  vec2 off = (gl_FragCoord.xy - uLamp.xy) / uRes.y;
+  float lamp = uLamp.z * exp(-dot(off, off) * 20.0);
 
   float tf = (uCut - uCam.z) / rd.z;
   vec3 f = uCam + rd * tf;
   float ripple = (tl(vec2(f.x * 0.6, 17.0), 0.0).b - 0.5);
-  float top = uSnow * (0.82 + 0.5 * ripple);
+  // The broken ice sinks a little where the number went through.
+  float sag = uBroke > 0.0 ? 0.24 * uBroke * uBreak.y * exp(-abs(f.x - uBreak.x) / 4.5) : 0.0;
+  float top = uSnow * (0.82 + 0.5 * ripple) - sag;
   vec3 c;
   if (f.y > top || uCut > uCam.z) {
     if (rd.y < -0.0005) {
       vec3 p = uCam + rd * ((top - uCam.y) / rd.y);
-      c = iceTop(p, rd, uTop, calm);
-      c = mix(mix(cWater, sky(vec3(rd.x, -rd.y, rd.z)), 0.45), c, smoothstep(0.0, 0.4, uIce.y));
-      c = mix(c, sky(vec3(rd.x, 0.02, rd.z)), smoothstep(120.0, 1500.0, -p.z) * 0.8);
+      c = iceTop(p, rd, uTop, calm, lamp);
+      if (uBroke > 0.0) c = crackTop(c, vec2(p.x - uBreak.x, uCut - p.z));
+      c = dayLight(c);
+      c = mix(mix(cWater, daySky(vec3(rd.x, -rd.y, rd.z)), 0.45), c, smoothstep(0.0, 0.4, uIce.y));
+      c = mix(c, daySky(vec3(rd.x, 0.02, rd.z)), smoothstep(120.0, 1500.0, -p.z) * 0.8);
     } else {
-      c = sky(rd);
+      c = daySky(rd);
       vec4 t = shore(rd);
       c = mix(c, t.rgb, t.a);
     }
   } else {
     float px = fwidth(f.y);
-    float lo = -uIce.x + (uIce.x > 0.0 ? ripple * 0.35 : 0.0), hi = -uIce.y + ripple * 0.35;
-    c = water(f.x, f.y);
+    float lo = -sag - uIce.x + (uIce.x > 0.0 ? ripple * 0.35 : 0.0), hi = -sag - uIce.y + ripple * 0.35;
+    // The shafts of light are behind the face, so they move against it when the eye moves.
+    c = water(f.x - uCam.x * 0.4, f.y);
+    vec3 under = c;
     if (uIce.y > 0.02 && f.y > hi) {
       vec3 ice = cutIce(f.xy, rd);
       // From the low to the high estimate: the ice can end anywhere here, so it is drawn as hatching.
@@ -257,6 +325,7 @@ void main() {
       c = mix(mayBe, ice, smoothstep(lo - px, lo + px, f.y));
       if (uIce.x > 0.02) c = mix(c, cPage, smoothstep(px * 1.8, px * 0.8, abs(f.y - lo)) * 0.9);
       c = mix(c, mix(cIce, cPage, 0.6), smoothstep(px * 1.8, px * 0.8, abs(f.y - hi)) * 0.8);
+      if (uBroke > 0.0) c = crackFace(c, vec2(f.x - uBreak.x, f.y + sag), uIce.y, under);
     }
     if (f.y > 0.0) c = mix(cPage, mix(cIce, cPage, 0.5), smoothstep(top * 0.7, 0.0, f.y) * 0.75 + tl(f.xy * 4.0, 0.0).a * 0.12);
 

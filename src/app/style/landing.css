@@ -146,7 +146,7 @@
 /* Not on the screen, so no stop for the Tab key. */
 .hero.orbit > .hero-down, .hero.orbit .recent { visibility: hidden; }
 /* Over the map this needs a ground of its own. */
-.hero.orbit .land-top .locate { padding: 0 var(--s4); background: var(--c-ink); }
+.hero.orbit .land-top .locate { padding: 0 var(--s4); margin: 0 calc(-1 * var(--s2)) 0 calc(-1 * var(--s4)); background: var(--c-ink); }
 
 /* ---------- The picture that stays while the page scrolls past it ---------- */
 .land { position: relative; height: calc(100svh + var(--screens, 5) * 100svh + var(--extra, 0px)); background: var(--c-water); }
@@ -231,10 +231,11 @@
 .hang-name span { font-size: var(--t-small); }
 .hang-ice { position: absolute; left: 0; right: 0; top: var(--names); height: var(--deep); border-top: var(--line-focus) solid var(--c-page); }
 .hang-low { position: absolute; inset: 0 0 auto; height: var(--h-low); background: var(--c-ice) url('/ice-cut.webp') 0 0 / auto calc(var(--deep) * 1.08); }
-.hang-high {
-  position: absolute; left: 0; right: 0; top: var(--h-low); height: calc(var(--h-high) - var(--h-low));
-  background: repeating-linear-gradient(45deg, var(--c-ice) 0 3px, transparent 3px 13px); box-shadow: inset 0 calc(-1 * var(--line-strong)) var(--c-ice);
-}
+.hang-high { position: absolute; left: 0; right: 0; top: var(--h-low); height: calc(var(--h-high) - var(--h-low)); background: repeating-linear-gradient(45deg, var(--c-ice) 0 3px, transparent 3px 13px); }
+/* As high as the ice is thick; the line is its lower end. */
+.hang-grow { position: absolute; inset: 0 0 auto; height: calc(var(--deep) * var(--h-end-n, 0)); overflow: hidden; }
+.hang-grow::after { content: ''; position: absolute; inset: auto 0 0; height: var(--line-strong); background: var(--c-ice); }
+.hang-mass { position: absolute; inset: 0 0 auto; height: var(--deep); }
 .hang-says { position: absolute; z-index: var(--z-raise); left: 0; right: 0; top: calc(var(--names) + var(--deep) * var(--h-end-n, 0) + var(--s3)); display: grid; justify-items: start; gap: var(--s2); }
 /* The answer stands over the 4 inch line where they meet. */
 .hang-range { font: var(--w-sign) var(--t-figure) / 1.05 var(--font-sign); }
@@ -267,6 +268,30 @@
 .word-text { display: grid; gap: var(--s4); justify-items: start; align-content: end; }
 .word .btn { min-height: var(--field); border-radius: 0; border: 0; background: var(--c-drill); color: var(--c-ink); }
 .word .btn:hover { background: var(--c-pale); color: var(--c-ink); }
+
+/* ---------- The water goes on under the pictures (below.ts) ---------- */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Ice grows down from the water line. The numbers stand in their place from the start. */
+  .wait .hang-grow { transform: translateY(-100%); }
+  .wait .hang-mass { transform: translateY(calc(var(--deep) * var(--h-end-n, 0))); }
+  .come :is(.hang-grow, .hang-mass) { transition: transform var(--dur-grow) var(--ease-ice); }
+  :is(.hang, .word) { position: relative; isolation: isolate; background: linear-gradient(var(--c-water) 45%, color-mix(in srgb, var(--c-water) 60%, var(--c-ink))); }
+  /* The last dark section hangs from a water line with thin ice under it, as the lakes do. */
+  .word::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--s6); border-top: var(--line-focus) solid var(--c-page); background: var(--c-ice) url('/ice-cut.webp') 0 0 / max(100%, 900px) auto; }
+  .drift { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  /* The light is soft, so it is drawn at a quarter of its size: will-change keeps it from being drawn again large. */
+  .drift i {
+    position: absolute; left: -10%; top: -25%; width: 30%; height: 30%; transform-origin: 0 0; will-change: transform; --ray: color-mix(in srgb, var(--c-ice) 17%, transparent);
+    background: radial-gradient(5% 56% at 24% 38%, var(--ray), transparent), radial-gradient(9% 62% at 47% 30%, var(--ray), transparent), radial-gradient(4% 48% at 71% 40%, var(--ray), transparent), radial-gradient(7% 52% at 86% 26%, var(--ray), transparent);
+    animation: sway var(--dur-sway) ease-in-out infinite alternate paused;
+  }
+  .seen > .drift i { animation-play-state: running; }
+  /* The picture above ends in plain water, so the light starts little by little. */
+  .hang > .drift::after { content: ''; position: absolute; inset: 0 0 auto; height: 200px; background: linear-gradient(var(--c-water), transparent); }
+  /* In a window this tall the line passes under these words, and the light is behind them too. */
+  @media (min-height: 760px) { [data-tone='water'] .hang-range { background: none; } }
+  @keyframes sway { from { transform: translate(16%, -14%) rotate(6deg) scale(4); opacity: 0.55; } to { transform: translate(34%, -26%) rotate(9deg) scale(4); opacity: 1; } }
+}
 
 /* ---------- The end ---------- */
 .home-end { padding: var(--gap-part) var(--page) calc(var(--s6) + env(safe-area-inset-bottom)); display: grid; gap: var(--s5); justify-items: start; }
@@ -307,7 +332,8 @@
   .land-how p { font-size: var(--t-title); white-space: nowrap; }
   @media (max-width: 1279px) { .land-how p { font-size: var(--t-body); } .land-day h3 { font-size: var(--t-small); } .land-range { font-size: var(--t-display); } }
   .land-day { position: absolute; left: calc(50% + var(--s6)); right: var(--page); top: var(--s6); display: grid; }
-  .land-bars { height: 12svh; margin: var(--s2) 0 0; }
+  /* The longest bar ends over the trees, which begin at 30% of the window. */
+  .land-bars { height: clamp(28px, 29.5svh - 95px - var(--t-mark), 12svh); margin: var(--s2) 0 0; }
   .land-map { right: var(--page); top: var(--s6); width: clamp(150px, 12vw, 260px); height: calc(var(--t-mark) + 56px); }
   .hang-says-what { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(2 * var(--inset)); align-items: end; }
   .hang { padding-top: 80px; }

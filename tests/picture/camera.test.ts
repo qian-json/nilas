@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { growIce, THRESHOLDS_CM } from '../../src/core/ice';
 import { decodeSnapshot, type SnapshotFile } from '../../src/data';
-import { BEATS, depthAt, edgeAt, lakeCut, restFor, RESTS, shownAt, SIDES, SURFACE, viewAt, type ReplayDay, type View } from '../../src/app/ice/camera';
+import { BEATS, depthAt, edgeAt, lakeCut, leanView, restFor, RESTS, shownAt, SIDES, SURFACE, viewAt, type ReplayDay, type View } from '../../src/app/ice/camera';
 import { dotCounts } from '../../src/app/ui/dots';
 import { sharedScale } from '../../src/app/ui/hang';
 import { airText, calmScroll, replayDays } from '../../src/app/ui/landing';
@@ -100,6 +100,22 @@ describe('the scroll', () => {
       expect(v.cam[1]).toBeGreaterThan(0.2);
       // It ends before the question, so every picture after it is the same for everybody.
       expect(viewAt(BEATS.rise[1] * 0.6, 0.09, 'left', look)).toEqual(viewAt(BEATS.rise[1] * 0.6, 0.09));
+    }
+  });
+
+  test('from the question on the eye leans, and every depth in front of the cut stays on its line', () => {
+    for (const look of [[-1, -1], [1, 1], [0.6, -0.4]] as const) {
+      for (const p of [0, BEATS.rise[1] / 2]) expect(leanView(viewAt(p), p, look)).toEqual(viewAt(p));
+      for (const p of [BEATS.down[1], BEATS.fall[1], BEATS.days[0], 1]) {
+        const [v, l] = [viewAt(p), leanView(viewAt(p), p, look)];
+        for (const inches of [0, 2, 4, 18]) expect(depthAt(l, inches)).toBeCloseTo(depthAt(v, inches), 9);
+        // Sideways too: the lens goes back by what the eye went, at the distance of the face.
+        expect(l.pan! - l.cam[0] / l.cam[2]).toBeCloseTo(0, 9);
+        expect(Math.sign(l.cam[0])).toBe(Math.sign(look[0]));
+        expect(l.cam[1]).toBeGreaterThan(2);
+      }
+      // Over the question the front of the ice stays, so it cannot come up into the picture.
+      expect(edgeAt(leanView(viewAt(RESTS[1]), RESTS[1], look))).toBeCloseTo(edgeAt(viewAt(RESTS[1])), 6);
     }
   });
 

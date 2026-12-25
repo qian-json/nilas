@@ -18,7 +18,9 @@ export function sharedScale(rows: readonly { result: { high: number | null } | n
 export function lakeColumn(row: LakeRow, scaleCm: number, onOpen: () => void): HTMLLIElement {
   const r = row.result;
   const pct = (cm: number) => `${((cm / scaleCm) * 100).toFixed(2)}%`;
-  const ice = h('span', { class: 'hang-ice', 'aria-hidden': 'true' }, h('span', { class: 'hang-low' }), h('span', { class: 'hang-high' }));
+  const ice = h('span', { class: 'hang-ice', 'aria-hidden': 'true' },
+    // A window that comes down from the water line over ice that stays in its place, so the ice grows at its lower end.
+    h('span', { class: 'hang-grow' }, h('span', { class: 'hang-mass' }, h('span', { class: 'hang-low' }), h('span', { class: 'hang-high' }))));
   setVars(ice, { '--h-low': pct(r?.low ?? 0), '--h-high': pct(r?.high ?? 0) });
   const b = h('button', { type: 'button', class: 'hang-lake', 'data-tone': r ? TONE[r.verdict] : 'none' },
     h('span', { class: 'hang-name' }, h('strong', null, row.name), ' ', h('span', null, row.where)), ' ',

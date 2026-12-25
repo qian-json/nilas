@@ -49,6 +49,8 @@ const REST_MS = 90;
 const ASK_MS = 260;
 /** The words of the first screen go in this time, and the globe covers another screen in the same time, ms. */
 const FADE_MS = 240;
+/** The list goes in this time (--dur-fast), ms. */
+const LIST_MS = 120;
 /** From the letters to the globe; the same on the way to a lake, ms. */
 const OUT_MS = 2000;
 const HURRY_MS = 1400;
@@ -69,7 +71,7 @@ function down(k: number): number {
 }
 /** On that way the letters are out of sight from here on, and the words from there on. */
 const PASSED = 0.46;
-const WORDS = 0.13;
+const WORDS = 0.08;
 /** The place under the eye when it leaves the ice, and when it sees the globe. */
 const FROM: LatLon = { lat: 46.9, lon: -94.6 };
 const TO: LatLon = { lat: 41, lon: -92 };
@@ -99,7 +101,7 @@ interface Stand {
   /** There is something in the search box. */
   asks(): boolean;
   /** Turns the globe to what the person looks at. Only in the mode globe. */
-  aim(): void;
+  aim(ms?: readonly [number, number]): void;
 }
 
 export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: AbortSignal, o?: { osmId?: string }) => Promise<Lake | null>): Voyage {
@@ -322,13 +324,13 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       const mine: Stand = {
         hero: p.hero, landing: p.landing,
         asks: () => p.input.value !== '',
-        aim() {
+        aim(ms) {
           if (!globe || mode !== 'globe') return;
           const q = list[on];
           if (!q) return list.length > 1 ? globe.places(list.map((x) => x.center)) : undefined;
           globe.marks(list.map((x) => x.center));
           const water = q.osmId !== undefined || q.approxAreaKm2 !== undefined;
-          void globe.go(known?.at === q.center ? goalFor(q.center) : { at: q.center, zoom: water ? zoomForArea(q.approxAreaKm2 ?? 1) : TOWN_ZOOM });
+          void globe.go(known?.at === q.center ? goalFor(q.center) : { at: q.center, zoom: water ? zoomForArea(q.approxAreaKm2 ?? 1) : TOWN_ZOOM }, ms);
           if (!q.osmId || known?.at === q.center) return;
           const mine = (ctl = new AbortController());
           ask = window.setTimeout(() => {
@@ -397,7 +399,7 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
           cancelAnimationFrame(tick);
           [k, v, to, tick, mode] = [1, 0, 1, 0, 'globe'];
           pose();
-          mine.aim();
+          mine.aim([1, 1]);
         }));
       }
       void shown().then(() => { if (!disposed) sync(); });
@@ -451,7 +453,7 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
           tick = 0;
           flying = g.go(goal, [1700, 2400]);
           await wait(120);
-        } else await wait(FADE_MS);
+        } else await wait(LIST_MS);
       } else {
         clear();
         mode = 'leaving';
@@ -492,7 +494,7 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       const room: Room = { x: box.left, y, w: box.width, h: Math.min(h, box.bottom) - y };
       g.day(true, 1100);
       const to = `inset(${room.y}px ${w - room.x - room.w}px ${h - room.y - room.h}px ${room.x}px)`;
-      g.el.animate([{ clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: to }], { duration: 1000, delay: 120, easing: 'cubic-bezier(0.6, 0, 0.15, 1)', fill: 'both' });
+      g.el.animate([{ clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: to }], { duration: 1000, easing: 'cubic-bezier(0.35, 0, 0.15, 1)', fill: 'both' });
       flying = g.go({ ...goalFor(at), room }, [1000, 1500]);
       guard();
     },

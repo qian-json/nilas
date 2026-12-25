@@ -126,15 +126,16 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   }
 
   async function open(at: LatLon, exact: boolean, osmId?: string, name?: string): Promise<void> {
+    // A second click or Enter on the way changes nothing: the camera is on its way, and the page under it is still there.
+    if (onWay) return;
     const mine = ++opening;
     const route: Route = { kind: 'lake', at };
     const st: NavState | { pushed: true } = exact && !osmId ? { pushed: true } : osmId ? { at, exact, osmId, name } : { at, exact };
-    // The entry is there from the click on, so the back button on the way to the lake goes back to this page. A
-    // second choice on the way takes the place of the first.
-    if (!onWay) keepPlace();
-    history[onWay ? 'replaceState' : 'pushState'](st, '', exact && !osmId ? routeQuery(route) : location.pathname);
+    // The entry is there from the click on, so the back button on the way to the lake goes back to this page.
+    keepPlace();
+    history.pushState(st, '', exact && !osmId ? routeQuery(route) : location.pathname);
     onWay = true;
-    await voyage.leave(at);
+    await voyage.leave(at).catch((e: unknown) => console.warn(e));
     // Another lake, or the back button, came first.
     if (mine !== opening) return;
     onWay = false;

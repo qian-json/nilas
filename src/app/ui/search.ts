@@ -102,10 +102,14 @@ export function createSearch(opts: SearchOpts): Search {
   for (const el of [input, results] as HTMLElement[]) {
     el.addEventListener('keydown', (e) => {
       const rows = [...results.querySelectorAll('button')];
-      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-      if (!step || !rows.length) return;
-      const i = rows.findIndex((b) => b === document.activeElement) + step;
-      if (i < -1 || i >= rows.length) return;
+      if (!rows.length) return;
+      const at = rows.findIndex((b) => b === document.activeElement);
+      // Two columns on wide screens (landing.css): down is the result under this one, right the one beside it.
+      const two = rows[1]?.offsetTop === rows[0]!.offsetTop;
+      const by: Record<string, number> = at < 0 ? { ArrowDown: 1 } : two
+        ? { ArrowDown: 2, ArrowUp: at < 2 ? -at - 1 : -2, ArrowRight: at % 2 ? 0 : 1, ArrowLeft: at % 2 ? -1 : 0 } : { ArrowDown: 1, ArrowUp: -1 };
+      const i = at + (by[e.key] ?? 0);
+      if (i === at || i >= rows.length) return;
       e.preventDefault();
       (rows[i] ?? input).focus();
     });

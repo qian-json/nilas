@@ -112,7 +112,8 @@ export function createHero(name: string, text: HTMLElement): Hero {
     if (grown === 1) doneAt ||= time;
     const gleam = (time - doneAt) % GLEAM_EVERY / GLEAM_S;
     lamp[2] += (lit - lamp[2]) * FOLLOW;
-    const sway = lively ? [Math.sin(time * 0.34) * 0.09, Math.sin(time * 0.27) * 0.07] : [0, 0];
+    // Out of sight the letters come to rest, so that they are not drawn any more.
+    const sway = lively && risen < 1 ? [Math.sin(time * 0.34) * 0.09, Math.sin(time * 0.27) * 0.07] : [0, 0];
     const want = [goal[0] + sway[0]!, goal[1] + sway[1]! - ease(risen) * 1.6] as const;
     let near = true;
     for (const i of [0, 1] as const) {

@@ -177,6 +177,37 @@ export function viewAt(p: number, edge = TOP_EDGE, thin: Side = 'left', look: re
   };
 }
 
+/**
+ * How far the eye can lean after the first screen, inches, for a look of 1. The view from above is as far from the
+ * ice as a person is, so there it goes further. In front of the cut it goes down and almost not up (bend): the trees
+ * must stay under the words over them.
+ */
+const LEAN = { above: { side: 7, down: 5, bend: 0 }, cut: { side: 3.5, down: 0.68, bend: 0.52 } } as const;
+
+/** How much of the lean there is at p: none at the letters, which have an eye of their own, all of it from the question on. */
+export const leanAt = (p: number) => ease((part(p, BEATS.rise) - 0.5) / 0.5);
+
+/**
+ * The same view for an eye that has moved: look is -1 to 1, to the right and down. The page is a window, and the cut
+ * face is the glass: the lens shifts back by as much as the eye moves, so in front of the cut every depth on the face
+ * stays where it is on the screen, with its name, and only what is behind the face moves.
+ */
+export function leanView(v: View, p: number, look: readonly [number, number]): View {
+  const free = leanAt(p);
+  if (!free) return v;
+  const above = clamp(v.pitch / START.pitch);
+  const far = (k: 'side' | 'down' | 'bend') => mix(LEAN.cut[k], LEAN.above[k], above) * free;
+  // In the water under the thin side the shore stays out of the picture.
+  const by = -(far('down') * look[1] + far('bend') * look[1] ** 2) * (1 - 0.9 * (v.deep ?? 0));
+  const [x, y, z] = v.cam;
+  const [c, s] = [Math.cos(v.pitch), Math.sin(v.pitch)];
+  // The front edge of the ice, from the eye: how far away, and how far up in the picture.
+  const away = (eye: number) => eye * s + (z - v.cut) * c;
+  const up = (eye: number) => ((z - v.cut) * s - eye * c) / away(eye);
+  const side = look[0] * far('side');
+  return { ...v, cam: [x + side, y + by, z], pan: (v.pan ?? x / z) + side / away(y + by), shift: v.shift + up(y + by) - up(y) };
+}
+
 /** One day of the replay. */
 export interface ReplayDay { date: string; ice: Band; snowOnTopCm: number; tMean: number | null }
 
@@ -217,6 +248,55 @@ export function shownAt(p: number, days: readonly ReplayDay[], thin: Side = 'lef
     snow: a && b ? inch(a.snowOnTopCm, b.snowOnTopCm) : 0,
     cut: part(p, BEATS.down),
   };
+}
+
+// ---------- The thin ice breaks ----------
+
+/** The number is on its way through the ice from this part of the fall on. */
+const HIT = 0.4;
+/** After this many seconds everything there is still again. */
+export const BREAK_S = 4.8;
+
+/** How much of the break shows at p: it goes back with the scroll, and it goes with that ice. */
+export const brokenAt = (p: number) => ease((part(p, BEATS.fall) - HIT + 0.04) / 0.08) * (1 - ease(part(p, BEATS.clear) / 0.5));
+
+/** The seconds since the break, dt later. It starts when the number meets the ice; from the other side the ice is broken already. */
+export function breakClock(s: number, p: number, dt: number): number {
+  if (part(p, BEATS.fall) < HIT) return 0;
+  if (p > BEATS.clear[0] && (s === 0 || brokenAt(p) === 0)) return BREAK_S;
+  return Math.min(BREAK_S, s + dt);
+}
+
+/** How far the crack has run after s seconds, 0 to 1. Ice gives way in steps: it runs, it holds, it runs again. */
+export function crackAt(s: number): number {
+  const run = (from: number, long: number) => 1 - (1 - clamp((s - from) / long)) ** 3;
+  return 0.36 * run(0, 0.5) + 0.26 * run(1.1, 0.7) + 0.38 * run(2.5, 2.2);
+}
+
+export interface Broken {
+  /** The camera at rest under the thin side, and where the middle of the number is there, a part of the screen's width. */
+  rest: View;
+  mid: number;
+  /** Seconds since the break, and how much of it shows, 0 to 1. */
+  s: number;
+  on: number;
+}
+
+// ---------- The light of the winter ----------
+
+/** The sun's height at noon on a date, as a sine. */
+export function noonSun(date: string, lat: number): number {
+  const day = (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${date.slice(0, 4)}-01-01T00:00:00Z`)) / 864e5;
+  const tilt = -23.44 * Math.cos((2 * Math.PI * (day + 11)) / 365);
+  return Math.max(0, Math.cos(((lat - tilt) * Math.PI) / 180));
+}
+
+/** How low the sun of the season stands over the lake, 0 to 1: from the start of November to the shortest days, and only once the camera is up again. */
+export function lowSunAt(p: number, days: readonly ReplayDay[], lat: number): number {
+  const at = part(p, BEATS.days) * Math.max(0, days.length - 1);
+  const [a, b] = [days[Math.floor(at)], days[Math.ceil(at)]];
+  if (!a || !b) return 0;
+  return ease((0.22 - mix(noonSun(a.date, lat), noonSun(b.date, lat), at % 1)) / 0.15) * ease((part(p, BEATS.clear) - 0.3) / 0.7);
 }
 
 /** The cut of one lake, for the lake screen: how much depth it shows and where the parts are. */
@@ -275,7 +355,7 @@ const smooth = (x: number) => { const t = clamp(x); return t * t * t * (t * (6 *
  * sinks: 1 on the way back. The camera then sinks to the letters while it still comes down, and does not stand first.
  */
 export function climbAt(k: number, start: View, w: number, h: number, at: { x: number; y: number }, radius: number, sinks = 0): Climb {
-  const stand = ease(k / mix(0.26, 0.46, sinks));
+  const stand = ease(k / mix(0.34, 0.46, sinks));
   // The height grows by the same factor in the same time, slower at both ends. Once the whole earth is in sight
   // the way is counted in how much the globe shrinks (LAST), not in how far the eye goes.
   const t = clamp((k - 0.13) / 0.87);

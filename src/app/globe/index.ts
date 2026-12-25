@@ -58,7 +58,7 @@ export interface Globe {
 
 /** Most pixels in one frame, and on the flight, where all of it moves fast. */
 const MAX_PIXELS = 2_400_000;
-const CLIMB_PIXELS = 1_300_000;
+const CLIMB_PIXELS = 1_000_000;
 /** From this zoom on the map tiles cover the drawn earth. */
 const TILES_FROM = 4.7;
 const FIRST_LEVEL = 5;
@@ -218,9 +218,9 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
     if (fly) {
       const [to, p] = [fly.to, middle(fly.rooms[1])];
       const z = level(to);
+      // Two looks at the way down first, as they show first. The outer one fills the window where the map takes over from the drawn earth.
+      for (const l of [FIRST_LEVEL, z - 5]) if (l >= FIRST_LEVEL) add({ ...to, r: to.r / 2 ** (z - l) }, p, l);
       for (const up of [3, 0]) add(to, p, z - up);
-      // Two looks at the way down, so that something of it shows.
-      if (z > FIRST_LEVEL + 5) add({ ...to, r: to.r / 32 }, p, z - 5);
     } else {
       const z = level(eye);
       for (const up of [3, 0]) add(eye, at, z - up);
@@ -237,7 +237,9 @@ export async function createGlobe(land: string, onLost: () => void): Promise<Glo
     if (!all) return [];
     const z = clamp(Math.round(zoom), FIRST_LEVEL, 19);
     const list: { at: TileAt; image: HTMLImageElement; alpha: number }[] = [];
-    for (let l = Math.max(FIRST_LEVEL, z - 6); l <= z; l++) {
+    // While the map comes in it is half clear, and one level on another would show as a brighter patch.
+    const top = all < 1 ? Math.min(z, FIRST_LEVEL) : z;
+    for (let l = Math.min(top, Math.max(FIRST_LEVEL, z - 6)); l <= top; l++) {
       for (const t of tilesIn(eye, at, w, h, l, l === z ? 110 : 160)) {
         const got = cache.get(t.z, t.x, t.y);
         if (!got) continue;
