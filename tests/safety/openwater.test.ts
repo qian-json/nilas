@@ -33,7 +33,7 @@ function weather(n: number, edit: (back: number) => Partial<DayWeather> = () => 
   });
 }
 
-// Copy's Flesch-Kincaid formula (tests/ui/words.test.ts on overnight/copy), so this test fails
+// Copy's Flesch-Kincaid formula (tests/ui/words.test.ts), so this test fails
 // here, before the merge, on a sentence that copy's guard would fail after it.
 const ONE_SYLLABLE = new Set(['nilas', 'minnesota', 'dnr', 'openstreetmap', 'open-meteo']);
 function syllables(word: string): number {

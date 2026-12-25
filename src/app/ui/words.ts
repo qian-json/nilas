@@ -504,7 +504,7 @@ export const CREDIT_LINE: readonly CreditPart[] = [
   '.',
 ];
 
-// ---------- ui-base: the sheet "How Nilas estimates the ice, and its limits" (copy may rewrite these) ----------
+// ---------- ui-base: the sheet "How Nilas estimates the ice, and its limits" ----------
 // src/app/ui/howSheet.ts draws it. Every number in the test section comes in as an argument from
 // HELD_OUT in howSheet.ts, which names the line of notes/accuracy.md it comes from.
 
@@ -852,7 +852,6 @@ export function answerSentences(
 
 // ---- reliability track ----
 // A tap on salt or tidal water: lakeAt throws OtherWaterError with kind 'sea' (src/core/lake/water.ts).
-// Draft for the copy track to rewrite in place.
 export const SEA_SAY = {
   /** name: the water's name from OpenStreetMap, or null on open sea. */
   seaHere: (name: string | null) =>

@@ -52,7 +52,7 @@ const springThaw = [...Array(5).fill(3), ...Array(80).fill(-12), ...Array(20).fi
 const meltAndRefreeze = [...Array(5).fill(3), ...Array(15).fill(-15), ...Array(25).fill(8), ...Array(25).fill(-20)] as number[];
 
 describe(`early ice: ${NEW_ICE_DAYS} days or fewer since the low end froze gives not yet`, () => {
-  test('the window is 7 days and the thaw window is 7 days (my call, notes/safety-cases.md)', () => {
+  test('the window is 7 days and the thaw window is 7 days', () => {
     expect(NEW_ICE_DAYS).toBe(7);
     expect(THAW_WINDOW_DAYS).toBe(7);
   });

@@ -1,6 +1,6 @@
 ## Yellowknife on the water-temperature freeze-up model (accuracy 23ff416, trial merge)
 
-This section repeats the Yellowknife diagnosis on a trial merge of overnight/accuracy at 23ff416 (freeze-up from a slab water model) into overnight/live-check at dc084a8, src/core hash 5a80023edc46, on the same saved weather (0 network requests). The merge is not committed: one existing test of the answer review (the Kyyvesi reading of 9 Dec 2023, reason new-ice) fails on that combination, and no commit may leave a test failing. Everything above this section is on the committed model, src/core hash 2c47b59cd737.
+This section repeats the Yellowknife diagnosis on a trial merge of the accuracy branch at 23ff416 (freeze-up from a slab water model) into the live-check branch at dc084a8, src/core hash 5a80023edc46, on the same saved weather (0 network requests). The merge is not committed: one existing test of the answer review (the Kyyvesi reading of 9 Dec 2023, reason new-ice) fails on that combination, and no commit may leave a test failing. Everything above this section is on the committed model, src/core hash 2c47b59cd737.
 
 ### Cause
 

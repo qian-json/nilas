@@ -1,5 +1,4 @@
-// The slush options the replay measures, so Jason can choose between them with counts
-// (notes/safety-cases.md, case 7 and "FOR JASON: slush"). Replay only: the app runs
+// The slush options the replay measures, to choose between them with counts. Replay only: the app runs
 // the current rule ('hold'). Each option changes only which days carry IceDay.slushCm
 // before the review runs; the ice bands stay as the model made them.
 import type { IceDay, IceStory, Verdict } from '../../src/core/types';

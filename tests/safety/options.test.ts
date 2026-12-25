@@ -1,4 +1,4 @@
-// The slush options the replay measures for Jason's decision (notes/safety-cases.md, case 7, S-TUNED).
+// The slush options the replay measures to choose between them with counts.
 import { describe, expect, test } from 'vitest';
 import type { IceDay, IceStory } from '../../src/core/types';
 import { SLUSH_OPTIONS, appLake, applySlushOption, tallyAnswers, type ReplayAnswer } from '../../scripts/safety/options';

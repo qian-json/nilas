@@ -65,7 +65,7 @@ describe('control: thick steady ice in cold dry weather', () => {
 });
 
 describe('thaw: the air stayed above 0 °C for a whole day, today or yesterday', () => {
-  test('the window is today and yesterday (my call, notes/safety-cases.md)', () => {
+  test('the window is today and yesterday', () => {
     expect(RECENT_DAYS).toBe(2);
   });
 
@@ -159,7 +159,7 @@ describe('slush: the model holds flooded snow that has not frozen, on the low or
     expect(review(thickStory((_d, b) => (b === 2 ? { slushCm: { low: 3, mid: 3 } } : {})), coldWeather()).verdict).toBe('maybe-drill');
   });
 
-  // The season loop fills IceDay.slushCm once the accuracy track adds it to runSeason
+  // The season loop fills IceDay.slushCm from runSeason
   // (asked in its inbox, 22 Dec). Until then growIce days carry no slush and this test is skipped.
   const start = '2026-11-01';
   // 60 days of -10 °C on a small lake, then 3 days of 25 cm of snow a day at -1 °C: more than 42 cm of ice can float.
@@ -209,7 +209,7 @@ describe(`heavy new snow: ${HEAVY_SNOW_CM} cm or more over today and yesterday`,
 });
 
 describe(`sharp cold drop: the daily mean falls ${COLD_DROP_C} °C or more from one day to the next`, () => {
-  test('the drop is 10 °C (18 °F) (my call, notes/safety-cases.md)', () => {
+  test('the drop is 10 °C (18 °F)', () => {
     expect(COLD_DROP_C).toBe(10);
   });
 
