@@ -60,6 +60,7 @@ precision highp float;
 uniform vec2 uRes;
 uniform vec3 uCam;       // position
 uniform vec4 uLens;      // cos pitch, sin pitch, half height at distance 1, shift
+uniform float uPan;      // moves the picture sideways without turning the eye
 uniform float uCut, uTop; // z of the cut face; how thick the ice is where only its top shows
 uniform vec4 uSides;      // low and high estimate left of the middle, then right of it
 uniform float uMid;       // where the middle of the lake is on the screen, 0 to 1
@@ -216,7 +217,7 @@ vec3 cutIce(vec2 p, vec3 rd) {
 void main() {
   vec2 uIce = gl_FragCoord.x < uRes.x * uMid ? uSides.xy : uSides.zw;
   vec2 v = (gl_FragCoord.xy * 2.0 - uRes) / uRes.y;
-  vec3 l = vec3(v.x * uLens.z, v.y * uLens.z + uLens.w, -1.0);
+  vec3 l = vec3(v.x * uLens.z - uPan, v.y * uLens.z + uLens.w, -1.0);
   vec3 dir = vec3(l.x, l.y * uLens.x + l.z * uLens.y, -l.y * uLens.y + l.z * uLens.x);
   vec3 rd = normalize(dir);
   vec2 s01 = gl_FragCoord.xy / uRes;

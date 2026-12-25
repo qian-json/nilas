@@ -132,3 +132,12 @@ describe('map canvas focus', () => {
     expect(SOURCE.indexOf('el.appendChild(focusRing)')).toBeLessThan(SOURCE.indexOf('el.appendChild(credit)'));
   });
 });
+
+describe('the wheel', () => {
+  test('zooms the map of the lake screen by itself, and leaves the page alone on the landing page', () => {
+    const src = (f: string) => readRepo(`src/app/${f}`);
+    expect(src('map/index.ts')).toContain('return opts.wheel || e.ctrlKey || e.metaKey');
+    expect(src('ui/lakeMap.ts')).toContain('wheel: true');
+    expect(src('ui/layoutDesktop.ts')).not.toContain('wheel');
+  });
+});

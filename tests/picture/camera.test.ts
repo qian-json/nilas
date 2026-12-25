@@ -92,6 +92,17 @@ describe('the scroll', () => {
     }
   });
 
+  test('the ice over the letters moves with their eye, and its front edge stays at the letters', () => {
+    for (const look of [[-1, -1], [1, 1], [0.6, -0.4]] as const) {
+      const v = viewAt(0, 0.09, 'left', look);
+      expect(edgeAt(v)).toBeCloseTo(0.09);
+      expect(Math.sign(v.cam[0])).toBe(Math.sign(look[0]));
+      expect(v.cam[1]).toBeGreaterThan(0.2);
+      // It ends before the question, so every picture after it is the same for everybody.
+      expect(viewAt(BEATS.rise[1] * 0.6, 0.09, 'left', look)).toEqual(viewAt(BEATS.rise[1] * 0.6, 0.09));
+    }
+  });
+
   test('the thick side is not seen again: it turns thin while it is off the screen', () => {
     for (const thin of ['left', 'right'] as const) for (let p = BEATS.clear[0] + 0.001; p <= BEATS.clear[1]; p += 0.002) {
       const s = shownAt(p, [], thin);

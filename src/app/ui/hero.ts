@@ -23,6 +23,8 @@ export interface Hero {
   onDown(f: () => void): void;
   /** f runs when the letters have a new place, so the picture under them can follow. */
   onPlaced(f: () => void): void;
+  /** f runs in each frame that the letters are drawn in, with where their eye is: -1 to 1, to the right and down. */
+  onEye(f: (eye: readonly [number, number]) => void): void;
   dispose(): void;
 }
 
@@ -69,6 +71,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
   let extra = 0;
   let past = 0;
   let placed = () => {};
+  let looked: (eye: readonly [number, number]) => void = () => {};
   let grown = still || grownBefore ? 1 : 0;
   /** A key, a tap or a scroll during the opening: the rest of it goes fast. */
   let rush = false;
@@ -108,6 +111,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
       eye[i] += d * FOLLOW;
       if (Math.abs(d) > 0.002) near = false;
     }
+    looked([eye[0], eye[1] + ease(risen) * 1.6]);
     stage.draw({ eye, grown, time, lamp, sheen: lively && doneAt && gleam < 1 ? gleam : null });
     if (!near || (open && (lively || grown < 1)) && risen < 1) ask();
   }
@@ -206,6 +210,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
       if (!still) ask();
     },
     onDown(f) { down.addEventListener('click', f); },
+    onEye(f) { looked = f; },
     onPlaced(f) { placed = f; },
     dispose() {
       disposed = true;

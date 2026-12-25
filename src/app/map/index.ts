@@ -16,6 +16,8 @@ export interface MapOptions {
   zoom: number;
   /** Show the + and - buttons. Default true. */
   controls?: boolean;
+  /** The wheel zooms without Ctrl or Cmd. Not on the landing page, where the wheel scrolls past the map. */
+  wheel?: boolean;
 }
 
 export interface MapHandle extends PinTarget {
@@ -426,10 +428,11 @@ export function createMap(el: HTMLElement, opts: MapOptions): MapHandle {
 
   /**
    * The wheel scrolls the page past a map that is part of it. A pinch on a trackpad, the wheel with Ctrl or
-   * Cmd, and the + and - buttons zoom it. The map in its own window (mapScreen.ts) has no page to scroll.
+   * Cmd, and the + and - buttons zoom it. The map in its own window (mapScreen.ts) has no page to scroll,
+   * and the map of the lake screen asks for the wheel (opts.wheel).
    */
   function wheelZooms(e: WheelEvent): boolean {
-    return e.ctrlKey || e.metaKey || canvas.closest('dialog') !== null;
+    return opts.wheel || e.ctrlKey || e.metaKey || canvas.closest('dialog') !== null;
   }
 
   function onWheel(e: WheelEvent): void {

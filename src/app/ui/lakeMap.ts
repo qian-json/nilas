@@ -50,7 +50,7 @@ export function createLakeMap(onPick: (p: LatLon) => void): LakeMap {
     import('../map/index')
       .then(({ createMap }) => {
         if (disposed) return;
-        map = createMap(box, { center, zoom: PICK_ZOOM });
+        map = createMap(box, { center, zoom: PICK_ZOOM, wheel: true });
         map.onPick(onPick);
         sync();
       })

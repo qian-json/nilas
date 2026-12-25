@@ -10,6 +10,8 @@ export interface IceFrame {
   shown: Shown;
   /** Leaves out the 4 inch line, for the still pictures in public/ (dev/land.html). */
   plain?: boolean;
+  /** Only this part of the height, from the top, is drawn; the rest is empty until the next whole frame. */
+  upTo?: number;
 }
 
 export interface IceStage {
@@ -83,6 +85,7 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     // To one side: just so far that the middle of the lake leaves the screen.
     const aside = (view.aside ?? 0) * 1.1;
     gl.uniform3f(u('uCam'), view.cam[0] + aside * view.half * view.cam[2] * (canvas.width / canvas.height), view.cam[1], view.cam[2]);
+    gl.uniform1f(u('uPan'), view.cam[0] / view.cam[2]);
     gl.uniform1f(u('uMid'), 0.5 - aside / 2);
     gl.uniform1f(u('uDeep'), view.deep ?? 0);
     gl.uniform4f(u('uLens'), Math.cos(view.pitch), Math.sin(view.pitch), view.half, view.shift);
@@ -95,6 +98,9 @@ export function createIceStage(canvas: HTMLCanvasElement, onLost: () => void): I
     const calm = ease((view.pitch - 0.45) / 0.4);
     if (wide) gl.uniform4f(u('uCalm'), 0.2, 0.95, 0.72, calm);
     else gl.uniform4f(u('uCalm'), 0.42, 0.98, 1.05, calm);
+    const rows = Math.ceil(canvas.height * Math.min(1, last.upTo ?? 1));
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, canvas.height - rows, canvas.width, rows);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

@@ -101,14 +101,23 @@ export function depthAt(v: View, inches: number): number {
 const FALL_SURFACE = 0.15;
 const FALL_ZOOM = 1.45;
 
-/** edge: where the top of the letters is on the screen; the rise starts with the front of the ice there. */
-export function viewAt(p: number, edge = TOP_EDGE, thin: Side = 'left'): View {
+/** How far the eye goes to the side and up while the letters show, inches, for a look of 1. */
+const LOOK = { side: 5, up: 0.5 } as const;
+
+/**
+ * edge: where the top of the letters is on the screen; the rise starts with the front of the ice there.
+ * look: where the eye of the letters is, -1 to 1 to the right and down (hero.ts). The front of the ice stays at
+ * the letters and all behind it moves, as it does behind the letters. It ends as the camera rises.
+ */
+export function viewAt(p: number, edge = TOP_EDGE, thin: Side = 'left', look: readonly [number, number] = [0, 0]): View {
   const half = HALF / NEAR;
   if (p < BEATS.rise[1]) {
     const t = part(p, BEATS.rise);
+    const free = 1 - ease(t / 0.5);
+    const low = RISE_EYE - LOOK.up * look[1] * free;
     // The eye goes up first, then it looks down.
-    const v: View = { cam: [0, mix(RISE_EYE, START.y, go(t) ** 1.6), NEAR], pitch: START.pitch * ease((t - 0.12) / 0.88), half, shift: 0, cut: START.cut * ease(t) };
-    const level = Math.tan(-Math.atan2(RISE_EYE, NEAR)) - (1 - 2 * edge) * half;
+    const v: View = { cam: [free && LOOK.side * look[0] * free, mix(low, START.y, go(t) ** 1.6), NEAR], pitch: START.pitch * ease((t - 0.12) / 0.88), half, shift: 0, cut: START.cut * ease(t) };
+    const level = Math.tan(-Math.atan2(low, NEAR)) - (1 - 2 * edge) * half;
     v.shift = level * (1 - ease(t / 0.9));
     return v;
   }

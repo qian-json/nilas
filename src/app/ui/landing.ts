@@ -112,6 +112,9 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   /** Where the picture is now; it follows the scroll. */
   let at = -1;
   let before = 0;
+  /** Where the eye of the letters is, and how far the first screen has scrolled under them, px. */
+  let look: readonly [number, number] = [0, 0];
+  let pastNow = 0;
 
   function words(s: Shown): void {
     const d = days[s.day];
@@ -151,12 +154,19 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     if (y <= 1.3) show(at, Math.min(hero.extra(), Math.max(0, scrollY - from + hero.extra())));
   }
 
+  /** Draws the picture at p. strip: only what shows over the letters. */
+  function picture(p: number, past: number, strip = false): [View, Shown] {
+    pastNow = past;
+    const shown = shownAt(p, days, thin);
+    const view = viewAt(p, hero.edge(past), thin, look);
+    stage?.drawNow({ view, shown, ...(strip ? { upTo: hero.edge(past) + 0.02 } : {}) });
+    return [view, shown];
+  }
+
   /** past: how far a first screen taller than the window has scrolled, px. */
   function show(p: number, past: number): void {
-    const shown = shownAt(p, days, thin);
-    const view = viewAt(p, hero.edge(past), thin);
+    const [view, shown] = picture(p, past);
     const [rise, down, falls, clear] = [part(p, BEATS.rise), part(p, BEATS.down), part(p, BEATS.fall), part(p, BEATS.clear)];
-    stage?.drawNow({ view, shown });
     hero.rise(rise, edgeAt(view), Math.cos(view.pitch));
     words(shown);
     const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
@@ -234,6 +244,12 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
   hero.onPlaced(queue);
+  // The ice and the shore over the letters move with the eye that sees the letters.
+  hero.onEye((eye) => {
+    if (!stage || at >= BEATS.rise[1] / 2) return;
+    look = eye;
+    if (!queued) picture(Math.max(0, at), pastNow, at <= 0);
+  });
 
   return {
     el,
