@@ -40,7 +40,7 @@
   background: linear-gradient(var(--deep), var(--deep)) var(--sky);
 }
 .hero > canvas { position: absolute; inset: 0 0 auto; width: 100%; height: 100svh; opacity: 0; }
-.hero.drawn > canvas { opacity: 1; }
+.hero.drawn > canvas { opacity: var(--near, 1); }
 /* Until the picture is there, and where a browser cannot draw it: the flat logo in the same place. */
 .hero-flat { position: absolute; left: var(--logo-x); top: var(--logo-y); width: var(--logo-w); color: var(--c-frost); }
 .hero-flat svg { display: block; width: 100%; height: auto; }

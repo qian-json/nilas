@@ -215,7 +215,9 @@ export function createHero(name: string, text: HTMLElement): Hero {
     rise(t, at, stands) {
       if (t === risen && t > 0) return;
       risen = t;
-      setVars(el, { '--sink': `${(at * tall - top + past).toFixed(1)}px`, '--stands': stands ?? 'none', '--said': (1 - ease(t / 0.3)).toFixed(3) });
+      setVars(el, { '--sink': `${(at * tall - top + past).toFixed(1)}px`, '--stands': stands ?? 'none', '--said': (1 - ease(t / 0.3)).toFixed(3),
+        // On a tall screen the edge of the ice stays in sight; the question under it stands without the letters.
+        '--near': (1 - ease((t - 0.82) / 0.13)).toFixed(3) });
       // Near the top this screen is still all there, so everything on it can still be clicked.
       el.classList.toggle('leaving', t > LEAVING);
       el.classList.toggle('gone', t >= 1);
