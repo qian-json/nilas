@@ -32,6 +32,13 @@ describe('the opening of the first screen', () => {
     const app = readRepo('src/app/ui/app.ts');
     expect(app.indexOf("scrollRestoration = 'manual'")).toBeGreaterThan(0);
     expect(app.indexOf("scrollRestoration = 'manual'")).toBeLessThan(app.indexOf('fromLocation();\n  void'));
-    expect(app).toContain("uncovered.then(() => { history.scrollRestoration = 'auto'; })");
+    expect(app).toContain("shown().then(() => { history.scrollRestoration = 'auto'; })");
+  });
+
+  test('the loading screen covers the home screen each time it is built, before anything of it is in the page', () => {
+    const app = readRepo('src/app/ui/app.ts');
+    const at = ["route.kind === 'home') {", 'cover();', 'renderHome(screen', 'uncover(true)'].map((x) => app.indexOf(x));
+    expect(at.every((x) => x > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 });

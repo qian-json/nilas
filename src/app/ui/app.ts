@@ -4,7 +4,7 @@ import { lakeAt, searchPlaces } from '../../core/lake/index';
 import type { LatLon } from '../../core/types';
 import { fetchWeather, seasonStart } from '../../core/weather/index';
 import { countVisit } from '../count';
-import { uncover, uncovered } from './cover';
+import { cover, shown, uncover } from './cover';
 import type { Credits } from './credits';
 import { h } from './dom';
 import type { StoryDeps } from './flow';
@@ -48,6 +48,8 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
     screen.replaceChildren();
     window.scrollTo(0, 0);
     if (route.kind === 'home') {
+      // The home screen is not in its place until its pictures are there.
+      cover();
       cleanup = renderHome(screen, {
         searchPlaces,
         onOpen: open,
@@ -55,6 +57,7 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
         onHow,
         credits: CREDITS,
       });
+      void uncover(true);
       return;
     }
     cleanup = renderLakeView(screen, {
@@ -97,8 +100,8 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   // the person was, so the browser keeps the places again once the page is there.
   history.scrollRestoration = 'manual';
   fromLocation();
-  void uncovered.then(() => { history.scrollRestoration = 'auto'; });
-  void uncover(parseRoute(location.search).kind === 'home');
+  void shown().then(() => { history.scrollRestoration = 'auto'; });
+  void uncover(false);
   countVisit();
 
   return () => {

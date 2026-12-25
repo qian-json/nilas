@@ -39,6 +39,11 @@
       #cover.up b { animation: none; width: 100%; transition: width 0.45s cubic-bezier(0.5, 0, 0.2, 1); }
       #cover.up b::after { opacity: 0; }
       #cover.dawn i { --dawn: 170%; transition: --dawn 1.8s 0.25s cubic-bezier(0.35, 0, 0.3, 1); }
+      /* On the way back from a lake (cover.ts): shorter, and no click reaches the page under it. */
+      #cover.again:not(.up) { pointer-events: auto; }
+      #cover.again b { animation-duration: 2s; }
+      #cover.again.up b { transition-duration: 0.25s; }
+      #cover.again.dawn i { transition: --dawn 0.9s 0.1s cubic-bezier(0.35, 0, 0.3, 1); }
       #cover.plain { opacity: 0; transition: opacity 0.35s; }
       @media (max-width: 1023.98px) { #cover { --w: calc(100vw - 2 * max(16px, (100vw - 640px) / 2)); --y: max(48px, 6.2svh); --deep: max(var(--w) * 0.3277, 41svh); } }
       @keyframes cover-line { to { width: 82%; } }

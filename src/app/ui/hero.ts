@@ -6,7 +6,7 @@
 import { LEGS, LINE, LOGO_WIDE, logoSvg } from '../../logo';
 import type { LettersStage } from '../ice/letters';
 import { ease } from '../ice/camera';
-import { coverUntil, uncovered } from './cover';
+import { coverUntil, shown } from './cover';
 import { h, prefersStill, setVars } from './dom';
 import { iconButton } from './icons';
 import { LAND_WORDS } from './words';
@@ -152,7 +152,8 @@ export function createHero(name: string, text: HTMLElement): Hero {
   };
 
   let open = false;
-  void uncovered.then(() => {
+  void shown().then(() => {
+    if (disposed) return;
     open = true;
     if (el.classList.replace('hush', 'told')) {
       for (const e of HURRY) addEventListener(e, hurry, { passive: true, once: true });
