@@ -30,9 +30,11 @@ export interface Hero {
 const DARK_MS = 450;
 const GROW_MS = 2700;
 /** After this the last words have come, ms. */
-const TOLD_MS = 4200;
+const TOLD_MS = 4500;
 /** What a person does who does not want to wait for the opening. */
 const HURRY = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const;
+/** How many times faster the rest of the opening goes then. */
+const HURRY_RATE = 5;
 /** A gleam crosses the letters when they are done, and then once in this many seconds. */
 const GLEAM_EVERY = 9;
 const GLEAM_S = 1.7;
@@ -152,12 +154,17 @@ export function createHero(name: string, text: HTMLElement): Hero {
     open = true;
     if (el.classList.replace('hush', 'told')) {
       for (const e of HURRY) addEventListener(e, hurry, { passive: true, once: true });
-      // The words are all there: nothing of the opening may cut off a focus ring or the results.
-      setTimeout(() => el.classList.remove('told', 'now'), TOLD_MS);
+      // It is all there: nothing of the opening may cut off a focus ring or the results.
+      setTimeout(() => el.classList.remove('told'), TOLD_MS);
     }
     ask();
   });
-  const hurry = () => { rush = true; el.classList.add('now'); };
+  const hurry = () => {
+    if (rush) return;
+    rush = true;
+    // What is still to come comes fast, and nothing jumps. The arrow's own nod goes on as it is.
+    for (const a of el.getAnimations({ subtree: true })) if (a.effect?.getTiming().iterations === 1) a.updatePlaybackRate(HURRY_RATE);
+  };
   coverUntil(import('../ice/letters').then((m) => {
     if (disposed) return;
     place = m.placeLetters;

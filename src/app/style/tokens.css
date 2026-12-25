@@ -69,11 +69,17 @@
   /* ---------- Motion: only the ice moves ---------- */
   --dur-fast: 120ms;
   --dur-busy: 1.4s; /* one sweep of the loading bar */
-  --dur-tell: 900ms; /* one line of words in the opening of the first screen, and when each one starts */
-  --at-1: 700ms;
-  --at-2: 1800ms;
-  --at-3: 2500ms;
-  --at-4: 2800ms;
+  /* The opening of the first screen (landing.css): how long each thing takes to come, and when it starts. */
+  --dur-freeze: 1100ms; --at-freeze: 650ms;
+  --dur-step: 380ms; --at-step: 1750ms; --gap-step: 150ms;
+  --dur-gauge: 700ms; --at-gauge: 1450ms; --at-source: 1700ms;
+  --dur-rise: 1000ms; --at-rise: 2550ms;
+  --dur-open: 650ms; --at-open: 2750ms;
+  --dur-press: 420ms; --at-press: 3250ms;
+  --dur-aim: 800ms; --at-aim: 3200ms;
+  --dur-float: 900ms; --at-float: 3100ms; --gap-float: 130ms;
+  --dur-drop: 600ms; --at-drop: 3800ms;
+  --ease-over: cubic-bezier(0.3, 1.5, 0.5, 1);
   --dur-nod: 2.6s; /* the arrow on the first screen */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 

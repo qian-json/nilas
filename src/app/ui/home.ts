@@ -10,7 +10,7 @@ import type { IceStory, LatLon } from '../../core/types';
 import { loadSnapshot } from '../../data';
 import type { Credits } from './credits';
 import { HOME_LAKES } from './demo';
-import { h, prefersStill, setText } from './dom';
+import { h, prefersStill, setText, setVars } from './dom';
 import { createFinder } from './finder';
 import { testDots } from './dots';
 import { dayLabel, dayLabelWithYear } from './format';
@@ -66,6 +66,12 @@ export function placePins(found: readonly Place[], onPick: (p: Place) => void): 
   });
 }
 
+/** The place of el in a row of things that come one after the other in the opening (landing.css). */
+function inTurn<T extends HTMLElement>(el: T, i: number): T {
+  setVars(el, { '--i': i });
+  return el;
+}
+
 /** Renders the home screen into root and returns its cleanup. */
 export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   let disposed = false;
@@ -77,11 +83,11 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   const opened = saved.length ? saved : loadRecent().slice(0, 3);
   const recent = opened.length
     ? h('section', { class: 'recent', 'aria-labelledby': 'recent-heading' }, h('h2', { id: 'recent-heading' }, saved.length ? HOME_WORDS.saved : HOME_WORDS.recent),
-      h('ul', null, ...opened.map((l) => {
+      h('ul', null, ...opened.map((l, i) => {
         const b = h('button', { type: 'button' }, h('strong', null, l.name), ' ',
           h('span', null, `${rowRange({ verdict: l.verdict, low: l.low, high: l.high })}, ${dayLabel(l.date)}`));
         b.addEventListener('click', () => opts.onOpen(l.at, true, undefined, l.name));
-        return h('li', null, b);
+        return inTurn(h('li', null, b), i);
       })))
     : null;
 
@@ -89,7 +95,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   go?.replaceChildren(HOME_WORDS.go);
   for (const a of ['aria-label', 'title']) go?.removeAttribute(a);
   const top = h('div', { class: 'land-top' },
-    h('h1', null, h('span', null, HOME_WORDS.title[0]), ' ', h('span', null, HOME_WORDS.title[1])),
+    h('h1', null, h('span', null, HOME_WORDS.title[0]), ' ', h('span', null, ...HOME_WORDS.title[1].split(' ').flatMap((w, i) => [i ? ' ' : '', inTurn(h('span', { class: 'word-step' }, w), i)]))),
     h('p', { class: 'promise' }, HOME_WORDS.promise),
     h('section', { class: 'find' }, search.form, search.status, search.results, locate),
     recent,

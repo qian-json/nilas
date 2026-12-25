@@ -44,19 +44,56 @@
 .hero-flat .line { fill: var(--c-stop); }
 .hero.drawn .hero-flat { display: none; }
 .hero-line { position: absolute; left: var(--page); top: calc(var(--line-y) + var(--s3)); font-size: var(--t-small); line-height: var(--lh-snug); }
-.hero-line strong { display: block; font-size: var(--t-body); font-weight: var(--w-strong); }
+.hero-line > * { display: block; }
+.hero-line strong { font-size: var(--t-body); font-weight: var(--w-strong); }
 
 .land-top :is(button, input, a) { pointer-events: auto; }
-/* The opening: the words freeze down in turn, like the ice. */
-.home h1 span { display: block; }
+.home h1 > span { display: block; }
+.home h1 .word-step { display: inline-block; }
 .promise { font-size: var(--t-title); font-weight: var(--w-ui); line-height: var(--lh-snug); text-wrap: balance; }
-.hero.hush :is(h1 span, .promise, .find, .recent, .hero-line, .hero-down) { opacity: 0; }
-.hero.told :is(h1 span, .promise, .find, .recent, .hero-line > *, .hero-down) { animation: tell var(--dur-tell) var(--ease) var(--at-1) both; }
-.hero.told h1 span + span { animation-delay: var(--at-2); }
-.hero.told :is(.promise, .hero-line > *) { animation-delay: var(--at-3); }
-.hero.told :is(.find, .recent, .hero-down) { animation-delay: var(--at-4); }
-.hero.told.now :is(h1 span, .promise, .find, .recent, .hero-line > *, .hero-down) { animation: none; }
-@keyframes tell { from { opacity: 0; clip-path: inset(0 0 100% 0); } 60% { opacity: 1; } to { opacity: 1; clip-path: inset(0 0 -20% 0); } }
+
+/*
+ * The opening. Each thing comes the way it is: the first line freezes over from the left, the question
+ * takes a step for each word, the label runs in along the line it names, the sentence rises through the
+ * water, the search box opens and its button is pressed in, the cross hair takes aim, the map unfolds,
+ * the lakes float up, the arrow drops. hero.ts sets .hush until the page shows and .told until the last one has come.
+ */
+.hero.hush :is(h1, .promise, .find, .recent, .hero-line, .hero-down) { opacity: 0; }
+.hero.told h1 > span:first-child {
+  mask-image: linear-gradient(105deg, var(--c-ink) 42%, transparent 58%); mask-size: 260% 100%;
+  animation: freeze var(--dur-freeze) linear var(--at-freeze) backwards;
+}
+.hero.told .word-step { animation: step var(--dur-step) var(--ease) calc(var(--at-step) + var(--i) * var(--gap-step)) backwards; }
+.hero.told .hero-line::before { transform-origin: 0 0; animation: grow var(--dur-gauge) var(--ease) var(--at-gauge) backwards; }
+.hero.told .hero-line > * { animation: gauge var(--dur-gauge) var(--ease) var(--at-gauge) backwards; }
+.hero.told .hero-line > span { animation-delay: var(--at-source); }
+.hero.told .promise { animation: rise var(--dur-rise) var(--ease) var(--at-rise) backwards; }
+.hero.told .search input { animation: open var(--dur-open) var(--ease) var(--at-open) backwards; }
+.hero.told .search .go { animation: press var(--dur-press) var(--ease-over) var(--at-press) backwards; }
+.hero.told .locate .icon { animation: aim var(--dur-aim) var(--ease) var(--at-aim) backwards; }
+.hero.told .locate.choose .icon { animation-name: unfold; }
+.hero.told .locate span { animation: show var(--dur-aim) var(--ease) var(--at-aim) backwards; }
+.hero.told .recent h2 { animation: show var(--dur-float) var(--ease) var(--at-float) backwards; }
+.hero.told .recent li { animation: float var(--dur-float) var(--ease) calc(var(--at-float) + (var(--i) + 1) * var(--gap-float)) backwards; }
+/* The lakes come up from behind the lower edge, and no scroll bar shows while they do. */
+.hero.told .recent ul { overflow: hidden; }
+.hero.told .hero-down { animation: drop var(--dur-drop) var(--ease) var(--at-drop) backwards; }
+@keyframes freeze {
+  from { mask-position: 100% 0; color: var(--c-water); filter: blur(7px) brightness(2.2); }
+  55% { color: var(--c-ice); filter: blur(2px) brightness(1.5); }
+  to { mask-position: 0 0; filter: blur(0) brightness(1); }
+}
+@keyframes step { from { opacity: 0; transform: translateY(-0.34em) scale(1.12); } 60% { opacity: 1; transform: translateY(0.05em) scale(0.985); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes gauge { from { opacity: 0; transform: translateX(calc(-1 * var(--s5))); } }
+@keyframes rise { from { opacity: 0; transform: translateY(var(--s5)); filter: blur(5px); } }
+@keyframes open { from { clip-path: inset(94% 100% 0 0); } 45% { clip-path: inset(94% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes press { from { opacity: 0; transform: scale(0.6); } 50% { opacity: 1; } }
+@keyframes aim { from { opacity: 0; transform: rotate(-180deg) scale(2.4); } 40% { opacity: 1; } }
+@keyframes unfold { from { opacity: 0; transform: scaleX(0); } }
+@keyframes show { from { opacity: 0; } }
+@keyframes float { from { opacity: 0; transform: translateY(100%); } }
+@keyframes drop { from { opacity: 0; transform: translateY(calc(-1 * var(--s6))); } }
 /* The arrow moves a little, so that the page shows it goes on. */
 .hero-line { transform: translateY(var(--sink, 0px)); }
 .hero-down { position: absolute; left: calc(50% - var(--tap) / 2); bottom: max(var(--s0), env(safe-area-inset-bottom)); color: var(--c-page); }

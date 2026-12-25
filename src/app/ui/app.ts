@@ -4,7 +4,7 @@ import { lakeAt, searchPlaces } from '../../core/lake/index';
 import type { LatLon } from '../../core/types';
 import { fetchWeather, seasonStart } from '../../core/weather/index';
 import { countVisit } from '../count';
-import { uncover } from './cover';
+import { uncover, uncovered } from './cover';
 import type { Credits } from './credits';
 import { h } from './dom';
 import type { StoryDeps } from './flow';
@@ -93,7 +93,11 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
   }
 
   window.addEventListener('popstate', fromLocation);
+  // A page that loads, or loads again, starts at its top. The way back from a lake still goes to where
+  // the person was, so the browser keeps the places again once the page is there.
+  history.scrollRestoration = 'manual';
   fromLocation();
+  void uncovered.then(() => { history.scrollRestoration = 'auto'; });
   void uncover(parseRoute(location.search).kind === 'home');
   countVisit();
 
