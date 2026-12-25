@@ -19,7 +19,7 @@ function setup(found: Place[] | Error) {
   const clear = fake(s.form).find((e) => e.className === 'clear')[0];
   return {
     s, onPick, clear,
-    rows: () => fake(s.results).children.map((li) => li.textContent),
+    rows: () => fake(s.results).children.filter((li) => li.className !== 'results-head').map((li) => li.textContent),
     async search(q: string) {
       s.input.value = q;
       fake(s.input).dispatch('input');

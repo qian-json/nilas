@@ -262,6 +262,8 @@ export interface Climb extends View {
   height: number;
   /** The globe's radius on the screen, px. */
   radius: number;
+  /** How large the lake under the eye is; 1 is the one of the first screen. */
+  lake?: number;
 }
 
 const smooth = (x: number) => { const t = clamp(x); return t * t * t * (t * (6 * t - 15) + 10); };
@@ -270,9 +272,10 @@ const smooth = (x: number) => { const t = clamp(x); return t * t * t * (t * (6 *
  * One flight, k from 0 to 1. The camera comes up from the letters to the height of a person who stands on the ice,
  * looks over it, goes up through the air while it turns down to the ground, and leaves the earth until the whole
  * globe is at a place on the screen (at, with its radius, px). It starts as start does and ends as globe/draw.ts draws.
+ * sinks: 1 on the way back. The camera then sinks to the letters while it still comes down, and does not stand first.
  */
-export function climbAt(k: number, start: View, w: number, h: number, at: { x: number; y: number }, radius: number): Climb {
-  const stand = ease(k / 0.26);
+export function climbAt(k: number, start: View, w: number, h: number, at: { x: number; y: number }, radius: number, sinks = 0): Climb {
+  const stand = ease(k / mix(0.26, 0.46, sinks));
   // The height grows by the same factor in the same time, slower at both ends. Once the whole earth is in sight
   // the way is counted in how much the globe shrinks (LAST), not in how far the eye goes.
   const t = clamp((k - 0.13) / 0.87);
@@ -308,4 +311,44 @@ export function climbAt(k: number, start: View, w: number, h: number, at: { x: n
     pan: mix(start.cam[0] / start.cam[2], ax, stand),
     height, radius: px,
   };
+}
+
+/** How large the ground under the eye is on the screen: px for one radius of the earth, as r of an eye over the map. */
+export const groundScale = (c: Climb, h: number): number => ((h / 2 / c.half) * EARTH_IN) / c.height;
+
+/** The point of the flight where the ground is as large as on a map with this r. */
+export function climbFrom(r: number, start: View, w: number, h: number, at: { x: number; y: number }, radius: number): number {
+  let [a, b] = [0.46, 1];
+  for (let i = 0; i < 24; i++) {
+    const m = (a + b) / 2;
+    if (groundScale(climbAt(m, start, w, h, at, radius, 1), h) > r) a = m;
+    else b = m;
+  }
+  return b;
+}
+
+/**
+ * The flight as it leaves a map. The map is flat, with the place under the eye at a point of the screen (at), so
+ * with b = 1 the eye is so far away that it sees the same, and with b = 0 it is on the flight. The ground stays
+ * as large as c has it, so the picture only ever comes nearer.
+ */
+export function offMap(c: Climb, r: number, b: number, w: number, h: number, at: { x: number; y: number }): Climb {
+  if (!b) return c;
+  const flat = Math.min(FAR - 1, 2e8 / r ** 2) * EARTH_IN;
+  const height = c.height * Math.max(1, flat / c.height) ** b;
+  const half = ((h / 2) * EARTH_IN) / (height * groundScale(c, h));
+  const D = 1 + height / EARTH_IN;
+  return {
+    ...c, height, half, cam: [c.cam[0], height, c.cam[2]], pitch: mix(c.pitch, Math.PI / 2, b),
+    pan: mix((c.pan ?? 0) / c.half, (2 * at.x - w) / h, b) * half,
+    shift: mix(c.shift / c.half, (2 * at.y - h) / h, b) * half,
+    radius: h / 2 / half / Math.sqrt(D * D - 1),
+  };
+}
+
+/** Where a point is on the screen, px. x, y, z: from the eye to the right, up and back. z of the answer is over 0 in front of the eye. */
+export function seenAt(v: View, w: number, h: number, x: number, y: number, z: number): { x: number; y: number; z: number } {
+  const [c, s] = [Math.cos(v.pitch), Math.sin(v.pitch)];
+  const far = -(y * s + z * c);
+  return { x: (((x / far + (v.pan ?? 0)) / v.half) * h + w) / 2, y: (h - (((y * c - z * s) / far - v.shift) / v.half) * h) / 2, z: far };
 }

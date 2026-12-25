@@ -139,7 +139,9 @@ export const WORDS = {
 
   // Errors
   tapLake: `${NAME} found no lake at this point. Choose your lake on the map.`,
-  noLake: `${NAME} found no lake at this point. Choose the open water of a lake.`,
+  /** A click on land in the small map: the answer stays. */
+  noLakeThere: `${NAME} found no lake at the point you chose. Choose the blue water of a lake.`,
+  noLake: `${NAME} found no lake at this point. Choose the blue water of a lake on the map.`,
   offline: `${NAME} could not reach the weather service. Check that your device is online and try again.`,
   busy: 'The weather service has too many requests right now. Try again in one minute.',
   failed: `${NAME} could not finish the estimate because of an error. Try again.`,
@@ -272,7 +274,7 @@ export const SAY = {
     `${NAME} estimates that this lake will freeze over ${when}. ` +
     `${isOneDay(when) ? 'This date comes' : 'These dates come'} from the weather forecast.`,
   /** No freeze-over in the estimate, forecast included. date: the last forecast day, "29 December". */
-  noFreezeBy: (date: string) => `The estimate has no freeze-over by ${date}, the last day of the forecast.`,
+  noFreezeBy: (date: string) => `${NAME} estimates that this lake does not freeze over by ${date}.`,
   onDate: (date: string) => `on ${date}`,
   betweenDates: (a: string, b: string) => `between ${a} and ${b}`,
 
@@ -319,6 +321,7 @@ export const HOME_WORDS = {
   promise: `${NAME} estimates how thick the ice is, from the weather.`,
   /** On the button of the search box. */
   go: 'Check the ice',
+  chooseResult: 'Choose your lake.',
   recent: 'Lakes you opened',
   /** In its place once a lake is saved. */
   saved: 'Your saved lakes',
@@ -340,7 +343,7 @@ export const LAND_WORDS = {
   down: 'Scroll down',
   /** The question over two sides of a lake that look the same. */
   ask: 'Which is which?',
-  askSides: 'One side is 2 inches thick. The other is 12.',
+  askSides: 'One side of this frozen lake has 2 inches of ice. The other has 12.',
   inches: (n: number) => `${n} inches`,
   looked: 'They look the same from above.',
   // Minnesota DNR release, https://www.dnr.state.mn.us/news/2026/12/17/ice-begins-form-minnesota-dnr-urges-extreme-caution
@@ -349,9 +352,9 @@ export const LAND_WORDS = {
   /** Right after the deaths: what the app is for, and what it does. How it works is in the sheet. */
   what: `${NAME} helps prevent these deaths.`,
   whatDoes: 'Its algorithm predicts your lake\'s ice thickness.',
-  replayTitle: 'Frame Lake',
+  replayTitle: 'Ice on Frame Lake',
   /** The mean air temperature of the day. Both numbers arrive with a minus sign where they need one. */
-  air: (f: string, c: string) => `Air ${f} °F (${c} °C)`,
+  air: (f: string, c: string) => `Air each day: ${f} °F (${c} °C)`,
   /** On the red line, always with minSource under it; the columns further down repeat it alone. */
   min: '4 inches',
   minSource: 'Minimum for walking, Minnesota DNR',
@@ -364,9 +367,9 @@ export const LAND_WORDS = {
   /** Beside the dots. readings: "1,681". */
   tested: (readings: string) => `Checked against ${readings} measurements of real ice.`,
   /** The key of the dots. pct: "97.4" and "2.6". */
-  testedThick: (pct: string) => `${pct}% were as thick as the low estimate, or thicker.`,
-  testedThin: (pct: string) => `${pct}% were thinner.`,
-  testedWhere: (lakes: string) => `From ${lakes} lakes. Most of the measurements are from Finland.`,
+  testedThick: (pct: string) => `${pct}%: the ice was as thick as the low estimate, or thicker.`,
+  testedThin: (pct: string) => `${pct}%: the ice was thinner than the low estimate.`,
+  testedWhere: (lakes: string) => `Each dot is one measurement from one of ${lakes} lakes. Most of the measurements are from Finland.`,
   map: 'Or find it on the map.',
   /** The end of the page, beside the logo with its line. The word is in the NSIDC glossary: https://nsidc.org/learn/cryosphere-glossary/nilas */
   word: `${NAME} is the word for sea ice thinner than the red line.`,
@@ -395,7 +398,7 @@ export const ANSWER_WORDS = {
   traceInches: 'Under half an inch',
   traceCm: 'under 1 cm',
   /** Why the answer is "do not walk": the low end against the 4-inch minimum. low: ANSWER_WORDS.low output. */
-  reasonStop: (low: string) => `The low end of the estimate is ${low}. The Minnesota DNR says to stay off ice thinner than 4 inches (10 cm).`,
+  reasonStop: (low: string) => `By this estimate, the ice can be as thin as ${low}. The Minnesota DNR says to stay off ice thinner than 4 inches (10 cm).`,
   /** Why the answer is "drill": the estimate clears the minimum, and Nilas cannot see the thin places. */
   reasonDrill: (low: string) => `The low end of the estimate is ${low}. The ice can be thinner in places that ${NAME} cannot see.`,
   reasonNoData: `${NAME} has no weather data for today, so it cannot estimate the ice.`,
@@ -426,7 +429,9 @@ export const CAUTION_SHORT: Record<CautionId, string | null> = {
 
 /** The day chart and its readout. Dates arrive written out ("Friday 26 December", "29 December"). */
 export const CHART_WORDS = {
-  heading: 'Day by day',
+  heading: 'Ice day by day',
+  /** Beside the heading, until another day is chosen. */
+  hint: 'Drag to see another day',
   /** The control's name for screen readers. */
   control: 'Choose the day to show',
   readoutDay: (kind: DayKind, day: string) => (kind === 'today' ? `Today, ${day}` : kind === 'forecast' ? `${day}, forecast` : day),
@@ -438,7 +443,7 @@ export const CHART_WORDS = {
   /** The key under the plot, in the words of the block. All three fit one line of 343 px. */
   keyLow: 'Low',
   keyRange: 'Low to high',
-  keyMinimum: 'DNR minimum',
+  keyMinimum: 'Minimum for walking',
   /** Under the plot when the ice appears in the forecast. amount: "0 to 2 inches". */
   firstIce: (first: string, last: string, amount: string) => `${NAME} estimates the first ice on ${first} and ${amount} by ${last}.`,
   /** The line under the plot: what the forecast does to the ice. amount: "2 to 9 inches". */
@@ -464,7 +469,11 @@ export const BLOCK_WORDS = {
  */
 export const STEP_WORDS = {
   heading: 'Before you walk on this ice',
-  wait: 'Wait until the low end of the estimate is at the Minnesota DNR minimum of 4 inches (10 cm).',
+  /** Under the answer "Do not walk on this ice". */
+  stopHeading: 'What to do',
+  wait: 'Wait until the lowest estimate is at the Minnesota DNR minimum of 4 inches (10 cm).',
+  /** When the low end is over 4 inches and something else holds the answer back. */
+  waitHeld: 'Stay off this ice today. Look at this page again tomorrow.',
   drill: 'Drill a hole near the shore and measure the ice.',
   thin: 'Stay off if the ice is thinner than 4 inches (10 cm). The Minnesota DNR doubles this to 8 inches (20 cm) for white, cloudy ice.',
   repeat: 'Drill and measure again every 150 feet (45 m), as the US Army says.',
@@ -526,6 +535,8 @@ export interface HeldOutText {
   look: string;
   runDate: string;
   lakes: string;
+  /** The lakes with measured ice; the others have a freeze-over date only. */
+  thicknessLakes: string;
   readings: string;
   lowAtOrBelowPct: string;
   midThinCm: string;
@@ -592,7 +603,7 @@ export const HOW_WORDS = {
     heading: 'How the estimate compared with measured ice',
     /** Three figures. Each reads as one sentence with its large number. */
     figures: (n: HeldOutText): Figure[] => [
-      { value: `${n.lakes} lakes`, rest: `have ${n.readings} readings of measured ice in this test. No number in the model was fitted to them.` },
+      { value: `${n.thicknessLakes} lakes`, rest: `have ${n.readings} readings of measured ice in this test. No number in the model was fitted to them.` },
       { value: `${n.lowAtOrBelowPct}%`, rest: 'of the readings were at or above the low end of the estimate. In the rest, the ice was thinner than the low end.' },
       { value: `${n.freezeMissDays} days`, rest: `is the average error of the freeze-over date, for ${n.freezeDates} dates on ${n.freezeLakes} lakes.` },
     ],
@@ -782,7 +793,7 @@ export const HELD_BACK_SHORT: Readonly<Record<string, string>> = {
   'decaying-ice': `Do not walk on this ice. ${NAME} estimates that it has begun to melt.`,
   thaw: 'Do not walk on this ice. The air stayed above 0 °C (32 °F) for a whole day, today or the day before.',
   rain: 'Do not walk on this ice. Rain fell on it today or the day before.',
-  slush: `Do not walk on this ice. ${NAME} estimates that there is slush on it today.`,
+  slush: `Do not walk on this ice. ${NAME} estimates slush on it, and the US Army says to wait until it freezes.`,
   'heavy-snow': 'Do not walk on this ice. New snow of 15 cm (6 in) or more fell on it today and the day before.',
   'salt-water': 'Do not walk on this ice. This water may be salt water or tidal water.',
   'sea-bay': 'Do not walk on this ice. This water may be part of the sea.',

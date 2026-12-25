@@ -117,7 +117,7 @@ describe('story helpers', () => {
   };
 
   test('freezeText gives the date range in the right tense', () => {
-    expect(freezeText(base, '2026-01-02')).toBe('The estimate has no freeze-over by 3 January, the last day of the forecast.');
+    expect(freezeText(base, '2026-01-02')).toBe('Nilas estimates that this lake does not freeze over by 3 January.');
     expect(freezeText(base, '2026-01-03')).toBe(WORDS.noFreeze);
     const s = { ...base, freezeUp: { early: '2025-12-05', likely: '2025-12-08', late: '2025-12-12' } };
     expect(freezeText(s, '2026-01-02')).toBe('Nilas estimates that this lake froze over between 5 and 12 December.');

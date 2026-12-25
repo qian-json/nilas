@@ -13,6 +13,7 @@ uniform vec3 uCam;        // inches; y is the height over the ice
 uniform vec4 uLens;       // cos pitch, sin pitch, half height at distance 1, shift
 uniform float uPan, uHigh; // the height again, in radii of the earth
 uniform float uSnow, uDeep;
+uniform float uLake;      // how large the lake under the eye is
 uniform float uCut;       // z of the wall that the letters are on; far away once it is out of sight
 uniform vec2 uSun;
 uniform vec3 cReed;
@@ -40,7 +41,7 @@ float wide(vec2 m, float size, float high, float low) {
 vec3 country(vec2 m, float high) {
   float n1 = wide(m, 3000.0, high, 2500.0), n2 = wide(m + 900.0, 1100.0, high, 2500.0), n3 = soft(m / 1300.0 + 0.7);
   float bend = (soft(m / 5200.0 + 0.11) - 0.5) * 760.0 + (n3 - 0.5) * 420.0 + (soft(m / 310.0) - 0.5) * 70.0;
-  float own = 520.0 + bend - length((m - vec2(40.0, -130.0)) * vec2(0.72, 1.0));
+  float own = 520.0 * uLake + bend - length((m - vec2(40.0, -130.0)) * vec2(0.72, 1.0));
   float others = smoothstep(0.0, 0.012, n1 * 0.5 + n2 * 0.5 - 0.6);
   float lake = max(smoothstep(-5.0, 5.0, own), others * smoothstep(-260.0, -520.0, own));
   // Forest nearly everywhere, with clearings, so that a frozen lake is a pale shape in it. From high up the snow between the trees wins.

@@ -21,6 +21,8 @@ export interface Finder {
   locate: HTMLButtonElement;
   /** Opens a result. */
   pick(p: Place): void;
+  /** Another lake was chosen: a position that comes late does not count. */
+  forget(): void;
   /** The results in the list now. */
   found(): readonly Place[];
   dispose(): void;
@@ -31,10 +33,16 @@ let lastFound: readonly Place[] = [];
 
 export function createFinder(opts: FinderOpts): Finder {
   let disposed = false;
-  const pick = (p: Place) => opts.onOpen(p.center, false, p.osmId, p.osmId ? p.label.split(',')[0] : undefined);
+  /** Each question for the person's position has a number. A lake that is chosen after it wins. */
+  let position = 0;
+  const pick = (p: Place) => { position++; opts.onOpen(p.center, false, p.osmId, p.osmId ? p.label.split(',')[0] : undefined); };
   const search = createSearch({
     async searchPlaces(q, signal) {
-      const found = await opts.searchPlaces(q, signal);
+      const found = await opts.searchPlaces(q, signal).catch((e: unknown) => {
+        // The old results are gone from the list, so they go from the map too.
+        if (!disposed && !signal?.aborted) opts.onFound?.((lastFound = []));
+        throw e;
+      });
       if (!disposed && !signal?.aborted) {
         lastFound = found;
         opts.onFound?.(found);
@@ -51,12 +59,13 @@ export function createFinder(opts: FinderOpts): Finder {
   const locate = h('button', { type: 'button', class: 'locate' }, icon('locate'), h('span', null, WORDS.locate));
   locate.addEventListener('click', () => {
     if (!('geolocation' in navigator)) return search.say({ kind: 'no-location' });
+    const mine = ++position;
     search.say({ kind: 'locating' });
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        if (!disposed) opts.onOpen({ lat: pos.coords.latitude, lon: pos.coords.longitude }, false);
+        if (!disposed && mine === position) opts.onOpen({ lat: pos.coords.latitude, lon: pos.coords.longitude }, false);
       },
-      () => search.say({ kind: 'no-location' }),
+      () => { if (mine === position) search.say({ kind: 'no-location' }); },
       { enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 },
     );
   });
@@ -65,6 +74,7 @@ export function createFinder(opts: FinderOpts): Finder {
     search,
     locate,
     pick,
+    forget() { position++; },
     found: () => lastFound,
     dispose() {
       disposed = true;

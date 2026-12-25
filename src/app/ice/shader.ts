@@ -237,6 +237,7 @@ void main() {
     if (rd.y < -0.0005) {
       vec3 p = uCam + rd * ((top - uCam.y) / rd.y);
       c = iceTop(p, rd, uTop, calm);
+      c = mix(mix(cWater, sky(vec3(rd.x, -rd.y, rd.z)), 0.45), c, smoothstep(0.0, 0.4, uIce.y));
       c = mix(c, sky(vec3(rd.x, 0.02, rd.z)), smoothstep(120.0, 1500.0, -p.z) * 0.8);
     } else {
       c = sky(rd);

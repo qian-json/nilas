@@ -81,7 +81,8 @@ export function createSearch(opts: SearchOpts): Search {
   const showClear = () => { clear.hidden = !input.value; };
 
   function list(found: readonly Place[]): void {
-    results.replaceChildren(...found.slice(0, MAX_RESULTS).map((p) => {
+    const head = found.length ? [h('li', { class: 'results-head' }, HOME_WORDS.chooseResult)] : [];
+    results.replaceChildren(...head, ...found.slice(0, MAX_RESULTS).map((p) => {
       const t = resultLines(p);
       const b = h('button', { type: 'button' }, h('span', { class: 'name' }, t.name), ' ', t.where ? h('span', { class: 'where' }, t.where) : null);
       b.addEventListener('click', () => opts.onPick(p));
@@ -95,6 +96,18 @@ export function createSearch(opts: SearchOpts): Search {
       if (e.key !== 'Escape' || e.isComposing || !input.value) return;
       form.reset();
       input.focus();
+    });
+  }
+  // The arrows go through the results, and back to the box.
+  for (const el of [input, results] as HTMLElement[]) {
+    el.addEventListener('keydown', (e) => {
+      const rows = [...results.querySelectorAll('button')];
+      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      if (!step || !rows.length) return;
+      const i = rows.findIndex((b) => b === document.activeElement) + step;
+      if (i < -1 || i >= rows.length) return;
+      e.preventDefault();
+      (rows[i] ?? input).focus();
     });
   }
   input.addEventListener('input', () => {

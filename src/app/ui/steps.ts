@@ -18,7 +18,8 @@ export function stepsFor(story: Pick<IceStory, 'heldBack'>, a: Pick<Answer, 'ton
   const reason = story.heldBack?.reason;
   if (!a.picture && reason) return { heading: STEP_WORDS.otherHeading, lines: [HELD_BACK_WORDS[reason]], numbered: false };
   const measure = [STEP_WORDS.drill, STEP_WORDS.thin, STEP_WORDS.repeat];
-  return { heading: STEP_WORDS.heading, lines: a.tone === 'drill' ? measure : [STEP_WORDS.wait, ...measure], numbered: true };
+  if (a.tone === 'drill') return { heading: STEP_WORDS.heading, lines: measure, numbered: true };
+  return { heading: STEP_WORDS.stopHeading, lines: [reason ? STEP_WORDS.waitHeld : STEP_WORDS.wait, ...measure], numbered: true };
 }
 
 export function createSteps(): Steps {

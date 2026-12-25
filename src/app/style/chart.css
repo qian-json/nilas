@@ -8,6 +8,8 @@
 /* The button is 44 px tall and hangs over the row's edges, so the row takes the height of its text. */
 .days-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 28px; }
 .to-today { flex: none; margin: -8px 0; padding: 0; color: var(--c-water); font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
+.drag-hint { font-size: var(--t-small); color: var(--c-ink-72); }
+.drag-hint:has(+ .to-today:not([hidden])) { display: none; }
 /* Two lines of fixed height, so the plot stays in place while the day changes. */
 .readout { display: grid; margin-top: var(--s1); line-height: var(--lh-snug); }
 .readout .when { white-space: nowrap; }

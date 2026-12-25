@@ -16,11 +16,13 @@ export interface LakeMap {
   showLake(l: Lake): void;
   /** Centres on a point with no lake outlined. noLake: the hint asks for a tap on the water. */
   lookAt(at: LatLon, noLake?: boolean): void;
+  /** Says something beside the map, until the next lake. */
+  say(text: string): void;
   dispose(): void;
 }
 
 export function createLakeMap(onPick: (p: LatLon) => void): LakeMap {
-  const hint = h('p', { class: 'map-hint' }, MORE_WORDS.mapHint);
+  const hint = h('p', { class: 'map-hint', role: 'status' }, MORE_WORDS.mapHint);
   const box = h('div', { class: 'map' });
   const heading = h('h2', { id: 'map-heading' }, MORE_WORDS.mapHeading);
   const el = h('section', { class: 'place', 'aria-labelledby': 'map-heading' }, heading, hint, box);
@@ -73,6 +75,7 @@ export function createLakeMap(onPick: (p: LatLon) => void): LakeMap {
       setPicking(noLake);
       sync();
     },
+    say(text) { setText(hint, text); },
     dispose() {
       disposed = true;
       map?.dispose();

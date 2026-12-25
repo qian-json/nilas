@@ -1,6 +1,6 @@
 // The flight from the ice to the globe, and the letters as a wall in space (camera.ts).
 import { describe, expect, test } from 'vitest';
-import { climbAt, EARTH_IN, edgeAt, faceMatrix, viewAt, BEATS, type View } from '../../src/app/ice/camera';
+import { climbAt, climbFrom, EARTH_IN, edgeAt, faceMatrix, groundScale, offMap, seenAt, viewAt, BEATS, type View } from '../../src/app/ice/camera';
 
 const [w, h] = [1440, 813];
 const at = { x: 1044, y: 406 };
@@ -83,5 +83,35 @@ describe('the flight to the globe', () => {
     expect(shore).toBeLessThan(0.62);
     // The letters are under the lower edge then.
     expect(edgeAt(c)).toBeGreaterThan(1);
+  });
+});
+
+describe('the way down from a map', () => {
+  /** Where a place at an angle right of and over the middle (radians) is on the flight's screen. */
+  const seen = (c: ReturnType<typeof climb>, right: number, up: number) => {
+    const far = 1 + c.height / EARTH_IN;
+    return seenAt(c, w, h, Math.sin(right), Math.sqrt(1 - Math.sin(right) ** 2 - Math.sin(up) ** 2) - far, -Math.sin(up));
+  };
+
+  test('the first picture is the map, at every scale', () => {
+    for (const r of [400, 3000, 20_000, 250_000, 2_000_000]) {
+      const k = climbFrom(r, start, w, h, at, 308);
+      const c = offMap(climb(k), r, 1, w, h, at);
+      for (const [x, y] of [[0, 0], [-900, 100], [300, -380]] as const) {
+        if (Math.hypot(x, y) > r) continue;
+        const p = seen(c, Math.asin(x / r), Math.asin(y / r));
+        expect(Math.hypot(p.x - at.x - x, p.y - at.y + y)).toBeLessThan(4);
+      }
+    }
+  });
+
+  test('it only comes nearer', () => {
+    const k0 = climbFrom(250_000, start, w, h, at, 308);
+    let last = 0;
+    for (let i = 0; i <= 20; i++) {
+      const c = offMap(climb(k0 * (1 - i / 40)), 250_000, 1 - i / 20, w, h, at);
+      expect(groundScale(c, h)).toBeGreaterThan(last);
+      last = groundScale(c, h);
+    }
   });
 });

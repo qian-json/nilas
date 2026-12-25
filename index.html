@@ -48,7 +48,7 @@
       @media (max-width: 1023.98px) { #cover { --w: calc(100vw - 2 * max(16px, (100vw - 640px) / 2)); --y: max(48px, 6.2svh); --deep: max(var(--w) * 0.3277, 41svh); } }
       @keyframes cover-line { to { width: 82%; } }
       @keyframes cover-go { to { opacity: 0; visibility: hidden; } }
-      @media (prefers-reduced-motion: reduce) { #cover b { animation: none; width: 100%; } #cover b::after, #cover.up { display: none; } }
+      @media (prefers-reduced-motion: reduce) { #cover b, #cover b::after { display: none; } #cover.up { opacity: 0; transition: opacity 0.2s 0.1s; } #cover.up i { --dawn: 0%; transition: none; } }
     </style>
   </head>
   <body>

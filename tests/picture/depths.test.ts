@@ -121,7 +121,7 @@ describe('the words on the range', () => {
 
   test('they say that the ice can end there, and claim nothing about its strength', () => {
     expect(RANGE_LABEL).toBe('The ice can end here');
-    expect(RANGE_KEY).toMatch(/can end .* from Low to High\.$/);
+    expect(RANGE_KEY).toMatch(/can end anywhere in the striped part\.$/);
     expect(RANGE_KEY).not.toMatch(/safe|solid/i);
   });
 

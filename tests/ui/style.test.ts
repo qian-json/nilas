@@ -227,10 +227,10 @@ describe('the answer comes first', () => {
     expect(base).toMatch(/\n\.field \{ background: var\(--c-frost\)/);
   });
 
-  test('the page order is the reading order: no sheet reorders it, and the notice is right under the answer', () => {
+  test('the page order is the reading order: no sheet reorders it, and the notice is under the answer and its reason', () => {
     expect(sheets).not.toMatch(/(?<![\w-])order:/);
     expect(readRepo('src/app/ui/lakeView.ts')).toContain('field.el, lead.el, picture, steps.el, map.el, more.el');
-    expect(readRepo('src/app/ui/lead.ts')).toMatch(/\{ class: 'lead' \}, h\('p', \{ class: 'notice' \}, WORDS\.estimateShort\)/);
+    expect(readRepo('src/app/ui/lead.ts')).toContain("{ class: 'lead' }, reason, notes, h('p', { class: 'notice' }, WORDS.estimateShort), badge)");
   });
 
   test('no sheet hides or cuts the notice, the reason, the warnings or the credits', () => {

@@ -26,8 +26,8 @@ export interface GlobeDraw {
   draw(f: GlobeFrame): void;
   /** Draws each kind of picture once, very small, so that the first real one does not wait for the shaders. */
   warm(c: Climb): void;
-  /** A picture of the flight from the ice to the globe. eye: the place under it. */
-  climb(c: Climb, eye: Eye, at: Pt, time: number): void;
+  /** A picture of the flight from the ice to the globe. eye: the place under it. tiles: of the map it left, where on puts them. */
+  climb(c: Climb, eye: Eye, at: Pt, time: number, tiles?: GlobeFrame['tiles'], on?: (v: Vec) => Pt & { z: number }): void;
   /** Forgets the tiles that keep does not know any more. */
   sweep(keep: (t: TileAt) => boolean): void;
   dispose(): void;
@@ -205,6 +205,30 @@ export async function createGlobeDraw(canvas: HTMLCanvasElement, land: string, o
     gl!.bindVertexArray(null);
   }
 
+  /** The map tiles, over what is there. on: where a point of the earth is on the screen. */
+  function lay(tiles: GlobeFrame['tiles'], on: (v: Vec) => Pt & { z: number }, r: number, at: Pt, day: number, time: number): void {
+    if (!tiles.length) return;
+    shared(tile, r, at, day, time);
+    gl!.enable(gl!.BLEND);
+    gl!.blendFunc(gl!.SRC_ALPHA, gl!.ONE_MINUS_SRC_ALPHA);
+    gl!.bindVertexArray(vao);
+    for (const t of tiles) {
+      const k = keep(t.at, t.image);
+      k.grid.forEach((c, i) => {
+        const s = on(c.v);
+        corners.set([s.x, s.y, s.z, c.s, c.t], i * 5);
+      });
+      gl!.bindBuffer(gl!.ARRAY_BUFFER, buffer);
+      gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, corners, 0, k.grid.length * 5);
+      const { buffer: ids, count } = sides(k.n);
+      gl!.bindBuffer(gl!.ELEMENT_ARRAY_BUFFER, ids);
+      gl!.bindTexture(gl!.TEXTURE_2D, k.tex);
+      gl!.uniform1f(u(tile, 'uAlpha'), t.alpha);
+      gl!.drawElements(gl!.TRIANGLES, count, gl!.UNSIGNED_SHORT, 0);
+    }
+    gl!.bindVertexArray(null);
+  }
+
   const self: GlobeDraw = {
     warm(c) {
       self.size(64, 40, 1);
@@ -214,13 +238,14 @@ export async function createGlobeDraw(canvas: HTMLCanvasElement, land: string, o
       self.draw({ eye, at: { x: 32, y: 20 }, day: 0, tiles: [], time: 0 });
       gl.finish();
     },
-    climb(c, eye, at, time) {
+    climb(c, eye, at, time, tiles = [], on) {
       if (gl.isContextLost()) return;
       whole(flight, { ...eye, r: c.radius }, at, 0, time);
       gl.uniform1i(u(flight, 'uTex'), 1);
       gl.uniform2f(u(flight, 'uSun'), -0.34, 0.05);
       gl.uniform1f(u(flight, 'uSnow'), 0);
       gl.uniform1f(u(flight, 'uDeep'), 0);
+      gl.uniform1f(u(flight, 'uLake'), c.lake ?? 1);
       // Over the lake the wall is behind the eye.
       gl.uniform1f(u(flight, 'uCut'), c.height < 100 ? c.cut : 1e9);
       gl.uniform3f(u(flight, 'uCam'), c.cam[0], c.height, c.cam[2]);
@@ -228,6 +253,7 @@ export async function createGlobeDraw(canvas: HTMLCanvasElement, land: string, o
       gl.uniform1f(u(flight, 'uPan'), c.pan ?? 0);
       gl.uniform1f(u(flight, 'uHigh'), c.height / EARTH_IN);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (on) lay(tiles, on, c.radius, at, 0, time);
     },
     size(width, height, r) {
       [w, h, ratio] = [width, height, r];
@@ -239,26 +265,7 @@ export async function createGlobeDraw(canvas: HTMLCanvasElement, land: string, o
       const f = frameOf(eye);
       whole(earth, eye, at, day, time);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (!tiles.length) return;
-      shared(tile, eye.r, at, day, time);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.bindVertexArray(vao);
-      for (const t of tiles) {
-        const k = keep(t.at, t.image);
-        k.grid.forEach((c, i) => {
-          const s = toScreen(f, eye.r, at, c.v);
-          corners.set([s.x, s.y, s.z, c.s, c.t], i * 5);
-        });
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, corners, 0, k.grid.length * 5);
-        const { buffer: ids, count } = sides(k.n);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ids);
-        gl.bindTexture(gl.TEXTURE_2D, k.tex);
-        gl.uniform1f(u(tile, 'uAlpha'), t.alpha);
-        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
-      }
-      gl.bindVertexArray(null);
+      lay(tiles, (v) => toScreen(f, eye.r, at, v), eye.r, at, day, time);
     },
     sweep(stays) {
       for (const [key, k] of kept) {

@@ -52,7 +52,7 @@ export function createIceCut(canvas: HTMLCanvasElement, onLost: () => void): Ice
   const low = mark('low');
   const high = mark('high');
   top.textContent = LAYER_LABELS.snow;
-  min.textContent = `4 in (${THRESHOLDS_CM.walk} cm)`;
+  min.textContent = `4 in (${THRESHOLDS_CM.walk} cm), minimum for walking`;
 
   let story: IceStory | null = null;
   let cut: CutView = lakeCut(6, 0);
@@ -72,14 +72,13 @@ export function createIceCut(canvas: HTMLCanvasElement, onLost: () => void): Ice
     });
     const h = canvas.clientHeight || 1;
     const y = (cm: number) => cut.at(cm / CM_PER_IN) * h;
-    min.hidden = high.hidden = !ice;
-    low.hidden = !ice || s.low < MIN_CM;
+    min.hidden = low.hidden = high.hidden = !ice;
     min.style.top = `${y(THRESHOLDS_CM.walk).toFixed(1)}px`;
     const words = edgeLabels(s.low, s.high);
     low.textContent = words.low;
     high.textContent = words.high;
     // Snow is not ice: it has its name, and every depth starts under it.
-    top.hidden = low.hidden || s.snow < MIN_CM;
+    top.hidden = !ice || s.low < MIN_CM || s.snow < MIN_CM;
     const right = [{ el: top, at: -s.snow / 2 }, { el: low, at: s.low }, { el: high, at: s.high }].filter((m) => !m.el.hidden);
     dodgeLabels(right.map((m) => y(m.at)), LABEL_PX, 0, h).forEach((px, i) => { right[i].el.style.top = `${px.toFixed(1)}px`; });
   }

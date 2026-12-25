@@ -25,7 +25,7 @@
 .journey:not(.apart):has(> .land.drawn) > .hero.drawn { background-image: none; background-color: transparent; }
 .journey:not(.apart):has(> .land.drawn) > .hero > canvas { mask-image: linear-gradient(transparent var(--logo-y), var(--c-ink) calc(var(--logo-y) + 1px)); }
 /* On the move its sides go soft into the water of the picture under it. */
-.journey:not(.apart):has(> .land.drawn) > .hero:is(.orbit, .leaving) > canvas { mask-image: linear-gradient(transparent var(--logo-y), var(--c-ink) calc(var(--logo-y) + 1px)), linear-gradient(90deg, transparent, var(--c-ink) 5%, var(--c-ink) 95%, transparent); mask-composite: intersect; }
+.journey:not(.apart):has(> .land.drawn) > .hero:is(.orbit, .stood, .leaving) > canvas { mask-image: linear-gradient(transparent var(--logo-y), var(--c-ink) calc(var(--logo-y) + 1px)), linear-gradient(90deg, transparent, var(--c-ink) 5%, var(--c-ink) 95%, transparent); mask-composite: intersect; }
 .hero.gone > canvas { visibility: hidden; }
 /* On a phone with lakes in the list this screen is taller than the window: its water goes on under the drawing. */
 .hero::before { content: ''; position: absolute; inset: 100svh 0 0; background: var(--deep); transform: translateY(var(--sink, 0px)); }
@@ -107,11 +107,12 @@
 .land-top .search input:placeholder-shown { padding-right: calc(var(--go) + var(--s2)); }
 .land-top .search .go { width: var(--go); height: var(--field-land); font: var(--w-sign) var(--t-figure) / 1 var(--font-sign); border-radius: 0; background: var(--c-drill); color: var(--c-ink); }
 .land-top .search .go:hover { background: var(--c-pale); }
-.land-top .search .clear { top: calc((var(--field-land) - var(--tap)) / 2); right: var(--go); color: var(--c-ink); }
+.land-top .search .clear { --ring: var(--c-water); outline-offset: -4px; top: calc((var(--field-land) - var(--tap)) / 2); right: var(--go); color: var(--c-ink); }
 .land-top .locate { color: var(--c-page); }
 .land-top :is(.status:not(:empty), .results:not(:empty)) { padding: var(--s3) var(--s4); background: var(--c-page); color: var(--c-ink); --ring: var(--c-water); }
 .land-top .results:not(:empty) { max-height: 36svh; overflow-y: auto; overscroll-behavior: contain; }
-.land-top .results li:first-child { border-top: 0; }
+.land-top .results li:first-child, .land-top .results-head + li { border-top: 0; }
+.land-top .results-head { padding-bottom: var(--s1); font-size: var(--t-title); font-weight: var(--w-strong); }
 .land-top .results li:last-child { border-bottom: 0; }
 
 .recent h2 { font-size: var(--t-small); font-weight: var(--w-ui); }
@@ -127,8 +128,9 @@
 .globe-credit { position: absolute; right: 0; bottom: 0; padding: var(--s0) var(--s2); background: var(--c-page-90); color: var(--c-ink); font-size: var(--t-small); }
 .globe.in-hero { z-index: auto; opacity: var(--said, 1); }
 .land-top :is(h1, .promise, .locate) { opacity: var(--words, 1); }
+.hero.orbit .land-top :is(h1, .promise, .locate) { transition: opacity var(--dur-fast); }
 .hero .recent, .hero > :is(.hero-line, .hero-down) { opacity: min(var(--words, 1), var(--said, 1)); }
-.hero > :is(.land-top, .hero-line, .hero-down), .hero .recent { transition: opacity var(--dur-fast); }
+.hero > :is(.land-top, .hero-line, .hero-down), .hero .recent { transition: opacity var(--dur-fast), visibility var(--dur-fast); }
 /* The button turns while it searches. */
 .search.busy .go { color: transparent; }
 .search.busy .go > * { visibility: hidden; }
@@ -139,6 +141,10 @@
 @keyframes spin { to { transform: rotate(1turn); } }
 .hero.orbit > :is(.hero-line, .hero-down), .hero.orbit .recent, .hero.going > .land-top { opacity: 0; pointer-events: none; }
 .hero.orbit .recent * { pointer-events: none; }
+/* No map shows while the letters do. */
+.hero.stood .globe-credit { visibility: hidden; }
+/* Not on the screen, so no stop for the Tab key. */
+.hero.orbit > .hero-down, .hero.orbit .recent { visibility: hidden; }
 /* Over the map this needs a ground of its own. */
 .hero.orbit .land-top .locate { padding: 0 var(--s4); background: var(--c-ink); }
 
@@ -173,7 +179,7 @@
 .land-how { display: grid; }
 .land-day h3 { font-size: var(--t-body); font-weight: var(--w-strong); line-height: var(--lh-snug); }
 .land-range { font: var(--w-sign) var(--t-mark) / 1 var(--font-sign); white-space: nowrap; }
-.land-when, .land-air { font-variant-numeric: tabular-nums; }
+.land-when { font-variant-numeric: tabular-nums; }
 /* Where the lake is, right of its numbers. */
 .land-map { position: absolute; overflow: hidden; }
 .land-map .nilas-map-credit { padding: 0 var(--s1); line-height: var(--lh-snug); }
@@ -192,6 +198,7 @@
 .land-mark:is(.low, .high) { left: auto; right: 0; padding: var(--s1) var(--page) var(--s1) var(--s3); font-weight: var(--w-strong); font-size: var(--t-body); }
 .land-mark.low { top: var(--y-low); }
 .land-mark.high { top: var(--y-high); }
+.land-mark.zone { left: 50%; top: calc((var(--y-low) + var(--y-high)) / 2); padding: var(--s1) var(--s3); font-size: var(--t-body); font-weight: var(--w-strong); white-space: nowrap; transform: translate(-50%, -50%); }
 
 /* No WebGL: the facts on the still picture, and the page goes on. */
 .land.undrawn { height: auto; }
@@ -235,8 +242,11 @@
 [data-tone='drill'] .hang-answer { background: var(--c-drill); }
 [data-tone='stop'] .hang-answer { background: var(--c-stop); color: var(--c-page); }
 [data-tone='water'] .hang-answer { background: var(--c-page); }
-.hang-lake:hover .hang-name strong { text-decoration: underline; text-underline-offset: 4px; }
-.hang-min { position: absolute; left: calc(-1 * var(--page)); right: calc(-1 * var(--page)); top: calc(var(--names) + var(--deep) * var(--h-min-n, 0)); height: 0; border-top: var(--line-focus) solid var(--c-stop); pointer-events: none; }
+/* No ice: the words stand where the line passes. */
+[data-tone='water'] .hang-range { background: var(--c-water); }
+.hang-name strong { text-decoration: underline; text-underline-offset: 4px; }
+.hang-lake:hover .hang-name strong { text-decoration-thickness: var(--line-focus); }
+.hang-min { position: absolute; left: calc(-1 * var(--page)); right: calc(-1 * var(--page)); top: calc(var(--names) + var(--deep) * var(--h-min-n, 0)); height: 0; border-top: var(--line-focus) solid var(--c-stop); box-shadow: 0 0 0 1px var(--c-page); pointer-events: none; }
 .hang-min span { position: absolute; right: 0; bottom: 0; padding: var(--s1) var(--page) var(--s1) var(--s3); background: var(--c-page); color: var(--c-ink); font-size: var(--t-small); font-weight: var(--w-strong); }
 
 /* ---------- The test ---------- */
@@ -249,7 +259,7 @@
 .proof-key li { display: grid; grid-template-columns: var(--s4) minmax(0, 1fr); gap: var(--s3); }
 .proof-key li::before { content: ''; height: var(--s4); margin-top: var(--s1); background: var(--c-ice); }
 .proof-key .thin::before { background: var(--c-stop); }
-.proof-where { font-size: var(--t-small); }
+.proof-where { font-size: var(--t-body); }
 
 /* ---------- The name ---------- */
 .word { padding: var(--gap-part) var(--page); display: grid; background: var(--c-water); color: var(--c-page); --ring: var(--c-page); }
@@ -264,7 +274,7 @@
 
 /* ---------- Wide screens ---------- */
 @media (min-width: 1024px) {
-  .home { --page: max(48px, (100vw - 1680px) / 2); --gap-part: 128px; --field-land: 72px; --go: 188px; --deep: 520px; --hang-gap: clamp(32px, 6vw, 112px); }
+  .home { --page: max(48px, (100vw - 1680px) / 2); --gap-part: 128px; --field-land: 72px; --go: 188px; --deep: clamp(260px, calc(100svh - 380px), 520px); --hang-gap: clamp(32px, 6vw, 112px); }
   .home { --inset: 48px; --ask-h: calc(var(--t-mark) + 150px); }
   .land-top { position: absolute; left: var(--page); bottom: var(--s6); width: calc(var(--logo-w, 60vw) * 0.52); display: grid; gap: var(--s5); }
   /* Left of the long leg of the N. */
@@ -272,7 +282,7 @@
   /* Under the last letter, where the picture is empty. */
   .hero .recent { position: absolute; left: calc(var(--logo-w) * 0.576); bottom: 0; width: calc(var(--logo-w) * 0.424); }
   /* Many saved lakes scroll in their place. */
-  .hero .recent ul { max-height: min(34svh, 260px); overflow-y: auto; overscroll-behavior: contain; }
+  .hero .recent ul { max-height: min(34svh, 260px); overflow-y: auto; overscroll-behavior: contain; padding: var(--s2); margin: calc(-1 * var(--s2)); }
   .land-top .find { margin-top: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s5); }
   /*
    * What a search finds takes the place of the headline, over the box, so nothing on this screen moves.
@@ -283,7 +293,8 @@
   .land-top .find > :is(.status, .results):not(:empty) { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--s3)); margin: 0; }
   .land-top .find > .status:not(:empty):not(:has(strong)) { bottom: auto; top: calc(100% + var(--s1)); padding: 0; background: none; color: var(--c-page); }
   .land-top .results:not(:empty) { max-height: 40svh; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s5); }
-  .land-top .results li:nth-child(2) { border-top: 0; }
+  .land-top .results-head { grid-column: 1 / -1; }
+  .land-top .results li:nth-child(3) { border-top: 0; }
   .land-top:has(.results li, .status strong) > :is(h1, .promise) { visibility: hidden; }
   .land-ask { top: calc(var(--s6) + var(--s5)); }
   .land-sides h2 { top: calc(var(--s6) + var(--s4)); }
@@ -294,14 +305,16 @@
   .land-how { position: absolute; left: var(--page); right: calc(50% + var(--s6)); top: var(--s6); gap: var(--s4); }
   /* One line, so that it stays over the trees. */
   .land-how p { font-size: var(--t-title); white-space: nowrap; }
-  @media (max-width: 1279px) { .land-how p { font-size: var(--t-body); } }
+  @media (max-width: 1279px) { .land-how p { font-size: var(--t-body); } .land-day h3 { font-size: var(--t-small); } .land-range { font-size: var(--t-display); } }
   .land-day { position: absolute; left: calc(50% + var(--s6)); right: var(--page); top: var(--s6); display: grid; }
   .land-bars { height: 12svh; margin: var(--s2) 0 0; }
-  .land-map { right: var(--page); top: var(--s6); width: clamp(150px, 15vw, 260px); height: calc(var(--t-mark) + 72px); }
+  .land-map { right: var(--page); top: var(--s6); width: clamp(150px, 12vw, 260px); height: calc(var(--t-mark) + 56px); }
   .hang-says-what { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(2 * var(--inset)); align-items: end; }
   .hang { padding-top: 80px; }
   .word { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(2 * var(--inset)); align-items: end; }
   .proof { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 96px; }
+  .proof > .dots { grid-area: 1 / 1; }
+  .proof > .proof-text { grid-area: 1 / 2; }
   .home-map { position: relative; height: 86vh; min-height: 560px; }
   .home-map .map { height: 100%; }
   .map-says { position: absolute; left: 0; top: 0; z-index: var(--z-map-chrome); max-width: 34rem; padding: var(--s5) var(--s6) var(--s5) var(--page); background: var(--c-page); display: grid; gap: var(--s2); }
@@ -316,8 +329,8 @@
 /* ---------- Phones and tablets ---------- */
 @media (max-width: 1023.98px) {
   .land-stage { background-image: url('/ice-top-phone.webp'); }
-  .home { --page: var(--gutter); --gap-part: 72px; --field-land: 60px; --go: 132px; --deep: 340px; --hang-gap: 10px; --t-toll: min(34svh, 62vw); }
-  .home { --inset: var(--s4); --ask-h: calc(var(--t-mark) + 150px); }
+  .home { --page: var(--gutter); --gap-part: 72px; --field-land: 60px; --go: 132px; --deep: clamp(168px, calc(100svh - 500px), 340px); --hang-gap: 10px; --t-toll: min(28svh, 62vw); }
+  .home { --inset: var(--s4); --ask-h: calc(var(--t-mark) + 176px); }
   .land-top { position: relative; padding: calc(var(--deep-y, 48svh) + var(--s5)) var(--page) calc(var(--tap) + var(--s2) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); }
   .land-top .search .go { font-size: var(--t-title); }
   .land-top .find { margin-top: 0; gap: var(--s2); }
@@ -326,6 +339,8 @@
   .hero-line { top: calc(var(--leg-y) + var(--s3)); display: grid; }
   .hero-line::before { content: ''; width: var(--s5); height: var(--s1); margin-bottom: var(--s2); background: var(--c-stop); }
   .hero-line strong { font-size: var(--t-small); }
+  /* On the first window, also when the first screen is taller than the window. */
+  .hero:not(:has(.recent)) > .hero-down { top: calc(100svh - var(--tap) - var(--s2)); bottom: auto; left: auto; right: var(--page); }
   .land-ask { top: calc(var(--s6) + env(safe-area-inset-top)); gap: var(--s3); }
   .land-fall { bottom: calc(var(--s6) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); }
   .land .land-fall h2 { gap: var(--s5); }
@@ -348,6 +363,9 @@
   .hang-box { --names: 112px; }
   .hang-min span { right: auto; left: 0; padding: var(--s1) var(--s3) var(--s1) var(--page); }
   .hang-lake { height: calc(var(--names) + var(--deep) + 160px); }
+  .hang { padding-top: var(--s6); }
+  .land-mark.zone { font-size: var(--t-small); }
   .proof { gap: var(--s6); }
+  .proof .btn { padding: var(--s2) var(--s5); }
   .home-map { display: none; }
 }

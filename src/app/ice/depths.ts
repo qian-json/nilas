@@ -110,7 +110,7 @@ export function edgeLabels(lowCm: number, highCm: number): { low: string; high: 
 }
 
 /** The first sentence of the key under the block: what the part between the two labels is. */
-export const RANGE_KEY = 'The ice can end at any depth from Low to High.';
+export const RANGE_KEY = 'The ice can end anywhere in the striped part.';
 
 /** The layers that a person could take for something else, and the level every depth is measured from. */
 export const LAYER_LABELS = { snow: 'Snow', zero: '0 in', white: 'White ice' } as const;

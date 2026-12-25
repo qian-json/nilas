@@ -224,6 +224,7 @@ export function createDayChart(onDay: (i: number) => void): DayChart {
   const inches = h('span', { class: 'in' });
   const cm = h('span', { class: 'cm' });
   const readout = h('p', { class: 'readout' }, when, ' ', h('span', { class: 'ice-now' }, inches, ' ', cm));
+  const hint = h('span', { class: 'drag-hint' }, CHART_WORDS.hint);
   const todayText = h('span');
   const today = h('button', { type: 'button', class: 'to-today', hidden: '' }, todayText);
   const svg = h('div', { class: 'chart-svg', 'aria-hidden': 'true' });
@@ -238,7 +239,7 @@ export function createDayChart(onDay: (i: number) => void): DayChart {
   const key = h('p', { class: 'chart-key', 'aria-hidden': 'true' },
     keyLow, ' ', h('span', { class: 'k-range' }, CHART_WORDS.keyRange), ' ', h('span', { class: 'k-min' }, CHART_WORDS.keyMinimum));
   const el = h('section', { class: 'days', 'aria-labelledby': id },
-    h('div', { class: 'days-head' }, h('h2', { id }, CHART_WORDS.heading), today),
+    h('div', { class: 'days-head' }, h('h2', { id }, CHART_WORDS.heading), hint, today),
     readout, plot, key, trend,
   );
 

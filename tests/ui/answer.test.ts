@@ -131,9 +131,9 @@ test('the notice is under the answer in every state, also before there is one', 
   try {
     const lead = createLead();
     const kids = fake(lead.el).children;
-    expect(kids[0].textContent).toBe(WORDS.estimateShort);
+    expect(kids.filter((k) => !k.hidden).map((k) => k.textContent)).toEqual([WORDS.estimateShort]);
     lead.show({ reason: 'Because.', notes: ['A note.'] }, 'Saved weather.');
-    expect(kids.filter((k) => !k.hidden).map((k) => k.className)).toEqual(['notice', 'reason', 'notes', 'badge']);
+    expect(kids.filter((k) => !k.hidden).map((k) => k.className)).toEqual(['reason', 'notes', 'notice', 'badge']);
     lead.clear();
     expect(kids.filter((k) => !k.hidden).map((k) => k.className)).toEqual(['notice']);
   } finally {

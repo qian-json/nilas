@@ -80,9 +80,9 @@ describe('what the sheet says', () => {
 
   test('the test section starts with three figures, then says what the test leaves out', () => {
     const s = sheetSections(null).find((x) => x.id === 'tested')!;
-    expect(s.figures!.map((f) => f.value)).toEqual(['57 lakes', '97.4%', '11.8 days']);
+    expect(s.figures!.map((f) => f.value)).toEqual(['35 lakes', '97.4%', '11.8 days']);
     const t = sectionText().tested;
-    expect(t).toContain('57 lakes have 1,681 readings of measured ice in this test. No number in the model was fitted to them.');
+    expect(t).toContain('35 lakes have 1,681 readings of measured ice in this test. No number in the model was fitted to them.');
     // The share under the low end is said too: the ice was thinner there than the least Nilas gave.
     expect(t).toContain('97.4% of the readings were at or above the low end of the estimate. In the rest, the ice was thinner than the low end.');
     expect(t).toContain('11.8 days is the average error of the freeze-over date, for 184 dates on 32 lakes.');
@@ -116,7 +116,7 @@ describe('what the sheet says', () => {
 
   test('the sheet gives the same text as the run the README cites (look 2)', () => {
     expect(heldOutText()).toEqual({
-      look: '2', runDate: '22 December 2026', lakes: '57', readings: '1,681', lowAtOrBelowPct: '97.4', midThinCm: '10.0', midThinIn: '3.9',
+      look: '2', runDate: '22 December 2026', lakes: '57', thicknessLakes: '35', readings: '1,681', lowAtOrBelowPct: '97.4', midThinCm: '10.0', midThinIn: '3.9',
       freezeLakes: '32', freezeDates: '184', freezeMissDays: '11.8', neverFroze: '3',
       finlandReadings: '1,434', finlandLakes: '14', naReadings: '247', naLakes: '21',
       naOldReadings: '178', naOldLakes: '4', naOldWinters: '10', naOldFirstWinter: '1979-80', naOldLastWinter: '2015-16',

@@ -172,7 +172,7 @@ describe('the winter of Frame Lake', () => {
   });
 
   test('temperatures have a real minus sign and no minus zero', () => {
-    expect(airText(-23.2)).toBe('Air \u221210 °F (\u221223 °C)');
+    expect(airText(-23.2)).toBe('Air each day: \u221210 °F (\u221223 °C)');
     expect(airText(-0.2)).toContain('32 °F (0 °C)');
   });
 });

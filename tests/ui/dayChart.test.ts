@@ -207,7 +207,7 @@ describe('choosing a day', () => {
     const chart = createDayChart(() => {});
     const key = (c: string) => fake(chart.el).find((e) => e.className === c)[0];
     chart.setStory(story(d), { first: 0, today: 9, last: 16 }, d[9].date);
-    expect([key('k-low').hidden, key('k-range').textContent, key('k-min').textContent]).toEqual([false, 'Low to high', 'DNR minimum']);
+    expect([key('k-low').hidden, key('k-range').textContent, key('k-min').textContent]).toEqual([false, 'Low to high', 'Minimum for walking']);
     const none = days(10).map((x) => ({ ...x, ice: { ...x.ice, low: 0 } }));
     chart.setStory(story(none), { first: 0, today: 9, last: 16 }, d[9].date);
     expect(key('k-low').hidden).toBe(true);

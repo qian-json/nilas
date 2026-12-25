@@ -74,6 +74,7 @@ export const mobile: Layout = {
     });
     // After a search the keyboard closes on touch screens, so the results have the whole screen.
     form.addEventListener('submit', () => {
+      if (!search.value.trim()) start();
       if (search.value.trim() && matchMedia('(pointer: coarse)').matches) search.blur();
     });
     // Back from a lake to a list that search.ts kept.

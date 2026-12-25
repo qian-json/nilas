@@ -65,6 +65,7 @@ export function heldOutText(r: HeldOut = HELD_OUT): HeldOutText {
     look: count(r.look),
     runDate: longDate(r.runDate),
     lakes: count(r.lakes),
+    thicknessLakes: count(r.finlandLakes + r.naLakes),
     readings: count(r.readings),
     lowAtOrBelowPct: r.lowAtOrBelowPct.toFixed(1),
     midThinCm: Math.abs(r.midBiasCm).toFixed(1),

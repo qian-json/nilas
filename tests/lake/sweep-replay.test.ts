@@ -34,6 +34,9 @@ interface Fixture {
   search: FixtureRequest[] | null;
 }
 
+/** How fine the outline is says nothing about which water it is, and the app may ask for a finer one than was recorded. */
+const coarse = (url: string) => url.replace(/polygon_threshold=[\d.]+/, 'polygon_threshold=');
+
 const DIR = new URL('./fixtures/sweep/', import.meta.url);
 const files = (() => {
   try {
@@ -46,12 +49,12 @@ const load = (f: string) => JSON.parse(readFileSync(new URL(f, DIR), 'utf8')) as
 
 /** A fetch that answers from the fixture's requests and notes any it lacks. */
 function replayFetch(reqs: FixtureRequest[], missing: string[]) {
-  const byKey = new Map(reqs.map((r) => [cacheKey(r.method, r.url, r.body), r]));
+  const byKey = new Map(reqs.map((r) => [cacheKey(r.method, coarse(r.url), r.body), r]));
   return async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const method = (init?.method ?? 'GET').toUpperCase();
     const body = typeof init?.body === 'string' ? init.body : undefined;
-    const r = byKey.get(cacheKey(method, url, body));
+    const r = byKey.get(cacheKey(method, coarse(url), body));
     if (!r) {
       missing.push(`${method} ${url}`);
       throw new TypeError('not in fixture');

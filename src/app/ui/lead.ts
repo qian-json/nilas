@@ -16,7 +16,7 @@ export function createLead(): Lead {
   const reason = h('p', { class: 'reason' });
   const notes = h('ul', { class: 'notes' });
   const badge = h('p', { class: 'badge' });
-  const el = h('section', { class: 'lead' }, h('p', { class: 'notice' }, WORDS.estimateShort), reason, notes, badge);
+  const el = h('section', { class: 'lead' }, reason, notes, h('p', { class: 'notice' }, WORDS.estimateShort), badge);
 
   function set(why: string | null, lines: readonly string[], from: string | null): void {
     setText(reason, why ?? '');

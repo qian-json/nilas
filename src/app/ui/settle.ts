@@ -263,6 +263,15 @@ export function settleScroll(rests: Rests): Settle {
       timer = window.setTimeout(check, GAP);
     }
   }
+  /** An arrow key moves the page by a few px, which would go back again. On the pictures it goes to the next one. */
+  const arrow = (e: KeyboardEvent) => {
+    const way = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!way || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || (e.target as Element | null)?.closest?.('input, dialog, .results, .map')) return;
+    const l = ahead(scrollY, way);
+    if (!l?.snap) return;
+    e.preventDefault();
+    go(l.to);
+  };
   const down = () => { touching = true; stop(); };
   const up = () => {
     touching = false;
@@ -274,6 +283,7 @@ export function settleScroll(rests: Rests): Settle {
   const on = [['scroll', scrolled], ['keydown', stop], ['pointerdown', stop], ['touchstart', down], ['touchend', up], ['touchcancel', up]] as const;
   for (const [name, f] of on) addEventListener(name, f, { passive: true });
   addEventListener('wheel', wheel, { passive: false });
+  addEventListener('keydown', arrow);
   return {
     go: (y) => go(y),
     dispose() {
@@ -281,6 +291,7 @@ export function settleScroll(rests: Rests): Settle {
       clearTimeout(timer);
       for (const [name, f] of on) removeEventListener(name, f);
       removeEventListener('wheel', wheel);
+      removeEventListener('keydown', arrow);
     },
   };
 }

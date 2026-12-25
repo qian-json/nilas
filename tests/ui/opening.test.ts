@@ -31,13 +31,15 @@ describe('the opening of the first screen', () => {
   test('a page that loads starts at its top, and the way back from a lake keeps its place', () => {
     const app = readRepo('src/app/ui/app.ts');
     expect(app.indexOf("scrollRestoration = 'manual'")).toBeGreaterThan(0);
-    expect(app.indexOf("scrollRestoration = 'manual'")).toBeLessThan(app.indexOf('fromLocation();\n  void'));
-    expect(app).toContain("shown().then(() => { history.scrollRestoration = 'auto'; })");
+    expect(app.indexOf("scrollRestoration = 'manual'")).toBeLessThan(app.indexOf('fromLocation();\n  loaded'));
+    expect(app).not.toContain("scrollRestoration = 'auto'");
+    // Only a way back takes the place that was kept.
+    expect(app).toContain('if (loaded) {');
   });
 
   test('the loading screen covers the home screen each time it is built, before anything of it is in the page', () => {
     const app = readRepo('src/app/ui/app.ts');
-    const at = ["route.kind === 'home') {", 'cover();', 'renderHome(screen', 'uncover(true)'].map((x) => app.indexOf(x));
+    const at = ["route.kind === 'home') {", 'cover();', 'renderHome(screen', 'uncover(!screen'].map((x) => app.indexOf(x));
     expect(at.every((x) => x > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });

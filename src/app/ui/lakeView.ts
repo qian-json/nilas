@@ -1,7 +1,5 @@
-// The lake screen. It composes the parts and runs the load; the parts live in their own files.
-// Order on the page, and for screen readers: the answer field, the notice and the reason, the block and
-// the day chart, the steps, the map, the rows that open. desktop.css puts the picture (or, with no ice,
-// the map) in a second column.
+// The lake screen. It composes the parts and runs the load; the parts live in their own files. Order on the page: the
+// answer field, the reason, the block and the day chart, the steps, the map, the rows that open. desktop.css puts the picture (with no ice, the map) in a second column.
 import type { IceStory, Lake, LatLon } from '../../core/types';
 import { answerFor } from './answer';
 import { createAnswerField } from './answerField';
@@ -61,6 +59,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   let disposed = false;
   let ctl: AbortController | null = null;
   let shown: { lake: Lake; story: IceStory; win: NightWindow } | null = null;
+  let kept: Parameters<typeof show> | null = null; // the answer that a click on land leaves there
   let last: { at: LatLon; exact: boolean; osmId?: string; name?: string } | null = null;
 
   const field = createAnswerField(() => opts.onBack(), (a) => {
@@ -107,6 +106,7 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
   function show(lake: Lake, story: IceStory, today: string, route: Route, note: string | null = null, osmId?: string): void {
     const win = nightWindow(story) ?? { first: 0, today: 0, last: 0 };
     shown = { lake, story, win };
+    kept = [lake, story, today, route, note, osmId];
     const a = answerFor(story, today, opts.today(), route.kind === 'sample' ? 'sample' : note ? 'saved' : 'live');
     field.showAnswer(lake.name, a);
     field.setLink(() => shareLink(location.href, route));
@@ -130,7 +130,6 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
         low: a.range && story.today ? story.today.ice.low : null, high: a.range && story.today ? story.today.ice.high : null,
       };
       rememberLake(entry);
-      count('lake');
       field.setSave({ on: isSaved(entry), toggle: () => { const on = toggleSaved(entry); if (on) count('save'); return on; } });
     } else field.setSave(null);
     opts.onRoute(route, osmId);
@@ -169,13 +168,14 @@ export function renderLakeView(root: HTMLElement, opts: LakeViewOpts): () => voi
       });
       if (mine.signal.aborted || disposed) return;
       // A point that was not picked on the water may be where the user stands: link the lake's center instead.
-      // With saved weather, result.today is the day the copy was saved, so that day reads as the estimate's day.
       const route: Route = { kind: 'lake', at: exact ? at : result.lake.center };
       show(result.lake, result.story, result.today, route, result.saved?.note ?? null, osmId);
+      count('lake');
     } catch (e) {
       if (mine.signal.aborted || disposed) return;
       const s = lakeState({ kind: 'error', error: e, step, exact });
       if (!s) return;
+      if (s.name === 'no-lake' && kept) return void (show(...kept), map.say(WORDS.noLakeThere));
       if (['no-lake', 'river', 'sea'].includes(s.name)) map.lookAt(at, true); else console.warn(e);
       field.showStatus(lakeStatus(s), s.name === 'no-lake' ? null : last?.name ?? null);
       setView('failed');

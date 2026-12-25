@@ -69,7 +69,7 @@ export function reverseUrl(p: LatLon, zoom?: number): string {
     format: 'jsonv2',
     layer: 'natural',
     polygon_geojson: '1',
-    polygon_threshold: '0.0003',
+    polygon_threshold: '0.0002',
     extratags: '1',
     lat: p.lat.toFixed(5),
     lon: p.lon.toFixed(5),
@@ -320,7 +320,7 @@ export function lookupUrl<T extends OsmRef>(cs: T | T[]): string {
     format: 'jsonv2',
     osm_ids: list.map((c) => `${c.osmType}${c.osmId}`).join(','),
     polygon_geojson: '1',
-    polygon_threshold: '0.0005',
+    polygon_threshold: '0.0002',
     extratags: '1',
   });
   return `${NOMINATIM_LOOKUP_URL}?${q}`;

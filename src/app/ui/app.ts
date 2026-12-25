@@ -20,6 +20,9 @@ export interface AppDeps extends StoryDeps {
   searchPlaces(q: string, signal?: AbortSignal): Promise<Place[]>;
 }
 
+/** The controls of the home screen that open a lake. */
+const OPENERS = ['.results button', '.recent button', '.hang-lake'] as const;
+
 const DEFAULT_DEPS: AppDeps = { lakeAt, seasonStart, fetchWeather, growIce, searchPlaces };
 
 /** The data credits on the home screen, the lake screen and in the sheet. */
@@ -46,6 +49,22 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
     return found;
   }
 
+  /** Where the person was on the home screen, and on which control, for the way back to it. */
+  function keepPlace(): void {
+    if (!screen.querySelector('.home')) return;
+    const on = document.activeElement;
+    const from = OPENERS.flatMap((q, i) => { const n = [...screen.querySelectorAll(q)].findIndex((e) => e === on); return n < 0 ? [] : [[i, n] as const]; })[0];
+    history.replaceState({ ...(history.state as object | null), y: Math.round(scrollY), from }, '', location.href);
+  }
+  function takePlace(): void {
+    const { y = 0, from } = (history.state ?? {}) as { y?: number; from?: readonly [number, number] };
+    if (!y && !from) return;
+    scrollTo({ top: y, behavior: 'instant' });
+    const e = from ? screen.querySelectorAll<HTMLElement>(OPENERS[from[0]]!)[from[1]] : null;
+    if (e) e.focus({ preventScroll: true });
+    else if (y > innerHeight / 2) (document.activeElement as HTMLElement | null)?.blur();
+  }
+
   function render(route: Route, exact = true, osmId?: string, name?: string): void {
     cleanup?.();
     how.close();
@@ -63,7 +82,13 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
         credits: CREDITS,
         voyage,
       });
-      void uncover(true);
+      if (loaded) {
+        const mine = opening;
+        takePlace();
+        // What came under the loading screen can have changed the height of the page.
+        void shown().then(() => { if (mine === opening) takePlace(); });
+      }
+      void uncover(!screen.querySelector('.results li'));
       return;
     }
     cleanup = renderLakeView(screen, {
@@ -79,43 +104,57 @@ export function startApp(root: HTMLElement, deps: AppDeps = DEFAULT_DEPS): () =>
       onHow,
       credits: CREDITS,
     });
+    // The keyboard goes on from the top of the new screen.
+    const main = screen.querySelector<HTMLElement>('.lake');
+    if (main && loaded) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
     voyage.arrive(screen);
   }
 
+  /** On the way to a lake: its entry is in the history, and its screen is not there yet. */
+  let onWay = false;
+  /** The first screen of this visit is there. */
+  let loaded = false;
+  /** Each screen that opens has a number: a lake that waits for its flight gives way to a later choice. */
+  let opening = 0;
+
   function go(route: Route): void {
+    opening++;
+    onWay = false;
+    keepPlace();
     history.pushState({ pushed: true }, '', routeQuery(route) || location.pathname);
     render(route);
   }
 
-  let opening = 0;
   async function open(at: LatLon, exact: boolean, osmId?: string, name?: string): Promise<void> {
     const mine = ++opening;
+    const route: Route = { kind: 'lake', at };
+    const st: NavState | { pushed: true } = exact && !osmId ? { pushed: true } : osmId ? { at, exact, osmId, name } : { at, exact };
+    // The entry is there from the click on, so the back button on the way to the lake goes back to this page. A
+    // second choice on the way takes the place of the first.
+    if (!onWay) keepPlace();
+    history[onWay ? 'replaceState' : 'pushState'](st, '', exact && !osmId ? routeQuery(route) : location.pathname);
+    onWay = true;
     await voyage.leave(at);
     // Another lake, or the back button, came first.
     if (mine !== opening) return;
-    const route: Route = { kind: 'lake', at };
-    if (exact && !osmId) {
-      history.pushState({ pushed: true }, '', routeQuery(route));
-    } else {
-      const st: NavState = osmId ? { at, exact, osmId, name } : { at, exact };
-      history.pushState(st, '', location.pathname);
-    }
+    onWay = false;
     render(route, exact, osmId, name);
   }
 
   function fromLocation(): void {
     opening++;
+    onWay = false;
     voyage.stop();
     const { route, exact, osmId } = landingFor(parseRoute(location.search), history.state);
     render(route, exact, osmId, (history.state as NavState | null)?.name);
   }
 
   window.addEventListener('popstate', fromLocation);
-  // A page that loads, or loads again, starts at its top. The way back from a lake still goes to where
-  // the person was, so the browser keeps the places again once the page is there.
+  // A page that loads, or loads again, starts at its top. The way back from a lake goes to where the person was
+  // (takePlace). The browser would do that too early, before the page has its height.
   history.scrollRestoration = 'manual';
   fromLocation();
-  void shown().then(() => { history.scrollRestoration = 'auto'; });
+  loaded = true;
   void uncover(false);
   countVisit();
 

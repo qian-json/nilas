@@ -89,6 +89,10 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
 .results .name { font-weight: var(--w-strong); }
 .results .where { font-size: var(--t-small); color: var(--c-ink-72); }
 .results button:hover { background: var(--c-frost); }
+.results button { -webkit-tap-highlight-color: transparent; }
+.results button:active { background: var(--c-frost); }
+/* It has the focus only so that the keyboard goes on from there. */
+.lake:focus { outline: none; }
 
 /* ---------- The answer field: colour, square edges, large words ---------- */
 .field { background: var(--c-frost); color: var(--c-ink); position: relative; }
@@ -118,7 +122,7 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
 
 /* ---------- Under the field: the notice, the reason ---------- */
 .lead { display: grid; gap: var(--s3); }
-.notice { font-weight: var(--w-strong); text-wrap: balance; }
+.reason { font-weight: var(--w-strong); text-wrap: pretty; }
 .notes { display: grid; gap: var(--s2); }
 .notes li { padding-left: var(--s4); position: relative; }
 .notes li::before { content: ''; position: absolute; left: 0; top: 0.62em; width: var(--s2); height: var(--line-strong); background: var(--c-reed); }

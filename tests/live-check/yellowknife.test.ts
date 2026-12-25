@@ -85,7 +85,10 @@ describe('the lake lookup, replayed', () => {
   test('the saved replies give the bays the live check scores, and the global fetch is put back', async () => {
     const before = globalThis.fetch;
     const points = JSON.parse(readFileSync(new URL('bay-points-2026-12-22.json', DATA), 'utf-8')) as { key: string; lat: number; lon: number }[];
-    const out = await lookupAll(points, recordingFetch(LOOKUP_DIR, { offline: true }));
+    // The replies were saved with coarser outlines than the app asks for now, which says nothing about the lakes.
+    const saved = recordingFetch(LOOKUP_DIR, { offline: true });
+    const asSaved: typeof fetch = (u, init) => saved(String(u).replace(/polygon_threshold=[\d.]+/, `polygon_threshold=${String(u).includes('/lookup') ? '0.0005' : '0.0003'}`), init);
+    const out = await lookupAll(points, asSaved);
     expect(out.map((o) => [o.key, o.lake?.id, o.lake?.areaKm2, o.lake?.depthClass])).toEqual([
       ['yk:back-bay', 'osm:relation/13105340', 1.468, 'small'],
       ['yk:yellowknife-bay', 'osm:relation/13105320', 103.291, 'large'],

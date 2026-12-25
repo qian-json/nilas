@@ -19,7 +19,7 @@ export interface Hero {
   extra(): number;
   /** t: how far the camera has risen, 0 to 1. at: where the top of the ice is now, a part of the screen's height. stands: how the letters stand in space (faceMatrix), or null. */
   rise(t: number, at: number, stands: string | null): void;
-  /** The same for the flight to the globe. null: they are as they were. */
+  /** The same for the flight to the globe. They keep their last picture on it. null: they are as they were. */
   stand(matrix: string | null): void;
   /** What the arrow at the bottom does. */
   onDown(f: () => void): void;
@@ -76,6 +76,9 @@ export function createHero(name: string, text: HTMLElement): Hero {
   let past = 0;
   /** The camera has turned away from the letters (voyage.ts). */
   let away = false;
+  /** They stand on the way of that camera, and keep their picture unless it is stale: their size is new. */
+  let stood = false;
+  let stale = true;
   let placed = () => {};
   let looked: (eye: readonly [number, number]) => void = () => {};
   let grown = still || grownBefore ? 1 : 0;
@@ -89,7 +92,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
 
   function frame(now: number): void {
     queued = 0;
-    if (disposed || !stage || away) return;
+    if (disposed || !stage || away || (stood && grown === 1 && !stale)) return;
     // The ice waits for the loading screen to go.
     if (grown < 1 && open) {
       from ||= now;
@@ -118,6 +121,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
       if (Math.abs(d) > 0.002) near = false;
     }
     looked([eye[0], eye[1] + ease(risen) * 1.6]);
+    stale = false;
     stage.draw({ eye, grown, time, lamp, sheen: lively && doneAt && gleam < 1 ? gleam : null });
     if (!near || (open && (lively || grown < 1)) && risen < 1) ask();
   }
@@ -153,7 +157,7 @@ export function createHero(name: string, text: HTMLElement): Hero {
     [lamp[0], lamp[1], lit] = [e.clientX - box.left, e.clientY - box.top, 1];
     ask();
   };
-  const resized = () => { layout(); stage?.resize(); };
+  const resized = () => { stale = true; layout(); stage?.resize(); ask(); };
   const goFlat = () => {
     stage?.dispose();
     stage = null;
@@ -185,7 +189,8 @@ export function createHero(name: string, text: HTMLElement): Hero {
     layout();
     if (!stage) return;
     el.classList.add('drawn');
-    ask();
+    // At once: the loading screen goes when this is done, and the picture has to be there by then.
+    frame(performance.now());
   }).catch((e: unknown) => console.warn(e)));
   el.addEventListener('pointermove', move);
   el.addEventListener('pointerleave', () => { lit = 0; });
@@ -218,7 +223,13 @@ export function createHero(name: string, text: HTMLElement): Hero {
     onDown(f) { down.addEventListener('click', f); },
     onEye(f) { looked = f; },
     onPlaced(f) { placed = f; },
-    stand(matrix) { canvas.style.transform = matrix ?? ''; },
+    stand(matrix) {
+      canvas.style.transform = matrix ?? '';
+      if (stood === !!matrix) return;
+      stood = !!matrix;
+      el.classList.toggle('stood', stood);
+      ask();
+    },
     rest(on) {
       if (away === on) return;
       away = on;

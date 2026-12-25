@@ -99,7 +99,7 @@ function allShown(): string[] {
  */
 const HELD_OUT_LOOK_2: HeldOutText = {
   look: '2', runDate: '22 December 2026', lakes: '57', readings: '1,681', lowAtOrBelowPct: '97.4', midThinCm: '10.0', midThinIn: '3.9',
-  freezeLakes: '32', freezeDates: '184', freezeMissDays: '11.8', neverFroze: '3',
+  freezeLakes: '32', freezeDates: '184', freezeMissDays: '11.8', neverFroze: '3', thicknessLakes: '35',
   finlandReadings: '1,434', finlandLakes: '14', naReadings: '247', naLakes: '21',
   naOldReadings: '178', naOldLakes: '4', naOldWinters: '10', naOldFirstWinter: '1979-80', naOldLastWinter: '2015-16',
 };
@@ -838,7 +838,7 @@ function heldOutFromNotes(): { text: HeldOutText; commit: string; isoDate: strin
     text: {
       look: '2', runDate: `${Number(look[3])} ${MONTH_NAMES[Number(look[2]) - 1]} ${look[1]}`,
       lakes: same[1]!, readings: th[1]!, lowAtOrBelowPct: th[2]!, midThinCm: th[3]!, midThinIn: (Number(th[3]) / 2.54).toFixed(1),
-      freezeLakes: onLakes[2]!, freezeDates: on[1]!, freezeMissDays: on[2]!, neverFroze: never[3]!,
+      freezeLakes: onLakes[2]!, freezeDates: on[1]!, freezeMissDays: on[2]!, neverFroze: never[3]!, thicknessLakes: String(Number(syke[1]) + Number(na[2])),
       finlandReadings: syke[2]!, finlandLakes: syke[1]!, naReadings: na[1]!, naLakes: na[2]!,
       naOldReadings: old[1]!, naOldLakes: old[3]!, naOldWinters: old[4]!, naOldFirstWinter: itp[1]!, naOldLastWinter: itp[2]!,
     },
@@ -909,7 +909,7 @@ describe('the sheet test section (HOW_WORDS.tested)', () => {
   test('it gives the figures first, then the limits, then the run', () => {
     const t = testedShown(HELD_OUT_LOOK_2).join(' ');
     const order = [
-      '57 lakes have 1,681 readings of measured ice in this test. No number in the model was fitted to them.',
+      '35 lakes have 1,681 readings of measured ice in this test. No number in the model was fitted to them.',
       '97.4% of the readings were at or above the low end of the estimate. In the rest, the ice was thinner than the low end.',
       '11.8 days is the average error of the freeze-over date, for 184 dates on 32 lakes.',
       'So the test says little about lakes in Canada and the US today.',

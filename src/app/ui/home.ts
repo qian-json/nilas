@@ -24,7 +24,7 @@ import { layoutHome } from './layout';
 import { createMore } from './more';
 import { loadRecent, loadSaved, sameLake } from './recent';
 import { MAX_RESULTS, type Place } from './search';
-import { HOME_WORDS, LAND_WORDS, WORDS } from './words';
+import { HOME_WORDS, LAND_WORDS } from './words';
 
 export type { Place } from './search';
 
@@ -81,6 +81,8 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   let voyage: HomeVoyage | null = null;
   const finder = createFinder({ searchPlaces: opts.searchPlaces, onOpen: opts.onOpen, onFound: (found) => { markPlaces(); voyage?.found(found); } });
   const { search, locate } = finder;
+  /** Opens a lake that was not found by the search. */
+  const open: HomeOpts['onOpen'] = (...a) => { finder.forget(); opts.onOpen(...a); };
 
   // The saved lakes, or the ones opened before: one tap from the first screen.
   const saved = loadSaved();
@@ -90,7 +92,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       h('ul', null, ...opened.map((l, i) => {
         const b = h('button', { type: 'button' }, h('strong', null, l.name), ' ',
           h('span', null, `${rowRange({ verdict: l.verdict, low: l.low, high: l.high })}, ${dayLabel(l.date)}`));
-        b.addEventListener('click', () => opts.onOpen(l.at, true, undefined, l.name));
+        b.addEventListener('click', () => open(l.at, true, undefined, l.name));
         return inTurn(h('li', null, b), i);
       })))
     : null;
@@ -105,6 +107,13 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     recent,
   );
   const hero = createHero(NAME, top);
+  // The box has the focus from the start: in an empty box, the keys that scroll a page go on to the next picture.
+  search.input.addEventListener('keydown', (e) => {
+    if (search.input.value || (e.key !== ' ' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    search.input.blur();
+    hero.el.querySelector<HTMLButtonElement>('.hero-down')?.click();
+  });
   const landing = createLanding(hero);
   voyage = opts.voyage?.home({ hero, landing, form: search.form, input: search.input, results: search.results, found: finder.found() }) ?? null;
 
@@ -120,11 +129,11 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   const thinner = 100 - HELD_OUT.lowAtOrBelowPct;
   const how = opts.onHow ? howButton('btn', opts.onHow) : null;
   const proof = h('section', { class: 'proof', 'aria-labelledby': 'proof-heading' },
-    testDots(HELD_OUT.readings, thinner),
     h('div', { class: 'proof-text' },
       h('h2', { id: 'proof-heading' }, LAND_WORDS.tested(n.readings)),
       h('ul', { class: 'proof-key' }, h('li', { class: 'thick' }, LAND_WORDS.testedThick(n.lowAtOrBelowPct)), h('li', { class: 'thin' }, LAND_WORDS.testedThin(thinner.toFixed(1)))),
-      h('p', { class: 'proof-where' }, LAND_WORDS.testedWhere(n.lakes)), how));
+      h('p', { class: 'proof-where' }, LAND_WORDS.testedWhere(n.thicknessLakes)), how),
+    testDots(HELD_OUT.readings, thinner));
 
   let lakePins: MapPin[] = [];
   /** Marks the results on the map and moves the map to them. */
@@ -135,11 +144,11 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
 
   function drawLakes(results: (RowResult | null)[]): void {
     const rows = HOME_LAKES.map((d, i) => ({
-      name: d.name, where: d.place, at: d.at, result: results[i], onOpen: () => opts.onOpen(d.at, true, undefined, d.name),
+      name: d.name, where: d.place, at: d.at, result: results[i], onOpen: () => open(d.at, true, undefined, d.name),
     }));
     drawColumns(list, line, rows);
     const mine = opened.filter((l) => !HOME_LAKES.some((d) => sameLake(d, l))).map((l) => ({
-      name: l.name, at: l.at, result: { verdict: l.verdict, low: l.low, high: l.high }, onOpen: () => opts.onOpen(l.at, true, undefined, l.name),
+      name: l.name, at: l.at, result: { verdict: l.verdict, low: l.low, high: l.high }, onOpen: () => open(l.at, true, undefined, l.name),
     }));
     lakePins = [...mine, ...rows].map((l) => lakePin(l, l.onOpen));
     if (!search.results.childElementCount) homePins.set(lakePins);
@@ -158,8 +167,6 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     if (days.length) setText(lakesDate, `${LAND_WORDS.lakesOn(dayLabelWithYear(days[0]))} ${LAND_WORDS.lakesKey}`);
   });
 
-  const sample = h('button', { type: 'button', class: 'link' }, WORDS.sample);
-  sample.addEventListener('click', () => opts.onSample());
   // What the name means, and the way back to the search box.
   const logo = h('div', { class: 'logo' });
   logo.innerHTML = logoSvg();
@@ -181,10 +188,10 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
         h('div', { class: 'map-says' }, h('h2', { id: 'map-heading' }, LAND_WORDS.map), h('p', { class: 'map-hint' })), mapEl),
       word,
       h('div', { class: 'home-end' },
-        sample, more.el),
+        more.el),
     ),
   );
-  const unLayout = layoutHome({ root, search: search.input, map: mapEl, onPick: (at) => opts.onOpen(at, true) });
+  const unLayout = layoutHome({ root, search: search.input, map: mapEl, onPick: (at) => open(at, true) });
 
   return () => {
     disposed = true;

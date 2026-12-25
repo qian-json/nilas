@@ -7,6 +7,7 @@
 import {
   BEATS, depthAt, ease, edgeAt, go, part, faceMatrix, restFor, RESTS, SCREENS, shownAt, SIDES, viewAt, type ReplayDay, type Shown, type Side, type View,
 } from '../ice/camera';
+import { RANGE_LABEL } from '../ice/depths';
 import type { IceStage } from '../ice/stage';
 import { THRESHOLDS_CM } from '../../core/ice/params';
 import type { DayWeather, IceStory, Lake } from '../../core/types';
@@ -91,9 +92,11 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   min.append(h('strong', null, LAND_WORDS.min), h('span', null, LAND_WORDS.minSource));
   const low = mark('low');
   const high = mark('high');
+  const zone = mark('zone');
+  zone.textContent = RANGE_LABEL;
   const cut = h('div', { class: 'land-cut' },
     h('div', { class: 'land-how' }, h('h2', null, LAND_WORDS.what), h('p', null, LAND_WORDS.whatDoes)),
-    h('div', { class: 'land-day' }, h('h3', null, LAND_WORDS.replayTitle, ', ', when), range, air, bars), where, low, high);
+    h('div', { class: 'land-day' }, h('h3', null, LAND_WORDS.replayTitle, ', ', when), range, air, bars), where, zone, low, high);
 
   const stageEl = h('div', { class: 'land-stage' }, canvas, h('div', { class: 'land-split', 'aria-hidden': 'true' }), ask, sides, fall, min, cut);
   // Where a touch screen stops: one mark for each picture, one for the winter and one for its end.
@@ -135,6 +138,8 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
     setText(high, p ? LAND_WORDS.depth(p.inHi) : '');
     low.hidden = !p?.inLo;
     high.hidden = !p;
+    // Under 4 inches it would cover the red line.
+    zone.hidden = !p || p.inLo < 4;
   }
 
   /** The first px of the scroll that moves the camera, and how many px move it. A tall first screen scrolls to its end before that. */
