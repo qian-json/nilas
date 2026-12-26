@@ -164,7 +164,7 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
   function load(): Promise<Globe | null> {
     if (calm || ended) return Promise.resolve(null);
     asked ??= import('../globe/index')
-      .then(({ createGlobe }) => createGlobe(`${import.meta.env.BASE_URL}land.webp`, () => { stop(); globe = null; asked = Promise.resolve(null); }))
+      .then(({ createGlobe }) => createGlobe(new URL('land.webp', document.baseURI).href, () => { stop(); globe = null; asked = Promise.resolve(null); }))
       .then((g) => (globe = g))
       .catch((e: unknown) => { console.warn(e); return null; });
     return asked;
