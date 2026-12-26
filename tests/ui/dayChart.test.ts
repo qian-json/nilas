@@ -115,13 +115,13 @@ describe('words over the chart', () => {
   test('the trend sentence gives the last day and its range', () => {
     const d = days(10);
     const win = { first: 0, today: 9, last: 16 };
-    expect(trendText(story(d), win)).toBe('Nilas estimates thicker ice by 17 December: 3 to 6 inches.');
+    expect(trendText(story(d), win)).toBe('Nilas estimates thicker ice by 17 December: 3 to 6 inches');
     expect(trendText(story([...d].reverse()), win)).toMatch(/thinner/);
     expect(trendText(story([day(0, 5, 9), day(1, 5, 9, true)]), { first: 0, today: 0, last: 1 })).toMatch(/about the same/);
     expect(trendText(story([day(0, 5, 9), day(1, 0, 0, true)]), { first: 0, today: 0, last: 1 })).toMatch(/no ice by/);
     expect(trendText(story(d), { first: 0, today: 16, last: 16 })).toBeNull();
     // No ice now: the sentence gives the first day with ice. No ice at all: no sentence.
-    expect(trendText(story([day(0, 0, 0), day(1, 0, 3, true), day(2, 2, 6, true)]), { first: 0, today: 0, last: 2 })).toBe('Nilas estimates the first ice on 2 December and 0 to 3 inches by 3 December.');
+    expect(trendText(story([day(0, 0, 0), day(1, 0, 3, true), day(2, 2, 6, true)]), { first: 0, today: 0, last: 2 })).toBe('Nilas estimates the first ice on 2 December and 0 to 3 inches by 3 December');
     expect(trendText(story([day(0, 0, 0), day(1, 0, 0, true)]), { first: 0, today: 0, last: 1 })).toBeNull();
   });
 

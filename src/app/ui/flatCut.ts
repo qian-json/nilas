@@ -56,7 +56,7 @@ export function createFlatCut(): FlatCut {
   const el = h('div', { class: 'flat', hidden: '', 'aria-hidden': 'true' },
     h('span', { class: 'f-snow' }), h('span', { class: 'f-low' }), range, walk, zeroMark, snowMark, lowMark, highMark,
   );
-  // Room for "DNR minimum" beside the drawing.
+  // Room for the name of the line beside the drawing.
   el.style.left = '124px';
   let depth = THRESHOLDS_CM.walk * 2.5; // cm shown below the surface
   let day: IceDay | undefined;

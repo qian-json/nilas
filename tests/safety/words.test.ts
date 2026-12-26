@@ -29,7 +29,7 @@ test('safety sentences follow the wording rules', () => {
     expect(s, s).not.toMatch(/[—–→←…~]/);
     expect(s, s).not.toMatch(/\b[A-Z]{4,}\b/);
     expect(s.toLowerCase(), s).not.toMatch(/\b(just|simply|really|truly|only|still|maybe|probably|likely|definitely)\b/);
-    if (/4 inches/.test(s)) expect(s, s).toMatch(/Minnesota DNR/);
+    expect(s, s).not.toMatch(/DNR/);
   }
 });
 
@@ -42,18 +42,18 @@ test('a held-back answer tells the person to stay off and never says the low end
   }
 });
 
-test('the early-ice and decaying-ice sentences give the rules\' numbers and name their source', () => {
+test('the early-ice and decaying-ice sentences give the rules\' numbers', () => {
   expect(HELD_BACK_WORDS['new-ice']).toContain(`formed ${NEW_ICE_DAYS} days ago or less`);
-  expect(HELD_BACK_WORDS['new-ice']).toMatch(/Minnesota DNR/);
+  expect(HELD_BACK_WORDS['new-ice']).toMatch(/thinner toward the middle of the lake/);
   expect(HELD_BACK_WORDS['decaying-ice']).toContain(`on at least 1 of the last ${THAW_WINDOW_DAYS} days`);
-  expect(HELD_BACK_WORDS['decaying-ice']).toMatch(/Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice/);
+  expect(HELD_BACK_WORDS['decaying-ice']).toMatch(/The 4-inch rule does not hold for honeycomb ice/);
 });
 
-test('the recent-weather sentences give the rules\' numbers and name their source', () => {
+test('the recent-weather sentences give the rules\' numbers', () => {
   expect(HELD_BACK_WORDS.thaw).toMatch(/above 0 °C \(32 °F\) for a whole day/);
   expect(HELD_BACK_WORDS.thaw).toMatch(/US Army cold regions lab says ice loses strength when the air stays above 0 °C for 24 hours or more/);
   expect(HELD_BACK_WORDS.rain).toContain(`Rain of ${RAIN_MM} mm (0.04 in) or more`);
-  expect(HELD_BACK_WORDS.rain).toMatch(/Wisconsin DNR/);
+  expect(HELD_BACK_WORDS.rain).toMatch(/can make ice weak/);
   expect(HELD_BACK_WORDS.slush).toMatch(/stay off the ice until this slush has frozen through/);
   expect(HELD_BACK_WORDS['heavy-snow']).toContain(`New snow of ${HEAVY_SNOW_CM} cm (6 in) or more`);
   expect(CAUTION_WORDS['cold-drop']).toContain(`fell by ${COLD_DROP_C} °C (18 °F) or more`);
@@ -63,11 +63,11 @@ test('the recent-weather sentences give the rules\' numbers and name their sourc
 
 test('the melts-today caution says the ice melts during today and tells the person to stay off', () => {
   expect(CAUTION_WORDS['melts-today']).toMatch(/had ice at the start of today/);
-  expect(CAUTION_WORDS['melts-today']).toMatch(/Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice/);
+  expect(CAUTION_WORDS['melts-today']).toMatch(/The 4-inch rule does not hold for honeycomb ice/);
   expect(CAUTION_WORDS['melts-today']).toMatch(/Do not walk on any ice that is left\.$/);
 });
 
-test('the water-body sentences give the action second, name their source and do not call the water a lake', () => {
+test('the water-body sentences give the action second and do not call the water a lake', () => {
   for (const r of ['salt-water', 'sea-bay', 'flowing-water'] as const) {
     const s = HELD_BACK_WORDS[r];
     expect(s, r).toMatch(/^On OpenStreetMap, [^.]+\. Do not walk on this ice\. /);
@@ -75,7 +75,7 @@ test('the water-body sentences give the action second, name their source and do 
     expect(s, r).not.toMatch(/this lake/);
   }
   expect(HELD_BACK_WORDS['salt-water']).toMatch(/salt water ice is not as strong as fresh water ice/);
-  expect(HELD_BACK_WORDS['flowing-water']).toMatch(/Minnesota DNR says that ice over a current is often dangerous/);
+  expect(HELD_BACK_WORDS['flowing-water']).toMatch(/Stay off ice over a current/);
   expect(CAUTION_WORDS['no-outline']).toMatch(/no shore outline for this lake/);
 });
 

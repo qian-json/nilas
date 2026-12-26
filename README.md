@@ -17,7 +17,7 @@ Nilas estimates today's ice thickness on a lake from the daily weather and draws
 
 - No ice in any run: "Nilas estimates that this lake has no ice today."
 - Low estimate under the [Minnesota DNR](https://www.dnr.state.mn.us/safety/ice/thickness.html) minimum of 4 inches (10 cm) at the start or end of today, with white ice counted at half its thickness, as the DNR advises: "Do not walk on this ice." Nilas also says this for ice 7 days old or less, after a thaw, rain, slush or heavy snow, and with no weather for today.
-- Otherwise: "Drill a hole and measure the ice before you walk on it."
+- Otherwise: "This ice is likely thick enough", with "Drill a hole and measure the ice first" right under it.
 
 Nilas never says that ice will hold you.
 

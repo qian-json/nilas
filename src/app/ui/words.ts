@@ -1,4 +1,5 @@
 // Every word the app shows, in one place. Rules: notes/wording.md.
+// A heading, a label or a line that is one sentence has no full stop. Two sentences or more have them.
 // Never tell anyone the ice is safe. The only verdicts are the three below.
 // This file imports nothing from format.ts: format.ts works out the numbers
 // and passes them, already written out, to the sentence builders in SAY.
@@ -6,15 +7,10 @@ import { NAME } from '../../brand';
 import type { CautionId, HeldBackReason, IceStory, Verdict } from '../../core/types';
 
 /**
- * The 4-inch rule, with its source, as two full sentences. It spells out DNR, so every answer
- * shows it before any other mention of the DNR. The second sentence says that Nilas uses the
- * Minnesota figure for lakes outside Minnesota too (Frame Lake is in Canada).
+ * The 4-inch rule. The number is the Minnesota DNR's. The app says who it is from once, in the sheet with the
+ * sources (HOW_WORDS.lines), and does not repeat the agency in the answers.
  */
-const DNR_LONG = '(Department of Natural Resources)';
-
-export const DNR_RULE =
-  `The Minnesota DNR ${DNR_LONG} says to stay off ice thinner than 4 inches (10 cm). ` +
-  `${NAME} uses this number for lakes in every state and country.`;
+export const MIN_RULE = 'Stay off ice thinner than 4 inches (10 cm).';
 
 /** What the estimate leaves out, in two sentences. */
 const UNSEEN = `${NAME} cannot see springs, moving water, or cracks and ridges in the ice. The ice near them can be thinner.`;
@@ -31,17 +27,19 @@ export const VERDICT_WORDS: Record<Verdict, string> = {
   // action, the freeze line gives the freeze-up date or says there is none before the forecast ends,
   // and the band readout shows the label "No ice".
   'open-water': `${NAME} estimates that this lake has no ice today.`,
-  'not-yet': `${NAME} estimates that the low end of the ice on this lake is below 4 inches (10 cm). Do not walk on this ice. ${DNR_RULE}`,
-  'maybe-drill': `${NAME} estimates that the low end of the ice on this lake is 4 inches (10 cm) or more. Drill a hole and measure the ice before you walk on it. ${DNR_RULE}`,
+  'not-yet': `${NAME} estimates that the low end of the ice on this lake is below 4 inches (10 cm). Do not walk on this ice. ${MIN_RULE}`,
+  'maybe-drill': `${NAME} estimates that the low end of the ice on this lake is 4 inches (10 cm) or more. Drill a hole and measure the ice before you walk on it. ${MIN_RULE}`,
 };
 
 /** The answer as one short sentence per verdict: the largest line on the lake screen. */
 export const VERDICT_SHORT: Record<Verdict, string> = {
   // An action, as on the other two answers: the line above it says there is no ice. Ice near the shore
   // can form before the estimate gives the lake any ice.
-  'open-water': 'Do not walk on any ice on this lake.',
-  'not-yet': 'Do not walk on this ice.',
-  'maybe-drill': 'Drill a hole and measure the ice.',
+  'open-water': 'Do not walk on any ice on this lake',
+  'not-yet': 'Do not walk on this ice',
+  // An answer, not an order: the thickness, which is what the estimate knows. That a hole must be drilled first
+  // stands right under it (ANSWER_WORDS.reasonDrill).
+  'maybe-drill': 'This ice is likely thick enough',
 };
 
 /**
@@ -106,11 +104,11 @@ export const WORDS = {
   searchLabel: 'Lake name or nearby town',
   searchPlaceholder: 'Lake name or town',
   searchGo: 'Search',
-  searching: `${NAME} is searching for places with that name.`,
+  searching: `${NAME} is searching for places with that name`,
   noResults: `${NAME} found no lake or town with that name. Check the spelling or search for a nearby town.`,
   searchFailed: `${NAME} could not reach the place search. Check that your device is online and search again.`,
   locate: 'Use my location',
-  locating: `${NAME} is asking your browser for your location.`,
+  locating: `${NAME} is asking your browser for your location`,
   noLocation: `Your browser did not give ${NAME} your location. Search for the lake by name instead.`,
   sample: 'Show the sample lake',
 
@@ -123,14 +121,14 @@ export const WORDS = {
   save: 'Save',
   saved: 'Saved',
   share: 'Copy a link to this lake',
-  copied: `${NAME} copied the link.`,
+  copied: `${NAME} copied the link`,
   sharePrompt: 'Copy this link to share this lake:',
   sampleBadge: `${NAME} made up the weather on this page for a demonstration. The ice numbers do not describe the real lake.`,
   // On every screen, open water and "not yet" included, so it gives no step that sends a person
   // onto the ice: it forbids walking on ice nobody measured, and the answer gives the rest.
   estimate: `${NAME} estimates the ice from weather data and does not measure it. The ice on your lake can be thinner than this estimate. Do not walk on ice that you have not measured.`,
   /** The estimate notice right under the answer, on every lake screen. */
-  estimateShort: `${NAME} estimates the ice and does not measure it.`,
+  estimateShort: `${NAME} estimates the ice and does not measure it`,
   steps: {
     lake: `${NAME} is looking up the outline of the lake on OpenStreetMap.`,
     weather: `${NAME} is downloading the daily weather at this lake since the start of the ice season.`,
@@ -225,10 +223,10 @@ function movingWater(name: string | null, type: string): string {
 /**
  * Minnesota DNR, Ice safety (https://www.dnr.state.mn.us/safety/ice/, read 22 Dec 2026): "Ice formed
  * over flowing water and currents is often dangerous." Shortened to "moving water" for the grade 7
- * check (the full wording scored 7.57). DNR spelled out: the river answer has no other mention of it.
+ * check (the full wording scored 7.57).
  */
 const MOVING_WATER_RULE =
-  'The Minnesota DNR (Department of Natural Resources) says that ice over moving water is often dangerous.';
+  'Stay off ice over moving water. It is often dangerous.';
 
 /** Sentence builders. Arguments arrive as whole numbers or as dates already written out ("14 December"). */
 export const SAY = {
@@ -258,12 +256,12 @@ export const SAY = {
   verdictNoData: `${NAME} has no weather data for today, so it cannot estimate the ice on this lake. Do not walk on this ice until you drill a hole and measure it.`,
   /** amount: SAY.iceAmount output. low: SAY.iceLow output for the low end of the same band. */
   verdictNotYet: (amount: string, low?: string) =>
-    `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${DNR_RULE} ${lowEndLine(low, false)}`,
+    `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${MIN_RULE} ${lowEndLine(low, false)}`,
   /** amount: SAY.iceAmount output. low: SAY.iceLow output for the low end of the same band. */
   verdictMaybe: (amount: string, low?: string) =>
     `${NAME} estimates ${amount} of ice on this lake today. Drill a hole and measure the ice before you walk on it. ` +
-    `${DNR_RULE} ${lowEndLine(low, true)} ` +
-    `The Minnesota DNR doubles the minimum to 8 inches (20 cm) for white ice. ${WHITE_ICE} ${UNSEEN}`,
+    `${MIN_RULE} ${lowEndLine(low, true)} ` +
+    `White ice doubles the minimum to 8 inches (20 cm). ${WHITE_ICE} ${UNSEEN}`,
 
   /** when: "on 14 December" (SAY.onDate) or "between 12 and 19 December" (SAY.betweenDates). */
   froze: (when: string) => `${NAME} estimates that this lake froze over ${when}.`,
@@ -319,7 +317,7 @@ export const HOME_WORDS = {
   title: ['How thick is', 'your lake\u2019s ice?'],
   /** On the button of the search box. */
   go: 'Check the ice',
-  chooseResult: 'Choose your lake.',
+  chooseResult: 'Choose your lake',
   recent: 'Lakes you opened',
   /** In its place once a lake is saved. */
   saved: 'Your saved lakes',
@@ -328,11 +326,14 @@ export const HOME_WORDS = {
   /** Under the name of a lake opened before, when its day is not the day beside the heading. */
   openedOn: (date: string) => `Estimate for ${date}`,
   /** Under the map's heading while it shows a large area, where a click or a tap zooms in (PICK_MIN_ZOOM in map/index.ts). */
-  mapHintZoom: 'Choose a place on the map to zoom in.',
+  mapHintZoom: 'Choose a place on the map to zoom in',
   /** Beside the globe of the search. */
   globeHint: 'Drag to move. Scroll to zoom. Click a lake to check its ice.',
   globeTouch: 'Drag to move. Pinch to zoom. Tap a lake to check its ice.',
   globeZoom: 'Map zoom',
+  /** Beside the search box: the globe without a search, and the way back from it. */
+  globeOpen: 'Choose on a map',
+  globeClose: 'Close the map',
   clearSearch: 'Clear the search box',
 } as const;
 
@@ -347,50 +348,53 @@ export const LAND_WORDS = {
   ask: 'Which is which?',
   askSides: 'One side of this frozen lake has 2 inches of ice. The other has 12.',
   inches: (n: number) => `${n} inches`,
-  looked: 'They look the same from above.',
+  looked: 'They look the same from above',
   // Minnesota DNR release, https://www.dnr.state.mn.us/news/2026/12/17/ice-begins-form-minnesota-dnr-urges-extreme-caution
-  deaths: ['275', 'people have died falling through the ice in Minnesota in the past 50 years.'],
-  deathsSource: 'Minnesota DNR, 17 December 2026',
+  deaths: ['275', 'people have died falling through the ice in Minnesota in the past 50 years'],
+  /** That is one state. No agency counts the whole US; the study counts winter drownings, not only through ice. Sharma et al. 2020, https://doi.org/10.1371/journal.pone.0241222 */
+  deathsMore: 'That is one state. Researchers counted more than 4,000 winter drownings in 10 countries.',
+  deathsSource: 'Sources: Minnesota DNR, 2026, and a study by Sharma and others, 2020',
   /** Right after the deaths: what the app is for, and what it does. How it works is in the sheet. */
-  what: `${NAME} helps prevent these deaths.`,
-  whatDoes: 'Its algorithm predicts your lake\'s ice thickness.',
+  what: `${NAME} helps prevent these deaths`,
+  whatDoes: 'Its algorithm predicts your lake\'s ice thickness',
   replayTitle: 'Ice on Frame Lake',
   /** The mean air temperature of the day. Both numbers arrive with a minus sign where they need one. */
   air: (f: string, c: string) => `Air each day: ${f} °F (${c} °C)`,
-  /** On the red line, always with minSource under it; the columns further down repeat it alone. */
+  /** On the red line, with minSource under it; the columns further down repeat it alone. */
   min: '4 inches',
-  minSource: 'Minimum for walking, Minnesota DNR',
+  minSource: 'Minimum for walking',
   /** On the line at the low and at the high end of the estimate. */
   depth: (inches: number) => `${inches} in`,
   /** Over the example lakes. date has the year. */
-  lakes: 'Search a lake. Get an answer.',
+  lakes: 'Search a lake, get an answer',
   lakesOn: (date: string) => `${NAME} estimates for ${date}.`,
   lakesKey: 'The ice can end anywhere in the striped part.',
   /** Beside the dots. readings: "1,681". */
-  tested: (readings: string) => `Checked against ${readings} measurements of real ice.`,
+  tested: (readings: string) => `Checked against ${readings} measurements of real ice`,
   /** The key of the dots. pct: "97.4" and "2.6". */
-  testedThick: (pct: string) => `${pct}%: the ice was as thick as the low estimate, or thicker.`,
-  testedThin: (pct: string) => `${pct}%: the ice was thinner than the low estimate.`,
+  testedThick: (pct: string) => `${pct}%: the ice was as thick as the low estimate, or thicker`,
+  testedThin: (pct: string) => `${pct}%: the ice was thinner than the low estimate`,
   testedWhere: (lakes: string) => `Each dot is one measurement from one of ${lakes} lakes. Most of the measurements are from Finland.`,
-  map: 'Or find it on the map.',
+  map: 'Or find it on the map',
   /** The end of the page, beside the logo with its line. The word is in the NSIDC glossary: https://nsidc.org/learn/cryosphere-glossary/nilas */
-  word: `${NAME} is the word for sea ice thinner than the red line.`,
+  word: `${NAME} is the word for sea ice thinner than the red line`,
   wordSource: 'Less than 10 cm: National Snow and Ice Data Center, glossary',
-  free: `${NAME} is free and needs no account.`,
+  free: `${NAME} is free and needs no account`,
   find: 'Find your lake',
+  up: 'Back to the top',
 } as const;
 
 /** The answer in two or three words, for a row in a list. The lake screen has the full sentence. */
 export const ROW_ANSWER: Record<Verdict, string> = {
   'open-water': 'Do not walk',
   'not-yet': 'Do not walk',
-  'maybe-drill': 'Measure first',
+  'maybe-drill': 'Likely thick enough',
 };
 
 /** The coloured field at the top of the lake screen, and the reason under it. */
 export const ANSWER_WORDS = {
   /** The large line when there is no ice. when: "today" or "on 21 December". */
-  noIce: (when: string) => `${NAME} estimates no ice ${when}.`,
+  noIce: (when: string) => `${NAME} estimates no ice ${when}`,
   today: 'today',
   on: (date: string) => `on ${date}`,
   /** "0 to 7 inches". */
@@ -400,10 +404,10 @@ export const ANSWER_WORDS = {
   traceInches: 'Under half an inch',
   traceCm: 'under 1 cm',
   /** Why the answer is "do not walk": the low end against the 4-inch minimum. low: ANSWER_WORDS.low output. */
-  reasonStop: (low: string) => `By this estimate, the ice can be as thin as ${low}. The Minnesota DNR says to stay off ice thinner than 4 inches (10 cm).`,
-  /** Why the answer is "drill": the estimate clears the minimum, and Nilas cannot see the thin places. */
-  reasonDrill: (low: string) => `The low end of the estimate is ${low}. The ice can be thinner in places that ${NAME} cannot see.`,
-  reasonNoData: `${NAME} has no weather data for today, so it cannot estimate the ice.`,
+  reasonStop: (low: string) => `By this estimate, the ice can be as thin as ${low}. The minimum for walking is 4 inches (10 cm).`,
+  /** Under "likely thick enough": the low end, and what to do first, because Nilas cannot see the thin places. */
+  reasonDrill: (low: string) => `The low end of the estimate is ${low}. The minimum for walking is 4 inches (10 cm). Drill a hole and measure the ice first, because it can be thinner in places that ${NAME} cannot see.`,
+  reasonNoData: `${NAME} has no weather data for today, so it cannot estimate the ice`,
   /** "0 inches", "less than 1 inch (2 cm)", "3 inches (9 cm)". */
   low: (inches: number, cm: number) => (cm <= 0 ? '0 inches' : inches <= 0 ? `less than 1 inch (${cm} cm)` : `${inches} ${inchWord(inches)} (${cm} cm)`),
   /** The middle estimate, for the collapsed details. */
@@ -412,8 +416,8 @@ export const ANSWER_WORDS = {
   allNone: (when: string) => `The low, the middle and the high estimate all have no ice ${when}.`,
   /** What the estimate leaves out, for the details. */
   unseen: UNSEEN,
-  /** The source of the 4 inches, with DNR spelled out, for the details. */
-  rule: `DNR stands for Department of Natural Resources. ${NAME} uses the Minnesota DNR minimum of 4 inches (10 cm) for lakes in every state and country.`,
+  /** Where the 4 inches hold, for the details. Their source is in the sheet. */
+  rule: `${NAME} uses the minimum of 4 inches (10 cm) for every lake.`,
 } as const;
 
 /**
@@ -421,11 +425,11 @@ export const ANSWER_WORDS = {
  * details below. null: the caution has its own place on the screen or its full text is enough.
  */
 export const CAUTION_SHORT: Record<CautionId, string | null> = {
-  'white-ice-counted': `Part of this ice is white ice, and ${NAME} counts it at half its thickness.`,
-  'cold-drop': 'The air cooled by 10 °C (18 °F) or more in one day, and the ice can be brittle.',
-  'melts-today': `${NAME} estimates that ice on this lake melts today.`,
-  'no-outline': `OpenStreetMap has no outline for this lake, so ${NAME} does not know its size.`,
-  'filled-weather': 'The weather for today or the day before is missing, so rain, snow or a thaw may not show here.',
+  'white-ice-counted': `Part of this ice is white ice, and ${NAME} counts it at half its thickness`,
+  'cold-drop': 'The air cooled by 10 °C (18 °F) or more in one day, and the ice can be brittle',
+  'melts-today': `${NAME} estimates that ice on this lake melts today`,
+  'no-outline': `OpenStreetMap has no outline for this lake, so ${NAME} does not know its size`,
+  'filled-weather': 'The weather for today or the day before is missing, so rain, snow or a thaw may not show here',
   'ice-on-open-water': null,
 };
 
@@ -447,12 +451,12 @@ export const CHART_WORDS = {
   keyRange: 'Low to high',
   keyMinimum: 'Minimum for walking',
   /** Under the plot when the ice appears in the forecast. amount: "0 to 2 inches". */
-  firstIce: (first: string, last: string, amount: string) => `${NAME} estimates the first ice on ${first} and ${amount} by ${last}.`,
+  firstIce: (first: string, last: string, amount: string) => `${NAME} estimates the first ice on ${first} and ${amount} by ${last}`,
   /** The line under the plot: what the forecast does to the ice. amount: "2 to 9 inches". */
   trend(way: 'thicker' | 'thinner' | 'same' | 'gone', date: string, amount: string): string {
-    if (way === 'gone') return `${NAME} estimates no ice by ${date}.`;
-    if (way === 'same') return `${NAME} estimates about the same ice by ${date}: ${amount}.`;
-    return `${NAME} estimates ${way} ice by ${date}: ${amount}.`;
+    if (way === 'gone') return `${NAME} estimates no ice by ${date}`;
+    if (way === 'same') return `${NAME} estimates about the same ice by ${date}: ${amount}`;
+    return `${NAME} estimates ${way} ice by ${date}: ${amount}`;
   },
 } as const;
 
@@ -460,9 +464,9 @@ export const CHART_WORDS = {
 export const BLOCK_WORDS = {
   /** The text a screen reader gets for the drawing. amount: SAY.iceAmount output, or null for no ice. */
   alt: (day: string, amount: string | null) =>
-    `A block of lake ice cut open, drawn for ${day}: ${amount ? `an estimated ${amount} of ice` : 'no ice'}. A red line marks 4 inches (10 cm), the Minnesota DNR minimum.`,
+    `A block of lake ice cut open, drawn for ${day}: ${amount ? `an estimated ${amount} of ice` : 'no ice'}. A red line marks 4 inches (10 cm), the minimum for walking.`,
   /** In place of the key on a day with no ice, when the drawing is water only. */
-  none: `${NAME} estimates no ice on this day.`,
+  none: `${NAME} estimates no ice on this day`,
 } as const;
 
 /**
@@ -473,12 +477,12 @@ export const STEP_WORDS = {
   heading: 'Before you walk on this ice',
   /** Under the answer "Do not walk on this ice". */
   stopHeading: 'What to do',
-  wait: 'Wait until the lowest estimate is at the Minnesota DNR minimum of 4 inches (10 cm).',
+  wait: 'Wait until the lowest estimate is 4 inches (10 cm) or more',
   /** When the low end is over 4 inches and something else holds the answer back. */
-  waitHeld: 'Stay off this ice today. Look at this page again tomorrow.',
-  drill: 'Drill a hole near the shore and measure the ice.',
-  thin: 'Stay off if the ice is thinner than 4 inches (10 cm). The Minnesota DNR doubles this to 8 inches (20 cm) for white, cloudy ice.',
-  repeat: 'Drill and measure again every 150 feet (45 m), as the US Army says.',
+  waitHeld: 'Stay off this ice today, and look at this page again tomorrow',
+  drill: 'Drill a hole near the shore and measure the ice',
+  thin: 'Stay off if the ice is thinner than 4 inches (10 cm), or 8 inches (20 cm) for white, cloudy ice',
+  repeat: 'Drill and measure again every 150 feet (45 m), as the US Army says',
   /** On a lake with no ice. */
   openHeading: 'If you see ice on this lake',
   /** On water that Nilas does not estimate. */
@@ -491,10 +495,10 @@ export const MORE_WORDS = {
   counts: `${NAME} counts visits, lakes opened and lakes saved. It does not keep your name, your place or which lake it was.`,
   why: `Why ${NAME} gives this answer`,
   mapHeading: 'Lake outline',
-  mapHint: 'Choose another lake on the map to estimate its ice.',
+  mapHint: 'Choose another lake on the map to estimate its ice',
   /** The heading when Nilas found no lake at the point. */
   mapHeadingNone: 'Choose a lake',
-  mapHintNone: 'Choose your lake on the map.',
+  mapHintNone: 'Choose your lake on the map',
 } as const;
 
 /** The credit line that stays visible on every screen that shows the data. The licenses are in WORDS.credits. */
@@ -594,11 +598,10 @@ export const HOW_WORDS = {
         { text: 'news release of 17 December 2026', href: HOW_LINKS.dnrEarlyIce }, '.',
       ],
       [
-        'The Minnesota DNR says to double its numbers for clear ice when the ice is white. ' +
-          'So the 8-inch (20 cm) line is the 4-inch line for white ice. It says this in its ',
+        'White ice has to be twice as thick, so the 8-inch (20 cm) line is the 4-inch line for white ice. The same agency says this in its ',
         { text: 'news release of 12 January 2026', href: HOW_LINKS.dnrWhiteIce }, '.',
       ],
-      [`${NAME} uses these Minnesota DNR numbers for lakes in every state and country.`],
+      [`${NAME} uses these numbers for every lake.`],
     ] satisfies HowLine[],
   },
   tested: {
@@ -637,20 +640,20 @@ export const HOW_WORDS = {
 export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   'white-ice':
     `${NAME} estimates that part of this ice is white ice. ${WHITE_ICE} ` +
-    'The Minnesota DNR says white ice is about half as strong as clear ice. ' +
+    'White ice is about half as strong as clear ice. ' +
     `${NAME} counts each inch of white ice as half an inch of clear ice. ` +
     'Counted that way, the low end of this estimate is below 4 inches (10 cm) at the start of today.',
   'grows-today':
     'The low end of this estimate is below 4 inches (10 cm) at the start of today. ' +
-    'By the end of today, the low end reaches the Minnesota DNR minimum. ' +
+    'By the end of today, the low end reaches 4 inches. ' +
     'That growth comes from the weather forecast. ' +
     `${NAME} gives its answer for the start of today.`,
   // Source: Minnesota DNR, 17 Dec 2026, https://www.dnr.state.mn.us/news/2026/12/17/ice-begins-form-minnesota-dnr-urges-extreme-caution
   // The 7 days are NEW_ICE_DAYS in src/core/safety/rules.ts.
   'new-ice':
     `${NAME} estimates that this ice formed 7 days ago or less. ` +
-    'The Minnesota DNR says that new ice grows out from the shore and is thinner toward the middle of the lake. ' +
-    'The DNR also says that the thickness of new ice changes from place to place.',
+    'New ice grows out from the shore and is thinner toward the middle of the lake. ' +
+    'Its thickness changes from place to place.',
   // Source: Minnesota DNR, Ice formations and conditions, https://dnr.state.mn.us/safety/ice/ice-formations-conditions.html
   // The 7 days are THAW_WINDOW_DAYS in src/core/safety/rules.ts.
   'decaying-ice':
@@ -658,7 +661,7 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
     `A thaw day is a day when ${NAME} estimates that some ice melts. ` +
     'A day when the air is above 0 °C (32 °F) on average is a thaw day too. ' +
     'There was a thaw day on at least 1 of the last 7 days, today included. ' +
-    'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. ' +
+    'The 4-inch rule does not hold for honeycomb ice. ' +
     'Honeycomb ice forms when ice starts to melt.',
   // Recent weather, src/core/safety/recent.ts. "The US Army cold regions lab" is CRREL (US Army Corps of Engineers):
   // https://webarchive.library.unt.edu/eot2008/20080922173326/http://www.crrel.usace.army.mil/ierd/ice_safety/safety.html
@@ -671,7 +674,7 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   rain:
     'Rain of 1 mm (0.04 in) or more fell today or the day before. ' +
     'The weather for today comes from the forecast. ' +
-    'The Wisconsin DNR says that big temperature swings and rain mixed with snow can make ice weak.',
+    'Rain and big temperature swings can make ice weak.',
   slush:
     `${NAME} estimates that there is slush on this ice today. ` +
     'Slush forms when snow pushes the ice below the water line and water floods the snow. ' +
@@ -701,7 +704,7 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
   'flowing-water':
     'On OpenStreetMap, the name or the tags of this water say that it may be a river, canal or stream. Do not walk on this ice. ' +
     `${NAME} estimates the ice on lakes, and its numbers are not for this water. ` +
-    'The Minnesota DNR says that ice over a current is often dangerous.',
+    'Stay off ice over a current.',
   // Stale weather (case 15, src/core/safety/stale.ts): no row for today, so the last row is an older
   // day's ice. The whole answer, with no amount. answerSentences puts the date in the last sentence
   // when heldBack carries it (staleEnd below); this is the form with no date.
@@ -714,10 +717,10 @@ export const HELD_BACK_WORDS: Record<HeldBackReason, string> = {
 export const CAUTION_WORDS: Record<CautionId, string> = {
   // A "maybe" with white ice in its low end (notes/safety-cases.md case 1): counted at half, the low
   // end at the start of today is 10 cm or more, or the review would have held the answer back. The
-  // last sentence says so, because the answer above it also says the DNR doubles the minimum for white ice.
+  // last sentence says so, because the answer above it also doubles the minimum for white ice.
   'white-ice-counted':
     `${NAME} estimates that part of this ice is white ice. ` +
-    'The Minnesota DNR says white ice is about half as strong as clear ice. ' +
+    'White ice is about half as strong as clear ice. ' +
     `${NAME} counted each inch of white ice in this estimate as half an inch of clear ice. ` +
     'Counted that way, the low end of this estimate is 4 inches (10 cm) or more at the start of today.',
   // The 10 °C is COLD_DROP_C in src/core/safety/rules.ts. Source: CRREL, link above.
@@ -732,7 +735,7 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
     // "may have had": the caution also fires when only the high end had ice at the start of today.
     'This lake may have had ice at the start of today. ' +
     `${NAME} estimates that this ice melts during today. ` +
-    'The Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice. ' +
+    'The 4-inch rule does not hold for honeycomb ice. ' +
     'Honeycomb ice forms when ice starts to melt. ' +
     'Do not walk on any ice that is left.',
   // A lake with no outline: src/core/safety/review.ts reviewForLake.
@@ -752,8 +755,8 @@ export const CAUTION_WORDS: Record<CautionId, string> = {
   'ice-on-open-water':
     'Do not walk on any ice you can see on this lake. ' +
     `${NAME} estimates the lake as a whole, so it can miss thin ice near the shore. ` +
-    'The Minnesota DNR says that ice near shore can be weaker than ice farther out. ' +
-    'It says to stay off ice thinner than 4 inches (10 cm).',
+    'Ice near the shore can be weaker than ice farther out. ' +
+    'Stay off ice thinner than 4 inches (10 cm).',
 };
 
 /** The stale-weather answer with the date the weather ends: "17 January 2027, 3 days before today". */
@@ -772,11 +775,7 @@ export const SAFETY_SAY = {
    * rule alone (low end at or above 4 inches) reads as if the ice were thick enough.
    */
   verdictHeldBack: (amount: string, reason: HeldBackReason) => {
-    // DNR is spelled out once, at its first mention: in the reason when the reason names a DNR.
-    const why = HELD_BACK_WORDS[reason];
-    if (!why.includes('DNR')) return `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${why} ${DNR_RULE}`;
-    const rule = DNR_RULE.replace(` ${DNR_LONG}`, '');
-    return `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${why.replace('DNR', `DNR ${DNR_LONG}`)} ${rule}`;
+    return `${NAME} estimates ${amount} of ice on this lake today. Do not walk on this ice. ${HELD_BACK_WORDS[reason]} ${MIN_RULE}`;
   },
 } as const;
 
@@ -790,7 +789,7 @@ export const SAFETY_SAY = {
  */
 export const HELD_BACK_SHORT: Readonly<Record<string, string>> = {
   'white-ice': `Do not walk on this ice. ${NAME} estimates that part of it is white ice.`,
-  'grows-today': 'Do not walk on this ice. At the start of today, the low end is under the Minnesota DNR minimum.',
+  'grows-today': 'Do not walk on this ice. At the start of today, the low end is under 4 inches.',
   'new-ice': `Do not walk on this ice. ${NAME} estimates that it formed 7 days ago or less.`,
   'decaying-ice': `Do not walk on this ice. ${NAME} estimates that it has begun to melt.`,
   thaw: 'Do not walk on this ice. The air stayed above 0 °C (32 °F) for a whole day, today or the day before.',
@@ -871,7 +870,7 @@ export const PHONE_WORDS = {
   /** On the small map of the lake screen: opens the same map around this lake. */
   chooseAnother: 'Choose another lake',
   mapTitle: 'Choose a lake',
-  mapHint: 'Zoom in to your lake.',
+  mapHint: 'Zoom in to your lake',
   closeMap: 'Close',
   leaveSearch: 'Leave the search',
 } as const;

@@ -28,7 +28,7 @@ export interface HomeVoyage {
 
 export interface Voyage {
   /** Binds the first screen: its search box and the list of results. */
-  home(p: { hero: Hero; landing: Pick<Landing, 'view'>; form: HTMLFormElement; input: HTMLInputElement; results: HTMLElement; found: readonly Place[]; pick(p: Place): void; open(at: LatLon): void }): HomeVoyage;
+  home(p: { hero: Hero; landing: Pick<Landing, 'view'>; form: HTMLFormElement; input: HTMLInputElement; results: HTMLElement; browse: HTMLElement; found: readonly Place[]; pick(p: Place): void; open(at: LatLon): void }): HomeVoyage;
   /** Starts the way to a lake. Ends when the globe covers the window, so the screen under it can change. */
   leave(at: LatLon): Promise<void>;
   /** The lake screen is there: the globe goes to the place of its map. */
@@ -103,9 +103,11 @@ type Mode = 'off' | 'flight' | 'globe' | 'leaving' | 'over';
 interface Stand {
   hero: Hero;
   landing: Pick<Landing, 'view'>;
-  /** There is something in the search box. */
+  /** There is something in the search box, or the map was opened without it. */
   asks(): boolean;
-  /** Empties the search box. */
+  /** The map is open and nobody searches. */
+  browses(): boolean;
+  /** Empties the search box, and closes the map that was opened without a search. */
   end(): void;
   /** The wheel at a point of the window, over the globe. */
   wheel(e: WheelEvent): void;
@@ -331,7 +333,8 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
     const at = e.target instanceof Element ? e.target : document.body;
     if (e instanceof KeyboardEvent) {
       const [box, button] = [at.matches('input'), at.closest('button, a')];
-      if (e.key === 'Escape' && !e.isComposing && !at.closest('.search, .results')) on.end();
+      // In the search box Escape belongs to the search, unless there is none.
+      if (e.key === 'Escape' && !e.isComposing && (on.browses() || !at.closest('.search, .results'))) on.end();
       if (SCROLL_KEYS.has(e.key) && !(box && !e.key.startsWith('Page')) && !(button && e.key === ' ')) e.preventDefault();
       return;
     }
@@ -380,6 +383,24 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       const tools = make('div', { class: 'globe-tools', hidden: '' }, make('p', null, touch ? HOME_WORDS.globeTouch : HOME_WORDS.globeHint), zooms);
       p.hero.el.append(sign, tools);
       let unbind = () => {};
+      /** The person opened the map with its button. */
+      let browse = false;
+      function show(is: boolean): void {
+        browse = is;
+        setText(p.browse.lastElementChild as HTMLElement, is ? HOME_WORDS.globeClose : HOME_WORDS.globeOpen);
+        p.browse.setAttribute('aria-expanded', String(is));
+      }
+      const toggled = () => {
+        if (browse) return mine.end();
+        void load().then((g) => {
+          if (disposed) return;
+          // Without the globe there is the flat map further down the page.
+          if (!g) return document.querySelector('.home-map')?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+          show(true);
+          if (!near(4)) scrollTo({ top: p.hero.extra(), behavior: 'smooth' });
+          sync();
+        });
+      };
       /** The words of the first screen do not stand on a map. */
       const close = (is: boolean) => { p.hero.el.classList.toggle('close', is); };
       function name(i: number, at: { x: number; y: number } | null): void {
@@ -420,8 +441,9 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
 
       const mine: Stand = {
         hero: p.hero, landing: p.landing,
-        asks: () => p.input.value !== '',
-        end() { p.form.reset(); p.input.focus({ preventScroll: true }); },
+        asks: () => p.input.value !== '' || browse,
+        browses: () => browse && p.input.value === '',
+        end() { const was = mine.browses(); p.form.reset(); (was ? p.browse : p.input).focus({ preventScroll: true }); },
         wheel(e) { hand.zoom(wheelZoom(e), { x: e.clientX, y: e.clientY }, false); },
         hand(is) {
           tools.hidden = !is;
@@ -486,9 +508,11 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
       const asked = () => { forget(); list = []; if (mode === 'globe') { name(-1, null); close(false); rest(); } };
       // The box is there also a little further down the page: the picture behind it starts at the top.
       const begin = () => { if (globe && mode === 'off' && p.input.value && wide() && !near(4) && near(innerHeight * 0.6)) scrollTo({ top: p.hero.extra(), behavior: 'smooth' }); };
-      const resized = () => { sync(); if (mode === 'globe') globe?.room(beside()); };
+      const resized = () => { if (browse && !wide()) show(false); sync(); if (mode === 'globe') globe?.room(beside()); };
       // The box is empty by now; the results go with it (search.ts).
-      const cleared = () => { forget(); list = []; sync(); };
+      const cleared = () => { forget(); list = []; show(false); sync(); };
+      show(false);
+      p.browse.addEventListener('click', toggled);
       p.input.addEventListener('input', sync);
       p.form.addEventListener('reset', cleared);
       p.form.addEventListener('submit', asked);
@@ -527,6 +551,7 @@ export function createVoyage(root: HTMLElement, lakeAt: (p: LatLon, signal?: Abo
         dispose() {
           disposed = true;
           forget();
+          p.browse.removeEventListener('click', toggled);
           p.input.removeEventListener('input', sync);
           p.input.removeEventListener('input', begin);
           removeEventListener('scroll', pinned);

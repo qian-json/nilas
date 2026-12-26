@@ -82,7 +82,7 @@ export function createLanding(hero: Hero, thin: Side = Math.random() < 0.5 ? 'le
   // The deaths, alone: the number falls through the thin ice into the water.
   const count = h('strong', null, LAND_WORDS.deaths[0]);
   const fall = h('div', { class: 'land-fall' },
-    h('h2', null, count, ' ', h('span', null, LAND_WORDS.deaths[1])), h('p', { class: 'land-source' }, LAND_WORDS.deathsSource));
+    h('h2', null, count, ' ', h('span', null, LAND_WORDS.deaths[1])), h('p', { class: 'land-more' }, LAND_WORDS.deathsMore), h('p', { class: 'land-source' }, LAND_WORDS.deathsSource));
 
   // The winter of Frame Lake.
   const when = h('span', { class: 'land-when' });

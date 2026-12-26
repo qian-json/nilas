@@ -10,7 +10,8 @@ import type { IceStory, LatLon } from '../../core/types';
 import { loadSnapshot } from '../../data';
 import type { Credits } from './credits';
 import { HOME_LAKES } from './demo';
-import { h, prefersStill, setText, setVars } from './dom';
+import { h, setText, setVars } from './dom';
+import { icon } from './icons';
 import type { HomeVoyage, Voyage } from './voyage';
 import { createFinder } from './finder';
 import { arrive, water } from './below';
@@ -25,6 +26,7 @@ import { layoutHome } from './layout';
 import { createMore } from './more';
 import { loadRecent, loadSaved, sameLake } from './recent';
 import { MAX_RESULTS, type Place } from './search';
+import { createToTop, goUp } from './toTop';
 import { HOME_WORDS, LAND_WORDS } from './words';
 
 export type { Place } from './search';
@@ -98,12 +100,14 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       })))
     : null;
 
+  /** Opens the globe without a search (voyage.ts). Phones have their own map screen (layoutMobile.ts). */
+  const browse = h('button', { type: 'button', class: 'locate browse' }, icon('globe'), h('span', null, HOME_WORDS.globeOpen));
   const go = search.form.querySelector<HTMLButtonElement>('.go');
   go?.replaceChildren(HOME_WORDS.go);
   for (const a of ['aria-label', 'title']) go?.removeAttribute(a);
   const top = h('div', { class: 'land-top' },
     h('h1', null, h('span', null, HOME_WORDS.title[0]), ' ', h('span', null, ...HOME_WORDS.title[1].split(' ').flatMap((w, i) => [i ? ' ' : '', inTurn(h('span', { class: 'word-step' }, w), i)]))),
-    h('section', { class: 'find' }, search.form, search.status, search.results, locate),
+    h('section', { class: 'find' }, search.form, search.status, search.results, locate, browse),
     recent,
   );
   const hero = createHero(NAME, top);
@@ -115,7 +119,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
     hero.el.querySelector<HTMLButtonElement>('.hero-down')?.click();
   });
   const landing = createLanding(hero);
-  voyage = opts.voyage?.home({ hero, landing, form: search.form, input: search.input, results: search.results, found: finder.found(), pick: finder.pick, open: (at) => open(at, true) }) ?? null;
+  voyage = opts.voyage?.home({ hero, landing, form: search.form, input: search.input, results: search.results, browse, found: finder.found(), pick: finder.pick, open: (at) => open(at, true) }) ?? null;
 
   // The example lakes, on one scale.
   const lakesDate = h('p', null, LAND_WORDS.lakesKey);
@@ -172,7 +176,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   logo.innerHTML = logoSvg();
   const again = h('button', { type: 'button', class: 'btn' }, LAND_WORDS.find);
   again.addEventListener('click', () => {
-    scrollTo({ top: 0, behavior: prefersStill() ? 'auto' : 'smooth' });
+    goUp();
     search.input.focus({ preventScroll: true });
   });
   const word = h('section', { class: 'word' }, logo,
@@ -180,6 +184,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       h('p', null, LAND_WORDS.free), again));
   // The sheet "How Nilas estimates the ice" opens from the test above.
   const more = createMore(opts.credits);
+  const up = createToTop();
   const mapEl = h('div', { class: 'map' });
   root.append(
     h('main', { class: 'home' },
@@ -189,6 +194,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
       word,
       h('div', { class: 'home-end' },
         more.el),
+      up.el,
     ),
   );
   const unLayout = layoutHome({ root, search: search.input, map: mapEl, onPick: (at) => open(at, true) });
@@ -199,6 +205,7 @@ export function renderHome(root: HTMLElement, opts: HomeOpts): () => void {
   return () => {
     disposed = true;
     for (const end of ends) end();
+    up.dispose();
     voyage?.dispose();
     hero.dispose();
     landing.dispose();

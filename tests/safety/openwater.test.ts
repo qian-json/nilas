@@ -155,9 +155,9 @@ describe('answerSentences puts the stay-off sentence right after the open-water 
 describe('the stay-off sentence', () => {
   const s = () => CAUTION_WORDS['ice-on-open-water'];
 
-  test('gives the action first and names its source beside the 4 inches', () => {
+  test('gives the action first and the 4 inches', () => {
     expect(s()).toMatch(STAY_OFF);
-    expect(s()).toMatch(/Minnesota DNR says that ice near shore can be weaker than ice farther out\./);
+    expect(s()).toMatch(/Ice near the shore can be weaker than ice farther out\./);
     expect(s()).toMatch(/4 inches \(10 cm\)/);
   });
 

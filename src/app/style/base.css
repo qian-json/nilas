@@ -75,6 +75,8 @@ button { min-height: var(--tap); border: 0; border-radius: var(--r-m); backgroun
 .search .clear { position: absolute; top: 6px; right: var(--field); width: var(--tap); height: var(--tap); padding: 0; display: grid; place-items: center; }
 /* Only the phone layout shows these (layoutMobile.ts, mobile.css). */
 .locate.choose, .leave, .map-open { display: none; }
+/* And only wide screens show this one: the globe (voyage.ts, landing.css). */
+.locate.browse { display: none; }
 .locate {
   display: inline-flex; align-items: center; gap: var(--s3); min-height: 48px; padding: 0 var(--s2) 0 0;
   color: var(--c-water); font-weight: var(--w-ui);

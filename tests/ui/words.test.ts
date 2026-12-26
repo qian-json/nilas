@@ -1,10 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+
 import { describe, expect, test } from 'vitest';
 import {
   ANSWER_WORDS, BLOCK_WORDS, CAUTION_SHORT, CHART_WORDS, CREDIT_LINE, HOME_WORDS, LAND_WORDS, MORE_WORDS, PHONE_WORDS, RESULT_WORDS, ROW_ANSWER, STEP_WORDS,
-  CAUTION_WORDS, CREDIT_LINKS, answerSentences, DNR_RULE, HELD_BACK_SHORT, HELD_BACK_WORDS, heldBackShort, HOW_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
+  CAUTION_WORDS, CREDIT_LINKS, answerSentences, MIN_RULE, HELD_BACK_SHORT, HELD_BACK_WORDS, heldBackShort, HOW_WORDS, SAFETY_SAY, SAY, VERDICT_SHORT, VERDICT_WORDS, WORDS, creditText,
   type CreditPart, type HeldOutText,
 } from '../../src/app/ui/words';
 import type { HeldBackReason } from '../../src/core/types';
@@ -60,7 +60,7 @@ function allShown(): string[] {
     ...strings(HELD_BACK_WORDS),
     ...strings(CAUTION_WORDS),
     ...strings(HELD_BACK_SHORT),
-    DNR_RULE,
+    MIN_RULE,
     amount,
     SAY.iceLow(3, 9),
     ...answers(),
@@ -156,7 +156,7 @@ const BANNED_ADVERBS = [
 /** Words that end in -ly and are not adverbs, or that a precise sentence needs. */
 const OK_LY = new Set([
   'only', 'early', 'daily', 'hourly', 'nightly', 'weekly', 'monthly', 'yearly', 'july', 'italy',
-  'family', 'apply', 'reply', 'rely', 'supply', 'ally', 'fly', 'assembly', 'anomaly',
+  'family', 'likely', 'apply', 'reply', 'rely', 'supply', 'ally', 'fly', 'assembly', 'anomaly',
 ]);
 /** Hype words and phrases. "maybe" and "mystery" are here because Nilas never answers with them. */
 const HYPE = [
@@ -427,14 +427,19 @@ test('a 12-year-old can read every answer: each sentence scores grade 7 or lower
   }
 });
 
-test('messages are full sentences that end with a full stop', () => {
-  const sentences = [
-    WORDS.searching, WORDS.noResults, WORDS.searchFailed, WORDS.locating, WORDS.noLocation,
-    WORDS.copied, WORDS.sampleBadge, WORDS.estimate, WORDS.tapLake, WORDS.noLake, WORDS.offline, WORDS.busy,
-    WORDS.failed, WORDS.noFreeze, ...Object.values(WORDS.steps), ...Object.values(VERDICT_WORDS), DNR_RULE,
-    WORDS.estimateShort, ...Object.values(VERDICT_SHORT), SAY.savedWeather('21 December 2026'),
+// Jason, 2026-12-25: "you dont need periods for everything".
+test('one line alone has no full stop; two sentences or more have theirs', () => {
+  const lines = [
+    WORDS.searching, WORDS.locating, WORDS.copied, WORDS.estimateShort, ...Object.values(VERDICT_SHORT), ...strings(STEP_WORDS), ...strings(CAUTION_SHORT),
+    LAND_WORDS.looked, LAND_WORDS.what, LAND_WORDS.whatDoes, LAND_WORDS.lakes, LAND_WORDS.map, LAND_WORDS.word, LAND_WORDS.free, LAND_WORDS.deaths[1], HOME_WORDS.chooseResult,
+    ANSWER_WORDS.noIce('today'), ANSWER_WORDS.reasonNoData,
   ];
-  for (const s of sentences) expect(s, s).toMatch(/^[A-Z].*\.$/);
+  for (const s of lines) expect(s, s).toMatch(/^\S.*[^.]$/);
+  const texts = [
+    WORDS.noResults, WORDS.searchFailed, WORDS.noLocation, WORDS.sampleBadge, WORDS.estimate, WORDS.tapLake, WORDS.noLake, WORDS.offline, WORDS.busy,
+    WORDS.failed, ...Object.values(VERDICT_WORDS), ...Object.values(HELD_BACK_SHORT), ANSWER_WORDS.reasonStop('0 inches'), ANSWER_WORDS.reasonDrill('5 inches (13 cm)'), LAND_WORDS.askSides, LAND_WORDS.deathsMore,
+  ];
+  for (const s of texts) expect(s, s).toMatch(/^[A-Z].*\.$/);
 });
 
 test('the estimate notice says it is an estimate and not a measurement', () => {
@@ -443,28 +448,18 @@ test('the estimate notice says it is an estimate and not a measurement', () => {
   expect(WORDS.estimate).toMatch(/Do not walk on ice that you have not measured\./);
 });
 
-test('the 4-inch rule names its source wherever it appears', () => {
-  expect(DNR_RULE).toBe(
-    'The Minnesota DNR (Department of Natural Resources) says to stay off ice thinner than 4 inches (10 cm). ' +
-      'Nilas uses this number for lakes in every state and country.',
-  );
-  // The line on the home screen has its source as a second element, on every width.
-  expect(LAND_WORDS.minSource).toBe('Minimum for walking, Minnesota DNR');
-  expect(readFileSync(fileURLToPath(new URL('../../src/app/ui/landing.ts', import.meta.url)), 'utf8')).toMatch(/LAND_WORDS\.min\), h\('span', null, LAND_WORDS\.minSource\)/);
-  for (const s of allShown()) if (/4 inches/.test(s) && s !== LAND_WORDS.min) expect(s, s).toMatch(/Minnesota DNR/);
-});
-
-test('the 4-inch rule is full sentences with no colon', () => {
-  expect(DNR_RULE).not.toMatch(/:/);
-  for (const s of sentencesOf(DNR_RULE)) expect(s, s).toMatch(/^[A-Z].* (says|uses) .*\.$/);
-});
-
-test('every answer spells out DNR once, at its first mention, and says Nilas uses the Minnesota number for every lake', () => {
-  for (const s of answers().filter((a) => /DNR/.test(a))) {
-    expect(s.match(/Department of Natural Resources/g)?.length, s).toBe(1);
-    expect(s.indexOf('DNR (Department of Natural Resources)'), s).toBe(s.indexOf('DNR'));
-    expect(s, s).toContain('Nilas uses this number for lakes in every state and country.');
+// Jason, 2026-12-25: "are we sponsored by minnesota DNR". The agency is named as a source, once under the number of
+// deaths and in the sheet, and in no answer.
+test('no answer and no label names an agency; the sources are under the deaths and in the sheet', () => {
+  expect(MIN_RULE).toBe('Stay off ice thinner than 4 inches (10 cm).');
+  expect(LAND_WORDS.minSource).toBe('Minimum for walking');
+  expect(LAND_WORDS.deathsSource).toMatch(/Minnesota DNR/);
+  const sheet = JSON.stringify(HOW_WORDS);
+  expect(sheet).toMatch(/Minnesota DNR \(Department of Natural Resources\)/);
+  for (const words of [ANSWER_WORDS, HOME_WORDS, STEP_WORDS, BLOCK_WORDS, CAUTION_WORDS, CAUTION_SHORT, HELD_BACK_WORDS, HELD_BACK_SHORT, VERDICT_WORDS, VERDICT_SHORT, ROW_ANSWER]) {
+    for (const s of strings(words)) expect(s, s).not.toMatch(/DNR/);
   }
+  for (const s of answers()) expect(s, s).not.toMatch(/DNR/);
 });
 
 /** The sentence that tells the person what to do. */
@@ -503,7 +498,7 @@ test('the low end appears with its number and its side of the 4-inch minimum', (
 test('the "maybe" answer explains white ice and the ice Nilas cannot see in plain words', () => {
   const s = SAY.verdictMaybe(SAY.iceAmount(10, 16, 26, 40), SAY.iceLow(10, 26));
   expect(s).toContain('White ice is cloudy ice that forms when wet snow on the lake freezes.');
-  expect(s).toContain('8 inches (20 cm) for white ice');
+  expect(s).toContain('White ice doubles the minimum to 8 inches (20 cm).');
   expect(s).toContain('Nilas cannot see springs, moving water, or cracks and ridges in the ice.');
   expect(s).not.toMatch(/pressure ridge|current/);
 });
@@ -549,8 +544,7 @@ test('verdict sentences carry the numbers and say what to do', () => {
   const amount = SAY.iceAmount(3, 7, 9, 18);
   expect(SAY.verdictNotYet(amount, SAY.iceLow(3, 9))).toBe(
     'Nilas estimates 3 to 7 inches (9 to 18 cm) of ice on this lake today. Do not walk on this ice. ' +
-      'The Minnesota DNR (Department of Natural Resources) says to stay off ice thinner than 4 inches (10 cm). ' +
-      'Nilas uses this number for lakes in every state and country. ' +
+      'Stay off ice thinner than 4 inches (10 cm). ' +
       'The low end of this estimate, 3 inches (9 cm), is below the 4-inch (10 cm) minimum.',
   );
   expect(SAY.verdictMaybe(SAY.iceAmount(4, 8, 11, 20))).toMatch(/^Nilas estimates 4 to 8 inches \(11 to 20 cm\) of ice/);
@@ -563,14 +557,14 @@ test('a held-back answer gives the estimate, then the action, then the reason, t
   for (const r of HELD_BACK_REASONS) {
     const s = SAFETY_SAY.verdictHeldBack(amount, r);
     expect(s, r).toMatch(/^Nilas estimates 4 to 8 inches \(12 to 20 cm\) of ice on this lake today\. Do not walk on this ice\. /);
-    const why = HELD_BACK_WORDS[r].replace('DNR', 'DNR (Department of Natural Resources)');
+    const why = HELD_BACK_WORDS[r];
     expect(s.startsWith(`Nilas estimates 4 to 8 inches (12 to 20 cm) of ice on this lake today. Do not walk on this ice. ${why} `), r).toBe(true);
-    expect(s.endsWith(' says to stay off ice thinner than 4 inches (10 cm). Nilas uses this number for lakes in every state and country.'), r).toBe(true);
+    expect(s.endsWith(' Stay off ice thinner than 4 inches (10 cm).'), r).toBe(true);
     expect(s, r).not.toMatch(/is below the 4-inch \(10 cm\) minimum/);
   }
   expect(HELD_BACK_WORDS['new-ice']).toContain('formed 7 days ago or less');
   expect(HELD_BACK_WORDS['decaying-ice']).toContain('on at least 1 of the last 7 days');
-  expect(HELD_BACK_WORDS['decaying-ice']).toContain('Minnesota DNR says that ice thickness guidelines do not apply to honeycomb ice');
+  expect(HELD_BACK_WORDS['decaying-ice']).toContain('The 4-inch rule does not hold for honeycomb ice');
   expect(HELD_BACK_WORDS['white-ice']).toContain('White ice is cloudy ice');
 });
 
@@ -600,9 +594,11 @@ test('the short phone lines stay one line long on a 375 px phone', () => {
   expect(WORDS.estimateShort.length).toBeLessThanOrEqual(50);
 });
 
-test('the short verdicts give the same instruction as the full ones', () => {
+test('the short verdicts give the action, or the answer with the action right under it', () => {
   expect(VERDICT_WORDS['not-yet']).toContain(VERDICT_SHORT['not-yet']);
-  expect(VERDICT_SHORT['maybe-drill']).toMatch(/^Drill a hole and measure the ice/);
+  // Jason, 2026-12-25: an answer and not a command, with the drilling as the note under it. It says how thick, never that it is safe.
+  expect(VERDICT_SHORT['maybe-drill']).toBe('This ice is likely thick enough');
+  expect(ANSWER_WORDS.reasonDrill('5 inches (13 cm)')).toMatch(/Drill a hole and measure the ice first/);
   // Open water: the full answer states the estimate once; the short line gives the action, not a second "no ice".
   expect(VERDICT_SHORT['open-water']).toMatch(/^Do not walk on /);
 });
@@ -960,7 +956,7 @@ describe('failure and river words (lookup, search and weather failures; a tap on
     for (const s of riverAnswers()) {
       expect(s, s).toContain('Nilas estimates ice on lakes only');
       expect(s, s).toContain(
-        'The Minnesota DNR (Department of Natural Resources) says that ice over moving water is often dangerous.',
+        'Stay off ice over moving water. It is often dangerous.',
       );
       expect(s, s).not.toMatch(/try again|inches|cm\b|\bfroze/i);
     }
@@ -1009,7 +1005,7 @@ describe('no ice, a trace of ice and a low end of 0 cm', () => {
     expect(sentences.filter((t) => NO_ICE.test(t)), shown.join(' | ')).toEqual([
       'Nilas estimates that this lake has no ice today.',
     ]);
-    expect(VERDICT_SHORT['open-water']).toBe('Do not walk on any ice on this lake.');
+    expect(VERDICT_SHORT['open-water']).toBe('Do not walk on any ice on this lake');
     expect(WORDS.noFreeze).toBe('Nilas estimates that this lake does not freeze over before the forecast ends.');
     for (const s of shown) expect(wordingProblems(s), s).toEqual([]);
   });
@@ -1103,7 +1099,7 @@ describe('presentation: the reason for a held-back answer is above the fold, and
 
   test('the reason comes before the 4-inch rule, so the answer box shows it before it scrolls', () => {
     const s = SAFETY_SAY.verdictHeldBack(SAY.iceAmount(4, 8, 10, 20), 'new-ice');
-    expect(s.indexOf('7 days ago or less')).toBeLessThan(s.indexOf('Department of Natural Resources'));
+    expect(s.indexOf('7 days ago or less')).toBeLessThan(s.indexOf('Stay off ice thinner'));
     // On Shagawa Lake (47.913, -91.870) on 22 Dec 2026 the box showed about 5 lines (40 words) at 1024x768.
     const words = s.slice(0, s.indexOf('7 days ago or less')).split(/\s+/).length;
     expect(words).toBeLessThanOrEqual(40);
@@ -1119,7 +1115,7 @@ describe('presentation: the reason for a held-back answer is above the fold, and
   test('a maybe with white ice says the counted low end clears the minimum, next to the 8-inch rule', () => {
     const amount = SAY.iceAmount(6, 13, 15, 33);
     const out = answerSentences({ verdict: 'maybe-drill', heldBack: null, cautions: ['white-ice-counted'] }, amount, SAY.iceLow(6, 15));
-    expect(out[0]).toContain('doubles the minimum to 8 inches (20 cm) for white ice');
+    expect(out[0]).toContain('White ice doubles the minimum to 8 inches (20 cm).');
     expect(out[1]).toMatch(/Counted that way, the low end of this estimate is 4 inches \(10 cm\) or more at the start of today\.$/);
     expect(out[1]).not.toMatch(/below/);
   });

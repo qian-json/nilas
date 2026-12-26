@@ -86,9 +86,9 @@ export function growthStartIndex(story: IceStory): number {
 
 export const cmToIn = (cm: number) => cm / 2.54;
 
-/** The label of the red line: who set the minimum, then the depth. Two lines, the same on every screen. */
+/** The label of the red line: what it is, then the depth. Two lines, the same on every screen. */
 export function minimumLabel(cm: number): string[] {
-  return ['DNR minimum', `${Math.round(cmToIn(cm))} in (${Math.round(cm)} cm)`];
+  return ['Minimum', `${Math.round(cmToIn(cm))} in (${Math.round(cm)} cm)`];
 }
 
 /**

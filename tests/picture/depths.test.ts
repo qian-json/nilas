@@ -60,8 +60,8 @@ describe('sampling', () => {
 });
 
 describe('labels', () => {
-  test('the red line says who set the minimum, then the depth in inches and cm', () => {
-    expect(minimumLabel(THRESHOLDS_CM.walk)).toEqual(['DNR minimum', '4 in (10 cm)']);
+  test('the red line says that it is the minimum, then the depth in inches and cm', () => {
+    expect(minimumLabel(THRESHOLDS_CM.walk)).toEqual(['Minimum', '4 in (10 cm)']);
   });
 
   test('low and high name their figures, rounded outward, and never cross the 4 inch line', () => {

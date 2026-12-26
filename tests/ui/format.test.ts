@@ -58,18 +58,17 @@ describe('the full answer with the numbers of a band', () => {
   test('open water', () => {
     expect(answer('open-water', { low: 0, mid: 0, high: 0 })).toBe('Nilas estimates that this lake has no ice today.');
   });
-  test('under 4 inches uses the numbers and the DNR rule', () => {
+  test('under 4 inches uses the numbers and the 4-inch rule', () => {
     expect(answer('not-yet', thin)).toBe(
       'Nilas estimates 3 to 7 inches (7 to 18 cm) of ice on this lake today. Do not walk on this ice. ' +
-        'The Minnesota DNR (Department of Natural Resources) says to stay off ice thinner than 4 inches (10 cm). ' +
-        'Nilas uses this number for lakes in every state and country. ' +
+        'Stay off ice thinner than 4 inches (10 cm). ' +
         'The low end of this estimate, 3 inches (7 cm), is below the 4-inch (10 cm) minimum.',
     );
   });
   test('possibly 4 inches or more says drill and measure, never yes', () => {
     const s = answer('maybe-drill', thick);
     expect(s).toMatch(/^Nilas estimates 4 to 8 inches \(11 to 20 cm\) of ice on this lake today\./);
-    expect(s).toMatch(/8 inches \(20 cm\) for white ice/);
+    expect(s).toMatch(/White ice doubles the minimum to 8 inches \(20 cm\)/);
     expect(s).toMatch(/^Nilas estimates 4 to 8 inches \(11 to 20 cm\) of ice on this lake today\. Drill a hole and measure the ice before you walk on it\. /);
     expect(s).toContain('The low end of this estimate, 4 inches (11 cm), is at or above the 4-inch (10 cm) minimum.');
     expect(s.toLowerCase()).not.toMatch(/safe|you can walk|good to go/);
