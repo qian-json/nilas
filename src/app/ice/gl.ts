@@ -21,7 +21,9 @@ export function compile(gl: WebGL2RenderingContext, vert: string, frag: string):
 
 /** "#a7d4e4" as three numbers from 0 to 1. */
 export function rgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.trim().replace('#', ''), 16);
+  // The build writes #ffffff as #fff.
+  const full = hex.trim().replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3');
+  const n = parseInt(full, 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 

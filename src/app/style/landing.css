@@ -150,6 +150,11 @@
 .globe-tools { position: absolute; right: var(--s5); bottom: calc(var(--s6) + var(--s4)); display: flex; align-items: center; gap: var(--s4); animation: show var(--dur-fast) backwards; }
 .globe-tools[hidden], .globe-sign[hidden] { display: none; }
 .globe-tools p { padding: var(--s2) var(--s4); background: var(--c-ink); font-size: var(--t-small); pointer-events: none; }
+/* On a narrow window the hint would lie on "Use my location", so it stands above the buttons. */
+@media (max-width: 1279px) {
+  .globe-tools { flex-direction: column; align-items: flex-end; }
+  .globe-tools p { max-width: 26ch; }
+}
 .globe-zoom { display: grid; gap: var(--line); }
 .globe-zoom button { width: var(--tap); height: var(--tap); border-radius: 0; background: var(--c-page); color: var(--c-ink); font-size: var(--t-title); --ring: var(--c-water); outline-offset: -4px; }
 .globe-zoom button:hover { background: var(--c-frost); }
